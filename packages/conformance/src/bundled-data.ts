@@ -22,10 +22,10 @@ export interface ColourToken {
 
 export const BUNDLED_COMPATIBILITY: Compatibility = {
   packages: {
-    '@rookcom/monarch-tokens': { current: '0.5.4', supported: '>=0.5.0 <0.6.0', deprecated: [] },
-    '@rookcom/monarch-react': { current: '0.14.5', supported: '>=0.14.0 <0.15.0', deprecated: [] },
+    '@rookcom/monarch-tokens': { current: '0.5.5', supported: '>=0.5.0 <0.6.0', deprecated: [] },
+    '@rookcom/monarch-react': { current: '0.14.6', supported: '>=0.14.0 <0.15.0', deprecated: [] },
     '@rookcom/monarch-conformance': {
-      current: '0.5.3',
+      current: '0.5.4',
       supported: '>=0.5.0 <0.6.0',
       deprecated: [],
     },
