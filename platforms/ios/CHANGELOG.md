@@ -6,10 +6,11 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
-## 0.14.6 (unreleased)
+## Unreleased
 
-The first release of Monarch for iOS. Not tagged yet, so not yet available by
-package URL; see "Installing" in the README. Work done before the version was
+## 0.14.6 - 2026-11-29
+
+The first release of Monarch for iOS, tagged `0.14.6` for Swift Package Manager. Work done before the version was
 unified was numbered `0.1.0` and was never released.
 
 ### Added

@@ -8,9 +8,11 @@ Monarch for Android has the version of `@rookcom/monarch-react`, in the
 version of both artifacts. The rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
-## 0.14.6 (unreleased)
+## Unreleased
 
-The first release of Monarch for Android. Not published to Maven Central yet.
+## 0.14.6 - 2026-11-29
+
+The first release of Monarch for Android, on Maven Central as `dev.monarchui`.
 Work done before the version was unified was numbered `0.1.0` and was never
 released.
 
