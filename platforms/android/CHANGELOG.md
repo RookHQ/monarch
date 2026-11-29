@@ -8,9 +8,11 @@ Monarch for Android has the version of `@rookcom/monarch-react`, in the
 version of both artifacts. The rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
-## 0.14.6 (unreleased)
+## Unreleased
 
-The first release of Monarch for Android. Not published to Maven Central yet.
+## 0.14.6 - 2026-11-29
+
+The first release of Monarch for Android, on Maven Central as `dev.monarchui`.
 Work done before the version was unified was numbered `0.1.0` and was never
 released.
 
@@ -26,7 +28,7 @@ released.
 
 ### Added
 
-- Optional artifact `com.rookhq.monarch:monarch-fonts-poppins` (`MonarchPoppins`,
+- Optional artifact `dev.monarchui:monarch-fonts-poppins` (`MonarchPoppins`,
   `monarchPoppinsTypography()`): the Poppins typeface, SIL Open Font License 1.1,
   with the licence text. The default typeface stays the system font.
 - Sample-only module `monarch-sample-icons` (outlined Material Icons, Apache
@@ -82,11 +84,11 @@ released.
   the JVM, public API check, detekt, Android lint, local Maven publication.
 - Structure for adding components in parallel
   (`docs/ADDING-COMPONENTS.md`): family packages
-  `com.rookhq.monarch.components.<family>.<name>`, per-component strings,
+  `dev.monarchui.components.<family>.<name>`, per-component strings,
   tests, fixtures, previews, catalogue pages and inventory files; generated
   example sources, fixture registry and catalogue navigation; the tasks
   `componentCheck`, `verifyLocal`, `mergeCheck` and `verifyMonarch`.
-- Shared internals for component authors (`com.rookhq.monarch.internal`):
+- Shared internals for component authors (`dev.monarchui.internal`):
   tone palette, surface modifier, control state, shared shapes, string
   lookup, image with placeholder, labelled control row.
 - Dependencies available to components: Material 3 adaptive (`adaptive`,

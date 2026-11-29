@@ -1,5 +1,16 @@
 # @rookcom/monarch-react
 
+## 0.14.6
+
+### Patch Changes
+
+- 6c0c3a9: Monarch is now licensed under the Apache License 2.0 (it was MIT). Each package ships `LICENSE` and a `NOTICE` file. Releases before this one stay available under MIT. All components, design tokens and themes can be used without restriction beyond the license. The Rook and Monarch names and logos are trademarks of Rook Platforms and are not covered by the license: see `TRADEMARK.md`.
+- b9254f8: Monarch for Android and Monarch for iOS release with this version, as `0.14.N` of `@rookcom/monarch-react`: Maven `dev.monarchui:monarch-compose`, `monarch-tokens` and the optional `monarch-fonts-poppins`, and the plain git tag for Swift Package Manager (products `MonarchUI`, `MonarchTokens` and the optional `MonarchFontsPoppins`). The native changelogs are `platforms/android/CHANGELOG.md` and `platforms/ios/CHANGELOG.md`; the web package itself has no code change from the native work.
+
+  The deprecated import paths of the Rook-specific exports (`/shell`, `/patterns`, `/ai`) now say, in their `@deprecated` tags, that they are removed no earlier than 2027-02-11 (90-day window); they said they were removed in 0.15.0, and there is no 0.15.0. MONARCH-COMPAT: none needed; the paths still export the names, and `monarch check --fix` still rewrites the imports.
+
+- 41e0907: Rook Friends is now Rook Partner. The `friends` product is named "Rook Partner" with the domain `partner.rookhq.com`. Its id stays `friends`, so `data-mn-product="friends"` and `@rookcom/monarch-tokens/css/products/friends` keep working unchanged. Docs examples now say Rook Partner.
+
 ## 0.14.5
 
 ### Patch Changes
