@@ -9,6 +9,10 @@ android {
     namespace = "dev.monarchui.sampleicons"
 }
 
+// The shared library convention adds the Maven Central tasks to every library module. This one is never
+// published (0.14.6 failed Central validation when it was uploaded without POM metadata), so they are off.
+tasks.matching { it.name.contains("MavenCentral") }.configureEach { enabled = false }
+
 dependencies {
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
