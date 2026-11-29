@@ -1,7 +1,7 @@
 # @rookcom/monarch-react
 
-Accessible React components from Monarch, an open-source design system for
-everyone who builds. Forms, overlays, navigation, charts, data tables,
+Accessible React components from Monarch, a design system for everyone
+who builds. Forms, overlays, navigation, charts, data tables,
 scheduling, collaboration, a rich-text editor and marketing blocks, all on one
 set of tokens, server-render safe on React 18 and 19, and themed in light, dark
 and high contrast.

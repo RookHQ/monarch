@@ -31,8 +31,8 @@ svg{margin-bottom:44px}
 <div class="edge"><i style="background:#0096d4"></i><i style="background:#28af4c"></i><i style="background:#f4b400"></i><i style="background:#dc2e3e"></i></div>
 <svg width="132" height="88" viewBox="0 0 120 80"><path d="M8 20l26 24L60 8l26 36 26-24-12 52H20z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>
 <h1>Meet Monarch.</h1>
-<p>An open-source design system.</p>
-<div class="foot"><span>monarchui.dev</span><span class="tag">Open source · Apache-2.0</span></div>
+<p>A design system for everyone who builds.</p>
+<div class="foot"><span>monarchui.dev</span><span class="tag">Apache-2.0</span></div>
 </body></html>`;
 
 const browser = await chromium.launch();

@@ -11,7 +11,7 @@ export function SiteFooter() {
     <footer className="docs-footer">
       <div className="docs-footer__inner">
         <p>
-          Monarch is made by <a {...MAKER_LINK}>Rook</a> and open source under the{' '}
+          Monarch is made by <a {...MAKER_LINK}>Rook</a> and licensed under the{' '}
           <a {...NEW_TAB} href={`${REPO_URL}/blob/main/LICENSE`}>
             Apache License 2.0
           </a>

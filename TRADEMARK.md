@@ -1,7 +1,7 @@
 # Trademark policy
 
-Monarch is open source. Its code, components and design tokens are licensed
-under the [Apache License, Version 2.0](LICENSE), and we want you to build
+Monarch's code, components and design tokens are licensed under
+the [Apache License, Version 2.0](LICENSE), and we want you to build
 with them. The Apache License covers the software only. As its section 6
 states, it does not grant rights to the trademarks of Rook Platforms. This
 policy explains what you are free to do and what is reserved.

@@ -151,7 +151,7 @@ export function resolveRoute(raw: string): ResolvedRoute {
   const path = ROUTE_ALIASES[raw] ?? raw;
   if (path === '/')
     return {
-      title: 'Monarch · Open-source design system',
+      title: 'Monarch · Design system for everyone who builds',
       fullWidth: true,
       element: <HomePage />,
       files: [HOME],

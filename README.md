@@ -2,7 +2,7 @@
 
 **Meet Monarch.**
 
-Monarch is an open-source design system for everyone who builds: startups and
+Monarch is a design system for everyone who builds: startups and
 enterprise teams, independent designers and developers. It gives you a calm,
 considered foundation, so your product feels finished from the very first
 screen and stays consistent as it grows.

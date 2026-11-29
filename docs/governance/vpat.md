@@ -15,7 +15,7 @@ WCAG edition, in the structure of the VPAT 2.5 template.
 | Name of product      | Monarch design system                                                                                                                                                           |
 | Packages and version | `@rookcom/monarch-react` 0.14.4 and `@rookcom/monarch-tokens` 0.5.4                                                                                                             |
 | Report date          | 13 November 2026                                                                                                                                                                |
-| Product description  | An open-source (Apache-2.0) React component library and design tokens, made by Rook. It is used to build web applications; it is not an application itself.                     |
+| Product description  | An Apache-2.0 licensed React component library and design tokens, made by Rook. It is used to build web applications; it is not an application itself.                          |
 | Contact              | Rook Platforms (<https://rookhq.com>). Questions and problems: [GitHub issues](https://github.com/RookHQ/monarch/issues). The project publishes no accessibility email address. |
 | Report author        | The Monarch maintainers (self-assessment)                                                                                                                                       |
 
