@@ -7,11 +7,11 @@
 
 export const SITE = {
   name: 'Monarch',
-  tagline: 'An open-source design system for everyone who builds.',
+  tagline: 'A design system for everyone who builds.',
   description:
-    'Monarch is an open-source design system: accessible React components, design tokens, light, dark and high-contrast themes, and your own brand colour. Released under the Apache License 2.0.',
+    'Monarch is a design system for everyone who builds: accessible React components, design tokens, light, dark and high-contrast themes, and your own brand colour. Licensed under the Apache License 2.0.',
   repo: 'https://github.com/RookHQ/monarch',
-  license: 'https://opensource.org/license/mit',
+  license: 'https://www.apache.org/licenses/LICENSE-2.0',
   maker: { name: 'Rook', url: 'https://rookhq.com' },
   packages: [
     [
@@ -28,7 +28,7 @@ export const SITE = {
     path: 'og.png',
     width: 1200,
     height: 630,
-    alt: 'Meet Monarch. An open-source design system.',
+    alt: 'Meet Monarch. A design system for everyone who builds. Licensed under Apache 2.0.',
   },
 };
 
@@ -228,7 +228,7 @@ const AI_CRAWLERS = [
 
 export function robotsTxt(siteUrl) {
   const named = AI_CRAWLERS.map((ua) => `User-agent: ${ua}\nAllow: /\n`).join('\n');
-  return `# Monarch is open source: you may read, index, quote and learn from it.
+  return `# Monarch is licensed under the Apache License 2.0: you may read, index, quote and learn from it.
 User-agent: *
 Allow: /
 

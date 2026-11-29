@@ -1,7 +1,6 @@
 # @rookcom/monarch-tokens
 
-The foundation of Monarch, an open-source design system for everyone who
-builds. Colour, type, spacing, radius, elevation and motion as CSS variables,
+The foundation of Monarch, a design system for everyone who builds. Colour, type, spacing, radius, elevation and motion as CSS variables,
 with light, dark and high-contrast themes. Bring one brand colour and
 `deriveTheme` builds a palette that meets WCAG 2.2 AA contrast in every theme;
 pass `{ ai: '#hex' }` to set your own AI colour, with the same contrast

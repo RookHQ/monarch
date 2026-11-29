@@ -165,9 +165,7 @@ function Hero() {
         title={
           <span id="home-title" className="docs-hero__block docs-rise" style={delay(0.15)}>
             <span className="docs-hero__title">Meet Monarch.</span>
-            <span className="docs-hero__tagline">
-              An open-source design system for everyone who builds.
-            </span>
+            <span className="docs-hero__tagline">A design system for everyone who builds.</span>
           </span>
         }
         actions={
@@ -392,18 +390,18 @@ function Theming() {
   );
 }
 
-function OpenSource() {
+function MadeByRook() {
   return (
     <MarketingSection spacing="md">
       <CTABand
         tone="inverse"
-        aria-labelledby="home-open-source"
+        aria-labelledby="home-made-by-rook"
         title={
-          <span id="home-open-source">
+          <span id="home-made-by-rook">
             Made by <a {...MAKER_LINK}>Rook</a>. Open to everyone.
           </span>
         }
-        description="Monarch is open source under the Apache License 2.0, for a weekend project or a company-wide platform. Read the code, open an issue, or help shape what comes next."
+        description="Monarch is licensed under the Apache License 2.0, for a weekend project or a company-wide platform. Read the code, open an issue, or help shape what comes next."
         actions={
           <>
             <Button asChild variant="primary" leadingIcon={<RepoIcon />}>
@@ -432,7 +430,7 @@ export function HomePage() {
       <Components />
       <Platforms />
       <Theming />
-      <OpenSource />
+      <MadeByRook />
     </div>
   );
 }
