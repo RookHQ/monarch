@@ -63,10 +63,14 @@ jobs:
           xcrun docc process-archive transform-for-static-hosting "$archive" \
             --output-path "$RUNNER_TEMP/api-ios" --hosting-base-path ios/api
           test -s "$RUNNER_TEMP/api-ios/index.html"
+      # DocC names files after symbols, such as accentcolor(_:).json, and artifact uploads reject a
+      # colon in a path (the 0.14.6 deploy failed here), so the tree travels as one tar file.
+      - name: Pack the API reference
+        run: tar -C "$RUNNER_TEMP/api-ios" -czf "$RUNNER_TEMP/api-ios.tgz" .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: api-ios
-          path: ${{ runner.temp }}/api-ios
+          path: ${{ runner.temp }}/api-ios.tgz
           if-no-files-found: error
           retention-days: 7
 
@@ -128,7 +132,11 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: api-ios
-          path: apps/docs/dist/ios/api
+          path: ${{ runner.temp }}/api-ios
+      - name: Unpack the iOS API reference
+        run: |
+          mkdir -p apps/docs/dist/ios/api
+          tar -xzf "$RUNNER_TEMP/api-ios/api-ios.tgz" -C apps/docs/dist/ios/api
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: api-android
@@ -141,13 +149,15 @@ jobs:
           test -s apps/docs/dist/ios/api/index.html
           test -s apps/docs/dist/android/api/index.html
           ! find apps/docs/dist -type l | grep -q .
+      # One tar file: the iOS API reference has colons in file names, which artifact uploads reject,
+      # and the tar keeps hidden folders such as /.well-known.
+      - name: Pack the site
+        run: tar -C apps/docs/dist -czf "$RUNNER_TEMP/docs-site.tgz" .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: docs-site
-          path: apps/docs/dist
+          path: ${{ runner.temp }}/docs-site.tgz
           if-no-files-found: error
-          # /.well-known/security.txt lives in a hidden folder; artifacts skip those by default.
-          include-hidden-files: true
           retention-days: 7
 
   deploy:
@@ -164,7 +174,11 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: docs-site
-          path: out
+          path: ${{ runner.temp }}/docs-site
+      - name: Unpack the site
+        run: |
+          mkdir -p out
+          tar -xzf "$RUNNER_TEMP/docs-site/docs-site.tgz" -C out
       - name: Upload
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
