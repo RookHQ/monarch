@@ -3,6 +3,7 @@ package dev.monarchui.components.collaboration.messagecomposer
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,22 +15,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Text
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import dev.monarchui.components.layout.divider.MonarchDivider
-import dev.monarchui.components.layout.divider.MonarchDividerVariant
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.graphics.vector.ImageVector
-import dev.monarchui.foundation.icon.MonarchIcon
-import dev.monarchui.foundation.icon.MonarchIconSize
-import dev.monarchui.internal.MonarchGlyphs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,14 +37,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
-import dev.monarchui.internal.MonarchSurfaceColors
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
@@ -59,6 +54,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -83,9 +79,15 @@ import dev.monarchui.components.feedback.savestatusindicator.MonarchSaveStatusIn
 import dev.monarchui.components.feedback.savestatusindicator.MonarchSaveStatusIndicatorLabels
 import dev.monarchui.components.forms.segmentedcontrol.MonarchSegmentedControl
 import dev.monarchui.components.forms.segmentedcontrol.MonarchSegmentedControlSize
+import dev.monarchui.components.layout.divider.MonarchDivider
+import dev.monarchui.components.layout.divider.MonarchDividerVariant
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
+import dev.monarchui.foundation.icon.MonarchIcon
+import dev.monarchui.foundation.icon.MonarchIconSize
+import dev.monarchui.internal.MonarchGlyphs
 import dev.monarchui.internal.MonarchShapeDefaults
+import dev.monarchui.internal.MonarchSurfaceColors
 import dev.monarchui.internal.field.monarchFieldTextStyle
 import dev.monarchui.internal.monarchGhostStartAlign
 import dev.monarchui.internal.monarchString
@@ -158,12 +160,8 @@ import kotlinx.coroutines.launch
  * which is inserted at the caret, or `onDismiss` to close it. Adds the emoji button.
  * @param attachments the attachment row above the text, such as `MonarchAttachmentChip`s. Wraps onto new rows.
  * @param actions extra buttons before the send button, such as schedule or templates.
- * @param compact one quiet line at rest (attach, text, send), as a phone chat expects. The tools appear under the
- * text while it is focused, has text or attachments, or edits.
- * @param sendIcon a round icon button instead of the Send text. Editing keeps the Save text.
  */
-@Suppress("LongParameterList", "CyclomaticComplexMethod")
-@OptIn(ExperimentalLayoutApi::class)
+@Suppress("LongParameterList")
 @Composable
 public fun MonarchMessageComposer(
     label: String,
@@ -198,8 +196,89 @@ public fun MonarchMessageComposer(
     emojiPicker: (@Composable (onPick: (String) -> Unit, onDismiss: () -> Unit) -> Unit)? = null,
     attachments: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
-    compact: Boolean = false,
+): Unit = MonarchMessageComposer(
+    label = label,
+    state = state,
+    onSend = onSend,
+    modifier = modifier,
+    enabled = enabled,
+    editing = editing,
+    sending = sending,
+    hasAttachments = hasAttachments,
+    placeholder = placeholder,
+    replyTo = replyTo,
+    modes = modes,
+    selectedMode = selectedMode,
+    onModeChange = onModeChange,
+    mentions = mentions,
+    draftStatus = draftStatus,
+    sendShortcut = sendShortcut,
+    maxLength = maxLength,
+    typingIntervalMillis = typingIntervalMillis,
+    disabledReason = disabledReason,
+    labels = labels,
+    onAttach = onAttach,
+    onDismissReply = onDismissReply,
+    onCancelEdit = onCancelEdit,
+    onEditLast = onEditLast,
+    onTyping = onTyping,
+    onTypingStop = onTypingStop,
+    attachIcon = attachIcon,
+    emojiIcon = emojiIcon,
+    dismissIcon = dismissIcon,
+    emojiPicker = emojiPicker,
+    attachments = attachments,
+    actions = actions,
+    compact = false,
+    sendIcon = null,
+)
+
+/**
+ * A [MonarchMessageComposer] that can rest as one line, as a phone chat expects. The other parameters are those of the
+ * overload without [compact].
+ *
+ * @param compact one quiet line at rest (attach, text, send). The tools appear under the text while it is focused, has
+ * text or attachments, or edits.
+ * @param sendIcon a round icon button instead of the Send text. Editing keeps the Save text.
+ */
+@Suppress("LongParameterList", "CyclomaticComplexMethod")
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+public fun MonarchMessageComposer(
+    label: String,
+    state: TextFieldState,
+    onSend: suspend (MonarchMessageComposerMessage) -> Unit,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    editing: Boolean = false,
+    sending: Boolean = false,
+    hasAttachments: Boolean = false,
+    placeholder: String? = null,
+    replyTo: MonarchMessageComposerReply? = null,
+    modes: List<MonarchMessageComposerMode> = emptyList(),
+    selectedMode: String? = null,
+    onModeChange: ((String) -> Unit)? = null,
+    mentions: MonarchMessageComposerMentions? = null,
+    draftStatus: MonarchSaveStatus = MonarchSaveStatus.Idle,
+    sendShortcut: MonarchMessageComposerSendShortcut = MonarchMessageComposerSendShortcut.Enter,
+    maxLength: Int? = null,
+    typingIntervalMillis: Long = MonarchMessageComposerTokens.TYPING_INTERVAL_MILLIS,
+    disabledReason: String? = null,
+    labels: MonarchMessageComposerLabels = MonarchMessageComposerLabels(),
+    onAttach: (() -> Unit)? = null,
+    onDismissReply: (() -> Unit)? = null,
+    onCancelEdit: (() -> Unit)? = null,
+    onEditLast: (() -> Unit)? = null,
+    onTyping: (() -> Unit)? = null,
+    onTypingStop: (() -> Unit)? = null,
+    attachIcon: (@Composable () -> Unit)? = null,
+    emojiIcon: (@Composable () -> Unit)? = null,
+    dismissIcon: (@Composable () -> Unit)? = null,
     sendIcon: (@Composable () -> Unit)? = null,
+    emojiPicker: (@Composable (onPick: (String) -> Unit, onDismiss: () -> Unit) -> Unit)? = null,
+    attachments: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val tokens = MonarchMessageComposerTokens
     val colors = MonarchTheme.colors
@@ -260,7 +339,10 @@ public fun MonarchMessageComposer(
         }
         val shape = if (compact) MonarchTheme.shapes.xl else MonarchShapeDefaults.Container
         var focused by remember { mutableStateOf(false) }
-        val rest = compact && !focused && !editing && text.isEmpty() && !hasAttachments && !showSending
+        // Attach keeps its place while it has the keyboard focus: leaving the resting line would remove it.
+        var attachFocused by remember { mutableStateOf(false) }
+        val idle = !editing && text.isEmpty() && !hasAttachments && !showSending
+        val rest = compact && (!focused || attachFocused) && idle
         // Touch gets the accent border of a focused field; the ring is for moving around with a keyboard.
         val ring = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
         val box = tokens.boxColors(mode?.note == true, enabled, colors)
@@ -281,7 +363,14 @@ public fun MonarchMessageComposer(
                     loading = showSending,
                     loadingLabel = sendingName,
                     shape = MonarchTheme.shapes.full,
-                    icon = sendIcon,
+                    // The button pads its content, so the icon's slot is the space left in a circle and the icon
+                    // draws past it, centred.
+                    icon = {
+                        Box(
+                            modifier = Modifier.size(tokens.SendIconSlot).wrapContentSize(unbounded = true),
+                            contentAlignment = Alignment.Center,
+                        ) { sendIcon() }
+                    },
                 )
             } else {
                 // Nothing to send yet: the outlined look with disabled text stays readable and shows the button.
@@ -301,7 +390,11 @@ public fun MonarchMessageComposer(
                 .fillMaxWidth()
                 .then(if (ring) Modifier.monarchFocusRing(shape) else Modifier)
                 .monarchSurface(
-                    if (focused && enabled) MonarchSurfaceColors(box.container, box.content, colors.accentSolid) else box,
+                    if (focused && enabled) {
+                        MonarchSurfaceColors(box.container, box.content, colors.accentSolid)
+                    } else {
+                        box
+                    },
                     shape,
                 )
                 .onFocusChanged { focused = it.hasFocus }
@@ -330,7 +423,10 @@ public fun MonarchMessageComposer(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (rest && onAttach != null) {
-                    ToolButton(monarchString(labels.attach, R.string.monarch_messagecomposer_attach), attachIcon, enabled, onAttach)
+                    Box(Modifier.onFocusChanged { attachFocused = it.hasFocus }) {
+                        val name = monarchString(labels.attach, R.string.monarch_messagecomposer_attach)
+                        ToolButton(name, attachIcon, enabled, onAttach)
+                    }
                 }
                 BasicTextField(
                     state = state,

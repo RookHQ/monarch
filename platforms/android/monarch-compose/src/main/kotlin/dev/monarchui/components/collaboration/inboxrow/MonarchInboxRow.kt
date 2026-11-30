@@ -85,9 +85,8 @@ import kotlinx.coroutines.launch
  * @param interactionSource the interaction source of the row.
  * @param badges markers on the last line: status, SLA, priority.
  * @param trailing the end of the last line: a reference number or the assignee's avatar.
- * @param leading replaces the avatar for a row that is not a person, such as a channel mark. Decorative. Make it the
- * size of the avatars beside it, so the titles line up.
  */
+@Suppress("LongParameterList")
 @Composable
 public fun MonarchInboxRow(
     title: String,
@@ -112,7 +111,64 @@ public fun MonarchInboxRow(
     interactionSource: MutableInteractionSource? = null,
     badges: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    leading: (@Composable () -> Unit)? = null,
+): Unit = MonarchInboxRow(
+    title = title,
+    onClick = onClick,
+    modifier = modifier,
+    unread = unread,
+    unreadCount = unreadCount,
+    selected = selected,
+    current = current,
+    selecting = selecting,
+    preview = preview,
+    timestamp = timestamp,
+    now = now,
+    avatarName = avatarName,
+    avatarImage = avatarImage,
+    showAvatar = showAvatar,
+    icon = icon,
+    iconLabel = iconLabel,
+    onSelectedChange = onSelectedChange,
+    swipeActions = swipeActions,
+    labels = labels,
+    interactionSource = interactionSource,
+    badges = badges,
+    trailing = trailing,
+    leading = null,
+)
+
+/**
+ * A [MonarchInboxRow] with a mark in place of the avatar, for a row that is not a person, such as a channel. The other
+ * parameters are those of the overload without [leading].
+ *
+ * @param leading replaces the avatar. Decorative. Make it the size of the avatars beside it, so the titles line up.
+ * `null` shows the avatar.
+ */
+@Composable
+public fun MonarchInboxRow(
+    title: String,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+    unread: Boolean = false,
+    unreadCount: Int? = null,
+    selected: Boolean = false,
+    current: Boolean = false,
+    selecting: Boolean = false,
+    preview: String? = null,
+    timestamp: Long? = null,
+    now: Long? = null,
+    avatarName: String? = null,
+    avatarImage: Painter? = null,
+    showAvatar: Boolean = true,
+    icon: (@Composable () -> Unit)? = null,
+    iconLabel: String? = null,
+    onSelectedChange: ((Boolean) -> Unit)? = null,
+    swipeActions: List<MonarchInboxRowSwipeAction> = emptyList(),
+    labels: MonarchInboxRowLabels = MonarchInboxRowLabels(),
+    interactionSource: MutableInteractionSource? = null,
+    badges: (@Composable RowScope.() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val tokens = MonarchInboxRowTokens
     val isUnread = MonarchInboxRowLogic.isUnread(unread, unreadCount)
@@ -208,7 +264,8 @@ private fun Modifier.inboxRowInteraction(
         }
 }
 
-/** A checkbox while selecting, the avatar, or nothing. */
+/** A checkbox while selecting, the app's mark, the avatar, or nothing. */
+@Suppress("LongParameterList")
 private fun leadingOf(
     slot: (@Composable () -> Unit)?,
     checkbox: Boolean,

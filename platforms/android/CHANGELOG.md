@@ -10,10 +10,13 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.7 - 2026-11-30
+
 ### Added
 
-- `MonarchMessageComposer`: `compact` (one line at rest, tools while writing) and `sendIcon` (a round send button).
-- `MonarchInboxRow`: `leading`, a mark in place of the avatar for rows that are not people.
+- A `MonarchMessageComposer` overload with `compact` (one line at rest, tools while writing) and `sendIcon` (a round
+  send button).
+- A `MonarchInboxRow` overload with `leading`, a mark in place of the avatar for rows that are not people.
 
 ### Changed
 

@@ -1,6 +1,7 @@
 package dev.monarchui.components.collaboration
 
 import android.icu.util.TimeZone
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.monarchui.components.collaboration.inboxrow.MonarchInboxRow
 import dev.monarchui.components.collaboration.inboxrow.MonarchInboxRowAge
 import dev.monarchui.components.collaboration.inboxrow.MonarchInboxRowAgeUnit
@@ -69,6 +71,16 @@ internal object MonarchInboxRowFixtures : ComponentFixtures {
             MonarchInboxRow(
                 title = "Ana Lima",
                 onClick = {},
+                preview = "See you then",
+                timestamp = Now - Day,
+                now = Now,
+            )
+        },
+        fixture("a channel mark in place of the avatar") {
+            MonarchInboxRow(
+                title = "design",
+                onClick = {},
+                leading = { Icon(TestIcon, contentDescription = null, modifier = Modifier.size(40.dp)) },
                 preview = "See you then",
                 timestamp = Now - Day,
                 now = Now,
@@ -343,5 +355,13 @@ class MonarchInboxRowTest {
             assertEquals(c.accentSolid, t.swipeColors(MonarchInboxRowSwipeAction.Archive {}, c).container, theme.id)
             assertEquals(c.dangerSolid, t.swipeColors(MonarchInboxRowSwipeAction.Delete {}, c).container, theme.id)
         }
+    }
+
+    @Test
+    fun aTrailingLambdaStaysTheTrailingContent() {
+        rule.setMonarchContent(MonarchTestEnvironment()) {
+            MonarchInboxRow(title = "Billing", onClick = {}, avatarName = "Billing") { MonarchBadge(text = "#2041") }
+        }
+        rule.onNodeWithText("#2041", substring = true, useUnmergedTree = true).assertExists()
     }
 }
