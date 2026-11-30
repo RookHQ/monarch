@@ -23,6 +23,12 @@ internal object MonarchMessageComposerTokens {
     /** The card: 12dp on every side, so the top and the bottom match the sides. */
     val BoxPadding: PaddingValues = PaddingValues(MonarchTokens.Space.space3.dp)
 
+    /** The compact box: the 48dp targets inside carry the space, so it only adds a little at the sides. */
+    val CompactPadding: PaddingValues = PaddingValues(
+        horizontal = MonarchTokens.Space.space1.dp,
+        vertical = MonarchTokens.Space.space0_5.dp,
+    )
+
     /** The input's own box inside the card: 12dp at the sides, 10dp above and below one line of 14sp text. */
     val FieldPadding: PaddingValues = PaddingValues(
         horizontal = MonarchTokens.Space.space3.dp,

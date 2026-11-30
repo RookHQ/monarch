@@ -85,6 +85,8 @@ import kotlinx.coroutines.launch
  * @param interactionSource the interaction source of the row.
  * @param badges markers on the last line: status, SLA, priority.
  * @param trailing the end of the last line: a reference number or the assignee's avatar.
+ * @param leading replaces the avatar for a row that is not a person, such as a channel mark. Decorative. Make it the
+ * size of the avatars beside it, so the titles line up.
  */
 @Composable
 public fun MonarchInboxRow(
@@ -110,6 +112,7 @@ public fun MonarchInboxRow(
     interactionSource: MutableInteractionSource? = null,
     badges: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val tokens = MonarchInboxRowTokens
     val isUnread = MonarchInboxRowLogic.isUnread(unread, unreadCount)
@@ -146,7 +149,8 @@ public fun MonarchInboxRow(
             } else {
                 null
             },
-            leadingContent = leading(
+            leadingContent = leadingOf(
+                slot = leading,
                 checkbox = onSelectedChange != null && (selecting || selected),
                 selected = selected,
                 showAvatar = showAvatar,
@@ -205,7 +209,8 @@ private fun Modifier.inboxRowInteraction(
 }
 
 /** A checkbox while selecting, the avatar, or nothing. */
-private fun leading(
+private fun leadingOf(
+    slot: (@Composable () -> Unit)?,
     checkbox: Boolean,
     selected: Boolean,
     showAvatar: Boolean,
@@ -216,6 +221,9 @@ private fun leading(
         {
             MonarchCheckbox(checked = selected, onCheckedChange = null, modifier = Modifier.clearAndSetSemantics { })
         }
+    }
+    slot != null -> {
+        { Box(Modifier.clearAndSetSemantics { }) { slot() } }
     }
     showAvatar -> {
         { MonarchAvatar(image = avatarImage, name = avatarName, size = MonarchAvatarSize.Md, decorative = true) }

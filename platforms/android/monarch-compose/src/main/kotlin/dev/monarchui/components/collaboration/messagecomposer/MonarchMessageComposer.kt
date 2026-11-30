@@ -47,6 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import dev.monarchui.internal.MonarchSurfaceColors
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
@@ -155,6 +158,9 @@ import kotlinx.coroutines.launch
  * which is inserted at the caret, or `onDismiss` to close it. Adds the emoji button.
  * @param attachments the attachment row above the text, such as `MonarchAttachmentChip`s. Wraps onto new rows.
  * @param actions extra buttons before the send button, such as schedule or templates.
+ * @param compact one quiet line at rest (attach, text, send), as a phone chat expects. The tools appear under the
+ * text while it is focused, has text or attachments, or edits.
+ * @param sendIcon a round icon button instead of the Send text. Editing keeps the Save text.
  */
 @Suppress("LongParameterList", "CyclomaticComplexMethod")
 @OptIn(ExperimentalLayoutApi::class)
@@ -192,6 +198,8 @@ public fun MonarchMessageComposer(
     emojiPicker: (@Composable (onPick: (String) -> Unit, onDismiss: () -> Unit) -> Unit)? = null,
     attachments: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    compact: Boolean = false,
+    sendIcon: (@Composable () -> Unit)? = null,
 ) {
     val tokens = MonarchMessageComposerTokens
     val colors = MonarchTheme.colors
@@ -250,14 +258,55 @@ public fun MonarchMessageComposer(
                 labels = labels.mentionPicker,
             )
         }
-        val shape = MonarchShapeDefaults.Container
+        val shape = if (compact) MonarchTheme.shapes.xl else MonarchShapeDefaults.Container
+        var focused by remember { mutableStateOf(false) }
+        val rest = compact && !focused && !editing && text.isEmpty() && !hasAttachments && !showSending
+        // Touch gets the accent border of a focused field; the ring is for moving around with a keyboard.
+        val ring = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
+        val box = tokens.boxColors(mode?.note == true, enabled, colors)
+        val sendControl: @Composable () -> Unit = {
+            val variant = if (canSend || showSending) MonarchButtonVariant.Primary else MonarchButtonVariant.Secondary
+            val sendName = mode?.sendLabel ?: if (editing) {
+                monarchString(labels.save, R.string.monarch_messagecomposer_save)
+            } else {
+                monarchString(labels.send, R.string.monarch_messagecomposer_send)
+            }
+            val sendingName = monarchString(labels.sending, R.string.monarch_messagecomposer_sending)
+            if (sendIcon != null && !editing) {
+                MonarchIconButton(
+                    label = sendName,
+                    onClick = send,
+                    variant = if (canSend || showSending) variant else MonarchButtonVariant.Ghost,
+                    enabled = canSend,
+                    loading = showSending,
+                    loadingLabel = sendingName,
+                    shape = MonarchTheme.shapes.full,
+                    icon = sendIcon,
+                )
+            } else {
+                // Nothing to send yet: the outlined look with disabled text stays readable and shows the button.
+                MonarchButton(
+                    text = sendName,
+                    onClick = send,
+                    variant = variant,
+                    size = MonarchButtonSize.Sm,
+                    enabled = canSend,
+                    loading = showSending,
+                    loadingLabel = sendingName,
+                )
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .monarchFocusRing(shape)
-                .monarchSurface(tokens.boxColors(mode?.note == true, enabled, colors), shape)
-                .padding(tokens.BoxPadding),
-            verticalArrangement = Arrangement.spacedBy(tokens.InnerGap),
+                .then(if (ring) Modifier.monarchFocusRing(shape) else Modifier)
+                .monarchSurface(
+                    if (focused && enabled) MonarchSurfaceColors(box.container, box.content, colors.accentSolid) else box,
+                    shape,
+                )
+                .onFocusChanged { focused = it.hasFocus }
+                .padding(if (compact) tokens.CompactPadding else tokens.BoxPadding),
+            verticalArrangement = Arrangement.spacedBy(if (compact) MonarchTokens.Space.space0.dp else tokens.InnerGap),
         ) {
             when {
                 editing -> ContextBar(monarchString(labels.editing, R.string.monarch_messagecomposer_editing), null)
@@ -279,75 +328,81 @@ public fun MonarchMessageComposer(
                     verticalArrangement = Arrangement.spacedBy(tokens.InnerGap),
                 ) { attachments() }
             }
-            BasicTextField(
-                state = state,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus)
-                    .onFocusChanged { typing.focused(it.isFocused) }
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        val press = MessageComposerKey(
-                            key = event.key,
-                            shift = event.isShiftPressed,
-                            command = event.isCtrlPressed || event.isMetaPressed,
-                            hardware = event.nativeKeyEvent.flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0,
-                        )
-                        val action = MonarchMessageComposerKeys.keyAction(
-                            press = press,
-                            shortcut = sendShortcut,
-                            editing = editing && onCancelEdit != null,
-                            empty = state.text.isEmpty(),
-                            canEditLast = onEditLast != null,
-                        )
-                        when (action) {
-                            MessageComposerKeyAction.Send -> send()
-                            MessageComposerKeyAction.CancelEdit -> onCancelEdit?.invoke()
-                            MessageComposerKeyAction.EditLast -> onEditLast?.invoke()
-                            MessageComposerKeyAction.None -> return@onPreviewKeyEvent false
-                        }
-                        true
-                    }
-                    .semantics { contentDescription = label },
-                enabled = enabled,
-                textStyle = monarchFieldTextStyle().copy(
-                    color = if (enabled) colors.textDefault else colors.textDisabled,
-                ),
-                lineLimits = TextFieldLineLimits.MultiLine(1, tokens.MAX_LINES),
-                cursorBrush = SolidColor(tokens.cursorColor(colors)),
-                decorator = { field ->
-                    // The input has its own box inside the card, one surface step down, so it reads as a field.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = tokens.FieldMinHeight)
-                            .then(
-                                if (enabled) {
-                                    Modifier
-                                } else {
-                                    Modifier.background(
-                                        messageComposerFieldFill(mode?.note == true, enabled, colors),
-                                        MonarchTheme.shapes.md,
-                                    )
-                                },
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (rest && onAttach != null) {
+                    ToolButton(monarchString(labels.attach, R.string.monarch_messagecomposer_attach), attachIcon, enabled, onAttach)
+                }
+                BasicTextField(
+                    state = state,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focus)
+                        .onFocusChanged { typing.focused(it.isFocused) }
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            val press = MessageComposerKey(
+                                key = event.key,
+                                shift = event.isShiftPressed,
+                                command = event.isCtrlPressed || event.isMetaPressed,
+                                hardware = event.nativeKeyEvent.flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0,
                             )
-                            .padding(tokens.FieldPadding),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        val hint = mode?.placeholder ?: placeholder
-                        if (text.isEmpty() && hint != null) {
-                            Text(
-                                text = hint,
-                                style = monarchFieldTextStyle(),
-                                color = tokens.placeholderColor(colors),
+                            val action = MonarchMessageComposerKeys.keyAction(
+                                press = press,
+                                shortcut = sendShortcut,
+                                editing = editing && onCancelEdit != null,
+                                empty = state.text.isEmpty(),
+                                canEditLast = onEditLast != null,
                             )
+                            when (action) {
+                                MessageComposerKeyAction.Send -> send()
+                                MessageComposerKeyAction.CancelEdit -> onCancelEdit?.invoke()
+                                MessageComposerKeyAction.EditLast -> onEditLast?.invoke()
+                                MessageComposerKeyAction.None -> return@onPreviewKeyEvent false
+                            }
+                            true
                         }
-                        field()
-                    }
-                },
-            )
-            MonarchDivider(variant = MonarchDividerVariant.Subtle)
-            Row(
+                        .semantics { contentDescription = label },
+                    enabled = enabled,
+                    textStyle = monarchFieldTextStyle().copy(
+                        color = if (enabled) colors.textDefault else colors.textDisabled,
+                    ),
+                    lineLimits = TextFieldLineLimits.MultiLine(1, tokens.MAX_LINES),
+                    cursorBrush = SolidColor(tokens.cursorColor(colors)),
+                    decorator = { field ->
+                        // The input has its own box inside the card, one surface step down, so it reads as a field.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = tokens.FieldMinHeight)
+                                .then(
+                                    if (enabled) {
+                                        Modifier
+                                    } else {
+                                        Modifier.background(
+                                            messageComposerFieldFill(mode?.note == true, enabled, colors),
+                                            MonarchTheme.shapes.md,
+                                        )
+                                    },
+                                )
+                                .padding(tokens.FieldPadding),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            val hint = mode?.placeholder ?: placeholder
+                            if (text.isEmpty() && hint != null) {
+                                Text(
+                                    text = hint,
+                                    style = monarchFieldTextStyle(),
+                                    color = tokens.placeholderColor(colors),
+                                )
+                            }
+                            field()
+                        }
+                    },
+                )
+                if (rest) sendControl()
+            }
+            if (!compact) MonarchDivider(variant = MonarchDividerVariant.Subtle)
+            if (!rest) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
                 verticalAlignment = Alignment.CenterVertically,
@@ -382,24 +437,7 @@ public fun MonarchMessageComposer(
                         size = MonarchButtonSize.Sm,
                     )
                 }
-                MonarchButton(
-                    text = mode?.sendLabel ?: if (editing) {
-                        monarchString(labels.save, R.string.monarch_messagecomposer_save)
-                    } else {
-                        monarchString(labels.send, R.string.monarch_messagecomposer_send)
-                    },
-                    onClick = send,
-                    // Nothing to send yet: the outlined look with disabled text stays readable and shows the button.
-                    variant = if (canSend || showSending) {
-                        MonarchButtonVariant.Primary
-                    } else {
-                        MonarchButtonVariant.Secondary
-                    },
-                    size = MonarchButtonSize.Sm,
-                    enabled = canSend,
-                    loading = showSending,
-                    loadingLabel = monarchString(labels.sending, R.string.monarch_messagecomposer_sending),
-                )
+                sendControl()
             }
         }
         Footer(enabled, draftStatus, disabledReason, labels)
