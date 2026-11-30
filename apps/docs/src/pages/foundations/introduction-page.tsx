@@ -34,7 +34,7 @@ export function IntroductionPage() {
     <PageFrame
       eyebrow="Foundations"
       title="Introduction"
-      lead="Monarch is an open-source design system for startups, enterprise teams, independent designers and developers: anyone who wants their product to feel calm, clear and finished. It gives you design tokens, accessible React components and a conformance CLI that keeps every screen consistent as you grow, with no live service to depend on. It is open source under the Apache License 2.0."
+      lead="Monarch is a design system for startups, enterprise teams, independent designers and developers: anyone who wants their product to feel calm, clear and finished. It gives you design tokens, accessible React components and a conformance CLI that keeps every screen consistent as you grow, with no live service to depend on. It is licensed under the Apache License 2.0."
       meta={
         <>
           <Button asChild variant="primary" size="sm">

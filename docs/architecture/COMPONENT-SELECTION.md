@@ -1,7 +1,7 @@
 # Who Monarch serves and how components are chosen
 
 Monarch is the design system behind the web applications of Rook Platforms. It
-is also published as open source (Apache-2.0), so anyone can use the tokens, the
+is also published under the Apache License 2.0, so anyone can use the tokens, the
 React components and the conformance tool.
 
 ## Who it serves
