@@ -166,7 +166,8 @@ jobs:
     # Repository variable, so the pipeline can merge before the server is ready.
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # About 620,000 files. Usually a few minutes, but 10 minutes cancelled an upload halfway.
+    timeout-minutes: 60
     environment:
       name: production
       url: https://monarchui.dev
@@ -198,7 +199,9 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
           # The host key is pinned from the secret, never learned from the network.
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-          rsync -rptz --delete --delay-updates --chmod=D755,F644 \
+          # Old files are deleted only after every new file is in place. A plain --delete removes them
+          # during the upload, so an interrupted deploy left pages without their scripts.
+          rsync -rptz --delete-after --delay-updates --chmod=D755,F644 \
             -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
             out/ "$DEPLOY_USER@$DEPLOY_HOST:./"
           shred -u "$HOME/.ssh/deploy_key" || rm -f "$HOME/.ssh/deploy_key"
