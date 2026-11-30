@@ -8,7 +8,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -101,6 +105,29 @@ internal object MonarchMessageComposerFixtures : ComponentFixtures {
                 onSend = {},
                 maxLength = 280,
                 draftStatus = MonarchSaveStatus.Saved,
+            )
+        },
+        fixture("compact at rest, send icon") {
+            MonarchMessageComposer(
+                label = "Message #design",
+                state = rememberTextFieldState(),
+                onSend = {},
+                compact = true,
+                placeholder = "Message #design",
+                onAttach = {},
+                attachIcon = { Icon(TestIcon, contentDescription = null) },
+                sendIcon = { Icon(TestIcon, contentDescription = null) },
+            )
+        },
+        fixture("compact with text, send icon") {
+            MonarchMessageComposer(
+                label = "Message #design",
+                state = rememberTextFieldState("See you at 3"),
+                onSend = {},
+                compact = true,
+                onAttach = {},
+                attachIcon = { Icon(TestIcon, contentDescription = null) },
+                sendIcon = { Icon(TestIcon, contentDescription = null) },
             )
         },
         fixture("replying, dismissable") {
@@ -510,6 +537,57 @@ class MonarchMessageComposerTest {
             rule.waitForIdle()
             rule.onNodeWithText("Attach files").assertIsBefore(rule.onNodeWithText("Send"), direction)
         }
+    }
+
+    @Test
+    fun compactShowsTheToolsWhileTyping() {
+        rule.setMonarchContent(MonarchTestEnvironment()) {
+            MonarchMessageComposer(
+                label = "Message",
+                state = rememberTextFieldState(),
+                onSend = {},
+                compact = true,
+                onAttach = {},
+                sendIcon = { Icon(TestIcon, contentDescription = null) },
+                actions = { MonarchButton(text = "Schedule", onClick = {}) },
+            )
+        }
+        rule.onAllNodesWithText("Schedule").assertCountEquals(0)
+        rule.onNodeWithContentDescription("Send").assertTouchTargetAtLeast48dp(rule.density)
+        rule.onNodeWithContentDescription("Message").performTextInput("Hi")
+        rule.onAllNodesWithText("Schedule").assertCountEquals(1)
+        rule.onNodeWithContentDescription("Send").assertIsEnabled()
+    }
+
+    @Test
+    fun compactKeepsTheAttachButtonWhileItHasTheFocus() {
+        lateinit var inputMode: InputModeManager
+        rule.setMonarchContent(MonarchTestEnvironment()) {
+            inputMode = LocalInputModeManager.current
+            MonarchMessageComposer(
+                label = "Message",
+                state = rememberTextFieldState(),
+                onSend = {},
+                compact = true,
+                onAttach = {},
+                actions = { MonarchButton(text = "Schedule", onClick = {}) },
+            )
+        }
+        rule.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        rule.onNodeWithText("Attach files").requestFocus()
+        rule.waitForIdle()
+        rule.onNodeWithText("Attach files").assertIsFocused()
+        rule.onAllNodesWithText("Schedule").assertCountEquals(0)
+    }
+
+    @Test
+    fun aTrailingLambdaStaysTheActions() {
+        rule.setMonarchContent(MonarchTestEnvironment()) {
+            MonarchMessageComposer(label = "Message", state = rememberTextFieldState(), onSend = {}) {
+                MonarchButton(text = "Schedule", onClick = {})
+            }
+        }
+        rule.onAllNodesWithText("Schedule").assertCountEquals(1)
     }
 
     @Test

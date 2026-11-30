@@ -1,5 +1,11 @@
 # @rookcom/monarch-conformance
 
+## 0.5.5
+
+### Patch Changes
+
+- The README describes Monarch as licensed under the Apache License 2.0. The conformance package knows the 0.14.7 release.
+
 ## 0.5.4
 
 ### Patch Changes
