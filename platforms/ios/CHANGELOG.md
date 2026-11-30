@@ -8,6 +8,10 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.7 - 2026-11-30
+
+Released with Monarch for Android 0.14.7; Monarch for iOS has no code change.
+
 ## 0.14.6 - 2026-11-29
 
 The first release of Monarch for iOS, tagged `0.14.6` for Swift Package Manager. Work done before the version was

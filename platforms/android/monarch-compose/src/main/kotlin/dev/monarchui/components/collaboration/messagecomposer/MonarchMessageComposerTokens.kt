@@ -3,7 +3,10 @@ package dev.monarchui.components.collaboration.messagecomposer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.monarchui.components.actions.button.MonarchButtonSize
+import dev.monarchui.components.actions.button.MonarchButtonTokens
 import dev.monarchui.components.collaboration.mentionpicker.MonarchMentionItem
 import dev.monarchui.internal.MonarchSurfaceColors
 import dev.monarchui.theme.MonarchColors
@@ -22,6 +25,16 @@ internal object MonarchMessageComposerTokens {
 
     /** The card: 12dp on every side, so the top and the bottom match the sides. */
     val BoxPadding: PaddingValues = PaddingValues(MonarchTokens.Space.space3.dp)
+
+    /** The compact box: the 48dp targets inside carry the space, so it only adds a little at the sides. */
+    val CompactPadding: PaddingValues = PaddingValues(
+        horizontal = MonarchTokens.Space.space1.dp,
+        vertical = MonarchTokens.Space.space0_5.dp,
+    )
+
+    /** The slot of the send icon: the width left in the button's circle between its paddings. */
+    val SendIconSlot: Dp = MonarchButtonTokens.iconButtonSide(MonarchButtonSize.Md) -
+        MonarchButtonTokens.contentPadding(MonarchButtonSize.Md).calculateLeftPadding(LayoutDirection.Ltr) * 2
 
     /** The input's own box inside the card: 12dp at the sides, 10dp above and below one line of 14sp text. */
     val FieldPadding: PaddingValues = PaddingValues(

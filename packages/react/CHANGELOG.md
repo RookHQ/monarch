@@ -1,5 +1,11 @@
 # @rookcom/monarch-react
 
+## 0.14.7
+
+### Patch Changes
+
+- Monarch for Android 0.14.7: a compact `MonarchMessageComposer` with a send icon, a `leading` mark on `MonarchInboxRow`, and `MonarchCallTile` fills its height. The web components and Monarch for iOS have no code change.
+
 ## 0.14.6
 
 ### Patch Changes

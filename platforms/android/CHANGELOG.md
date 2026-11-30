@@ -10,6 +10,22 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.7 - 2026-11-30
+
+### Added
+
+- A `MonarchMessageComposer` overload with `compact` (one line at rest, tools while writing) and `sendIcon` (a round
+  send button).
+- A `MonarchInboxRow` overload with `leading`, a mark in place of the avatar for rows that are not people.
+
+### Changed
+
+- `MonarchMessageComposer` shows the accent border while focused by touch; the focus ring is for keyboard use.
+
+### Fixed
+
+- `MonarchCallTile` fills the height it is given, so the name bar stays at the bottom edge and off the face.
+
 ## 0.14.6 - 2026-11-29
 
 The first release of Monarch for Android, on Maven Central as `dev.monarchui`.

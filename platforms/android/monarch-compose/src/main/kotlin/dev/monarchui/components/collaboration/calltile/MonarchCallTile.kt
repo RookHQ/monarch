@@ -139,6 +139,8 @@ public fun MonarchCallTile(
             .background(tile.container)
             .then(border)
             .semantics { isTraversalGroup = true },
+        // A tile that is given a height fills it, so the name bar stays at the bottom edge and off the face.
+        propagateMinConstraints = true,
     ) {
         Box(modifier = Modifier.matchParentSize().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             if (video != null && showVideo) {
