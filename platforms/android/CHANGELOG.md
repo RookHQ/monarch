@@ -10,6 +10,13 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+### Changed
+
+- `MonarchSegmentedControl` looks current on Android: a soft pill track with a 3dp inset and a raised pill thumb
+  that slides between segments, with the xs shadow and a subtle hairline in light themes and one surface step up in
+  dark ones. Segments keep their full-height 48dp targets, equal widths with `fillWidth`, the radio-button
+  semantics and the `icon` slot (an icon or a status dot). The API is unchanged; the web keeps its own corners.
+
 ### Fixed
 
 - `MonarchMessageComposer` while editing: the "Editing message" context no longer draws an accent stripe and a band

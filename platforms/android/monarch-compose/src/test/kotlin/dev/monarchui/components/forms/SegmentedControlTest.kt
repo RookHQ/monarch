@@ -1,10 +1,15 @@
 package dev.monarchui.components.forms
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -20,9 +25,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.monarchui.components.forms.segmentedcontrol.MonarchSegmentedControl
 import dev.monarchui.components.forms.segmentedcontrol.MonarchSegmentedControlSize
 import dev.monarchui.components.forms.segmentedcontrol.MonarchSegmentedControlTokens
+import dev.monarchui.components.identity.presencedot.MonarchPresenceDot
+import dev.monarchui.components.identity.presencedot.MonarchPresenceStatus
 import dev.monarchui.foundation.icon.MonarchIcon
 import dev.monarchui.foundation.icon.MonarchIconSize
 import dev.monarchui.sampleicons.SampleIcons
@@ -57,6 +65,26 @@ internal object SegmentedControlFixtures : ComponentFixtures {
                 fillWidth = true,
                 disabledIndices = setOf(1),
             )
+        },
+        fixture("status with dots, full width") {
+            MonarchSegmentedControl(fillWidth = true) {
+                listOf(
+                    MonarchPresenceStatus.Online to "Active",
+                    MonarchPresenceStatus.Away to "Away",
+                    MonarchPresenceStatus.DoNotDisturb to "Do not disturb",
+                ).forEachIndexed { index, (status, label) ->
+                    Segment(
+                        selected = index == 0,
+                        onClick = {},
+                        label = label,
+                        icon = {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                MonarchPresenceDot(status, decorative = true)
+                            }
+                        },
+                    )
+                }
+            }
         },
         fixture("icons") {
             MonarchSegmentedControl {
@@ -172,10 +200,10 @@ class SegmentedControlTest {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             assertEquals(c.bgMuted, MonarchSegmentedControlTokens.track(c), theme.id)
-            // Light: the surface with a hairline. Dark: one surface step up, no border, no shadow.
+            // Light: the surface with a subtle hairline. Dark: one surface step up, no border.
             val pill = if (theme.isDark) c.bgEmphasis else c.bgSurface
             assertEquals(pill, MonarchSegmentedControlTokens.indicator(c, theme.isDark), theme.id)
-            val hairline = if (theme.isDark) Color.Transparent else c.borderDefault
+            val hairline = if (theme.isDark) Color.Transparent else c.borderSubtle
             assertEquals(hairline, MonarchSegmentedControlTokens.indicatorBorder(c, theme.isDark), theme.id)
             assertEquals(c.textDefault, MonarchSegmentedControlTokens.content(true, true, false, c), theme.id)
             assertEquals(c.textMuted, MonarchSegmentedControlTokens.content(false, true, false, c), theme.id)
@@ -184,10 +212,30 @@ class SegmentedControlTest {
     }
 
     @Test
+    fun withFillWidthTheSegmentsShareTheWidthEquallyWithA48dpTarget() {
+        val labels = listOf("Active", "Away", "Do not disturb")
+        rule.setMonarchContent {
+            MonarchSegmentedControl(
+                options = labels,
+                selectedIndex = 2,
+                onSelect = {},
+                modifier = Modifier.width(360.dp),
+                fillWidth = true,
+            )
+        }
+        val widths = labels.map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.width }
+        widths.forEach { assertEquals(widths[0], it, 1f) }
+        labels.forEach { rule.onNodeWithText(it).assertTouchTargetAtLeast48dp(rule.density) }
+        rule.onNodeWithText("Do not disturb").assertIsSelected()
+        rule.onNodeWithText("Active").assertIsNotSelected()
+    }
+
+    @Test
     fun theVisibleHeightsAreTheWebControlHeights() {
         assertEquals(32f, MonarchSegmentedControlTokens.trackHeight(MonarchSegmentedControlSize.Sm).value)
         assertEquals(36f, MonarchSegmentedControlTokens.trackHeight(MonarchSegmentedControlSize.Md).value)
-        assertEquals(32f, MonarchSegmentedControlTokens.pillHeight(MonarchSegmentedControlSize.Md).value)
+        // The thumb sits 3dp inside the pill track.
+        assertEquals(30f, MonarchSegmentedControlTokens.pillHeight(MonarchSegmentedControlSize.Md).value)
     }
 
     @Test

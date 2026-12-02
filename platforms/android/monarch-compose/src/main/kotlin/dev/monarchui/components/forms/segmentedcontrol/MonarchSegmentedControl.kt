@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -18,10 +19,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -44,28 +45,33 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import dev.monarchui.accessibility.MonarchTouchTarget
 import dev.monarchui.foundation.MonarchControlMetrics
 import dev.monarchui.foundation.MonarchMotion
+import dev.monarchui.foundation.monarchShadow
 import dev.monarchui.internal.choice.drawChoiceFocusRing
 import dev.monarchui.internal.choice.indicatorSpring
 import dev.monarchui.theme.MonarchTheme
 import dev.monarchui.tokens.MonarchTokens
+import kotlin.math.roundToInt
 
 /**
- * A segmented control: a muted track with a raised white pill under the chosen segment, for switching between a
- * few views of the same content ("List", "Board", "Grid"). Single choice, two to five short options.
+ * A segmented control: a soft pill track with a raised thumb under the chosen segment that slides to the next
+ * choice, for switching between a few views of the same content ("List", "Board", "Grid") or a short status
+ * ("Active", "Away", "Do not disturb"). Single choice, two to five short options. A segment's `icon` slot takes a
+ * leading icon or a status dot.
  *
  * It replaces the Material 3 `SegmentedButton`, whose outlined buttons with a check mark are not the Monarch
  * look. Behaviour is the platform's: every segment is `Modifier.selectable` with `Role.RadioButton` inside a
@@ -96,46 +102,58 @@ public fun MonarchSegmentedControl(
     val motion = MonarchTheme.motion
     val dark = MonarchTheme.isDark
     val trackColor = MonarchSegmentedControlTokens.track(colors)
-    val indicatorFill = MonarchSegmentedControlTokens.indicator(colors, dark)
-    val indicatorBorder = MonarchSegmentedControlTokens.indicatorBorder(colors, dark)
-    val trackRadius = MonarchTokens.Radius.md.dp
-    val pillRadius = MonarchTokens.Radius.sm.dp
-    val pad = MonarchSegmentedControlTokens.Pad
+    val thumbFill = MonarchSegmentedControlTokens.indicator(colors, dark)
+    val thumbBorder = MonarchSegmentedControlTokens.indicatorBorder(colors, dark)
+    val thumbShadow = MonarchTheme.elevation.xs
     val scope = remember(size, fillWidth) { SegmentScope(size, fillWidth) }
     val indicator = rememberIndicator(scope, motion)
-    Row(
+    Box(
         modifier = modifier
             .height(IntrinsicSize.Min)
             .onPlaced { scope.origin = it.positionInRoot() }
             .drawBehind {
-                // The track is the visible height; the 48dp of the segments around it is touch target.
+                // The track is the visible height, a soft pill; the 48dp of the segments around it is touch target.
                 val visible = MonarchSegmentedControlTokens.trackHeight(size).toPx()
                 drawRoundRect(
                     color = trackColor,
                     topLeft = Offset(0f, (this.size.height - visible) / 2),
                     size = Size(this.size.width, visible),
-                    cornerRadius = CornerRadius(trackRadius.toPx()),
+                    cornerRadius = CornerRadius(visible / 2),
                 )
-                // One indicator for the whole control: it slides to the chosen segment, the layout never moves.
-                val rect = indicator.value ?: return@drawBehind
-                val corner = CornerRadius(pillRadius.toPx())
-                drawRoundRect(indicatorFill, rect.topLeft, rect.size, corner)
-                val hairline = MonarchControlMetrics.BorderWidth.toPx()
-                drawRoundRect(
-                    color = indicatorBorder,
-                    topLeft = rect.topLeft + Offset(hairline / 2, hairline / 2),
-                    size = Size(rect.width - hairline, rect.height - hairline),
-                    cornerRadius = CornerRadius(corner.x - hairline / 2),
-                    style = Stroke(hairline),
-                )
-            }
-            .padding(horizontal = pad)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(pad),
-        verticalAlignment = Alignment.CenterVertically,
+            },
     ) {
-        scope.row = this
-        scope.content()
+        // One raised thumb for the whole control: it slides to the chosen segment, the layout never moves. It is
+        // placed in the layout phase, so the slide does not recompose the segments.
+        Box(
+            Modifier
+                .matchParentSize()
+                .layout { measurable, constraints ->
+                    val rect = indicator.value
+                    val placeable = rect?.let {
+                        measurable.measure(Constraints.fixed(it.width.roundToInt(), it.height.roundToInt()))
+                    }
+                    // The layer takes the control's size; it adds nothing when the control is measured unbounded.
+                    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+                    val height = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
+                    layout(width, height) {
+                        // The bounds are absolute, so the thumb is placed as is in right-to-left layouts too.
+                        if (rect != null) placeable?.place(rect.left.roundToInt(), rect.top.roundToInt())
+                    }
+                }
+                .monarchShadow(thumbShadow, CircleShape)
+                .background(thumbFill, CircleShape)
+                .border(MonarchControlMetrics.BorderWidth, thumbBorder, CircleShape),
+        )
+        Row(
+            modifier = Modifier
+                .padding(horizontal = MonarchSegmentedControlTokens.Inset)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(MonarchSegmentedControlTokens.Pad),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            scope.row = this
+            scope.content()
+        }
     }
 }
 
@@ -319,7 +337,7 @@ private fun SegmentedItem(
                 .drawWithContent {
                     drawContent()
                     if (focused && enabled) {
-                        drawChoiceFocusRing(ring, ringWidth.toPx(), MonarchTokens.Radius.sm.dp.toPx())
+                        drawChoiceFocusRing(ring, ringWidth.toPx(), this.size.height / 2)
                     }
                 }
                 .padding(horizontal = MonarchSegmentedControlTokens.horizontalPadding(size)),
