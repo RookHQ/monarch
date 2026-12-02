@@ -37,11 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -63,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monarchui.R
 import dev.monarchui.accessibility.MonarchTouchTarget
@@ -402,12 +404,15 @@ public fun MonarchMessageComposer(
             verticalArrangement = Arrangement.spacedBy(if (compact) MonarchTokens.Space.space0.dp else tokens.InnerGap),
         ) {
             when {
-                editing -> ContextBar(monarchString(labels.editing, R.string.monarch_messagecomposer_editing), null)
-                replyTo != null -> ContextBar(
-                    leading = MonarchGlyphs.Reply,
+                editing -> EditingContext(
+                    title = monarchString(labels.editing, R.string.monarch_messagecomposer_editing),
+                    compact = compact,
+                )
+                replyTo != null -> ReplyContext(
                     title = labels.replyingTo?.invoke(replyTo.author)
                         ?: stringResource(R.string.monarch_messagecomposer_replying_to, replyTo.author),
                     excerpt = replyTo.excerpt,
+                    compact = compact,
                 ) {
                     if (onDismissReply != null) {
                         val name = monarchString(labels.dismissReply, R.string.monarch_messagecomposer_dismiss_reply)
@@ -658,29 +663,74 @@ private fun ModeButtons(
     }
 }
 
-/** The reply or edit context: one TalkBack element, with an optional button after it. */
+/**
+ * The edit context: a muted pencil and "Editing message" on the start edge of the text, with no band or rule, so the
+ * card's outline stays the only frame. One TalkBack element.
+ */
 @Composable
-private fun ContextBar(
-    title: String,
-    excerpt: String?,
-    leading: ImageVector? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val accent = MonarchTheme.colors.accentSolid
+private fun EditingContext(title: String, compact: Boolean) {
+    val muted = MonarchMessageComposerTokens.mutedColor(MonarchTheme.colors)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MonarchTheme.shapes.sm)
-            .background(MonarchTheme.colors.bgSubtle)
+            .padding(MonarchMessageComposerTokens.editingPadding(compact))
+            .semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MonarchTokens.Space.space1_5.dp),
+    ) {
+        MonarchIcon(MonarchGlyphs.Edit, contentDescription = null, size = MonarchIconSize.Sm, tint = muted)
+        // 12sp medium, as the web's context title: a quiet state line, weaker than the text being edited.
+        Text(
+            text = title,
+            style = MonarchTheme.typography.caption.copy(fontWeight = FontWeight.Medium),
+            color = muted,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * The reply context: a quote of the message on a subtle band, with the accent rule as a rounded bar inside it, so
+ * nothing is cut by the band's corners or the card's. The band keeps clear of the card's rounded corners. One
+ * TalkBack element, with an optional button after it.
+ */
+@Composable
+private fun ReplyContext(
+    title: String,
+    excerpt: String?,
+    compact: Boolean,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val rule = MonarchMessageComposerTokens.ruleColor(MonarchTheme.colors)
+    Row(
+        modifier = Modifier
+            .padding(MonarchMessageComposerTokens.replyInset(compact))
+            .fillMaxWidth()
+            .background(MonarchTheme.colors.bgSubtle, MonarchTheme.shapes.sm)
             .drawBehind {
-                drawRect(accent, size = Size(MonarchTokens.Space.space0_5.dp.toPx(), size.height))
+                val width = MonarchMessageComposerTokens.RuleWidth.toPx()
+                val inset = MonarchMessageComposerTokens.RuleInset.toPx()
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - inset - width else inset
+                drawRoundRect(
+                    color = rule,
+                    topLeft = Offset(x, inset),
+                    size = Size(width, size.height - inset * 2),
+                    cornerRadius = CornerRadius(width / 2),
+                )
             }
             .padding(start = MonarchTokens.Space.space3.dp)
-            .heightIn(min = if (trailing != null) MonarchTouchTarget.Minimum else MonarchTokens.Space.space0.dp),
+            .heightIn(min = if (trailing != null) MonarchTouchTarget.Minimum else MonarchTokens.Space.space0.dp)
+            .padding(vertical = if (trailing != null) MonarchTokens.Space.space0.dp else MonarchTokens.Space.space1_5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MonarchTokens.Space.space2.dp),
     ) {
-        leading?.let { MonarchIcon(it, contentDescription = null, size = MonarchIconSize.Sm) }
+        MonarchIcon(
+            MonarchGlyphs.Reply,
+            contentDescription = null,
+            size = MonarchIconSize.Sm,
+            tint = MonarchMessageComposerTokens.mutedColor(MonarchTheme.colors),
+        )
         Column(
             modifier = Modifier
                 .weight(1f)

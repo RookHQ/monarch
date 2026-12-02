@@ -18,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.collaboration.mentionpicker.MonarchMentionItem
@@ -146,6 +148,30 @@ internal object MonarchMessageComposerFixtures : ComponentFixtures {
                 onSend = {},
                 editing = true,
                 onCancelEdit = {},
+            )
+        },
+        fixture("compact editing, send icon") {
+            MonarchMessageComposer(
+                label = "Message",
+                state = rememberTextFieldState("Fixed the typo"),
+                onSend = {},
+                compact = true,
+                editing = true,
+                onCancelEdit = {},
+                onAttach = {},
+                attachIcon = { Icon(TestIcon, contentDescription = null) },
+                sendIcon = { Icon(TestIcon, contentDescription = null) },
+            )
+        },
+        fixture("compact replying, dismissable") {
+            MonarchMessageComposer(
+                label = "Message",
+                state = rememberTextFieldState(),
+                onSend = {},
+                compact = true,
+                replyTo = MonarchMessageComposerReply("Ana Ruiz", "Are we still on for the review this afternoon?"),
+                onDismissReply = {},
+                sendIcon = { Icon(TestIcon, contentDescription = null) },
             )
         },
         fixture("modes, note selected") {
@@ -300,6 +326,29 @@ class MonarchMessageComposerTest {
         rule.onAllNodesWithText("Send").assertCountEquals(0)
         rule.onNodeWithText("Cancel").performClick()
         assertEquals(1, cancelled)
+    }
+
+    @Test
+    fun theEditingContextStartsOnTheTextEdge() {
+        var compact by mutableStateOf(false)
+        rule.setMonarchContent {
+            MonarchMessageComposer(
+                label = "Message",
+                state = rememberTextFieldState("Fixed"),
+                onSend = {},
+                compact = compact,
+                editing = true,
+                onCancelEdit = {},
+            )
+        }
+        listOf(false, true).forEach { value ->
+            compact = value
+            rule.waitForIdle()
+            val fieldLeft = rule.onNode(field).getBoundsInRoot().left
+            val titleLeft = rule.onNodeWithText("Editing message", useUnmergedTree = true).getBoundsInRoot().left
+            // The pencil starts where the text starts (the field's 12dp), then 16dp of icon and a 6dp gap.
+            assertEquals((fieldLeft + 34.dp).value, titleLeft.value, 0.5f, "compact = $value")
+        }
     }
 
     @Test
@@ -617,6 +666,7 @@ class MonarchMessageComposerTest {
             assertEquals(c.dangerStrong, t.countColor(over = true, colors = c), theme.id)
             assertEquals(c.textMuted, t.countColor(over = false, colors = c), theme.id)
             assertEquals(c.textSubtle, t.placeholderColor(c), theme.id)
+            assertEquals(c.accentBorder, t.ruleColor(c), theme.id)
         }
     }
 }
