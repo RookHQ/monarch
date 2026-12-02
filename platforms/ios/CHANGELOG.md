@@ -8,6 +8,10 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.8 - 2026-12-02
+
+Released with Monarch for React 0.14.8; Monarch for iOS has no code change.
+
 ## 0.14.7 - 2026-11-30
 
 Released with Monarch for Android 0.14.7; Monarch for iOS has no code change.
