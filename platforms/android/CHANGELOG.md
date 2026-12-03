@@ -10,6 +10,20 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+### Changed
+
+- `MonarchSegmentedControl` looks current on Android: a soft pill track with a 3dp inset and a raised pill thumb
+  that slides between segments, with the xs shadow and a subtle hairline in light themes and one surface step up in
+  dark ones. Segments keep their full-height 48dp targets, equal widths with `fillWidth`, the radio-button
+  semantics and the `icon` slot (an icon or a status dot). The API is unchanged; the web keeps its own corners.
+
+### Fixed
+
+- `MonarchMessageComposer` while editing: the "Editing message" context no longer draws an accent stripe and a band
+  that the composer's rounded border cut, most visibly with `compact = true`. It is a muted pencil and label on the
+  start edge of the text, as on the web. The reply quote draws its rule in the accent border colour as a rounded bar
+  inside its band, and in the compact box the band keeps clear of the rounded corners.
+
 ## 0.14.8 - 2026-12-02
 
 Released with Monarch for React 0.14.8; Monarch for Android has no code change.
