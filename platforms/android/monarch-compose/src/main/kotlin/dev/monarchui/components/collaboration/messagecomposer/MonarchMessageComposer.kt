@@ -673,7 +673,7 @@ private fun EditingContext(title: String, compact: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(MonarchMessageComposerTokens.editingPadding(compact))
+            .padding(MonarchMessageComposerBandTokens.editingPadding(compact))
             .semantics(mergeDescendants = true) { },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MonarchTokens.Space.space1_5.dp),
@@ -702,15 +702,15 @@ private fun ReplyContext(
     compact: Boolean,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val rule = MonarchMessageComposerTokens.ruleColor(MonarchTheme.colors)
+    val rule = MonarchMessageComposerBandTokens.ruleColor(MonarchTheme.colors)
     Row(
         modifier = Modifier
-            .padding(MonarchMessageComposerTokens.replyInset(compact))
+            .padding(MonarchMessageComposerBandTokens.replyInset(compact))
             .fillMaxWidth()
             .background(MonarchTheme.colors.bgSubtle, MonarchTheme.shapes.sm)
             .drawBehind {
-                val width = MonarchMessageComposerTokens.RuleWidth.toPx()
-                val inset = MonarchMessageComposerTokens.RuleInset.toPx()
+                val width = MonarchMessageComposerBandTokens.RuleWidth.toPx()
+                val inset = MonarchMessageComposerBandTokens.RuleInset.toPx()
                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - inset - width else inset
                 drawRoundRect(
                     color = rule,
@@ -721,7 +721,9 @@ private fun ReplyContext(
             }
             .padding(start = MonarchTokens.Space.space3.dp)
             .heightIn(min = if (trailing != null) MonarchTouchTarget.Minimum else MonarchTokens.Space.space0.dp)
-            .padding(vertical = if (trailing != null) MonarchTokens.Space.space0.dp else MonarchTokens.Space.space1_5.dp),
+            .padding(
+                vertical = if (trailing != null) MonarchTokens.Space.space0.dp else MonarchTokens.Space.space1_5.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MonarchTokens.Space.space2.dp),
     ) {

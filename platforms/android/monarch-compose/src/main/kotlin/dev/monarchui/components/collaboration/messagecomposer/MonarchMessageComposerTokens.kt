@@ -42,36 +42,6 @@ internal object MonarchMessageComposerTokens {
         vertical = MonarchTokens.Space.space2_5.dp,
     )
 
-    /** The width of the reply quote's accent rule, as the web's 3px inline-start border. */
-    val RuleWidth: Dp = 3.dp
-
-    /** The space between the reply quote's rule and the band's start, top and bottom edges. */
-    val RuleInset: Dp = MonarchTokens.Space.space1.dp
-
-    /**
-     * The edit context's padding: its pencil starts on the text's start edge (the field's own 12dp), and in the
-     * compact box it steps down from the rounded top edge.
-     */
-    fun editingPadding(compact: Boolean): PaddingValues = PaddingValues(
-        start = FieldPadding.calculateLeftPadding(LayoutDirection.Ltr),
-        end = FieldPadding.calculateLeftPadding(LayoutDirection.Ltr),
-        top = if (compact) MonarchTokens.Space.space2.dp else MonarchTokens.Space.space0.dp,
-    )
-
-    /** The reply band's inset: in the compact box it keeps clear of the rounded corners. */
-    fun replyInset(compact: Boolean): PaddingValues = if (compact) {
-        PaddingValues(
-            start = MonarchTokens.Space.space1.dp,
-            end = MonarchTokens.Space.space1.dp,
-            top = MonarchTokens.Space.space1_5.dp,
-        )
-    } else {
-        PaddingValues(MonarchTokens.Space.space0.dp)
-    }
-
-    /** The colour of the reply quote's rule: the accent border, as on the web and iOS. */
-    fun ruleColor(colors: MonarchColors): Color = colors.accentBorder
-
     /** The least height of the input box. */
     val FieldMinHeight: Dp = MonarchTokens.Space.space12.dp
 
@@ -133,4 +103,37 @@ internal object MonarchMessageComposerTokens {
 
     /** The caret colour. */
     fun cursorColor(colors: MonarchColors): Color = colors.accentSolid
+}
+
+/** Tokens of the bands above the input: the reply quote and the edit context. */
+internal object MonarchMessageComposerBandTokens {
+    /** The width of the reply quote's accent rule, as the web's 3px inline-start border. */
+    val RuleWidth: Dp = 3.dp
+
+    /** The space between the reply quote's rule and the band's start, top and bottom edges. */
+    val RuleInset: Dp = MonarchTokens.Space.space1.dp
+
+    /**
+     * The edit context's padding: its pencil starts on the text's start edge (the field's own 12dp), and in the
+     * compact box it steps down from the rounded top edge.
+     */
+    fun editingPadding(compact: Boolean): PaddingValues = PaddingValues(
+        start = MonarchMessageComposerTokens.FieldPadding.calculateLeftPadding(LayoutDirection.Ltr),
+        end = MonarchMessageComposerTokens.FieldPadding.calculateLeftPadding(LayoutDirection.Ltr),
+        top = if (compact) MonarchTokens.Space.space2.dp else MonarchTokens.Space.space0.dp,
+    )
+
+    /** The reply band's inset: in the compact box it keeps clear of the rounded corners. */
+    fun replyInset(compact: Boolean): PaddingValues = if (compact) {
+        PaddingValues(
+            start = MonarchTokens.Space.space1.dp,
+            end = MonarchTokens.Space.space1.dp,
+            top = MonarchTokens.Space.space1_5.dp,
+        )
+    } else {
+        PaddingValues(MonarchTokens.Space.space0.dp)
+    }
+
+    /** The colour of the reply quote's rule: the accent border, as on the web and iOS. */
+    fun ruleColor(colors: MonarchColors): Color = colors.accentBorder
 }
