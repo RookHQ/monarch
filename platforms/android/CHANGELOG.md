@@ -10,6 +10,10 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.8 - 2026-12-02
+
+Released with Monarch for React 0.14.8; Monarch for Android has no code change.
+
 ## 0.14.7 - 2026-11-30
 
 ### Added
