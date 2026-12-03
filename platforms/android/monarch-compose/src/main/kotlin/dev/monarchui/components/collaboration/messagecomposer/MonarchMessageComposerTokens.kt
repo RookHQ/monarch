@@ -108,7 +108,7 @@ internal object MonarchMessageComposerTokens {
 /** Tokens of the bands above the input: the reply quote and the edit context. */
 internal object MonarchMessageComposerBandTokens {
     /** The width of the reply quote's accent rule, as the web's 3px inline-start border. */
-    val RuleWidth: Dp = 3.dp
+    val RuleWidth: Dp = (MonarchTokens.Space.space0_5 + MonarchTokens.Space.px).dp
 
     /** The space between the reply quote's rule and the band's start, top and bottom edges. */
     val RuleInset: Dp = MonarchTokens.Space.space1.dp

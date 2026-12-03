@@ -14,7 +14,7 @@ internal object MonarchSegmentedControlTokens {
     val Pad: Dp = MonarchTokens.Space.space0_5.dp
 
     /** The space around the thumb inside the pill track: 3dp, so the thumb sits inside the track's curve. */
-    val Inset: Dp = 3.dp
+    val Inset: Dp = (MonarchTokens.Space.space0_5 + MonarchTokens.Space.px).dp
 
     /** The gap between a segment's icon, text, count and suffix: 6dp. */
     val ContentGap: Dp = MonarchTokens.Space.space1_5.dp
