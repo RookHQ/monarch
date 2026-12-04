@@ -8,6 +8,14 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.9 - 2026-12-04
+
+### Fixed
+
+- `MonarchMessageComposer` while editing: the "Editing message" context is a muted pencil and label on the start
+  edge of the text, with no band or rule, as on the web. The reply quote draws its rule as a rounded bar inside its
+  band, so the band's corners no longer cut it.
+
 ## 0.14.8 - 2026-12-02
 
 Released with Monarch for React 0.14.8; Monarch for iOS has no code change.

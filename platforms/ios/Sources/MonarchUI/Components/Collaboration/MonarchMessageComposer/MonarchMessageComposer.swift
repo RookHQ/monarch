@@ -279,45 +279,66 @@ public struct MonarchMessageComposer<Attachments: View, Actions: View>: View {
 
     @ViewBuilder private var context: some View {
         if let title = Tokens.contextTitle(isEditing: isEditing, replyTo: replyTo, labels: labels) {
-            HStack(alignment: .center, spacing: Tokens.contextSpacing) {
-                Rectangle()
-                    .fill(theme.colors[role: \.accentBorder])
-                    .frame(width: Tokens.contextRuleWidth)
-                HStack(alignment: .firstTextBaseline, spacing: Tokens.contextSpacing) {
-                    MonarchIcon(systemName: isEditing ? Tokens.editSymbol : Tokens.replySymbol, size: .sm)
-                        .foregroundStyle(theme.colors.textMuted)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(title)
-                            .monarchTextStyle(.label)
-                            .foregroundStyle(theme.colors.textDefault)
-                        if !isEditing, let excerpt = replyTo?.excerpt, !excerpt.isEmpty {
-                            Text(excerpt)
-                                .monarchTextStyle(.caption)
-                                .foregroundStyle(theme.colors.textMuted)
-                                .lineLimit(1)
-                        }
-                    }
+            if isEditing {
+                // Editing is a state, not a quote: a muted pencil and label on the text's start edge, no band or rule.
+                HStack(alignment: .center, spacing: Tokens.editingSpacing) {
+                    MonarchIcon(systemName: Tokens.editSymbol, size: .sm)
+                    Text(title)
+                        .monarchTextStyle(.caption, weight: .medium)
+                        .lineLimit(1)
                 }
+                .foregroundStyle(theme.colors.textMuted)
+                .padding(.horizontal, Tokens.padding + Tokens.textPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                if !isEditing, let onDismissReply {
-                    iconButton(
-                        Tokens.dismissSymbol,
-                        label: labels.dismissReply ?? MonarchMessageComposerStrings.dismissReply
-                    ) {
-                        onDismissReply()
-                        isFocused = true
+            } else {
+                replyContext(title: title)
+            }
+        }
+    }
+
+    /// The reply quote: a subtle band with the accent rule as a rounded bar inside it, so no corner cuts the rule.
+    private func replyContext(title: String) -> some View {
+        HStack(alignment: .center, spacing: Tokens.contextSpacing) {
+            Capsule()
+                .fill(theme.colors[role: \.accentBorder])
+                .frame(width: Tokens.contextRuleWidth)
+                .padding(.vertical, Tokens.contextRuleInset)
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.contextSpacing) {
+                MonarchIcon(systemName: Tokens.replySymbol, size: .sm)
+                    .foregroundStyle(theme.colors.textMuted)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .monarchTextStyle(.label)
+                        .foregroundStyle(theme.colors.textDefault)
+                    if let excerpt = replyTo?.excerpt, !excerpt.isEmpty {
+                        Text(excerpt)
+                            .monarchTextStyle(.caption)
+                            .foregroundStyle(theme.colors.textMuted)
+                            .lineLimit(1)
                     }
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.trailing, Tokens.contextSpacing)
-            .background(
-                theme.colors[role: \.bgSubtle],
-                in: MonarchShapes.control
-            )
-            .clipShape(MonarchShapes.control)
+            .padding(.vertical, Tokens.contextRuleInset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            if let onDismissReply {
+                iconButton(
+                    Tokens.dismissSymbol,
+                    label: labels.dismissReply ?? MonarchMessageComposerStrings.dismissReply
+                ) {
+                    onDismissReply()
+                    isFocused = true
+                }
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, Tokens.contextRuleInset)
+        .padding(.trailing, Tokens.contextSpacing)
+        .background(
+            theme.colors[role: \.bgSubtle],
+            in: MonarchShapes.control
+        )
     }
 
     private var field: some View {
