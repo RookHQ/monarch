@@ -10,6 +10,8 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.9 - 2026-12-04
+
 ### Changed
 
 - `MonarchSegmentedControl` looks current on Android: a soft pill track with a 3dp inset and a raised pill thumb

@@ -8,6 +8,8 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.9 - 2026-12-04
+
 ### Fixed
 
 - `MonarchMessageComposer` while editing: the "Editing message" context is a muted pencil and label on the start
