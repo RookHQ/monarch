@@ -63,13 +63,15 @@ enum SnapshotRenderer {
         rendered(set, key, scale: scale, now: now)?.pixels
     }
 
-    /// The first scale whose PNG fits the size limit, with that PNG. If none fits, the smallest.
+    /// The first scale that draws something and whose PNG fits the size limit, with that PNG. If none fits,
+    /// the smallest. A tall gallery at a high scale is past the largest image ImageRenderer draws and comes
+    /// out as one colour, which is tiny: it must not win, so a lower scale is tried.
     static func fitted(_ set: FixtureSet, _ key: SnapshotKey) -> (pixels: Pixels, png: Data, scale: Double)? {
         var last: (Pixels, Data, Double)?
         for scale in SnapshotEnvironment.scales {
             guard let result = rendered(set, key, scale: scale) else { return nil }
             last = (result.pixels, result.png, scale)
-            if result.png.count <= SnapshotEnvironment.maxBytes { break }
+            if !result.pixels.isBlank, result.png.count <= SnapshotEnvironment.maxBytes { break }
         }
         return last.map { (pixels: $0.0, png: $0.1, scale: $0.2) }
     }
