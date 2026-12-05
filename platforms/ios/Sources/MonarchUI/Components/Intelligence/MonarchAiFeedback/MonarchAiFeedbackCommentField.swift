@@ -26,7 +26,7 @@ struct MonarchAiFeedbackCommentField: View {
     }
 
     private var field: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         let border = MonarchTextFieldTokens.border(hasError: error != nil, isEnabled: isEnabled)
         let background = MonarchTextFieldTokens.background(isEnabled: isEnabled)
         return TextField(

@@ -52,7 +52,7 @@ import dev.monarchui.theme.MonarchTheme
  * @param loading draws a spinner in place of the icon and ignores taps; the button keeps its size.
  * @param loadingLabel the state announced while [loading]. `null` uses the built-in string
  * `monarch_button_loading`.
- * @param shape the outline of the button and its focus ring. `null` uses the medium Monarch shape.
+ * @param shape the outline of the button and its focus ring. `null` uses the Monarch action shape (a circle).
  * @param interactionSource the source of the press, focus and hover interactions of the button.
  * @param icon the icon, for example a `MonarchIcon` with a `null` content description.
  */
@@ -79,7 +79,7 @@ public fun MonarchIconButton(
         enabled = enabled,
         loading = loading,
         loadingLabel = loadingLabel,
-        shape = shape ?: MonarchTheme.shapes.md,
+        shape = shape ?: MonarchTheme.shapes.action,
         interactionSource = interactionSource,
         touchTarget = Modifier.monarchMinimumTouchTarget(),
         minHeight = side,
@@ -108,7 +108,7 @@ public fun MonarchIconButton(
  * status tone when on means that status. Neutral uses the accent.
  * @param outlined draws a 1dp outline around the button: the default border when off, the tone's border when on.
  * It is the look of a control that must read as a button on a busy surface, such as over a call.
- * @param shape the outline of the button and its focus ring. `null` uses the medium Monarch shape.
+ * @param shape the outline of the button and its focus ring. `null` uses the Monarch action shape (a circle).
  * @param interactionSource the source of the press, focus and hover interactions of the button.
  * @param icon the icon, for example a `MonarchIcon` with a `null` content description.
  */
@@ -131,7 +131,7 @@ public fun MonarchIconButton(
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
-    val outline = shape ?: MonarchTheme.shapes.md
+    val outline = shape ?: MonarchTheme.shapes.action
     val colors = MonarchTheme.colors
     val look = toggleLook(colors, checked, enabled, pressed || hovered, tone, outlined)
     val ring = if (focused && enabled) {

@@ -865,6 +865,15 @@ public object MonarchTokens {
         public const val full: Float = 9999f
     }
 
+    /** Corner radius by role: pills for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows. */
+    public object Shape {
+        public const val action: Float = 9999f
+        public const val field: Float = 12f
+        public const val surface: Float = 16f
+        public const val overlay: Float = 20f
+        public const val row: Float = 8f
+    }
+
     /** Heights that keep buttons and fields aligned in a row. Touch targets are a separate, larger minimum set by each platform. */
     public object Control {
         public const val xs: Float = 28f

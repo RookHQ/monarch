@@ -112,7 +112,7 @@ private fun AddressAutocompleteCard(
     suggestionIcon: (@Composable () -> Unit)?,
 ) {
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val shadow = if (MonarchTheme.isDark) MonarchTokens.Space.space0.dp else MonarchMenuTokens.ShadowElevation
     val border = MonarchMenuTokens.border(colors, MonarchTheme.isDark, MonarchTheme.isHighContrast)
     Box(

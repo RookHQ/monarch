@@ -117,9 +117,9 @@ public struct MonarchAttachmentChip: View {
         .padding(.leading, MonarchAttachmentChipTokens.leadingPadding)
         .padding(.trailing, hasButtons ? 0 : MonarchAttachmentChipTokens.leadingPadding)
         .padding(.vertical, MonarchAttachmentChipTokens.verticalPadding)
-        .background(MonarchShapes.control.fill(theme.colors[role: MonarchAttachmentChipTokens.fill]))
+        .background(MonarchShapes.action.fill(theme.colors[role: MonarchAttachmentChipTokens.fill]))
         .overlay(
-            MonarchShapes.control
+            MonarchShapes.action
                 .strokeBorder(
                     theme.colors[role: MonarchAttachmentChipTokens.border],
                     lineWidth: MonarchShapes.borderWidth

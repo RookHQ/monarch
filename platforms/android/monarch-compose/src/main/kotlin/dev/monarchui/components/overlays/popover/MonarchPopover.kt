@@ -92,7 +92,7 @@ public fun MonarchPopover(
     val maxWidth = minOf(MonarchPopoverTokens.MaxWidth, windowWidth - MonarchPopoverTokens.WindowMargin * 2)
     val motion = MonarchTheme.motion
     val colors = MonarchPopoverTokens.colors(MonarchTheme.colors, MonarchTheme.isHighContrast)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     // A dark theme separates the panel by its lighter surface and border, not a shadow.
     val dark = MonarchTheme.isDark
     // The popup is a window of its own, which reads the configuration of the activity again: hand it the one this

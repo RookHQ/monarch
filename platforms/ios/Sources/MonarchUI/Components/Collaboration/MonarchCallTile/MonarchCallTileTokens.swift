@@ -9,7 +9,7 @@ enum MonarchCallTileTokens {
     /// How long a reaction floats, in seconds.
     static let reactionDuration: TimeInterval = 3
     /// The corner radius of the tile.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The width of the speaking border.
     static let speakingBorderWidth: CGFloat = MonarchTokens.Space.space0_5
     /// The width of the ring around the avatar of a speaking person who has no video.

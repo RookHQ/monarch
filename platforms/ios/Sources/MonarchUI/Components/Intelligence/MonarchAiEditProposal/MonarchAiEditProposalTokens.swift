@@ -30,7 +30,7 @@ enum MonarchAiEditProposalTokens {
     /// Padding inside a change.
     static let hunkPadding: CGFloat = MonarchTokens.Space.space3
     /// The corner radius of the card.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The corner radius of a change.
     static let hunkCornerRadius: CGFloat = MonarchTokens.Radius.md
     /// The width of the AI bar on the leading edge of the card.

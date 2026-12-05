@@ -122,6 +122,7 @@ function colorScopes(path: string): FigmaScope[] {
 const NUMBER_SCOPES: Readonly<Record<string, readonly FigmaScope[]>> = {
   space: ['GAP', 'WIDTH_HEIGHT'],
   radius: ['CORNER_RADIUS'],
+  shape: ['CORNER_RADIUS'],
   control: ['WIDTH_HEIGHT'],
 };
 

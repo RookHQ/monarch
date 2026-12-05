@@ -19,7 +19,7 @@ enum MonarchPasswordInputTokens {
     /// The gap between the error icon and the error text.
     static let messageIconSpacing: CGFloat = MonarchTokens.Space.space1
     /// The corner radius.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.field
     /// The width of the border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The SF Symbol shown before an error message.

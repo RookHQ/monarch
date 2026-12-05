@@ -17,7 +17,7 @@ enum MonarchMethodBadgeTokens {
 
     /// The shape of the badge: a 6-point continuous corner.
     static var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.sm, style: .continuous)
+        MonarchShapes.action
     }
 
     /// The method as it is shown: without surrounding white space and in

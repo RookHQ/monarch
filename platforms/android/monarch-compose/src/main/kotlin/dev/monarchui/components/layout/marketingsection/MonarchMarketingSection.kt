@@ -45,7 +45,7 @@ public fun MonarchMarketingSection(
         modifier = modifier
             .fillMaxWidth()
             .semantics { isTraversalGroup = true }
-            .background(fill, MonarchTheme.shapes.lg)
+            .background(fill, MonarchTheme.shapes.surface)
             .then(if (padding != null) Modifier.padding(padding) else Modifier),
         verticalArrangement = Arrangement.spacedBy(MonarchMarketingSectionTokens.SectionGap),
         horizontalAlignment = if (align == MonarchMarketingAlign.Center) {

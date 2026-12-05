@@ -182,7 +182,7 @@ public fun MonarchSearchBar(
         // The bar is drawn the ring width wider on each side, so the field box inside (inset by the ring) lines
         // up with every other field at the container's edge and its focus ring is not clipped by the bar.
         modifier = modifier.fillMaxWidth().outsetBy(MonarchTheme.focusRingWidth),
-        shape = MonarchShapeDefaults.Control,
+        shape = MonarchShapeDefaults.Action,
         colors = SearchBarDefaults.colors(containerColor = container, dividerColor = roles.divider),
         tonalElevation = MonarchSearchBarTokens.Elevation,
         shadowElevation = MonarchSearchBarTokens.Elevation,

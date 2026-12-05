@@ -244,7 +244,7 @@ private struct MonarchSecurityAlertRow: View {
     @ScaledMetric(relativeTo: .body) private var dotSize = MonarchSecurityAlertCardTokens.unreadDotSize
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
         HStack(alignment: .top, spacing: MonarchSecurityAlertCardTokens.iconSpacing) {
             MonarchIcon(systemName: MonarchSecurityAlertCardTokens.symbol(alert.severity))
                 .foregroundStyle(theme.colors[role: MonarchSecurityAlertCardTokens.iconRole(alert.severity)])

@@ -130,6 +130,11 @@ const primitives = {
     ['Space', 'Spacing on a 4-unit grid.', entries(p.space, (k) => stepName('space', k), points)],
     ['Radius', 'Corner radii.', entries(p.radius, ident, points)],
     [
+      'Shape',
+      'Corner radius by role: pills for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows.',
+      entries(p.shape, ident, points),
+    ],
+    [
       'Control',
       'Heights that keep buttons and fields aligned in a row. Touch targets are a separate, larger minimum set by each platform.',
       entries(p.controlHeight, ident, points),

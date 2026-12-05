@@ -30,9 +30,9 @@ struct MonarchAiStarterChips: View {
                         .padding(.horizontal, theme.spacing.space3)
                         .padding(.vertical, theme.spacing.space2)
                         .frame(minHeight: MonarchAccessibility.minimumHitTarget)
-                        .background(MonarchShapes.control.fill(theme.colors.bgSurface))
+                        .background(MonarchShapes.action.fill(theme.colors.bgSurface))
                         .overlay(
-                            MonarchShapes.control.strokeBorder(
+                            MonarchShapes.action.strokeBorder(
                                 isEnabled ? theme.colors.borderDefault : theme.colors.borderSubtle,
                                 lineWidth: MonarchTokens.Space.px
                             )

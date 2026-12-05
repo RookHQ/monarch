@@ -183,7 +183,7 @@ private fun MemorySurface(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val chip = variant == MonarchAiMemoryChipVariant.Chip
-    val shape = if (chip) MonarchTheme.shapes.md else MonarchShapeDefaults.Row
+    val shape = if (chip) MonarchTheme.shapes.action else MonarchShapeDefaults.Row
     val interaction = if (onClick != null) {
         Modifier
             .monarchFocusRing(shape)

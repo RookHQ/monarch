@@ -23,7 +23,7 @@ enum MonarchAiStructuredAnswerTokens {
     /// The gap between actions.
     static let actionSpacing: CGFloat = MonarchTokens.Space.space2
     /// The corner radius of the answer.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The corner radius of a field card.
     static let cardRadius: CGFloat = MonarchTokens.Radius.md
     /// The width of borders.

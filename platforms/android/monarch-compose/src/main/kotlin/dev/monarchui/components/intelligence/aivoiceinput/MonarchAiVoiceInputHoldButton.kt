@@ -58,7 +58,7 @@ internal fun MonarchAiVoiceInputHoldButton(
     val release by rememberUpdatedState(onRelease)
     val variant = MonarchAiVoiceInputTokens.buttonVariant(active)
     val colors = MonarchButtonTokens.colors(variant, enabled, MonarchTheme.colors)
-    val shape = MonarchTheme.shapes.md
+    val shape = MonarchTheme.shapes.action
     Surface(
         modifier = modifier
             .monarchMinimumTouchTarget()

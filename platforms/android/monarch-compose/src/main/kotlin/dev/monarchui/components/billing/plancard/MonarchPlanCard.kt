@@ -85,7 +85,7 @@ public fun MonarchPlanCard(
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val frame = if (highlighted) {
         modifier.border(
             width = MonarchPlanCardTokens.HighlightBorderWidth,

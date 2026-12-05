@@ -148,8 +148,10 @@ class InternalsTest {
 
     @Test
     fun sharedShapesAreTheTokenShapes() {
-        assertEquals(MonarchShapes.Default.md, MonarchShapeDefaults.Control)
-        assertEquals(MonarchShapes.Default.lg, MonarchShapeDefaults.Container)
+        assertEquals(MonarchShapes.Default.row, MonarchShapeDefaults.Control)
+        assertEquals(MonarchShapes.Default.action, MonarchShapeDefaults.Action)
+        assertEquals(MonarchShapes.Default.field, MonarchShapeDefaults.Field)
+        assertEquals(MonarchShapes.Default.surface, MonarchShapeDefaults.Container)
         assertEquals(MonarchShapes.Default.full, MonarchShapeDefaults.Mark)
         assertEquals(1.dp, MonarchShapeDefaults.BorderWidth)
     }

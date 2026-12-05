@@ -6,7 +6,7 @@ enum MonarchButtonGroupTokens {
     /// The gap between buttons that are not attached.
     static let gap: CGFloat = MonarchTokens.Space.space2
     /// The corner radius of the joined shape.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.action
     /// The width of the border and of the line between two buttons.
     static let hairline: CGFloat = MonarchTokens.Space.px
     /// The least width of a joined button, so each one is a full touch target.

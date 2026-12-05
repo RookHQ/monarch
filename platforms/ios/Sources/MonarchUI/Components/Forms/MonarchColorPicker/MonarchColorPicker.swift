@@ -139,7 +139,7 @@ public struct MonarchColorPicker: View {
 
     /// The custom colour as the web draws it: a swatch of the colour, a hex field and the selected value below.
     private var customRow: some View {
-        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Radius.md, style: .continuous)
+        let shape = MonarchShapes.field
         return VStack(alignment: .leading, spacing: MonarchColorPickerTokens.stackSpacing) {
             HStack(spacing: MonarchColorPickerTokens.stackSpacing) {
                 shape

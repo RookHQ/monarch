@@ -19,7 +19,7 @@ enum MonarchTemplatePickerTokens {
     /// The narrowest a card gets before the grid drops a column, before Dynamic Type: 144 points.
     static let minCardWidth: CGFloat = MonarchTokens.Space.space24 + MonarchTokens.Space.space12
     /// The corner radius of a card.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The corner radius of the preview.
     static let previewRadius: CGFloat = MonarchTokens.Radius.md
     /// The width-to-height ratio of the preview.

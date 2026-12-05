@@ -104,7 +104,7 @@ public fun MonarchTabs(
                 .then(
                     if (pill) {
                         Modifier
-                            .background(MonarchTheme.colors.bgMuted, MonarchTheme.shapes.md)
+                            .background(MonarchTheme.colors.bgMuted, MonarchTheme.shapes.action)
                             .padding(MonarchTabsTokens.PillTrackPadding)
                     } else {
                         Modifier
@@ -186,7 +186,7 @@ private fun Tab(
             .widthIn(min = MonarchTouchTarget.Minimum)
             .then(
                 if (pill && selected) {
-                    Modifier.background(MonarchTheme.colors.bgSurface, MonarchTheme.shapes.sm)
+                    Modifier.background(MonarchTheme.colors.bgSurface, MonarchTheme.shapes.action)
                 } else {
                     Modifier
                 },
@@ -200,7 +200,7 @@ private fun Tab(
                 .heightIn(min = MonarchTabsTokens.Height)
                 .then(
                     if (focused && entry.enabled) {
-                        Modifier.buttonFocusRing(MonarchTheme.shapes.sm, ringColor, ringWidth)
+                        Modifier.buttonFocusRing(MonarchTheme.shapes.action, ringColor, ringWidth)
                     } else {
                         Modifier
                     },

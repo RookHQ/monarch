@@ -64,7 +64,7 @@ internal fun <T> MonarchKanbanBoardColumnPage(
     val drag = model.drag
     val refusing = drag.refusing == column.id
     val wip = ColumnPageTokens.wip(column.items.size, column.wipLimit)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     Column(
         modifier = Modifier
             .fillMaxSize()

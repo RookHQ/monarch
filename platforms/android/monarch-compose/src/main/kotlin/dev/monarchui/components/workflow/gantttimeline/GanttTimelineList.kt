@@ -71,7 +71,7 @@ internal fun GanttTimelineUnscheduled(model: GanttTimelineModel) {
     // Collapsed at first, as the web's Unscheduled list is.
     var expanded by rememberSaveable { mutableStateOf(false) }
     val items = model.lines.unscheduled
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val line = MonarchGanttTimelineTokens.lineColor(MonarchTheme.colors)
     MonarchCollapsible(
         expanded = expanded,

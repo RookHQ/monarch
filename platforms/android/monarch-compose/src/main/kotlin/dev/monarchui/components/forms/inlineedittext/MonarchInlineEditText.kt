@@ -205,7 +205,7 @@ private fun Viewer(
     val tokens = MonarchInlineEditTextTokens
     val colors = MonarchTheme.colors
     val shown = value.ifEmpty { placeholder.orEmpty() }
-    val shape = MonarchTheme.shapes.sm
+    val shape = MonarchTheme.shapes.field
     val interaction = if (enabled) {
         Modifier
             .monarchFocusRing(shape)

@@ -247,7 +247,7 @@ private fun AiArtifactCanvasImpl(
                     isTraversalGroup = true
                     paneTitle = name
                 }
-                .monarchSurface(paneColors, MonarchTheme.shapes.lg),
+                .monarchSurface(paneColors, MonarchTheme.shapes.surface),
         ) {
             body(Modifier)
         }

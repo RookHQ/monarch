@@ -192,7 +192,7 @@ private fun Cells(code: String, state: CellsState) {
 private fun Cell(character: Char?, active: Boolean, state: CellsState, modifier: Modifier) {
     val tokens = MonarchOtpPinInputTokens
     val colors = tokens.cell(character != null, active, state.error, state.enabled, MonarchTheme.colors)
-    val shape = MonarchTheme.shapes.md
+    val shape = MonarchTheme.shapes.field
     Box(
         modifier = modifier
             .background(colors.container, shape)

@@ -153,7 +153,7 @@ public struct MonarchCopyField: View {
     }
 
     private var box: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         return Text(MonarchCopyFieldTokens.displayText(value))
             .monarchTextStyle(MonarchCopyFieldTokens.textStyle(isMonospaced: isMonospaced))
             .foregroundStyle(theme.colors[role: MonarchCopyFieldTokens.text(isEnabled: isEnabled)])

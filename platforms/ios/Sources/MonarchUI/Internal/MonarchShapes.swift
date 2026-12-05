@@ -3,14 +3,29 @@ import SwiftUI
 
 /// The shapes components share, so corners match across the library.
 enum MonarchShapes {
-    /// Buttons, fields and other controls: an 8-point continuous corner.
-    static var control: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.md, style: .continuous)
+    /// Things you press or pick (buttons, chips, segmented controls, pill tabs): a capsule.
+    static var action: RoundedRectangle {
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.action, style: .continuous)
     }
 
-    /// Cards, banners and other containers: a 12-point continuous corner.
+    /// Things you type into or choose a value in (text fields, selects, pickers): a 12-point corner.
+    static var field: RoundedRectangle {
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.field, style: .continuous)
+    }
+
+    /// Rows inside lists and menus, and small inner controls: an 8-point corner.
+    static var control: RoundedRectangle {
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.row, style: .continuous)
+    }
+
+    /// Cards, banners and other containers: a 16-point continuous corner.
     static var container: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
+    }
+
+    /// Dialogs and sheets: a 20-point continuous corner.
+    static var overlay: RoundedRectangle {
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.overlay, style: .continuous)
     }
 
     /// Checkboxes, tags and other small marks: a 4-point continuous corner.

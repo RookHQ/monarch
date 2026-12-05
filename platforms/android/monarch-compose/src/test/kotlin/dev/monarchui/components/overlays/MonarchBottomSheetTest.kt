@@ -155,7 +155,7 @@ class MonarchBottomSheetTest {
         val shape = MonarchBottomSheetTokens.shape(MonarchShapes.Default)
         val size = Size(400f, 300f)
         val density = Density(1f)
-        assertEquals(MonarchShapes.Default.xl.topStart.toPx(size, density), shape.topStart.toPx(size, density))
+        assertEquals(MonarchShapes.Default.overlay.topStart.toPx(size, density), shape.topStart.toPx(size, density))
         assertEquals(CornerSize(0).toPx(size, density), shape.bottomEnd.toPx(size, density))
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)

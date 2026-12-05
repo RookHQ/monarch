@@ -193,7 +193,7 @@ import SwiftUI
     }
 
     private func row(_ session: MonarchSession) -> some View {
-        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
         return rowLayout(session)
             .padding(MonarchTokens.Space.space3)
             .frame(maxWidth: .infinity, alignment: .leading)

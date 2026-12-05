@@ -40,6 +40,11 @@ struct ThemeTokensTests {
         #expect(MonarchTokens.Space.space4 == 16)
         #expect(MonarchTokens.FontSize.base == 16)
         #expect(MonarchTokens.Radius.md == 8)
+        #expect(MonarchTokens.Shape.action == MonarchTokens.Radius.full)
+        #expect(MonarchTokens.Shape.field == 12)
+        #expect(MonarchTokens.Shape.surface == 16)
+        #expect(MonarchTokens.Shape.overlay == 20)
+        #expect(MonarchTokens.Shape.row == 8)
         #expect(MonarchTokens.Control.md == 36)
         #expect(MonarchTokens.Duration.fast == 120)
     }
