@@ -2,8 +2,12 @@ import Foundation
 import Observation
 import SwiftUI
 
+#if canImport(UIKit)
+    import UIKit
+#endif
+
 /// Holds the toasts on screen. Create one for a scene, install it with
-/// `monarchToastHost(_:position:dismissLabel:)`, and show toasts from any
+/// `monarchToastHost(_:position:appearance:topInset:haptics:dismissLabel:)`, and show toasts from any
 /// view below it.
 ///
 /// ```swift
@@ -34,6 +38,22 @@ public final class MonarchToastCenter {
     /// Multiplies every duration. Set it from a user preference: `2`
     /// doubles the time, `.infinity` turns closing by time off.
     public var durationScale: Double
+
+    /// How toasts without their own appearance are drawn. The host sets it
+    /// from `monarchToastHost(_:position:appearance:topInset:haptics:dismissLabel:)`.
+    public internal(set) var appearance: MonarchToastAppearance = .standard
+
+    /// The edge the host shows toasts at. Set by the host.
+    @ObservationIgnored var position: MonarchToastPosition = .bottom
+
+    /// Whether VoiceOver is running, read when a toast is shown. Tests replace it.
+    @ObservationIgnored var isVoiceOverRunning: @MainActor () -> Bool = {
+        #if canImport(UIKit)
+            UIAccessibility.isVoiceOverRunning
+        #else
+            false
+        #endif
+    }
 
     @ObservationIgnored private var timers: [UUID: Task<Void, Never>] = [:]
     /// Waits for a toast's lifetime. Tests replace it so no test waits on the wall clock.
@@ -68,7 +88,11 @@ public final class MonarchToastCenter {
     /// - Returns: The id of the toast, for `dismiss(_:)`.
     @discardableResult
     public func show(_ toast: MonarchToast) -> UUID {
-        let next = MonarchToastTokens.adding(toast, to: toasts, limit: limit)
+        let modern =
+            MonarchToastTokens.isSolid(toast, host: appearance)
+            || MonarchToastTokens.showsOneAtATime(appearance: appearance, position: position)
+        // Solid toasts and toasts at the top replace the one on screen instead of stacking.
+        let next = MonarchToastTokens.adding(toast, to: toasts, limit: modern ? 1 : limit)
         let kept = Set(next.map(\.id))
         for id in timers.keys where !kept.contains(id) {
             cancelTimer(id)
@@ -76,8 +100,12 @@ public final class MonarchToastCenter {
         let pushedOut = toasts.filter { !kept.contains($0.id) }
         toasts = next
         pushedOut.forEach(notifyDismissed)
-        announce(toast)
-        if let lifetime = MonarchToastTokens.lifetime(of: toast, scale: durationScale) {
+        announce(toast, modern: modern)
+        let lifetime =
+            modern
+            ? MonarchToastTokens.modernLifetime(of: toast, scale: durationScale, voiceOver: isVoiceOverRunning())
+            : MonarchToastTokens.lifetime(of: toast, scale: durationScale)
+        if let lifetime {
             let id = toast.id
             let sleeper = sleeper
             timers[id] = Task { [weak self] in
@@ -97,6 +125,8 @@ public final class MonarchToastCenter {
     ///   - tone: The meaning, which selects the icon and its colour.
     ///   - actionTitle: The title of the action button. No button without it.
     ///   - duration: Seconds before the toast closes itself. See ``MonarchToast``.
+    ///   - appearance: How the toast is drawn. `nil` uses the host's appearance.
+    ///   - politeness: How VoiceOver announces it. `nil` uses the default.
     ///   - action: Runs when the action button is activated.
     ///   - onDismiss: Runs once when the toast closes, for any reason.
     /// - Returns: The id of the toast, for `dismiss(_:)`.
@@ -107,6 +137,8 @@ public final class MonarchToastCenter {
         tone: MonarchTone = .neutral,
         actionTitle: String? = nil,
         duration: TimeInterval? = nil,
+        appearance: MonarchToastAppearance? = nil,
+        politeness: MonarchToastPoliteness? = nil,
         action: (@MainActor () -> Void)? = nil,
         onDismiss: (@MainActor () -> Void)? = nil
     ) -> UUID {
@@ -117,6 +149,8 @@ public final class MonarchToastCenter {
                 tone: tone,
                 actionTitle: actionTitle,
                 duration: duration,
+                appearance: appearance,
+                politeness: politeness,
                 action: action,
                 onDismiss: onDismiss
             )
@@ -153,9 +187,10 @@ public final class MonarchToastCenter {
         timers.removeValue(forKey: id)?.cancel()
     }
 
-    private func announce(_ toast: MonarchToast) {
+    private func announce(_ toast: MonarchToast, modern: Bool) {
         var text = AttributedString(MonarchToastTokens.announcement(for: toast))
-        text.accessibilitySpeechAnnouncementPriority = MonarchToastTokens.isUrgent(tone: toast.tone) ? .high : .default
+        text.accessibilitySpeechAnnouncementPriority =
+            MonarchToastTokens.isAssertive(toast, modern: modern) ? .high : .default
         AccessibilityNotification.Announcement(text).post()
     }
 }

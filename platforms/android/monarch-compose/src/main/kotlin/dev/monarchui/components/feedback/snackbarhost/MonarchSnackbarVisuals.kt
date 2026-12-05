@@ -19,6 +19,8 @@ import dev.monarchui.foundation.MonarchTone
  * @property icon an outlined icon at the start, in the tone colour. `null` shows the status mark of the info,
  * success, warning and danger tones, and nothing for the others.
  * @property description a second, quieter line under the message, as the web toast's description. `null` for none.
+ * @property politeness how TalkBack announces it: politely by default; [MonarchSnackbarPoliteness.Assertive] only
+ * for an error that blocks the user.
  */
 public class MonarchSnackbarVisuals(
     override val message: String,
@@ -28,6 +30,7 @@ public class MonarchSnackbarVisuals(
     override val duration: SnackbarDuration = MonarchSnackbarHostTokens.defaultDuration(tone, actionLabel),
     public val icon: ImageVector? = null,
     public val description: String? = null,
+    public val politeness: MonarchSnackbarPoliteness = MonarchSnackbarPoliteness.Polite,
 ) : SnackbarVisuals {
     override fun equals(other: Any?): Boolean =
         other is MonarchSnackbarVisuals &&
@@ -37,7 +40,8 @@ public class MonarchSnackbarVisuals(
             other.withDismissAction == withDismissAction &&
             other.duration == duration &&
             other.icon == icon &&
-            other.description == description
+            other.description == description &&
+            other.politeness == politeness
 
     override fun hashCode(): Int {
         var result = message.hashCode()
@@ -47,6 +51,7 @@ public class MonarchSnackbarVisuals(
         result = HASH_FACTOR * result + duration.hashCode()
         result = HASH_FACTOR * result + icon.hashCode()
         result = HASH_FACTOR * result + description.hashCode()
+        result = HASH_FACTOR * result + politeness.hashCode()
         return result
     }
 

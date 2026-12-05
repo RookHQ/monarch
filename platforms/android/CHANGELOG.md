@@ -19,6 +19,14 @@ version of both artifacts. The rules are in
   `MonarchDonutChart`, `MonarchStackedProportionBar`, `MonarchChartLegend`, `MonarchForceGraph` and
   `MonarchBurndownChart`, and a `color` parameter on `MonarchBarList` and `MonarchFunnelChart`. Same as the web's
   `color="accent"` and `palette="accent-first"`.
+- Solid toasts at the top: `MonarchSnackbarHost` gains `appearance` (`MonarchSnackbarAppearance.Standard`, the
+  default, or `Solid`: success, info and neutral fill with the accent's solid role and on-solid text, warning and
+  danger with the inverse ink, never red), `placement` (`MonarchSnackbarPlacement.Bottom`, the default, or `Top`
+  below the status bar, the cutout and `topInset`) and `haptics` (a light tick on show). Solid or top snackbars
+  slide in from their edge with a fade (a fade only when animations are removed), are dragged toward their edge to
+  dismiss, stay 2.5 s or 5 s with an action (longer for TalkBack) and replace the one on screen.
+  `MonarchSnackbarVisuals` and `showMonarchSnackbar` gain `politeness` (`MonarchSnackbarPoliteness.Polite`, or
+  `Assertive` for an error that blocks). Same as the web's `appearance="solid"` and `placement="top"`.
 
 ### Fixed
 

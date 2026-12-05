@@ -30,7 +30,8 @@
 .mn-toast-viewport[data-position$='right'] {
   inset-inline-end: calc(var(--mn-toast-offset-inline-end, 0px) + var(--_safe-inline-end));
 }
-.mn-toast-viewport[data-position='bottom-center'] {
+.mn-toast-viewport[data-position='bottom-center'],
+.mn-toast-viewport[data-position='top-center'] {
   /* physical: centred with translateX(-50%), direction-neutral */
   left: 50%;
   transform: translateX(-50%);
@@ -116,6 +117,85 @@
   outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
   outline-offset: 2px;
 }
+/* Solid: filled and flat. The accent for success, info and neutral; the
+   inverse ink surface with an alert icon for warnings and errors. Colours are
+   contrast-derived pairs (on-solid on solid, text-inverse on bg-inverse), so a
+   product's brand accent is used as it is. */
+.mn-toast[data-appearance='solid'] {
+  --_fill: var(--mn-color-accent-solid);
+  --_on: var(--mn-color-accent-on-solid);
+  align-items: center;
+  border: 0;
+  background: var(--_fill);
+  color: var(--_on);
+}
+.mn-toast[data-appearance='solid']:is([data-tone='warning'], [data-tone='danger']) {
+  --_fill: var(--mn-color-bg-inverse);
+  --_on: var(--mn-color-text-inverse);
+}
+.mn-toast[data-appearance='solid'] .mn-toast__icon {
+  margin-top: 0;
+  color: var(--_on);
+}
+.mn-toast[data-appearance='solid'] .mn-toast__description {
+  color: inherit;
+}
+.mn-toast[data-appearance='solid'] .mn-toast__action {
+  min-height: var(--mn-control-xs);
+  padding: 0 var(--mn-space-1);
+  border: 0;
+  border-radius: var(--mn-radius-sm);
+  background: transparent;
+  color: var(--_on);
+  font: inherit;
+  font-weight: var(--mn-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.mn-toast[data-appearance='solid'] :is(.mn-toast__action, .mn-toast__close):focus-visible {
+  outline-color: var(--_on);
+}
+.mn-toast[data-appearance='solid'] .mn-toast__close {
+  margin: 0;
+  color: var(--_on);
+}
+.mn-toast[data-appearance='solid'] .mn-toast__close:hover {
+  background: transparent;
+  color: var(--_on);
+}
+
+/* Edge placement: one centred toast that slides in from its edge with a fade
+   and is swiped back toward it. */
+.mn-toast-viewport:is([data-position='top-center'], [data-position='bottom-center']) .mn-toast {
+  animation: mn-toast-edge-in var(--mn-duration-base) var(--mn-ease-emphasized);
+}
+.mn-toast-viewport[data-position='top-center'] .mn-toast {
+  --_from: -100%;
+}
+.mn-toast-viewport[data-position='bottom-center'] .mn-toast {
+  --_from: 100%;
+}
+.mn-toast-viewport:is([data-position='top-center'], [data-position='bottom-center'])
+  .mn-toast:is([data-state='closed'], [data-swipe='end']) {
+  animation: mn-toast-edge-out var(--mn-duration-base) var(--mn-ease-exit) forwards;
+}
+.mn-toast-viewport:is([data-position='top-center'], [data-position='bottom-center'])
+  .mn-toast[data-swipe='move'] {
+  transform: translateY(var(--radix-toast-swipe-move-y));
+}
+@keyframes mn-toast-edge-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--_from));
+  }
+}
+@keyframes mn-toast-edge-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--_from));
+  }
+}
 @keyframes mn-toast-in {
   from {
     opacity: 0;
@@ -132,6 +212,11 @@
   .mn-toast,
   .mn-toast[data-state='closed'] {
     animation-duration: 0.01ms;
+  }
+  /* Edge toasts fade instead of sliding. */
+  .mn-toast-viewport:is([data-position='top-center'], [data-position='bottom-center']) .mn-toast {
+    --_from: 0;
+    animation-duration: var(--mn-duration-base);
   }
 }
 
