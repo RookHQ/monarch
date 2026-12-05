@@ -32,7 +32,7 @@ struct MonarchCardTests {
     func tokens() {
         #expect(MonarchCardTokens.background == \.bgSurface)
         #expect(MonarchCardTokens.border == \.borderSubtle)
-        #expect(MonarchCardTokens.cornerRadius == 12)
+        #expect(MonarchCardTokens.cornerRadius == 16)
         #expect(MonarchCardTokens.padding == 16)
     }
 }
