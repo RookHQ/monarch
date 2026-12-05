@@ -207,16 +207,25 @@ export const radius = {
  * inside lists and menus 8px.
  */
 export const shapeRadius = {
-  action: 'full',
   field: 'lg',
   surface: 'xl',
   overlay: '2xl',
   row: 'md',
 } as const satisfies Readonly<Record<string, keyof typeof radius>>;
 
-export const shape = Object.fromEntries(
-  Object.entries(shapeRadius).map(([role, step]) => [role, radius[step]]),
-) as { readonly [K in keyof typeof shapeRadius]: (typeof radius)[(typeof shapeRadius)[K]] };
+/**
+ * The pill: 24px rounds every one-line control (all are 48px high or less)
+ * fully, and keeps a label that wraps a rounded rectangle, never an ellipse.
+ */
+export const actionRadius = '1.5rem';
+
+export const shape = {
+  action: actionRadius,
+  field: radius[shapeRadius.field],
+  surface: radius[shapeRadius.surface],
+  overlay: radius[shapeRadius.overlay],
+  row: radius[shapeRadius.row],
+} as const;
 
 /** Control heights keep buttons, inputs and selects aligned in a row. */
 export const controlHeight = {

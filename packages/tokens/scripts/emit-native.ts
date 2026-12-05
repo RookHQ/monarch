@@ -131,7 +131,7 @@ const primitives = {
     ['Radius', 'Corner radii.', entries(p.radius, ident, points)],
     [
       'Shape',
-      'Corner radius by role: pills for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows.',
+      'Corner radius by role: 24 (a pill) for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows.',
       entries(p.shape, ident, points),
     ],
     [

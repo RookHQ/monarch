@@ -865,9 +865,9 @@ public object MonarchTokens {
         public const val full: Float = 9999f
     }
 
-    /** Corner radius by role: pills for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows. */
+    /** Corner radius by role: 24 (a pill) for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows. */
     public object Shape {
-        public const val action: Float = 9999f
+        public const val action: Float = 24f
         public const val field: Float = 12f
         public const val surface: Float = 16f
         public const val overlay: Float = 20f

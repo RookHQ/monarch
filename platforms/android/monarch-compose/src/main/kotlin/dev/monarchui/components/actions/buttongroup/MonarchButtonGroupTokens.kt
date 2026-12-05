@@ -10,9 +10,8 @@ import dev.monarchui.tokens.MonarchTokens
 
 /** Component tokens of MonarchButtonGroup, built from primitives only. */
 internal object MonarchButtonGroupTokens {
-    /** The outer ends of the group take the action shape: fully rounded. */
-    private const val PILL_PERCENT = 50
-    private val Corner = CornerSize(percent = PILL_PERCENT)
+    /** The outer ends of the group take the action shape. */
+    private val Corner = CornerSize(MonarchTokens.Shape.action.dp)
     private val Square = CornerSize(0)
     private val BorderWidth: Dp = MonarchTokens.Space.px.dp
 

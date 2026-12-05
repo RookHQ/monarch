@@ -145,7 +145,7 @@ class FoundationTest {
     @Test
     fun shapeRolesMatchTheWeb() {
         val shapes = MonarchShapes.Default
-        assertEquals(RoundedCornerShape(percent = 50), shapes.action)
+        assertEquals(RoundedCornerShape(24.dp), shapes.action)
         assertEquals(RoundedCornerShape(12.dp), shapes.field)
         assertEquals(RoundedCornerShape(16.dp), shapes.surface)
         assertEquals(RoundedCornerShape(20.dp), shapes.overlay)

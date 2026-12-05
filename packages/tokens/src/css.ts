@@ -30,6 +30,7 @@ import {
   letterSpacing,
   lineHeight,
   radius,
+  actionRadius,
   shapeRadius,
   space,
   spectrum,
@@ -111,6 +112,7 @@ export function staticDecls(): Decls {
     ...entries('tracking', letterSpacing),
     ...Object.entries(space).map(([k, v]) => [varName('space', k), v] as const),
     ...entries('radius', radius),
+    ['--mn-shape-action', actionRadius],
     ...Object.entries(shapeRadius).map(
       ([k, step]) => [varName('shape', k), `var(${varName('radius', step)})`] as const,
     ),

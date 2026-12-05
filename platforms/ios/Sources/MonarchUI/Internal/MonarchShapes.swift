@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The shapes components share, so corners match across the library.
 enum MonarchShapes {
-    /// Things you press or pick (buttons, chips, segmented controls, pill tabs): a capsule.
+    /// Things you press or pick (buttons, chips, segmented controls, pill tabs): a pill.
     static var action: RoundedRectangle {
         RoundedRectangle(cornerRadius: MonarchTokens.Shape.action, style: .continuous)
     }

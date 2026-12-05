@@ -22,7 +22,7 @@ public struct MonarchRadius: Sendable, Hashable {
     /// A radius large enough to make any shape a capsule.
     public let full: CGFloat = MonarchTokens.Radius.full
 
-    /// Things you press or pick (buttons, chips, segmented controls, pill tabs, search): a capsule.
+    /// 24 points. Things you press or pick (buttons, chips, segmented controls, pill tabs, search): a pill.
     public let action: CGFloat = MonarchTokens.Shape.action
     /// 12 points. Things you type into or choose a value in: text fields, selects, pickers.
     public let field: CGFloat = MonarchTokens.Shape.field

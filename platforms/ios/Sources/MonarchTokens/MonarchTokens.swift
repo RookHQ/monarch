@@ -1200,9 +1200,9 @@ public enum MonarchTokens {
         public static let full: Double = 9999
     }
 
-    /// Corner radius by role: pills for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows.
+    /// Corner radius by role: 24 (a pill) for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows.
     public enum Shape {
-        public static let action: Double = 9999
+        public static let action: Double = 24
         public static let field: Double = 12
         public static let surface: Double = 16
         public static let overlay: Double = 20

@@ -130,7 +130,7 @@ internal class MatrixChecker(private val rule: ComposeContentTestRule, private v
                     fail("$where: the text \"${textOf(node)}\" drew nothing that can be measured")
                 }
             val needed = neededContrast(node)
-            if (measured < needed) {
+            if (measured < needed && (textOwnContrast(node, root, image) ?: measured) < needed) {
                 fail(
                     "$where: the text \"${textOf(node)}\" has contrast " +
                         "${"%.2f".format(measured)}, expected at least $needed",
@@ -138,6 +138,18 @@ internal class MatrixChecker(private val rule: ComposeContentTestRule, private v
             }
         }
     }
+
+    /**
+     * The contrast over the text's own box. A merged node (a button and its label) also covers the padding of its
+     * touch target and the corners outside a pill, where the canvas can outnumber the fill behind the text; this
+     * measures the unmerged text nodes inside it, and reports the weakest. Null when there is none to measure.
+     */
+    private fun textOwnContrast(node: SemanticsNode, root: SemanticsNode, image: ImageBitmap): Double? =
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .filter { textOf(it) == textOf(node) && node.boundsInRoot.contains(it.boundsInRoot.center) }
+            .mapNotNull { measuredContrast(it, root, image) }
+            .minOrNull()
 
     /**
      * Captures the frame once every text in it has drawn. Robolectric can hand back the first capture

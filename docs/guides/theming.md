@@ -36,13 +36,16 @@ text; `border` for intent outlines.
 
 One corner per role, the same on web, iOS and Android:
 
-| Role      | Corner | Use                                                                         |
-| --------- | ------ | --------------------------------------------------------------------------- |
-| `action`  | pill   | Buttons, icon buttons, chips, badges, segmented controls, pill tabs, search |
-| `field`   | 12     | Text fields, selects, pickers, text areas, OTP boxes                        |
-| `surface` | 16     | Cards, tiles, popovers, menus, toasts                                       |
-| `overlay` | 20     | Dialogs and sheets                                                          |
-| `row`     | 8      | Rows inside lists and menus                                                 |
+| Role      | Corner    | Use                                                                         |
+| --------- | --------- | --------------------------------------------------------------------------- |
+| `action`  | pill (24) | Buttons, icon buttons, chips, badges, segmented controls, pill tabs, search |
+| `field`   | 12        | Text fields, selects, pickers, text areas, OTP boxes                        |
+| `surface` | 16        | Cards, tiles, popovers, menus, toasts                                       |
+| `overlay` | 20        | Dialogs and sheets                                                          |
+| `row`     | 8         | Rows inside lists and menus                                                 |
+
+`action` is 24, not 9999: every one-line control is fully round, and a label
+that wraps stays a rounded rectangle instead of becoming an ellipse.
 
 Use the role, not a radius step: `border-radius: var(--mn-shape-field)`,
 `MonarchTheme.shapes.field` on Android, `theme.radius.field` on iOS.

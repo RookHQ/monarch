@@ -211,8 +211,8 @@ class MonarchButtonGroupTest {
     fun theOuterCornersAreRoundAndTheInnerOnesSquare() {
         val density = Density(1f)
         val size = Size(100f, 40f)
-        // The outer ends are pills: half the height of the 40px box.
-        val pill = 20f
+        // The outer ends take the action radius.
+        val pill = 24f
         fun corners(index: Int, count: Int, orientation: Orientation, attached: Boolean = true): List<Float> {
             val shape = MonarchButtonGroupTokens.shape(index, count, orientation, attached)
             return listOf(shape.topStart, shape.topEnd, shape.bottomEnd, shape.bottomStart)

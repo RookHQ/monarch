@@ -38,8 +38,11 @@ public class MonarchShapes private constructor() {
     /** Fully rounded ends: badges and pills. */
     public val full: CornerBasedShape = RoundedCornerShape(percent = FULL_PERCENT)
 
-    /** Things you press or pick: buttons, icon buttons, chips, segmented controls, pill tabs, search bars. */
-    public val action: CornerBasedShape = RoundedCornerShape(percent = FULL_PERCENT)
+    /**
+     * Things you press or pick: buttons, icon buttons, chips, segmented controls, pill tabs, search bars.
+     * `MonarchTokens.Shape.action`: a pill on every one-line control, a rounded rectangle when a label wraps.
+     */
+    public val action: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.action.dp)
 
     /** Things you type into or choose a value in: text fields, selects, pickers. `MonarchTokens.Shape.field`. */
     public val field: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.field.dp)
