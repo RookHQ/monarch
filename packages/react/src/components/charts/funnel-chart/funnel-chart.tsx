@@ -24,7 +24,7 @@ export interface FunnelStage {
   label: string;
   /** How many reached this step. */
   value: number;
-  /** Palette slot. Default 1 for every stage: a funnel is one measure. */
+  /** Palette slot or `accent`. Default: the chart's `color` for every stage, as a funnel is one measure. */
   color?: ChartColor | undefined;
 }
 
@@ -77,10 +77,19 @@ export type FunnelChartLabels = ChartFrameLabels &
 
 export interface FunnelChartProps extends Omit<
   ChartFrameProps,
-  'children' | 'legend' | 'legendMarker' | 'onLegendToggle' | 'table' | 'labels' | 'height'
+  | 'children'
+  | 'legend'
+  | 'legendMarker'
+  | 'onLegendToggle'
+  | 'table'
+  | 'labels'
+  | 'height'
+  | 'color'
 > {
   /** The steps, first (widest) to last. */
   stages: readonly FunnelStage[];
+  /** Colour of stages without their own `color`: a palette slot or `accent`. Default 1. */
+  color?: ChartColor | undefined;
   /**
    * `center` (default) centres each bar so the stack reads as a funnel;
    * `start` aligns bars to the start edge for easier length comparison.
@@ -116,6 +125,7 @@ export interface FunnelChartProps extends Omit<
 export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(function FunnelChart(
   {
     stages,
+    color = 1,
     align = 'center',
     showSteps = true,
     locale: localeProp,
@@ -288,7 +298,7 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(function Fu
                   <div
                     className="mn-funnel-chart__bar"
                     style={{
-                      ...colorStyle(s.color ?? 1),
+                      ...colorStyle(s.color ?? color),
                       ['--_w' as string]: `${Math.max(share * 100, values[i] ? 0.5 : 0)}%`,
                     }}
                   />

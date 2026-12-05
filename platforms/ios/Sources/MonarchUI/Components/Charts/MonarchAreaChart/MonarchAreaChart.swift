@@ -37,6 +37,7 @@ public struct MonarchAreaChart: View {
     private let title: String
     private let xs: MonarchLineChartTokens.XValues
     private let series: [MonarchLineChartSeries]
+    private let palette: MonarchChartPalette
     private let description: String?
     private let xTitle: String?
     private let valueTitle: String?
@@ -70,6 +71,7 @@ public struct MonarchAreaChart: View {
     ///   - title: The name of the chart, already localised.
     ///   - dates: The x values, in order.
     ///   - series: The measures, bottom of the stack first, each with one value per date.
+    ///   - palette: How series without a colour are coloured: the data slots in order, or the product accent first.
     ///   - description: One line under the title: the period, the unit or the question it answers.
     ///   - xTitle: The heading of the date column in the data table. Built in: "Date".
     ///   - valueTitle: What the values measure, such as "Visits", for the data table and VoiceOver.
@@ -95,6 +97,7 @@ public struct MonarchAreaChart: View {
         _ title: String,
         dates: [Date],
         series: [MonarchLineChartSeries],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         xTitle: String? = nil,
         valueTitle: String? = nil,
@@ -120,6 +123,7 @@ public struct MonarchAreaChart: View {
         self.title = title
         self.xs = .dates(dates)
         self.series = series
+        self.palette = palette
         self.description = description
         self.xTitle = xTitle
         self.valueTitle = valueTitle
@@ -150,6 +154,7 @@ public struct MonarchAreaChart: View {
     ///   - title: The name of the chart, already localised.
     ///   - categories: The x values, in order, already localised.
     ///   - series: The measures, bottom of the stack first, each with one value per category.
+    ///   - palette: How series without a colour are coloured: the data slots in order, or the product accent first.
     ///   - description: One line under the title: the period, the unit or the question it answers.
     ///   - xTitle: The heading of the category column in the data table. Built in: "Category".
     ///   - valueTitle: What the values measure, such as "Visits", for the data table and VoiceOver.
@@ -174,6 +179,7 @@ public struct MonarchAreaChart: View {
         _ title: String,
         categories: [String],
         series: [MonarchLineChartSeries],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         xTitle: String? = nil,
         valueTitle: String? = nil,
@@ -198,6 +204,7 @@ public struct MonarchAreaChart: View {
         self.title = title
         self.xs = .categories(categories)
         self.series = series
+        self.palette = palette
         self.description = description
         self.xTitle = xTitle
         self.valueTitle = valueTitle
@@ -245,7 +252,7 @@ public struct MonarchAreaChart: View {
 
     /// The content of the view.
     public var body: some View {
-        let resolved = MonarchLineChartTokens.resolve(series, count: xs.count)
+        let resolved = MonarchLineChartTokens.resolve(series, count: xs.count, palette: palette)
         let xLabels = MonarchLineChartTokens.xLabels(xs, dateFormat: dateFormat, locale: locale)
         let legend = MonarchAreaChartTokens.legend(resolved)
         MonarchChartFrame(
@@ -326,6 +333,7 @@ public struct MonarchAreaChart: View {
         case .dates(let dates):
             MonarchAreaChartPlot(
                 xs: dates,
+                axisValues: xs,
                 xName: xName,
                 valueName: valueName,
                 stack: stack,
@@ -345,6 +353,7 @@ public struct MonarchAreaChart: View {
         case .categories(let categories):
             MonarchAreaChartPlot(
                 xs: categories,
+                axisValues: xs,
                 xName: xName,
                 valueName: valueName,
                 stack: stack,
@@ -393,6 +402,26 @@ public struct MonarchAreaChart: View {
                     curve: .monotone
                 )
             }
+        }
+    }
+
+    #Preview("MonarchAreaChart in the product accent") {
+        let days = (0..<14).map { Date(timeIntervalSince1970: 1_772_366_400 + Double($0) * 86_400) }
+        MonarchPreviewMatrix {
+            MonarchAreaChart(
+                "Link clicks",
+                dates: days,
+                series: [
+                    MonarchLineChartSeries(
+                        "clicks",
+                        label: "Clicks",
+                        values: [40, 52, 47, 60, 88, 91, 85, 70, 76, 95, 90, 99, 104, 101]
+                    )
+                ],
+                palette: .accentFirst,
+                description: "Last 14 days",
+                height: 200
+            )
         }
     }
 #endif

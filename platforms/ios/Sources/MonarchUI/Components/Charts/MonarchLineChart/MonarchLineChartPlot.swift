@@ -6,6 +6,7 @@ import SwiftUI
 /// categories).
 struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
     let xs: [X]
+    let axisValues: MonarchLineChartTokens.XValues
     let xName: String
     let valueName: String
     let series: [MonarchLineChartTokens.Series]
@@ -24,11 +25,12 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.locale) private var locale
+    @State private var plotWidth: CGFloat = 0
 
     var body: some View {
         scaled(
             Chart {
-                ForEach(series) { item in
+                ForEach(MonarchLineChartTokens.paintOrder(series, variant: variant)) { item in
                     seriesMarks(item)
                 }
                 ForEach(Array(referenceLines.enumerated()), id: \.offset) { _, line in
@@ -58,13 +60,25 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
         }
         .chartXAxis {
             AxisMarks(values: dayMarks) { value in
-                AxisValueLabel(collisionResolution: .greedy) {
+                let index = value.as(X.self).flatMap(indexOf)
+                AxisValueLabel(
+                    anchor: MonarchChartAxisLabels.anchor(index, count: xs.count),
+                    collisionResolution: .greedy
+                ) {
                     if let date = value.as(Date.self) {
-                        Text(MonarchLineChartTokens.dayLabel(date, locale: locale))
+                        Text(MonarchLineChartTokens.dayLabel(date, locale: locale)).fixedSize()
                     } else if let text = value.as(String.self) {
-                        Text(text)
+                        Text(text).fixedSize()
                     }
                 }
+            }
+        }
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                let width = proxy.plotFrame.map { geometry[$0].width } ?? 0
+                Color.clear
+                    .onAppear { plotWidth = width }
+                    .onChange(of: width) { _, next in plotWidth = next }
             }
         }
         .chartXSelection(
@@ -75,10 +89,10 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
         )
     }
 
-    /// Every second day and the last one, so the axis starts and ends on a label as on the web; labels that
-    /// would collide are left out rather than cut short.
+    /// The labelled x values as the web picks them: measured where they sit on the plot, so no two touch, the
+    /// first always among them and the last whenever it fits.
     private var dayMarks: [X] {
-        xs.enumerated().filter { $0.offset % 2 == 0 || $0.offset == xs.count - 1 }.map(\.element)
+        MonarchChartAxisLabels.indices(axisValues, labels: xLabels, width: plotWidth).map { xs[$0] }
     }
 
     @ViewBuilder private func scaled(_ chart: some View) -> some View {
@@ -122,7 +136,7 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
                         yEnd: .value(valueName, item.values[index] ?? baseline),
                         series: .value("Series", "\(item.key)#\(run)")
                     )
-                    .foregroundStyle(color.opacity(MonarchLineChartTokens.areaFillOpacity))
+                    .foregroundStyle(areaFill(item, color: color))
                     .interpolationMethod(interpolation)
                 }
                 LineMark(
@@ -140,6 +154,12 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
                 .foregroundStyle(color)
                 .symbolSize(CGSize(width: MonarchLineChartTokens.pointSide, height: MonarchLineChartTokens.pointSide))
         }
+    }
+
+    /// An area's fill: the flat accent tint for a solid accent series, otherwise the series colour, translucent.
+    private func areaFill(_ item: MonarchLineChartTokens.Series, color: Color) -> Color {
+        if !item.isDashed, let tint = MonarchChartLegendTokens.tintRole(item.color) { return theme.colors[role: tint] }
+        return color.opacity(MonarchLineChartTokens.areaFillOpacity)
     }
 
     private func referenceMark(_ line: MonarchLineChartReferenceLine) -> some ChartContent {

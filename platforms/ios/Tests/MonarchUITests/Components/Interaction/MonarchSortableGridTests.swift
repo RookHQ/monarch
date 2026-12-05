@@ -56,6 +56,21 @@ enum MonarchSortableGridFixtures: ComponentFixtures {
                 GridFixtureTile(title: item.title, state: state)
             }
         },
+        Fixture("handle beside, in a framed tile") {
+            MonarchSortableGrid(.constant(gridFixtureItems), itemLabel: \.title, columns: 2, handlePlacement: .beside) {
+                item,
+                state in
+                GridFixtureTile(title: item.title, state: state)
+            }
+        },
+        Fixture("overlay handle on cards, three columns") {
+            MonarchSortableGrid(.constant(gridFixtureItems), itemLabel: \.title, columns: 3, handlePlacement: .overlay)
+            {
+                item,
+                state in
+                GridFixtureTile(title: item.title, state: state)
+            }
+        },
         Fixture("disabled and empty") {
             VStack {
                 MonarchSortableGrid(.constant(gridFixtureItems), itemLabel: \.title) { item, state in
@@ -157,5 +172,14 @@ struct MonarchSortableGridTests {
     func dropTarget() {
         #expect(Tokens.dropTargetRole == \MonarchColorTokens.accentStrong)
         #expect(Tokens.dropTargetWidth > MonarchShapes.borderWidth)
+    }
+
+    @Test("Overlay is the trailing chip; the chip is raised with a subtle border, as on the web")
+    func handlePlacement() {
+        #expect(MonarchSortableGridHandlePlacement.overlay == .trailing)
+        #expect(MonarchSortableGridHandlePlacement.beside != .overlay)
+        #expect(Tokens.chipFill == \MonarchColorTokens.bgRaised)
+        #expect(Tokens.chipBorder == \MonarchColorTokens.borderSubtle)
+        #expect(Tokens.tileFill == \MonarchColorTokens.bgSurface)
     }
 }

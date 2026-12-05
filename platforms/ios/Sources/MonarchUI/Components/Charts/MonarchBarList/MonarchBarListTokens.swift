@@ -31,9 +31,9 @@ enum MonarchBarListTokens {
         )
     }
 
-    /// The fill of a row's bar.
-    static func bar(isHighlighted: Bool) -> MonarchColorRole {
-        \.data1
+    /// The fill of a row's bar: the list's colour, first data slot by default.
+    static func bar(isHighlighted: Bool, color: MonarchChartColor = .data1) -> MonarchColorRole {
+        MonarchChartLegendTokens.role(color)
     }
 
     /// One row to draw.

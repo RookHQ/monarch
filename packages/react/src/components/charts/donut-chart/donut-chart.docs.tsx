@@ -46,6 +46,12 @@ export default {
     variants: {
       items: [
         {
+          prop: 'palette',
+          values: ['data', 'accent-first'],
+          description:
+            'Colours of series without a `color`: the data palette in order (default), or the product accent first so the lead series matches the rest of the product.',
+        },
+        {
           prop: 'legendContent',
           values: ['both', 'value', 'percent', 'none'],
           description: 'What each legend entry shows after its label.',
@@ -125,6 +131,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` on a series, or `palette="accent-first"`, paints it in the product accent (`--mn-color-data-accent`: the brand fill where it meets 3:1 on every chart background, otherwise the accent strong role; never a gradient), with the flat `--mn-color-accent-subtle` tint for area fills. Default colours are unchanged.',
         'Slices use `--mn-color-data-1` … `-5`, contrast-checked against every chart background in light, dark and high-contrast themes; "Other" uses `--mn-color-text-subtle`.',
         'The empty ring is `--mn-color-bg-muted`; the frame uses ChartFrame tokens.',
       ],

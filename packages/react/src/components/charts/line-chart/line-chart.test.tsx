@@ -245,3 +245,20 @@ describe('LineChart', () => {
     expect(html).toContain('viewBox="0 0 640 240"');
   });
 });
+
+describe('LineChart accent', () => {
+  it('paints the lead line in the product accent when asked, and the data palette by default', () => {
+    const { container, rerender } = render(chart());
+    const first = () => container.querySelector('g[data-series]')?.getAttribute('style') ?? '';
+    expect(first()).toContain('--mn-color-data-1');
+    rerender(chart({ palette: 'accent-first' }));
+    expect(first()).toContain('--mn-color-data-accent');
+  });
+
+  it('fills an accent area with the flat accent tint', () => {
+    const { container } = render(chart({ variant: 'area', palette: 'accent-first' }));
+    const tinted = container.querySelectorAll('.mn-chart__area[data-tint]');
+    expect(tinted).toHaveLength(1);
+    expect(tinted[0]?.getAttribute('style')).toContain('var(--mn-color-accent-subtle)');
+  });
+});

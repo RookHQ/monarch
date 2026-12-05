@@ -285,9 +285,46 @@ describe('SortableGrid', () => {
     expect(ref).toHaveBeenLastCalledWith(expect.any(HTMLUListElement));
   });
 
+  it('overlay handle: keeps the handle inside each tile and reorders the same way', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn();
+    const { container } = render(
+      <SortableGrid
+        {...base}
+        defaultItems={TILES}
+        columns={3}
+        handlePlacement="overlay"
+        onReorder={onReorder}
+      />,
+    );
+    expect(container.querySelector('.mn-sortable-grid')).toHaveAttribute('data-handle', 'overlay');
+    for (const li of within(screen.getByRole('list', { name: 'Shortcuts' })).getAllByRole(
+      'listitem',
+    ))
+      expect(within(li).getByRole('button')).toHaveClass('mn-sortable-grid__handle');
+    handle('A').focus();
+    await user.keyboard(' ');
+    expect(live()).toHaveTextContent('Picked up A. Position 1 of 6.');
+    await user.keyboard('{ArrowDown}');
+    expect(order()).toEqual(['B', 'C', 'D', 'A', 'E', 'F']);
+    expect(handle('A')).toHaveFocus();
+    await user.keyboard(' ');
+    expect(onReorder.mock.calls[0]![1]).toEqual({ item: TILES[0], from: 0, to: 3 });
+    expect(live()).toHaveTextContent('A dropped at position 4 of 6.');
+    await expectNoA11yViolations(container);
+  });
+
+  it('beside is the default placement', () => {
+    const { container } = render(<SortableGrid {...base} defaultItems={TILES} />);
+    expect(container.querySelector('.mn-sortable-grid')).not.toHaveAttribute('data-handle');
+  });
+
   it('renders on the server', () => {
     const html = renderToString(<SortableGrid {...base} items={TILES} />);
     expect(html).toContain('mn-sortable-grid');
     expect(html).toContain('Reorder A');
+    expect(
+      renderToString(<SortableGrid {...base} items={TILES} handlePlacement="overlay" />),
+    ).toContain('data-handle="overlay"');
   });
 });

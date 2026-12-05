@@ -23,6 +23,7 @@ import {
   useControllable,
   useElementWidth,
   type ChartColor,
+  type ChartPalette,
   type ChartInteractionLabels,
   type ChartTableData,
 } from '../../../internal/charts/index.js';
@@ -113,6 +114,12 @@ export interface ForceGraphProps extends Omit<
   'children' | 'legend' | 'legendMarker' | 'onLegendToggle' | 'table' | 'labels' | 'height'
 > {
   nodes: readonly ForceGraphNode[];
+  /**
+   * Colours of groups without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   edges: readonly ForceGraphEdge[];
   /** Node groups, in legend order. Default: the distinct `group` keys of the nodes, labelled by key. */
   groups?: readonly ForceGraphGroup[] | undefined;
@@ -161,6 +168,7 @@ type Drag =
 export const ForceGraph = forwardRef<HTMLElement, ForceGraphProps>(function ForceGraph(
   {
     nodes,
+    palette = 'data',
     edges,
     groups: groupsProp,
     edgeKinds = [],
@@ -210,7 +218,7 @@ export const ForceGraph = forwardRef<HTMLElement, ForceGraphProps>(function Forc
     return keys.map((key) => ({ key, label: key }));
   }, [groupsProp, nodes]);
   const groupColor = new Map<string, ChartColor>(
-    groups.map((g, i) => [g.key, g.color ?? defaultChartColor(i)]),
+    groups.map((g, i) => [g.key, g.color ?? defaultChartColor(i, palette)]),
   );
   const groupLabel = new Map(groups.map((g) => [g.key, g.label]));
   const kinds = new Map(edgeKinds.map((k) => [k.key, k]));

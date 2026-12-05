@@ -8,6 +8,20 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+### Added
+
+- Charts in the product accent: `MonarchChartColor.accent` and `MonarchChartPalette` (`.data`, `.accentFirst`) with
+  a `palette:` parameter on `MonarchAreaChart`, `MonarchLineChart`, `MonarchBarChart`, `MonarchStackedBarChart`,
+  `MonarchDonutChart`, `MonarchStackedProportionBar`, `MonarchChartLegend`, `MonarchForceGraph` and
+  `MonarchBurndownChart`, and a `color:` parameter on `MonarchBarList` and `MonarchFunnelChart`. The accent is the
+  brand fill where it meets 3:1 (4.5:1 in high contrast) on every chart background, otherwise the accent strong
+  role, as on the web; overlapping areas in the accent fill with the flat accent subtle tint. Defaults are unchanged.
+
+### Fixed
+
+- `MonarchAreaChart` and `MonarchLineChart` x labels are chosen by where they sit on the measured plot, as on the
+  web, so labels never touch at the start of a phone-width axis, also with uneven dates.
+
 ## 0.14.9 - 2026-12-04
 
 ### Fixed

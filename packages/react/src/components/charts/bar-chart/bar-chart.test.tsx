@@ -171,3 +171,14 @@ describe('BarChart', () => {
     expect(html).toContain('data-orientation="horizontal"');
   });
 });
+
+describe('BarChart accent', () => {
+  it('paints a pinned or lead series in the product accent', () => {
+    const { container, rerender } = render(chart({ palette: 'accent-first' }));
+    const bar = () =>
+      container.querySelector('.mn-chart__bar')?.closest('[style]')?.getAttribute('style') ?? '';
+    expect(bar()).toContain('--mn-color-data-accent');
+    rerender(chart());
+    expect(bar()).toContain('--mn-color-data-1');
+  });
+});

@@ -102,8 +102,12 @@ enum MonarchBarChartTokens {
 
     /// The colour slot of a series: its own, or the slot of its position
     /// among every series (hidden ones included, so colours do not move).
-    static func color(_ series: MonarchBarChartSeries, index: Int) -> MonarchChartColor {
-        MonarchChartLegendTokens.color(series.color, index: index)
+    static func color(
+        _ series: MonarchBarChartSeries,
+        index: Int,
+        palette: MonarchChartPalette = .data
+    ) -> MonarchChartColor {
+        MonarchChartLegendTokens.color(series.color, index: index, palette: palette)
     }
 
     /// The theme role of a colour slot.
@@ -114,11 +118,12 @@ enum MonarchBarChartTokens {
     /// The series that are shown, with their colour slots.
     static func visible(
         _ series: [MonarchBarChartSeries],
-        hidden: Set<String>
+        hidden: Set<String>,
+        palette: MonarchChartPalette = .data
     ) -> [(series: MonarchBarChartSeries, color: MonarchChartColor)] {
         series.enumerated()
             .filter { !hidden.contains($0.element.key) }
-            .map { (series: $0.element, color: color($0.element, index: $0.offset)) }
+            .map { (series: $0.element, color: color($0.element, index: $0.offset, palette: palette)) }
     }
 
     /// The bars to draw. Grouped bars start at zero; stacked bars start

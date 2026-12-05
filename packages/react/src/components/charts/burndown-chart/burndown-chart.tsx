@@ -13,7 +13,7 @@ import {
   createXFormatter,
   extent,
   isolatedPoints,
-  labelIndices,
+  fitLabelIndices,
   linePath,
   linearScale,
   nearestIndex,
@@ -23,6 +23,7 @@ import {
   useElementWidth,
   valueAxisLayout,
   type ChartColor,
+  type ChartPalette,
   type ChartInteractionLabels,
   type ChartTableData,
   type Point,
@@ -139,11 +140,19 @@ export interface BurndownChartProps extends Omit<
   /** Replaces the generated text summary (the plot's accessible name). */
   summary?: string | undefined;
   labels?: BurndownChartLabels | undefined;
+  /**
+   * `data` (default) draws remaining work in the first data colour;
+   * `accent-first` draws it in the product accent and scope in the first data colour.
+   */
+  palette?: ChartPalette | undefined;
 }
 
 const MARGIN = { top: 16, right: 16, bottom: 24 };
 const FALLBACK_WIDTH = 640;
-const COLORS: Record<BurndownSeries, ChartColor> = { remaining: 1, ideal: 'neutral', scope: 2 };
+const PALETTES: Record<ChartPalette, Record<BurndownSeries, ChartColor>> = {
+  data: { remaining: 1, ideal: 'neutral', scope: 2 },
+  'accent-first': { remaining: 'accent', ideal: 'neutral', scope: 1 },
+};
 
 function finite(v: number | null | undefined): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -158,6 +167,7 @@ function finite(v: number | null | undefined): number | null {
 export const BurndownChart = forwardRef<HTMLElement, BurndownChartProps>(function BurndownChart(
   {
     data,
+    palette = 'data',
     idealStart,
     todayIndex,
     showScope,
@@ -182,6 +192,7 @@ export const BurndownChart = forwardRef<HTMLElement, BurndownChartProps>(functio
   },
   ref,
 ) {
+  const COLORS = PALETTES[palette];
   const locale = useClientLocale(localeProp);
   const zone = useClientZone();
   const hintId = useId();
@@ -274,7 +285,7 @@ export const BurndownChart = forwardRef<HTMLElement, BurndownChartProps>(functio
     })
     .join('');
 
-  const ticks = labelIndices(n, x1 - x0).map((i) => ({
+  const ticks = fitLabelIndices(positions, days).map((i) => ({
     key: i,
     at: positions[i] ?? 0,
     label: days[i] ?? '',

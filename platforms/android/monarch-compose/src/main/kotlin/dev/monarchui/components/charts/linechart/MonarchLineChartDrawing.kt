@@ -61,6 +61,7 @@ internal class MonarchLineChartModel(
  * @property lineColors the colour of each series' line and dots, by index in the series list.
  * @property areaColors the fill under each series' line, by index in the series list.
  * @property tickFormat writes the value labels of the axis and the reference lines.
+ * @property tinted the series, by index, whose area is a flat tint painted first, under the other fills.
  */
 internal class MonarchLineChartPaint(
     val style: TextStyle,
@@ -68,6 +69,7 @@ internal class MonarchLineChartPaint(
     val lineColors: List<Color>,
     val areaColors: List<Color>,
     val tickFormat: (Double) -> String,
+    val tinted: List<Boolean> = emptyList(),
 )
 
 /**
@@ -126,8 +128,7 @@ internal object MonarchLineChartMeasure {
         val x0 = (axis.ticks.maxOfOrNull { textWidth(paint.tickFormat(it)) } ?: 0f) + gap
         val x1 = max(x0 + 1f, width - pad)
         val positions = model.fractions.map { x0 + it * (x1 - x0) }
-        val widest = model.xLabels.maxOfOrNull { textWidth(it) } ?: 0f
-        val labelled = MonarchLineChartGeometry.labelIndices(model.xLabels.size, x1 - x0, widest + gap)
+        val labelled = MonarchLineChartGeometry.fitLabelIndices(positions, model.xLabels.map(::textWidth), gap)
         MonarchLineChartPlot(
             width, height, x0, x1, y0, y1, MonarchBarChartScale(axis.domain, y1, y0), axis.ticks, positions, labelled,
         )
@@ -178,7 +179,7 @@ private fun DrawScope.drawShapes(
     }
     if (model.variant == MonarchLineChartVariant.Area) {
         val baseline = plot.value.map(MonarchLineChartGeometry.baseline(domain))
-        model.visible.forEach { index ->
+        model.visible.sortedByDescending { paint.tinted.getOrElse(it) { false } }.forEach { index ->
             val area = MonarchLineChartPaths.areaPath(plot.points(model.series[index]), baseline, model.curve)
             drawPath(area, paint.areaColors[index])
         }

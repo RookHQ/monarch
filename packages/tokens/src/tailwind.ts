@@ -83,7 +83,10 @@ export const monarchPreset = {
           warning: intent('warning'),
           info: intent('info'),
           ai: intent('ai'),
-          data: Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, mn(`data-${i}`)])),
+          data: {
+            ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, mn(`data-${i}`)])),
+            accent: mn('data-accent'),
+          },
         },
         border: legacy('border'),
         input: legacy('input'),

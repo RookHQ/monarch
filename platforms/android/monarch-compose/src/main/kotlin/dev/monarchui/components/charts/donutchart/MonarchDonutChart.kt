@@ -41,6 +41,7 @@ import dev.monarchui.components.charts.chartframe.MonarchChartFrame
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendItem
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendMarker
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchChartPercentFormat
 import dev.monarchui.internal.rememberMonarchChartValueFormat
@@ -81,6 +82,8 @@ import kotlin.math.roundToInt
  * @param labels replacements for the built-in strings, including the frame's.
  * @param formatValue writes values in the centre, the legend, the table, TalkBack and the summary. `null`
  * writes numbers in the current locale.
+ * @param palette the colours of segments without their own: the data colours in order, or the product accent
+ * first.
  * @param onRetry shows Try again in the error status.
  */
 @Composable
@@ -106,6 +109,7 @@ public fun MonarchDonutChart(
     footer: String? = null,
     labels: MonarchDonutChartLabels = MonarchDonutChartLabels(),
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
     onRetry: (() -> Unit)? = null,
 ) {
     val format = rememberMonarchChartValueFormat(formatValue)
@@ -115,7 +119,9 @@ public fun MonarchDonutChart(
     val total = MonarchDonutChartSlices.total(ordered)
     val share: (Double) -> String = { MonarchDonutChartSlices.share(it, total, percentDigits, percentFormat, words) }
     val other = monarchString(labels.other, R.string.monarch_donutchart_other)
-    val slices = remember(ordered, maxSegments, other) { MonarchDonutChartSlices.slices(ordered, maxSegments, other) }
+    val slices = remember(ordered, maxSegments, other, palette) {
+        MonarchDonutChartSlices.slices(ordered, maxSegments, other, palette)
+    }
     val legend = if (showLegend) {
         slices.map { slice ->
             MonarchChartLegendItem(

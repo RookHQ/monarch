@@ -39,6 +39,7 @@ public struct MonarchBarChart: View {
     private let title: String
     private let categories: [String]
     private let series: [MonarchBarChartSeries]
+    private let palette: MonarchChartPalette
     private let description: String?
     private let categoryTitle: String?
     private let valueTitle: String?
@@ -73,6 +74,7 @@ public struct MonarchBarChart: View {
     ///   - title: The name of the chart, already localised.
     ///   - categories: The categories in display order, already formatted.
     ///   - series: The measures to draw, each with one value per category.
+    ///   - palette: How series without a colour are coloured: the data slots in order, or the product accent first.
     ///   - description: One line under the title: the period or the unit.
     ///   - categoryTitle: The heading of the category column of the table.
     ///     Built in: "Category".
@@ -107,6 +109,7 @@ public struct MonarchBarChart: View {
         _ title: String,
         categories: [String],
         series: [MonarchBarChartSeries],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         categoryTitle: String? = nil,
         valueTitle: String? = nil,
@@ -133,6 +136,7 @@ public struct MonarchBarChart: View {
         self.title = title
         self.categories = categories
         self.series = series
+        self.palette = palette
         self.description = description
         self.categoryTitle = categoryTitle
         self.valueTitle = valueTitle
@@ -167,7 +171,11 @@ public struct MonarchBarChart: View {
     private var legend: [MonarchChartLegendItem] {
         guard Tokens.showsLegend(seriesCount: series.count) else { return [] }
         return series.enumerated().map { index, series in
-            MonarchChartLegendItem(series.key, label: series.label, color: Tokens.color(series, index: index))
+            MonarchChartLegendItem(
+                series.key,
+                label: series.label,
+                color: Tokens.color(series, index: index, palette: palette)
+            )
         }
     }
 
@@ -175,7 +183,7 @@ public struct MonarchBarChart: View {
 
     /// The content of the view.
     public var body: some View {
-        let visible = Tokens.visible(series, hidden: hidden)
+        let visible = Tokens.visible(series, hidden: hidden, palette: palette)
         let plotHeight = Tokens.height(height, orientation: orientation, count: categories.count)
         let table = Tokens.table(
             categoryTitle: categoryTitle ?? labels.category ?? MonarchBarChartStrings.category,

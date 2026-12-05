@@ -61,6 +61,39 @@ function ColumnsDemo() {
   );
 }
 
+function CardsDemo() {
+  const [tiles, setTiles] = useState(SHORTCUTS.slice(0, 6));
+  return (
+    <div style={{ width: '100%', maxWidth: 390 }}>
+      <SortableGrid
+        aria-label="Shortcuts on a phone"
+        items={tiles}
+        onReorder={setTiles}
+        columns={3}
+        handlePlacement="overlay"
+        getKey={(t) => t.id}
+        getLabel={(t) => t.name}
+        renderItem={(t) => (
+          <span
+            style={{
+              display: 'grid',
+              alignContent: 'end',
+              gap: 2,
+              aspectRatio: '1',
+              padding: 'var(--mn-space-3)',
+              border: '1px solid var(--mn-color-border-subtle)',
+              borderRadius: 'var(--mn-radius-md)',
+              background: 'var(--mn-color-bg-subtle)',
+            }}
+          >
+            <strong>{t.name}</strong>
+          </span>
+        )}
+      />
+    </div>
+  );
+}
+
 export default {
   id: 'sortable-grid',
   title: 'SortableGrid',
@@ -114,6 +147,12 @@ export default {
           prop: 'columns',
           values: ['number'],
           description: 'A fixed number of columns; also the row step for Up/Down.',
+        },
+        {
+          prop: 'handlePlacement',
+          values: ['beside (default)', 'overlay'],
+          description:
+            'Beside: a framed tile with the handle in its own column. Overlay: the handle floats over the top end corner and the tile has no frame, so cards keep their size on phones.',
         },
         {
           prop: 'isItemDisabled / disabled',
@@ -173,11 +212,13 @@ export default {
       items: [
         'Auto columns never exceed the container, so one column fits a 320px screen.',
         'Handles grow to 44px on coarse pointers (DragHandle).',
+        'On phones, `handlePlacement="overlay"` keeps cards at the size they have outside the grid.',
       ],
     },
     theme: {
       items: [
         'Tiles on `--mn-color-bg-surface` with `--mn-color-border-subtle`; the active tile uses `--mn-color-accent-border` and `--mn-shadow-md`.',
+        'Overlay handle: a chip on `--mn-color-bg-raised` with `--mn-color-border-subtle` and `--mn-shadow-sm`; the active card gets an `--mn-color-accent-border` ring.',
         'Transitions removed under reduced motion; forced-colours mode outlines the active tile in Highlight.',
       ],
     },
@@ -185,6 +226,11 @@ export default {
       items: [
         { title: 'Drag or keyboard in two dimensions', stack: true, render: () => <TilesDemo /> },
         { title: 'Two columns with a locked tile', stack: true, render: () => <ColumnsDemo /> },
+        {
+          title: 'Cards that keep their size',
+          stack: true,
+          render: () => <CardsDemo />,
+        },
       ],
     },
     doDont: {
@@ -218,6 +264,7 @@ export default {
         'Controlled and snapping back; locked tiles and a disabled grid.',
         'Pointer: threshold, nearest slot in 2D, data-active, drop commits; pointercancel cancels.',
         'Translated messages; minimum width variable; server rendering.',
+        'Overlay handle: handle inside each tile, keyboard reorder and announcements unchanged, axe.',
       ],
       axe: true,
       ssr: true,

@@ -86,6 +86,11 @@ describe('deriveTheme', () => {
       expect(t.modes[id].vars['--mn-color-text-link']).toBe(
         t.modes[id].vars['--mn-color-accent-strong'],
       );
+      // Restated like the link colour, so a re-themed region paints its charts in its own accent.
+      expect([
+        t.modes[id].vars['--mn-color-accent-solid'],
+        t.modes[id].vars['--mn-color-accent-strong'],
+      ]).toContain(t.modes[id].vars['--mn-color-data-accent']);
     }
     // High contrast keeps the ink focus ring the Monarch themes use.
     expect(t.modes['hc-light'].vars['--mn-color-focus-ring']).toBe('var(--mn-color-text-default)');

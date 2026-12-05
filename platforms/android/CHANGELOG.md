@@ -10,6 +10,22 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+### Added
+
+- Charts can paint a series in the product accent: `MonarchChartColor.Accent` (the accent fill where it meets 3:1 on
+  every chart background, otherwise the accent strong role; overlapping area fills use the flat `accentSubtle`
+  tint, painted under the other fills). `MonarchChartPalette` with `Data` (default, unchanged) and `AccentFirst`,
+  as a `palette` parameter on `MonarchAreaChart`, `MonarchLineChart`, `MonarchBarChart`, `MonarchStackedBarChart`,
+  `MonarchDonutChart`, `MonarchStackedProportionBar`, `MonarchChartLegend`, `MonarchForceGraph` and
+  `MonarchBurndownChart`, and a `color` parameter on `MonarchBarList` and `MonarchFunnelChart`. Same as the web's
+  `color="accent"` and `palette="accent-first"`.
+
+### Fixed
+
+- Line, area and burndown charts choose their x labels from where each label really sits and how wide it is, so
+  dates spaced unevenly and long labels no longer write over each other at the start of a phone-width axis
+  ("Nov 2Nov 30").
+
 ## 0.14.9 - 2026-12-04
 
 ### Changed
