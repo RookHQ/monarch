@@ -128,7 +128,7 @@ public fun MonarchAiEditProposal(
         callbacks.notify(hunk?.id, status)
     }
     Column(
-        modifier = modifier.proposalCard(MonarchTheme.colors, MonarchTheme.shapes.lg),
+        modifier = modifier.proposalCard(MonarchTheme.colors, MonarchTheme.shapes.surface),
         verticalArrangement = Arrangement.spacedBy(MonarchAiEditProposalTokens.Gap),
     ) {
         Header(part.state, title, editable, hunks.size, pending, labels)

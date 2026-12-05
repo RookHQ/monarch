@@ -17,7 +17,7 @@ enum MonarchFileCardTokens {
     /// How far the checkbox and the menu sit from the card's corners.
     static let cornerInset: CGFloat = MonarchTokens.Space.space1
     /// The corner radius of the card.
-    static let radius: CGFloat = MonarchTokens.Radius.lg
+    static let radius: CGFloat = MonarchTokens.Shape.surface
     /// The corner radius of the preview.
     static let previewRadius: CGFloat = MonarchTokens.Radius.md
     /// The side of the preview in a row, before Dynamic Type.

@@ -111,12 +111,12 @@ public struct MonarchTag: View {
         .foregroundStyle(theme.colors[role: appearance.foreground])
         .background {
             if let background = appearance.background {
-                MonarchShapes.control.fill(theme.colors[role: background]).padding(.vertical, hitInset)
+                MonarchShapes.action.fill(theme.colors[role: background]).padding(.vertical, hitInset)
             }
         }
         .overlay {
             if let border = appearance.border {
-                MonarchShapes.control
+                MonarchShapes.action
                     .strokeBorder(theme.colors[role: border], lineWidth: MonarchTagTokens.borderWidth)
                     .padding(.vertical, hitInset)
                     .allowsHitTesting(false)

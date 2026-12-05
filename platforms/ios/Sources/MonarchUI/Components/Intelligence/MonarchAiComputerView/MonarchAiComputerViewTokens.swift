@@ -13,7 +13,7 @@ enum MonarchAiComputerViewTokens {
     /// The padding inside a log row.
     static let rowPadding: CGFloat = MonarchTokens.Space.space2
     /// The corner radius of the screenshot box and of the log rows.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The diameter of the marker on an action's point.
     static let markerSize: CGFloat = MonarchTokens.Space.space6
     /// The stroke of the marker of the latest action.

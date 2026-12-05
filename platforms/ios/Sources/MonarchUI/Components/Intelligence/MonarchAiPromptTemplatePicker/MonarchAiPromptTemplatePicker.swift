@@ -189,7 +189,7 @@ public struct MonarchAiPromptTemplatePicker: View {
     /// One template as a bordered card, as the web draws it: the name, then what it does.
     private func row(_ template: MonarchAiPromptTemplate) -> some View {
         let isChosen = chosen?.id == template.id
-        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
         return VStack(alignment: .leading, spacing: Tokens.rowSpacing) {
             Text(template.title)
                 .monarchTextStyle(.body, weight: .medium)

@@ -97,7 +97,7 @@ public fun MonarchFileCard(
     val pressed by source.collectIsPressedAsState()
     val selectedShown = selected && onSelectedChange != null
     val colors = tokens.colors(selectedShown, enabled, pressed && onOpen != null, MonarchTheme.colors)
-    val shape = if (layout == MonarchFileCardLayout.Card) MonarchTheme.shapes.lg else MonarchTheme.shapes.md
+    val shape = if (layout == MonarchFileCardLayout.Card) MonarchTheme.shapes.surface else MonarchTheme.shapes.md
     val parts = FileCardParts(
         name = name,
         metaLine = fileCardMeta(name, contentType, sizeBytes, meta, labels),

@@ -280,6 +280,7 @@ export function buildDtcgPrimitives(): DtcgGroup {
   }));
   group(root, ['space'], p.space, dimToken);
   group(root, ['radius'], p.radius, dimToken);
+  group(root, ['shape'], p.shape, dimToken);
   group(root, ['control'], p.controlHeight, dimToken);
   group(root, ['breakpoint'], p.breakpoint, dimToken);
   group(root, ['duration'], p.duration, (v) => ({ $type: 'duration', $value: parseDuration(v) }));

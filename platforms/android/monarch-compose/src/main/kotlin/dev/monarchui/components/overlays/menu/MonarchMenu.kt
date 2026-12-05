@@ -61,7 +61,7 @@ public fun MonarchMenu(
             .sizeIn(minWidth = MonarchMenuTokens.MinWidth, maxWidth = MonarchMenuTokens.MaxWidth)
             .then(modifier),
         offset = offset,
-        shape = MonarchTheme.shapes.lg,
+        shape = MonarchTheme.shapes.surface,
         containerColor = colors.bgRaised,
         tonalElevation = MonarchTokens.Space.space0.dp,
         shadowElevation = if (MonarchTheme.isDark) MonarchTokens.Space.space0.dp else MonarchMenuTokens.ShadowElevation,

@@ -16,7 +16,7 @@ enum MonarchCardTokens {
         }
     }
     /// The corner radius.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The width of the border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The fill role.

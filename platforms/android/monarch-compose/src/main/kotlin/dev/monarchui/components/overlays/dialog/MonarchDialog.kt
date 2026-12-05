@@ -164,7 +164,7 @@ internal fun MonarchDialogScrim() {
 @Composable
 internal fun MonarchDialogPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MonarchDialogTokens.colors(MonarchTheme.colors, MonarchTheme.isHighContrast)
-    val shape = MonarchTheme.shapes.xl
+    val shape = MonarchTheme.shapes.overlay
     val shadow = MonarchDialogTokens.shadow(MonarchTheme.elevation, MonarchTheme.isDark)
     val surface = Modifier
         .widthIn(max = MonarchDialogTokens.MaxWidth)

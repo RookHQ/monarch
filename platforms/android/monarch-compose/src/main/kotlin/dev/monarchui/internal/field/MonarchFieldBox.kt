@@ -92,7 +92,7 @@ internal fun MonarchFieldBox(
     size: MonarchFieldSize = MonarchFieldSize.Medium,
     state: MonarchFieldState = MonarchFieldState(),
     multiline: Boolean = false,
-    shape: Shape = MonarchShapeDefaults.Control,
+    shape: Shape = MonarchShapeDefaults.Field,
     leading: (@Composable () -> Unit)? = null,
     prefix: String? = null,
     suffix: String? = null,

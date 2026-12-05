@@ -131,6 +131,7 @@ write(
       },
       space: Object.fromEntries(Object.entries(primitives.space).map(([k, v]) => [k, dim(v)])),
       radius: Object.fromEntries(Object.entries(primitives.radius).map(([k, v]) => [k, dim(v)])),
+      shape: Object.fromEntries(Object.entries(primitives.shape).map(([k, v]) => [k, dim(v)])),
       duration: Object.fromEntries(
         Object.entries(primitives.duration).map(([k, v]) => [k, { $type: 'duration', $value: v }]),
       ),

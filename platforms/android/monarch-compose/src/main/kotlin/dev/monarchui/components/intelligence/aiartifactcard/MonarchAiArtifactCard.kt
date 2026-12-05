@@ -76,7 +76,7 @@ public fun MonarchAiArtifactCard(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = MonarchAiArtifactCardTokens.colors(active, enabled, MonarchTheme.colors)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val kindName = monarchString(kindLabel, MonarchAiArtifactCardTokens.kindResource(kind))
     val shownVersion = versionLabel ?: stringResource(R.string.monarch_aiartifactcard_version, version)
     val spokenVersion = versionLabel ?: stringResource(R.string.monarch_aiartifactcard_version_long, version)

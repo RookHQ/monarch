@@ -90,7 +90,7 @@ internal fun MonarchSnackbarContent(
 ) {
     val tokens = MonarchSnackbarHostTokens
     val colors = tokens.colors(tone, MonarchTheme.colors, MonarchTheme.isHighContrast)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val shadow = tokens.shadow(MonarchTheme.elevation, MonarchTheme.isDark)
     Box(
         modifier = Modifier

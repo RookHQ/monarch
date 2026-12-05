@@ -89,7 +89,7 @@ public fun MonarchPricingSection(
             .then(
                 if (tone == MonarchMarketingSectionTone.Subtle) {
                     Modifier
-                        .background(colors.bgSubtle, MonarchTheme.shapes.lg)
+                        .background(colors.bgSubtle, MonarchTheme.shapes.surface)
                         .padding(MonarchPricingSectionTokens.CardGap)
                 } else {
                     Modifier

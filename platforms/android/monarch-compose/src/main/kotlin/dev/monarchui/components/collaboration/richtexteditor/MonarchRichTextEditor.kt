@@ -126,7 +126,7 @@ public fun MonarchRichTextEditor(
     val overText = if (over && maxLength != null) richTextOver(state.text.length - maxLength, labels) else null
     val error = invalid || over
     val box = tokens.box(colors, enabled, error)
-    val shape = MonarchTheme.shapes.md
+    val shape = MonarchTheme.shapes.field
     val groups = remember(tools) { tools.map { it.filter(::richTextHandles) }.filter { it.isNotEmpty() } }
     val spans = state.spans
     val transformation = remember(spans, typography, colors) {

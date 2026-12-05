@@ -124,6 +124,11 @@ export const monarchPreset = {
         lg: 'var(--mn-radius-lg)',
         xl: 'var(--mn-radius-xl)',
         '2xl': 'var(--mn-radius-2xl)',
+        action: 'var(--mn-shape-action)',
+        field: 'var(--mn-shape-field)',
+        surface: 'var(--mn-shape-surface)',
+        overlay: 'var(--mn-shape-overlay)',
+        row: 'var(--mn-shape-row)',
       },
       boxShadow: Object.fromEntries(
         ['xs', 'sm', 'md', 'lg', 'xl'].map((k) => [`mn-${k}`, `var(--mn-shadow-${k})`]),

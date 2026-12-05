@@ -30,7 +30,7 @@ enum MonarchKanbanBoardTokens {
     /// The leading and trailing padding of a column tab.
     static let tabPadding: CGFloat = MonarchTokens.Space.space3
     /// The corner radius of a column.
-    static let columnRadius: CGFloat = MonarchTokens.Radius.lg
+    static let columnRadius: CGFloat = MonarchTokens.Shape.surface
     /// The width of a column's border.
     static let borderWidth: CGFloat = MonarchShapes.borderWidth
     /// The width of the drop-target border and the insertion line: twice the hairline.

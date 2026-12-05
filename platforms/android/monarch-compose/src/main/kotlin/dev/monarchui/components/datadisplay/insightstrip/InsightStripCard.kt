@@ -62,7 +62,7 @@ internal fun InsightStripCard(
                 } else {
                     MonarchSurfaceColors(palette.subtle, colors.textDefault, palette.border)
                 },
-                MonarchTheme.shapes.lg,
+                MonarchTheme.shapes.surface,
             )
             .padding(MonarchCardTokens.ContentPadding),
     ) {

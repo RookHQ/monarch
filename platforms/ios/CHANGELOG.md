@@ -8,6 +8,18 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+### Changed
+
+- One corner per role, as on the web and Android. Buttons, button groups, toggle buttons, tags, attachment and
+  starter chips, pill tabs, `MonarchSegmentedControl` (track and thumb), provenance, method and SLA badges are
+  capsules. Text fields, selects, comboboxes, pickers, OTP boxes, password and colour fields and the rich-text editor
+  take 12-point corners. Cards, banners and other containers take 16 points.
+
+### Added
+
+- `theme.radius.action`, `.field`, `.surface`, `.overlay` and `.row`, and `MonarchTokens.Shape` with the same roles.
+  Use the role, not a radius step.
+
 ## 0.14.9 - 2026-12-04
 
 ### Fixed

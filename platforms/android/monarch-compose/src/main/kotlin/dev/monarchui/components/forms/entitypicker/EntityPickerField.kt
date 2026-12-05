@@ -67,7 +67,7 @@ internal fun EntityPickerField(
         helperText = config.helperText,
         errorText = config.errorText,
     ) { controlModifier ->
-        val shape = MonarchShapeDefaults.Control
+        val shape = MonarchShapeDefaults.Field
         Row(
             modifier = Modifier
                 .fillMaxWidth()

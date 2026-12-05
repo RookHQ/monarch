@@ -143,6 +143,16 @@ class FoundationTest {
     }
 
     @Test
+    fun shapeRolesMatchTheWeb() {
+        val shapes = MonarchShapes.Default
+        assertEquals(RoundedCornerShape(24.dp), shapes.action)
+        assertEquals(RoundedCornerShape(12.dp), shapes.field)
+        assertEquals(RoundedCornerShape(16.dp), shapes.surface)
+        assertEquals(RoundedCornerShape(20.dp), shapes.overlay)
+        assertEquals(RoundedCornerShape(8.dp), shapes.row)
+    }
+
+    @Test
     fun elevationHasTheShadowLayersOfTheTheme() {
         AllThemes.forEach { theme ->
             val elevation = MonarchElevation.from(theme.shadows)

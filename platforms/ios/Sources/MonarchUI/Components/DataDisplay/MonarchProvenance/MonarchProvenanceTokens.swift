@@ -11,7 +11,7 @@ enum MonarchProvenanceTokens {
     /// Padding above and below the content of the chip.
     static let chipVerticalPadding: CGFloat = MonarchTokens.Space.space0_5
     /// The corner radius of the chip.
-    static let chipRadius: CGFloat = MonarchTokens.Radius.sm
+    static let chipRadius: CGFloat = MonarchTokens.Shape.action
     /// The type role of the text.
     static let textStyle: MonarchTextStyle = .caption
     /// The visible separator between the source and the time.

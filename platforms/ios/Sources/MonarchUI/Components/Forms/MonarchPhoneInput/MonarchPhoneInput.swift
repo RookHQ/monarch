@@ -193,7 +193,7 @@ public struct MonarchPhoneInput: View {
     }
 
     private var countryButton: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         return Button {
             isPickingCountry = true
         } label: {
@@ -237,7 +237,7 @@ public struct MonarchPhoneInput: View {
     }
 
     private var numberField: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         return TextField(label, text: $draft, prompt: prompt.map { Text($0).foregroundStyle(theme.colors.textSubtle) })
             .textFieldStyle(.plain)
             .monarchTextStyle(.body)

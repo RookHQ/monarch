@@ -202,7 +202,7 @@ public struct MonarchCombobox: View {
     }
 
     private var editableField: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         let border = MonarchTextFieldTokens.border(hasError: activeError != nil, isEnabled: isEnabled)
         let background = MonarchTextFieldTokens.background(isEnabled: isEnabled)
         return HStack(spacing: MonarchComboboxTokens.spacing) {

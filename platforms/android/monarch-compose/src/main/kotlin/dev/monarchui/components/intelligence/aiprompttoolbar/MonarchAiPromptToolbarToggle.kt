@@ -59,7 +59,7 @@ public fun MonarchAiPromptToolbarToggle(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = MonarchTheme.colors
-    val shape = MonarchShapeDefaults.Control
+    val shape = MonarchShapeDefaults.Action
     val iconOnly = hideLabel && icon != null
     val role = toggleRole(MonarchAiPromptToolbarTokens.toggleColors(colors), enabled, checked)
     val source = interactionSource ?: remember { MutableInteractionSource() }

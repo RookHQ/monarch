@@ -58,7 +58,10 @@ struct InternalsTests {
     @Test("Shared shapes use the radius tokens")
     func shapes() {
         #expect(MonarchShapes.control.cornerSize.width == 8)
-        #expect(MonarchShapes.container.cornerSize.width == 12)
+        #expect(MonarchShapes.container.cornerSize.width == 16)
+        #expect(MonarchShapes.action.cornerSize.width == 24)
+        #expect(MonarchShapes.field.cornerSize.width == 12)
+        #expect(MonarchShapes.overlay.cornerSize.width == 20)
         #expect(MonarchShapes.mark.cornerSize.width == 4)
         #expect(MonarchShapes.borderWidth == 1)
     }

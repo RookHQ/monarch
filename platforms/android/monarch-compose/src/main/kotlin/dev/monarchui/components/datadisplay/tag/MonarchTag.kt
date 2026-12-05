@@ -43,7 +43,7 @@ public fun MonarchTag(
     val colors = MonarchTagTokens.colors(tone, MonarchTheme.colors)
     Row(
         modifier = modifier
-            .monarchSurface(colors, MonarchShapeDefaults.Control)
+            .monarchSurface(colors, MonarchShapeDefaults.Action)
             .heightIn(min = MonarchTagTokens.minHeight(size))
             .padding(horizontal = MonarchTagTokens.HorizontalPadding, vertical = MonarchTagTokens.VerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(MonarchTagTokens.ContentGap),

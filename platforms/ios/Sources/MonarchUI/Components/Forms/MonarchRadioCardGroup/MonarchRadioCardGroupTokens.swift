@@ -18,7 +18,7 @@ enum MonarchRadioCardGroupTokens {
     /// The gap between the title and the meta text.
     static let metaSpacing: CGFloat = MonarchTokens.Space.space2
     /// The corner radius of a card.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The diameter of the selection mark before Dynamic Type is applied.
     static let markSize: CGFloat = MonarchTokens.Space.space5
     /// The diameter of the dot inside the selection mark, as a part of the mark.
