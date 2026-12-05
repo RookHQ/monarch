@@ -89,6 +89,7 @@ export default {
     theme: {
       items: [
         'Trigger and menu colours are semantic tokens, so every theme applies automatically.',
+        'The menu sits on the popover layer (`--mn-z-popover`), so it opens above a Dialog, Sheet or Drawer it is used in.',
       ],
     },
     examples: {

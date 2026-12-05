@@ -127,6 +127,24 @@ enum MonarchAreaChartTokens {
         return stacking == .overlap ? overlapFillOpacity : stackedFillOpacity
     }
 
+    /// The flat tint an area is filled with instead of a translucent fill: the
+    /// accent subtle tint for a solid accent series among overlapping areas,
+    /// as on the web. Stacked bands keep the translucent fill.
+    static func tintRole(_ series: MonarchLineChartTokens.Series, stacking: MonarchAreaChartStacking)
+        -> MonarchColorRole?
+    {
+        guard stacking == .overlap, !series.isDashed else { return nil }
+        return MonarchChartLegendTokens.tintRole(series.color)
+    }
+
+    /// The order the layers are painted in: overlapping areas paint the
+    /// accent's opaque tint first, under the translucent fills; a stack keeps
+    /// its order.
+    static func paintOrder(_ layers: [Layer], stacking: MonarchAreaChartStacking) -> [Layer] {
+        guard stacking == .overlap else { return layers }
+        return layers.filter { $0.series.color == .accent } + layers.filter { $0.series.color != .accent }
+    }
+
     /// A share of one as a percentage, with up to one decimal.
     static func shareText(_ share: Double, locale: Locale) -> String {
         share.formatted(.percent.precision(.fractionLength(0...1)).locale(locale))
@@ -254,31 +272,5 @@ enum MonarchAreaChartTokens {
     /// whose name is the title.
     static func legend(_ series: [MonarchLineChartTokens.Series]) -> [MonarchChartLegendItem] {
         MonarchLineChartTokens.legend(series)
-    }
-
-    /// The positions labelled on the x axis, as the web's `labelIndices` chooses them for a phone-wide plot: at
-    /// most `fit` labels, evenly spaced, the last position in place of a label that would sit next to it.
-    static func labelIndices(count: Int, fit: Int = 5) -> [Int] {
-        guard count > 1 else { return count == 1 ? [0] : [] }
-        if count <= fit { return Array(0..<count) }
-        let every = Int((Double(count - 1) / Double(fit - 1)).rounded(.up))
-        var out = Array(stride(from: 0, to: count, by: every))
-        let last = count - 1
-        if let previous = out.last, previous != last {
-            if last - previous < every {
-                if out.count > 1 { out[out.count - 1] = last }
-            } else {
-                out.append(last)
-            }
-        }
-        return out
-    }
-
-    /// Where an x label sits against its tick: the first starts there, the last ends there, the rest centre.
-    static func labelAnchor(_ index: Int?, count: Int) -> UnitPoint {
-        guard let index, count > 1 else { return .top }
-        if index == 0 { return .topLeading }
-        if index == count - 1 { return .topTrailing }
-        return .top
     }
 }

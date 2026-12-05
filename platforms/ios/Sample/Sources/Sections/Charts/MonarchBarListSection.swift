@@ -18,6 +18,17 @@ struct MonarchBarListSection: CataloguePage {
         CatalogueCaption("Ranked, first three rows")
         MonarchBarList("Top pages", items: pages, limit: 3, isRanked: true)
 
+        CatalogueCaption("In the product accent")
+        MonarchBarList(
+            "Top referrers",
+            items: [
+                MonarchBarListItem("Instagram", value: 1_240),
+                MonarchBarListItem("Direct", value: 860),
+                MonarchBarListItem("X", value: 310),
+            ],
+            color: .accent
+        )
+
         CatalogueCaption("Tappable rows. Selected: \(selected)")
         MonarchBarList("Top pages", items: pages, onSelect: { selected = $0.label })
 

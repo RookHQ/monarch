@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -73,7 +74,10 @@ import kotlinx.coroutines.launch
  * @param itemEnabled whether an item can be moved. Other tiles can still move past it.
  * @param state the scroll state of the grid.
  * @param labels replacements for the built-in strings.
- * @param itemContent the content of a tile, beside the handle. It knows its index and whether it is dragged.
+ * @param handlePlacement where the handle sits: [MonarchSortableGridHandlePlacement.Beside] in a framed tile, or
+ * [MonarchSortableGridHandlePlacement.Overlay] as a chip over the top end corner of an unframed tile, so cards keep
+ * their size. TalkBack actions, arrow keys and announcements are the same in both.
+ * @param itemContent the content of a tile, beside or under the handle. It knows its index and whether it is dragged.
  */
 @Composable
 public fun <T> MonarchSortableGrid(
@@ -88,6 +92,7 @@ public fun <T> MonarchSortableGrid(
     itemEnabled: (T) -> Boolean = { true },
     state: LazyGridState = rememberLazyGridState(),
     labels: MonarchSortableGridLabels = MonarchSortableGridLabels(),
+    handlePlacement: MonarchSortableGridHandlePlacement = MonarchSortableGridHandlePlacement.Beside,
     itemContent: @Composable ColumnScope.(item: T, state: MonarchSortableGridItemState) -> Unit,
 ) {
     val drag = remember(state) { MonarchSortableGridDragState(state) }
@@ -146,6 +151,7 @@ public fun <T> MonarchSortableGrid(
                     movable = movable,
                     columns = across,
                     labels = labels,
+                    placement = handlePlacement,
                     onMove = { direction -> move(from, direction) },
                 ) { itemContent(item, MonarchSortableGridItemState(index, dragged, movable)) }
             }
@@ -253,24 +259,17 @@ private fun SortableTile(
     movable: Boolean,
     columns: Int,
     labels: MonarchSortableGridLabels,
+    placement: MonarchSortableGridHandlePlacement,
     onMove: (MonarchDragHandleDirection) -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = MonarchSortableGridTokens
     val colors = MonarchTheme.colors
     val shape = MonarchTheme.shapes.md
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (dragged) Modifier.monarchShadow(MonarchTheme.elevation.md, shape) else Modifier)
-            .background(tokens.container(colors), shape)
-            .border(tokens.BorderWidth, tokens.border(dragged, colors), shape)
-            .padding(tokens.TilePadding),
-        horizontalArrangement = Arrangement.spacedBy(tokens.PartGap),
-        verticalAlignment = Alignment.Top,
-    ) {
+    val handle: @Composable (Modifier) -> Unit = { handleModifier ->
         MonarchDragHandle(
             label = label,
+            modifier = handleModifier,
             state = if (dragged) MonarchDragHandleState.Grabbed else MonarchDragHandleState.Idle,
             axis = tokens.axis(columns),
             size = MonarchDragHandleSize.Sm,
@@ -278,6 +277,42 @@ private fun SortableTile(
             onMove = onMove,
             actionLabels = labels.actions,
         )
+    }
+    val lifted = if (dragged) Modifier.monarchShadow(MonarchTheme.elevation.md, shape) else Modifier
+    if (placement == MonarchSortableGridHandlePlacement.Overlay) {
+        val chip = MonarchTheme.shapes.sm
+        val ring = if (dragged) Modifier.border(tokens.BorderWidth, tokens.border(true, colors), shape) else Modifier
+        Box(modifier = modifier.fillMaxWidth().then(lifted).then(ring)) {
+            Column(modifier = Modifier.fillMaxWidth(), content = content)
+            // The chip is the handle's visible size, centred in its 48dp touch target, which stays inside the tile
+            // (a grid clips anything past its first row), so the chip sits half the spare target from the corner.
+            Box(
+                modifier = Modifier.align(Alignment.TopEnd),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(tokens.chipSize())
+                        .monarchShadow(MonarchTheme.elevation.sm, chip)
+                        .background(tokens.chip(colors), chip)
+                        .border(tokens.BorderWidth, colors.borderSubtle, chip),
+                )
+                handle(Modifier)
+            }
+        }
+        return
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(lifted)
+            .background(tokens.container(colors), shape)
+            .border(tokens.BorderWidth, tokens.border(dragged, colors), shape)
+            .padding(tokens.TilePadding),
+        horizontalArrangement = Arrangement.spacedBy(tokens.PartGap),
+        verticalAlignment = Alignment.Top,
+    ) {
+        handle(Modifier)
         Column(modifier = Modifier.weight(1f), content = content)
     }
 }

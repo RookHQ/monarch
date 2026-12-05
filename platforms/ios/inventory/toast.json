@@ -14,17 +14,21 @@
   "whenToUse": "To confirm something that just happened without interrupting, optionally with one action such as Undo.",
   "whenNotToUse": "For a message that must be read or answered, use the system alert modifier. For a status that should stay beside its content, use MonarchBanner. Do not put the only way to recover from an error in a toast, because it closes by itself.",
   "api": [
-    "struct MonarchToast { init(_ title: String, message: String? = nil, tone: MonarchTone = .neutral, actionTitle: String? = nil, duration: TimeInterval? = nil, action: (@MainActor () -> Void)? = nil, onDismiss: (@MainActor () -> Void)? = nil) }",
+    "struct MonarchToast { init(_ title: String, message: String? = nil, tone: MonarchTone = .neutral, actionTitle: String? = nil, duration: TimeInterval? = nil, appearance: MonarchToastAppearance? = nil, politeness: MonarchToastPoliteness? = nil, action: (@MainActor () -> Void)? = nil, onDismiss: (@MainActor () -> Void)? = nil) }",
     "final class MonarchToastCenter { init(limit: Int = 3, durationScale: Double = 1) }",
     "var toasts: [MonarchToast] { get }",
     "let limit: Int",
     "var durationScale: Double",
     "func show(_ toast: MonarchToast) -> UUID",
-    "func show(_ title: String, message: String? = nil, tone: MonarchTone = .neutral, actionTitle: String? = nil, duration: TimeInterval? = nil, action: (@MainActor () -> Void)? = nil, onDismiss: (@MainActor () -> Void)? = nil) -> UUID",
+    "func show(_ title: String, message: String? = nil, tone: MonarchTone = .neutral, actionTitle: String? = nil, duration: TimeInterval? = nil, appearance: MonarchToastAppearance? = nil, politeness: MonarchToastPoliteness? = nil, action: (@MainActor () -> Void)? = nil, onDismiss: (@MainActor () -> Void)? = nil) -> UUID",
     "func dismiss(_ id: UUID)",
     "func dismissAll()",
-    "func monarchToastHost(_ center: MonarchToastCenter, position: MonarchToastPosition = .bottom, dismissLabel: String? = nil) -> some View",
-    "enum MonarchToastPosition { case bottom, top }"
+    "func monarchToastHost(_ center: MonarchToastCenter, position: MonarchToastPosition = .bottom, appearance: MonarchToastAppearance = .standard, topInset: CGFloat = 0, haptics: Bool = false, dismissLabel: String? = nil) -> some View",
+    "enum MonarchToastPosition { case bottom, top }",
+    "var appearance: MonarchToastAppearance { get }",
+    "enum MonarchToastAppearance { case standard, solid }",
+    "enum MonarchToastPoliteness { case polite, assertive }",
+    "typealias MonarchToastPlacement = MonarchToastPosition"
   ],
   "options": [
     {
@@ -55,7 +59,7 @@
       "name": "duration",
       "type": "TimeInterval?",
       "default": "nil",
-      "description": "Seconds before the toast closes itself. nil is 5, or 10 for the danger tone and for a toast with an action. .infinity keeps it until dismissed."
+      "description": "Seconds before the toast closes itself. nil is 5, or 10 for the danger tone and for a toast with an action. .infinity keeps it until dismissed. A solid toast or a toast at the top stays 2.5 seconds, 5 with an action, twice as long while VoiceOver runs."
     },
     {
       "name": "action",
@@ -85,7 +89,31 @@
       "name": "position",
       "type": "MonarchToastPosition",
       "default": ".bottom",
-      "description": "On the host: the edge where toasts appear."
+      "description": "On the host: the edge where toasts appear (the web's and Android's placement). At the top, toasts sit under the status bar and the Dynamic Island and show one at a time."
+    },
+    {
+      "name": "appearance",
+      "type": "MonarchToastAppearance",
+      "default": ".standard",
+      "description": "On the host, and per toast (nil uses the host's): .solid fills success, info and neutral toasts with the accent and its on-solid colour, and warning and danger toasts with the ink surface and an alert icon, never red. Solid toasts show one at a time."
+    },
+    {
+      "name": "politeness",
+      "type": "MonarchToastPoliteness?",
+      "default": "nil",
+      "description": "Per toast: how VoiceOver announces it. nil is high priority for a standard danger toast and the default priority otherwise; .assertive only for an error that blocks."
+    },
+    {
+      "name": "topInset",
+      "type": "CGFloat",
+      "default": "0",
+      "description": "On the host: extra space above toasts at the top, such as a navigation bar drawn over the view."
+    },
+    {
+      "name": "haptics",
+      "type": "Bool",
+      "default": "false",
+      "description": "On the host: a light impact when a toast appears."
     },
     {
       "name": "dismissLabel",
@@ -97,20 +125,20 @@
   "states": [
     {
       "name": "shown",
-      "description": "Slides in from its edge and fades in; appears at once when Reduce Motion is on."
+      "description": "Slides in from its edge and fades in, with the emphasised curve for solid toasts and toasts at the top; only fades when Reduce Motion is on."
     },
     {
       "name": "closed",
       "description": "By its timer, the dismiss button, the action, a drag towards its edge, dismiss(_:), dismissAll(), or when newer toasts exceed the limit."
     }
   ],
-  "appearance": "A raised surface with 12-point corners, the default border and the large elevation shadow. The icon is in the strong colour of the tone, the title in the default text colour and the message in the muted text colour. Toasts are at most 640 points wide and stack with the newest nearest the content.",
-  "platformNotes": "iOS has no toast, so this is built. The host is a SwiftUI overlay inside the safe area of the view it is applied to. It does not sit above sheets and full-screen covers, which the plan asked for: that needs a separate UIWindow, which was not built because it could not be tested without a device. Until then, apply the host to the content of a sheet, with a center of its own. Being inside the safe area, the bottom position moves above the keyboard. Toasts are shown through a MonarchToastCenter from the environment, where the web has a global toast() function and a provider. Timers do not pause while a toast is touched or while VoiceOver focus is on it; set durationScale, or an infinite duration, where that matters. The web's hotkey, offsets and three positions become top and bottom. There is no altText for the action. Android themes the Material 3 SnackbarHost. Several closures are optional (action, onDismiss). Pass each one with its label: Swift gives a single unlabelled trailing closure to the first parameter that accepts it, which is action.",
+  "appearance": "A raised surface with 12-point corners, the default border and the large elevation shadow. The icon is in the strong colour of the tone, the title in the default text colour and the message in the muted text colour. Toasts are at most 640 points wide and stack with the newest nearest the content. A solid toast is flat, with no border or stripe and 12-point corners: the accent solid fill with the accent on-solid text and icon for success, info and neutral, and the inverse ink surface with the inverse text and the alert icon for warning and danger. Its action is underlined text in the same colour.",
+  "platformNotes": "iOS has no toast, so this is built. The host is a SwiftUI overlay inside the safe area of the view it is applied to. It does not sit above sheets and full-screen covers, which the plan asked for: that needs a separate UIWindow, which was not built because it could not be tested without a device. Until then, apply the host to the content of a sheet, with a center of its own. Being inside the safe area, the bottom position moves above the keyboard. Toasts are shown through a MonarchToastCenter from the environment, where the web has a global toast() function and a provider. Timers do not pause while a toast is touched or while VoiceOver focus is on it; set durationScale, or an infinite duration, where that matters. The web's hotkey, offsets and positions become position (the web's placement, aliased as MonarchToastPlacement) and topInset. VoiceOver running doubles the duration of solid and top toasts; the web relies on durationScale and pause on focus. The light impact of haptics is native only. There is no altText for the action. Android themes the Material 3 SnackbarHost. Several closures are optional (action, onDismiss). Pass each one with its label: Swift gives a single unlabelled trailing closure to the first parameter that accepts it, which is action.",
   "accessibility": [
-    "Showing a toast posts an announcement with the tone name, the title and the message. The danger tone is announced with high priority, the others with the default priority.",
+    "Showing a toast posts an announcement with the tone name, the title and the message. A standard danger toast is announced with high priority; solid toasts and toasts at the top use the default priority unless politeness is .assertive. Focus never moves to a toast.",
     "The icon, title and message are one element, read as the tone name, the title, then the message, so the tone does not depend on colour.",
     "The action and the dismiss button are separate buttons with touch targets of at least 44 points; the drag gesture is never the only way to close a toast.",
-    "The slide and fade are not animated when Reduce Motion is on.",
+    "With Reduce Motion the toast fades instead of sliding.",
     "The action moves under the text when both do not fit on one line.",
     "A toast closes by time even while VoiceOver is reading it; durationScale lengthens or turns off the timers."
   ],
@@ -123,6 +151,7 @@
   ],
   "tests": [
     "MonarchToastTests",
+    "MonarchToastSolidTests",
     "ComponentMatrixTests",
     "InventoryExampleTests"
   ],
@@ -135,6 +164,11 @@
       "setupTemplate": "@State private var toasts = MonarchToastCenter()\n@State private var undone = 0\n\nprivate func archive() {\n    toasts.show({{toast.title}}, message: {{toast.description}}, tone: {{toast.tone|tone}}, actionTitle: {{toast.action}}) {\n        undone += 1\n    }\n}",
       "setup": "@State private var toasts = MonarchToastCenter()\n@State private var undone = 0\n\nprivate func archive() {\n    toasts.show(\"Ticket archived\", message: \"You can undo this.\", tone: .success, actionTitle: \"Undo\") {\n        undone += 1\n    }\n}",
       "code": "VStack {\n    MonarchButton(\"Archive ticket\") { archive() }\n}\n.frame(maxWidth: .infinity, minHeight: 240)\n.monarchToastHost(toasts)\n.onAppear { archive() }"
+    },
+    {
+      "title": "Solid toast at the top",
+      "code": "Text(\"Content\")\n    .frame(maxWidth: .infinity, minHeight: 240)\n    .monarchToastHost(toasts, position: .top, appearance: .solid, haptics: true)\n    .onAppear {\n        toasts.show(\"Link copied\", tone: .success, actionTitle: \"Undo\") {}\n    }",
+      "setup": "@State private var toasts = MonarchToastCenter()"
     },
     {
       "title": "An error that stays until dismissed, at the top",

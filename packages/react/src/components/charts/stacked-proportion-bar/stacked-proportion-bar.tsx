@@ -5,6 +5,7 @@ import {
   createValueFormatter,
   defaultChartColor,
   type ChartColor,
+  type ChartPalette,
   type ValueFormatter,
 } from '../../../internal/charts/index.js';
 import { cx } from '../../../internal/cx.js';
@@ -27,7 +28,7 @@ interface ProportionSegmentBase {
 
 /** A part coloured from the categorical data palette (the default). */
 export interface ProportionSegment extends ProportionSegmentBase {
-  /** Palette slot. Default: the segment's position (1, 2, …); pin it so colours follow the entity. */
+  /** Palette slot or `accent`. Default: the segment's position (1, 2, …); pin it so colours follow the entity. */
   color?: ChartColor | undefined;
   tone?: never;
 }
@@ -69,6 +70,12 @@ export interface StackedProportionBarProps extends Omit<
    * has a status `tone` (status mode); the two never mix.
    */
   segments: readonly ProportionSegment[] | readonly ProportionStatusSegment[];
+  /**
+   * Colours of segments without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   /** Names the legend list (the accessible version of the bar), e.g. "Lead pipeline" or "Storage". */
   label: string;
   /**
@@ -118,6 +125,7 @@ export const StackedProportionBar = forwardRef<HTMLDivElement, StackedProportion
       legendContent = 'both',
       legend = true,
       hideZero = true,
+      palette = 'data',
       minSegmentWidth,
       size = 'md',
       locale: localeProp,
@@ -147,8 +155,11 @@ export const StackedProportionBar = forwardRef<HTMLDivElement, StackedProportion
     const parts = list.map((s, i) => ({
       ...s,
       value: Number.isFinite(s.value) && s.value > 0 ? s.value : 0,
-      fill: statusMode && s.tone ? TONE_COLOR[s.tone] : chartColor(s.color ?? defaultChartColor(i)),
-      color: s.color ?? defaultChartColor(i),
+      fill:
+        statusMode && s.tone
+          ? TONE_COLOR[s.tone]
+          : chartColor(s.color ?? defaultChartColor(i, palette)),
+      color: s.color ?? defaultChartColor(i, palette),
     }));
     const sum = parts.reduce((t, s) => t + s.value, 0);
     const total = Math.max(sum, totalProp ?? sum);

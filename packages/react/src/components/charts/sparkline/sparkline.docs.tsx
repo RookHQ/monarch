@@ -131,6 +131,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` paints it in the product accent (`--mn-color-data-accent`, contrast-checked in every theme, never a gradient). Default colours are unchanged.',
         'Tones use the intent `strong` tokens and `--mn-color-text-subtle`; slots use `--mn-color-data-*`. All follow light, dark and high contrast.',
         'No animation.',
       ],

@@ -230,3 +230,66 @@ describe('AreaChart', () => {
     expect(html).toContain('viewBox="0 0 640 240"');
   });
 });
+
+describe('AreaChart accent', () => {
+  const style = (el: Element | null) => (el as SVGElement | null)?.getAttribute('style') ?? '';
+
+  it('keeps the data palette by default', () => {
+    const { container } = render(chart());
+    const web = container.querySelector('.mn-area-chart__area[data-series="web"]');
+    expect(style(web)).toContain('--mn-color-data-1');
+    expect(web).not.toHaveAttribute('data-tint');
+  });
+
+  it('paints the lead series in the product accent with a flat accent tint when asked', async () => {
+    const { container } = render(chart({ palette: 'accent-first' }));
+    const web = container.querySelector('.mn-area-chart__area[data-series="web"]');
+    const mobile = container.querySelector('.mn-area-chart__area[data-series="mobile"]');
+    expect(style(web)).toContain('--mn-color-data-accent');
+    expect(style(web)).toContain('--_t: var(--mn-color-accent-subtle)');
+    expect(web).toHaveAttribute('data-tint');
+    expect(style(mobile)).toContain('--mn-color-data-1');
+    // The opaque tint is painted first, under the see-through fill.
+    const order = Array.from(container.querySelectorAll('.mn-area-chart__area')).map((a) =>
+      a.getAttribute('data-series'),
+    );
+    expect(order).toEqual(['web', 'mobile']);
+    await expectNoA11yViolations(container);
+  });
+
+  it('accepts accent on a pinned series and paints it first under the others', () => {
+    const { container } = render(
+      chart({ series: [SERIES[0]!, { ...SERIES[1]!, color: 'accent' }] }),
+    );
+    const order = Array.from(container.querySelectorAll('.mn-area-chart__area')).map((a) =>
+      a.getAttribute('data-series'),
+    );
+    expect(order).toEqual(['mobile', 'web']);
+  });
+
+  it('writes time labels that never overlap at the start of the axis', () => {
+    const day = Date.UTC(2026, 10, 2);
+    const data = Array.from({ length: 30 }, (_, i) => ({
+      date: new Date(day + i * 86_400_000),
+      clicks: 10 + i,
+    }));
+    const { container } = render(
+      <AreaChart
+        title="Clicks"
+        data={data}
+        xKey="date"
+        series={[{ key: 'clicks', label: 'Clicks' }]}
+        locale="en-US"
+        xFormat={{ month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }}
+      />,
+    );
+    const ticks = Array.from(
+      container.querySelectorAll<SVGTextElement>('[data-axis="category"] .mn-chart__tick'),
+    );
+    expect(ticks[0]?.textContent).toBe('Nov 2, 2026');
+    const xs = ticks.map((t) => Number(t.getAttribute('x')));
+    // Start-anchored first label (about 70px wide at 11px) and the centred second one stay apart.
+    const width = (t: SVGTextElement) => (t.textContent ?? '').length * 11 * 0.6;
+    expect(xs[1]! - width(ticks[1]!) / 2).toBeGreaterThan(xs[0]! + width(ticks[0]!));
+  });
+});

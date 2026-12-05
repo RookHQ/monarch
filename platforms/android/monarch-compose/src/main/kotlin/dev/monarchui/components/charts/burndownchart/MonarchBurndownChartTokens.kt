@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.components.charts.linechart.MonarchLineChartTokens
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
@@ -40,6 +41,14 @@ internal object MonarchBurndownChartTokens {
     /** The palette slot of the scope line. */
     val ScopeSlot: MonarchChartColor = MonarchChartColor.Data2
 
+    /** The slot of the work left in [palette]: the first data colour, or the product accent. */
+    fun remainingSlot(palette: MonarchChartPalette): MonarchChartColor =
+        if (palette == MonarchChartPalette.AccentFirst) MonarchChartColor.Accent else RemainingSlot
+
+    /** The slot of the scope line in [palette]: the second data colour, or the first after the accent. */
+    fun scopeSlot(palette: MonarchChartPalette): MonarchChartColor =
+        if (palette == MonarchChartPalette.AccentFirst) MonarchChartColor.Data1 else ScopeSlot
+
     /** The thickness of the scope step line: thinner than the work left, so the two differ without colour. */
     val ScopeStroke: Dp = MonarchTokens.Space.px.dp
 
@@ -47,14 +56,18 @@ internal object MonarchBurndownChartTokens {
     val ChangeDotRadius: Dp = MonarchLineChartTokens.DotRadius
 
     /**
-     * The colours of the burndown: the work left and the scope in the first two data colours, the ideal in the
-     * neutral series colour, change labels in the default text colour, the today marker in the strong border
-     * colour with a muted label.
+     * The colours of the burndown: the work left and the scope in the first two data colours (the work left in the
+     * accent and the scope in the first data colour with [MonarchChartPalette.AccentFirst]), the ideal in the
+     * neutral series colour, change labels in the default text colour, the today marker in the strong border colour
+     * with a muted label.
      */
-    fun colors(colors: MonarchColors): MonarchBurndownChartColors = MonarchBurndownChartColors(
-        remaining = MonarchLineChartTokens.lineColor(RemainingSlot, colors),
+    fun colors(
+        colors: MonarchColors,
+        palette: MonarchChartPalette = MonarchChartPalette.Data,
+    ): MonarchBurndownChartColors = MonarchBurndownChartColors(
+        remaining = MonarchLineChartTokens.lineColor(remainingSlot(palette), colors),
         ideal = MonarchLineChartTokens.lineColor(IdealSlot, colors),
-        scope = MonarchLineChartTokens.lineColor(ScopeSlot, colors),
+        scope = MonarchLineChartTokens.lineColor(scopeSlot(palette), colors),
         changeText = colors.textDefault,
         today = colors.borderStrong,
         todayText = colors.textMuted,

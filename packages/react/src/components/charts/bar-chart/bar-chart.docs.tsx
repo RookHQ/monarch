@@ -65,6 +65,12 @@ export default {
     variants: {
       items: [
         {
+          prop: 'palette',
+          values: ['data', 'accent-first'],
+          description:
+            'Colours of series without a `color`: the data palette in order (default), or the product accent first so the lead series matches the rest of the product.',
+        },
+        {
           prop: 'orientation',
           values: ['vertical', 'horizontal'],
           description:
@@ -160,6 +166,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` on a series, or `palette="accent-first"`, paints it in the product accent (`--mn-color-data-accent`: the brand fill where it meets 3:1 on every chart background, otherwise the accent strong role; never a gradient), with the flat `--mn-color-accent-subtle` tint for area fills. Default colours are unchanged.',
         'Series use `--mn-color-data-1` … `-5`; stacked segments are separated by a `--mn-color-bg-surface` stroke.',
         'Light, dark and high contrast follow the tokens; data colours meet 3:1 (4.5:1 in high contrast) on every chart background.',
         'Dimming uses opacity with a fast, token-timed transition that is instant under reduced motion.',

@@ -23,6 +23,18 @@ function ArchiveButton({ archived = false }: { archived?: boolean }) {
   return <Button onClick={archive}>{fixture.data.trigger}</Button>;
 }
 
+function LinkCopiedButton({ shown = false }: { shown?: boolean }) {
+  const { toast } = useToast();
+  const copy = () => toast.success('Link copied', { action: { label: 'Undo', onClick: () => {} } });
+  const done = useRef(false);
+  useEffect(() => {
+    if (!shown || done.current) return;
+    done.current = true;
+    copy();
+  });
+  return <Button onClick={copy}>Copy link</Button>;
+}
+
 function ErrorButton() {
   const { toast } = useToast();
   return (
@@ -99,6 +111,18 @@ export default {
           values: ['neutral', 'info', 'success', 'warning', 'danger'],
           description:
             'Accent edge and icon (none for `neutral`). Default `neutral`. Exposed as `data-tone`.',
+        },
+        {
+          prop: 'ToastProvider appearance',
+          values: ['default', 'solid'],
+          description:
+            '`solid` fills toasts with the product accent (accent-solid with on-solid text and icon); warnings and errors use the inverse ink surface with an alert icon, never red. Solid toasts show one at a time, stay 2.5s (5s with an action) and are announced politely. A toast can set its own `appearance`. Exposed as `data-appearance`.',
+        },
+        {
+          prop: 'ToastProvider placement',
+          values: ['top', 'bottom'],
+          description:
+            'One centred toast at that edge, clear of the safe area and of an app bar set with `offset.blockStart`. It slides in from the edge with a fade (180ms, emphasised easing), is swiped back toward it, and a new toast replaces it. Wins over `position`.',
         },
         {
           prop: 'politeness',
@@ -179,7 +203,8 @@ export default {
     theme: {
       items: [
         'Raised surface and tone accent tokens, so light, dark and high-contrast themes apply.',
-        'Reduced motion shortens the enter and exit animations.',
+        'Reduced motion shortens the enter and exit animations; edge toasts fade without sliding.',
+        'Solid uses contrast-derived pairs (accent-solid with accent-on-solid, bg-inverse with text-inverse), so every product accent is used as it is. Flat, never a gradient.',
       ],
     },
     examples: {
@@ -191,6 +216,19 @@ export default {
             <ToastProvider>
               <ArchiveButton archived />
             </ToastProvider>
+          ),
+        },
+        {
+          title: 'Solid toast at the top',
+          stage: true,
+          render: () => (
+            // Rook Links' accent, so the toast is its green. In an app the
+            // product accent comes from <html data-mn-product>.
+            <div data-mn-product="links">
+              <ToastProvider label="Solid example notifications" appearance="solid" placement="top">
+                <LinkCopiedButton shown />
+              </ToastProvider>
+            </div>
           ),
         },
         {

@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 import java.util.Locale
@@ -40,6 +41,7 @@ internal class ForceGraphModel(
     groupList: List<MonarchForceGraphGroup>?,
     edgeKinds: List<MonarchForceGraphEdgeKind>,
     options: MonarchForceGraphLayoutOptions,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
 ) {
     /** The nodes; a repeated id keeps the first. */
     val nodes: List<MonarchForceGraphNode> = nodeList.distinctBy { it.id }
@@ -66,7 +68,7 @@ internal class ForceGraphModel(
         ?: nodes.mapNotNull { it.group }.distinct().map { MonarchForceGraphGroup(it, it) }
 
     private val groupSlots: Map<String, MonarchChartColor> =
-        groups.withIndex().associate { (i, g) -> g.key to MonarchChartLegendTokens.slot(g.color, i) }
+        groups.withIndex().associate { (i, g) -> g.key to MonarchChartLegendTokens.slot(g.color, i, palette) }
 
     val kinds: Map<String, MonarchForceGraphEdgeKind> = edgeKinds.associateBy { it.key }
 

@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -57,11 +58,61 @@ internal object MonarchSnackbarHostTokens {
     const val RING_STROKE: Float = 0.075f
     const val GLYPH_INSET: Float = 0.2f
 
-    /** The message: 14 regular with the normal line height. */
-    fun messageStyle(typography: MonarchTypography): TextStyle = typography.body.copy(
+    /** The message: 14 with the normal line height; regular, or semibold in a solid snackbar, as the web's title. */
+    fun messageStyle(typography: MonarchTypography, solid: Boolean = false): TextStyle = typography.body.copy(
         fontSize = MonarchTokens.FontSize.sm.sp,
         lineHeight = MonarchTokens.LineHeight.normal.em,
+        fontWeight = if (solid) FontWeight(MonarchTokens.FontWeight.semibold) else typography.body.fontWeight,
     )
+
+    /** How far a snackbar is dragged toward its edge before letting go dismisses it. */
+    val SwipeThreshold: Dp = MonarchTokens.Space.space8.dp
+
+    /** How long a solid or top snackbar stays: about 2.5 seconds, 5 with an action (before TalkBack's extra time). */
+    const val SOLID_SHORT_MILLIS: Long = 2_500L
+    const val SOLID_ACTION_MILLIS: Long = 5_000L
+
+    /** Whether the host shows one message at a time with its own motion and timing. */
+    fun isModern(appearance: MonarchSnackbarAppearance, placement: MonarchSnackbarPlacement): Boolean =
+        appearance == MonarchSnackbarAppearance.Solid || placement == MonarchSnackbarPlacement.Top
+
+    /**
+     * How long a solid or top snackbar stays, in milliseconds, before the system's accessibility timeout is
+     * applied: 2.5 seconds, 5 with an action, and `null` (until dismissed) for `Indefinite`.
+     */
+    fun solidDurationMillis(duration: SnackbarDuration, actionLabel: String?): Long? = when {
+        duration == SnackbarDuration.Indefinite -> null
+        actionLabel != null -> SOLID_ACTION_MILLIS
+        else -> SOLID_SHORT_MILLIS
+    }
+
+    /**
+     * The colours of a solid snackbar, as the web's `appearance: 'solid'`: success, info and neutral fill with the
+     * accent's solid role and its on-solid colour; warning and danger fill with the inverse surface (ink in a light
+     * theme) and the inverse text, never red. No border.
+     */
+    fun solidColors(tone: MonarchTone, colors: MonarchColors): MonarchSnackbarColors = when (tone) {
+        MonarchTone.Warning, MonarchTone.Danger ->
+            MonarchSnackbarColors(colors.bgInverse, colors.textInverse, colors.textInverse, Color.Transparent)
+        else -> MonarchSnackbarColors(colors.accentSolid, colors.accentOnSolid, colors.accentOnSolid, Color.Transparent)
+    }
+
+    /** The colours of a snackbar in an [appearance]. */
+    fun colors(
+        tone: MonarchTone,
+        colors: MonarchColors,
+        highContrast: Boolean,
+        appearance: MonarchSnackbarAppearance,
+    ): MonarchSnackbarColors =
+        if (appearance == MonarchSnackbarAppearance.Solid) {
+            solidColors(tone, colors)
+        } else {
+            colors(tone, colors, highContrast)
+        }
+
+    /** The shadow of a snackbar: a solid one always lifts with the large shadow. */
+    fun shadow(elevation: MonarchElevation, dark: Boolean, appearance: MonarchSnackbarAppearance): MonarchShadow? =
+        if (appearance == MonarchSnackbarAppearance.Solid) elevation.lg else shadow(elevation, dark)
 
     /**
      * The colours of a snackbar: every tone is the raised surface with the

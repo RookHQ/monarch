@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.components.interaction.draghandle.MonarchDragHandleAxis
 import dev.monarchui.components.interaction.draghandle.MonarchDragHandleDirection
 import dev.monarchui.components.interaction.sortablegrid.MonarchSortableGrid
+import dev.monarchui.components.interaction.sortablegrid.MonarchSortableGridHandlePlacement
 import dev.monarchui.components.interaction.sortablegrid.MonarchSortableGridItemState
 import dev.monarchui.components.interaction.sortablegrid.MonarchSortableGridLabels
 import dev.monarchui.components.interaction.sortablegrid.MonarchSortableGridTokens
@@ -55,6 +56,7 @@ private fun WidgetGrid(
     locked: String? = null,
     labels: MonarchSortableGridLabels = MonarchSortableGridLabels(),
     states: MutableList<MonarchSortableGridItemState>? = null,
+    placement: MonarchSortableGridHandlePlacement = MonarchSortableGridHandlePlacement.Beside,
 ) {
     MonarchSortableGrid(
         items = items,
@@ -66,6 +68,7 @@ private fun WidgetGrid(
         enabled = enabled,
         itemEnabled = { it != locked },
         labels = labels,
+        handlePlacement = placement,
     ) { item, state ->
         states?.add(state)
         MonarchText(text = item)
@@ -80,6 +83,7 @@ internal object MonarchSortableGridFixtures : ComponentFixtures {
         fixture("one column") { WidgetGrid(columns = 1, items = Widgets.take(3)) },
         fixture("one locked tile") { WidgetGrid(locked = "Churn") },
         fixture("disabled") { WidgetGrid(enabled = false) },
+        fixture("overlay handle") { WidgetGrid(placement = MonarchSortableGridHandlePlacement.Overlay) },
         fixture("long labels") {
             WidgetGrid(items = listOf("Monthly recurring revenue by plan", "Net revenue retention"))
         },
@@ -270,6 +274,37 @@ class MonarchSortableGridTest {
         assertEquals(listOf("Move up", "Move down", "Move backward", "Suivant"), actionNames("Déplacer Revenue"))
         runAction("Déplacer Revenue", "Suivant")
         assertEquals("Revenue : 2 sur 4", announcement())
+    }
+
+    @Test
+    fun anOverlaidHandleSitsOverTheTileAndKeepsTheContentWidth() {
+        val items = mutableStateListOf(*Widgets.toTypedArray())
+        val moves = mutableListOf<Pair<Int, Int>>()
+        rule.setMonarchContent {
+            WidgetGrid(
+                items = items,
+                onReorder = recorder(items, moves),
+                placement = MonarchSortableGridHandlePlacement.Overlay,
+            )
+        }
+        val handle = rule.onNodeWithContentDescription("Reorder Revenue").getUnclippedBoundsInRoot()
+        val text = rule.onNodeWithText("Revenue").getUnclippedBoundsInRoot()
+        // No handle column: the content starts at the tile's start edge and the handle sits over its end corner.
+        assertTrue(handle.left > text.left)
+        assertTrue(handle.top < text.bottom)
+        rule.onNodeWithContentDescription("Reorder Revenue").assertTouchTargetAtLeast48dp(rule.density)
+        assertEquals(listOf("Move up", "Move down", "Move backward", "Move forward"), actionNames("Reorder Revenue"))
+        runAction("Reorder Revenue", "Move forward")
+        assertEquals("Revenue moved to position 2 of 4.", announcement())
+        assertEquals(listOf(0 to 1), moves)
+    }
+
+    @Test
+    fun theOverlaidHandleChipIsRaisedInEveryTheme() {
+        AllThemes.forEach { theme ->
+            val colors = MonarchColors(theme.colors)
+            assertEquals(colors.bgRaised, MonarchSortableGridTokens.chip(colors))
+        }
     }
 
     @Test

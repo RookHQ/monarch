@@ -18,7 +18,7 @@ import {
   describeTrend,
   extent,
   isolatedPoints,
-  labelIndices,
+  fitLabelIndices,
   linePath,
   linearScale,
   nearestIndex,
@@ -29,6 +29,7 @@ import {
   useHiddenSeries,
   valueAxisLayout,
   type ChartColor,
+  type ChartPalette,
   type ChartDatum,
   type ChartDomainBound,
   type ChartInteractionLabels,
@@ -72,6 +73,12 @@ export interface LineChartProps extends Omit<
   xLabel?: string | undefined;
   /** The measures to draw. Two to five read best; colours follow the order unless pinned. */
   series: readonly ChartSeries[];
+  /**
+   * Colours of series without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first series in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   /** `line` (default) or `area`: the line plus a soft fill to the baseline. Exposed as `data-variant`. */
   variant?: LineChartVariant | undefined;
   /** `linear` (default) joins points with straight lines; `monotone` smooths without overshooting. */
@@ -139,6 +146,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(function LineCh
     xKey,
     xLabel,
     series,
+    palette = 'data',
     variant = 'line',
     curve = 'linear',
     xScale,
@@ -182,8 +190,12 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(function LineCh
   const fmtX = createXFormatter(locale, xFormat, formatX, zone);
 
   const colored = useMemo(
-    () => series.map((s, i) => ({ ...s, color: (s.color ?? defaultChartColor(i)) as ChartColor })),
-    [series],
+    () =>
+      series.map((s, i) => ({
+        ...s,
+        color: (s.color ?? defaultChartColor(i, palette)) as ChartColor,
+      })),
+    [series, palette],
   );
   const visible = colored.filter((s) => !hidden.includes(s.key));
   const n = data.length;
@@ -241,7 +253,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(function LineCh
     });
   const baseline = y(Math.max(axis.domain[0], Math.min(0, axis.domain[1])));
 
-  const ticks = labelIndices(n, x1 - x0).map((i) => ({
+  const ticks = fitLabelIndices(positions, xLabels).map((i) => ({
     key: i,
     at: positions[i] ?? 0,
     label: xLabels[i] ?? '',
@@ -337,14 +349,19 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(function LineCh
           />
           <CategoryAxis labels={ticks} orientation="horizontal" position={y1 + 8} />
           {variant === 'area' &&
-            visible.map((s) => (
-              <path
-                key={`area-${s.key}`}
-                className="mn-chart__area"
-                style={colorStyle(s.color)}
-                d={areaPath(pointsFor(s.key), baseline, curve)}
-              />
-            ))}
+            [...visible]
+              // The accent's opaque tint goes first, under the see-through fills.
+              .sort((a, b) => Number(b.color === 'accent') - Number(a.color === 'accent'))
+              .map((s) => (
+                <path
+                  key={`area-${s.key}`}
+                  className="mn-chart__area"
+                  data-dashed={s.dashed || undefined}
+                  data-tint={s.color === 'accent' || undefined}
+                  style={colorStyle(s.color)}
+                  d={areaPath(pointsFor(s.key), baseline, curve)}
+                />
+              ))}
           {referenceLines.map((r, i) => (
             <ReferenceLine
               key={`ref-${i}`}

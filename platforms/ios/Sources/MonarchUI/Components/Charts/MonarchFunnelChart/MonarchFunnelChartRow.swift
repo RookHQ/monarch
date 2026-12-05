@@ -9,6 +9,7 @@ struct MonarchFunnelChartRow: View {
     let step: String?
     let span: ClosedRange<Double>
     let scale: ClosedRange<Double>
+    var color: MonarchChartColor = .data1
 
     @Environment(\.monarchTheme) private var theme
     @ScaledMetric(relativeTo: .caption) private var barHeight = MonarchFunnelChartTokens.barHeight
@@ -65,7 +66,7 @@ struct MonarchFunnelChartRow: View {
     }
 
     private var bar: some View {
-        MonarchFunnelChartBar(span: span, scale: scale, role: MonarchChartLegendTokens.role(stage.color ?? .data1))
+        MonarchFunnelChartBar(span: span, scale: scale, role: MonarchChartLegendTokens.role(stage.color ?? color))
             .frame(height: barHeight)
     }
 }
@@ -74,6 +75,7 @@ struct MonarchFunnelChartRow: View {
 struct MonarchFunnelChartBar: View {
     let span: ClosedRange<Double>
     let scale: ClosedRange<Double>
+    var color: MonarchChartColor = .data1
     let role: MonarchColorRole
 
     @Environment(\.monarchTheme) private var theme

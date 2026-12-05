@@ -12,7 +12,9 @@ import SwiftUI
 /// The grid is a `LazyVGrid`. Each tile is `draggable` and a
 /// `dropDestination`: touch and hold a tile, drag it over another and drop,
 /// and it takes that tile's place. Each tile also shows a
-/// ``MonarchDragHandle`` in its top trailing corner, whose accessibility
+/// ``MonarchDragHandle``, by default beside its content in a framed tile as on
+/// the web, or as a raised chip over its top trailing corner so the tile keeps
+/// its size (see ``MonarchSortableGridHandlePlacement``), whose accessibility
 /// actions move the tile one place backward or forward, or one row up or
 /// down. Every move updates `items` and calls `onReorder`.
 ///
@@ -31,6 +33,7 @@ public struct MonarchSortableGrid<Item: Identifiable, Content: View>: View {
     private let columns: Int?
     private let isItemDisabled: ((Item) -> Bool)?
     private let labels: MonarchSortableGridLabels
+    private let placement: MonarchSortableGridHandlePlacement?
     private let onReorder: (@MainActor (_ from: Int, _ to: Int) -> Void)?
     private let content: (Item, MonarchSortableGridItemState) -> Content
 
@@ -52,8 +55,12 @@ public struct MonarchSortableGrid<Item: Identifiable, Content: View>: View {
     ///     before Dynamic Type scaling. 160 points by default.
     ///   - isItemDisabled: Whether an item cannot be moved.
     ///   - labels: Replacements for the built-in strings.
+    ///   - handlePlacement: Where each tile's handle sits: ``MonarchSortableGridHandlePlacement/overlay``
+    ///     (a chip over the top trailing corner, the tile keeps its size) or
+    ///     ``MonarchSortableGridHandlePlacement/beside`` (a framed tile with the handle in its own column).
+    ///     `nil` uses ``SwiftUI/View/monarchSortableGridHandle(_:)``, beside by default, as on the web.
     ///   - onReorder: Called after each finished move with the old and new index.
-    ///   - content: Draws the tile of an item; the handle is added in its top trailing corner.
+    ///   - content: Draws the tile of an item; the handle is added over it or beside it.
     public init(
         _ items: Binding<[Item]>,
         itemLabel: KeyPath<Item, String>,
@@ -61,6 +68,7 @@ public struct MonarchSortableGrid<Item: Identifiable, Content: View>: View {
         minimumItemWidth: CGFloat? = nil,
         isItemDisabled: ((Item) -> Bool)? = nil,
         labels: MonarchSortableGridLabels = MonarchSortableGridLabels(),
+        handlePlacement: MonarchSortableGridHandlePlacement? = nil,
         onReorder: (@MainActor (_ from: Int, _ to: Int) -> Void)? = nil,
         @ViewBuilder content: @escaping (Item, MonarchSortableGridItemState) -> Content
     ) {
@@ -69,6 +77,7 @@ public struct MonarchSortableGrid<Item: Identifiable, Content: View>: View {
         self.columns = columns
         self.isItemDisabled = isItemDisabled
         self.labels = labels
+        self.placement = handlePlacement
         self.onReorder = onReorder
         self.content = content
         _minimumItemWidth = ScaledMetric(
@@ -106,48 +115,48 @@ public struct MonarchSortableGrid<Item: Identifiable, Content: View>: View {
             isDisabled: isDisabled
         )
         let name = item[keyPath: itemLabel]
-        return content(item, state)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .overlay(alignment: handlePlacement == .leading ? .topLeading : .topTrailing) {
-                MonarchDragHandle(
-                    MonarchSortableGridTokens.handleLabel(name, labels: labels),
-                    axis: MonarchSortableGridTokens.axis(columns: columns),
-                    size: .sm,
-                    actionLabels: labels.actions
-                ) { direction in
-                    moveByAction(from: index, direction: direction, columns: columns)
-                }
-                .disabled(isDisabled)
-                .padding(MonarchSortableGridTokens.handleInset)
+        let handle = MonarchDragHandle(
+            MonarchSortableGridTokens.handleLabel(name, labels: labels),
+            axis: MonarchSortableGridTokens.axis(columns: columns),
+            size: .sm,
+            actionLabels: labels.actions
+        ) { direction in
+            moveByAction(from: index, direction: direction, columns: columns)
+        }
+        .disabled(isDisabled)
+        return MonarchSortableGridTile(
+            placement: placement ?? handlePlacement,
+            handle: handle,
+            content: content(item, state)
+        )
+        .overlay {
+            if dropTarget == index {
+                MonarchShapes.container
+                    .strokeBorder(
+                        theme.colors[role: MonarchSortableGridTokens.dropTargetRole],
+                        lineWidth: MonarchSortableGridTokens.dropTargetWidth
+                    )
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-            .overlay {
-                if dropTarget == index {
-                    MonarchShapes.container
-                        .strokeBorder(
-                            theme.colors[role: MonarchSortableGridTokens.dropTargetRole],
-                            lineWidth: MonarchSortableGridTokens.dropTargetWidth
-                        )
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+        }
+        .modifier(
+            MonarchSortableGridDragSource(
+                payload: MonarchSortableGridTokens.payload(namespace: namespace, index: index),
+                isEnabled: !isDisabled
+            )
+        )
+        .dropDestination(
+            for: String.self,
+            action: { payloads, _ in drop(payloads, onto: index) },
+            isTargeted: { isTargeted in
+                if isTargeted {
+                    dropTarget = index
+                } else if dropTarget == index {
+                    dropTarget = nil
                 }
             }
-            .modifier(
-                MonarchSortableGridDragSource(
-                    payload: MonarchSortableGridTokens.payload(namespace: namespace, index: index),
-                    isEnabled: !isDisabled
-                )
-            )
-            .dropDestination(
-                for: String.self,
-                action: { payloads, _ in drop(payloads, onto: index) },
-                isTargeted: { isTargeted in
-                    if isTargeted {
-                        dropTarget = index
-                    } else if dropTarget == index {
-                        dropTarget = nil
-                    }
-                }
-            )
+        )
     }
 
     private func moveByAction(from index: Int, direction: MonarchDragHandleDirection, columns: Int) {
@@ -190,6 +199,55 @@ public struct MonarchSortableGrid<Item: Identifiable, Content: View>: View {
     }
 }
 
+/// One tile: the handle as a chip over a corner, or beside the content in a frame.
+private struct MonarchSortableGridTile<Handle: View, Content: View>: View {
+    let placement: MonarchSortableGridHandlePlacement
+    let handle: Handle
+    let content: Content
+
+    @Environment(\.monarchTheme) private var theme
+    @ScaledMetric(relativeTo: .body) private var chipSide = MonarchSortableGridTokens.chipSide
+
+    var body: some View {
+        if placement == .beside {
+            HStack(alignment: .top, spacing: MonarchSortableGridTokens.besideGap) {
+                handle
+                content.frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .padding(MonarchSortableGridTokens.besidePadding)
+            .background(theme.colors[role: MonarchSortableGridTokens.tileFill], in: MonarchShapes.control)
+            .overlay(
+                MonarchShapes.control.strokeBorder(
+                    theme.colors[role: MonarchSortableGridTokens.chipBorder],
+                    lineWidth: MonarchShapes.borderWidth
+                )
+            )
+        } else {
+            content
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .overlay(alignment: placement == .leading ? .topLeading : .topTrailing) {
+                    // The chip is the handle's visible size, centred in its touch target, as on the web and Android.
+                    handle
+                        .background {
+                            Color.clear
+                                .monarchElevation(
+                                    .sm,
+                                    fill: MonarchSortableGridTokens.chipFill,
+                                    in: MonarchSortableGridTokens.chip
+                                )
+                                .overlay(
+                                    MonarchSortableGridTokens.chip.strokeBorder(
+                                        theme.colors[role: MonarchSortableGridTokens.chipBorder],
+                                        lineWidth: MonarchShapes.borderWidth
+                                    )
+                                )
+                                .frame(width: chipSide, height: chipSide)
+                        }
+                }
+        }
+    }
+}
+
 /// Makes a tile draggable only when it can move.
 private struct MonarchSortableGridDragSource: ViewModifier {
     let payload: String
@@ -204,16 +262,25 @@ private struct MonarchSortableGridDragSource: ViewModifier {
     }
 }
 
-/// Which side of a tile the drag handle of a ``MonarchSortableGrid`` sits on.
+/// Where the drag handle of each tile of a ``MonarchSortableGrid`` sits.
+///
+/// The corner placements draw the handle as a small raised chip over the
+/// tile, which keeps the size it has outside the grid, as the web's
+/// `handlePlacement="overlay"`. ``beside`` matches the web's default.
 public enum MonarchSortableGridHandlePlacement: Sendable, Hashable {
-    /// The top leading corner, as the web draws it: the tile's text is indented past the handle.
+    /// A chip over the top leading corner. Leave room for it in the tile's content.
     case leading
-    /// The top trailing corner. The default.
+    /// A chip over the top trailing corner. The default.
     case trailing
+    /// In a framed tile, in its own column before the content, as the web's default `beside`.
+    case beside
+
+    /// A chip over the top trailing corner: the same as ``trailing``, named as on the web and Android.
+    public static let overlay = MonarchSortableGridHandlePlacement.trailing
 }
 
 private struct MonarchSortableGridHandlePlacementKey: EnvironmentKey {
-    static let defaultValue = MonarchSortableGridHandlePlacement.trailing
+    static let defaultValue = MonarchSortableGridHandlePlacement.beside
 }
 
 extension EnvironmentValues {

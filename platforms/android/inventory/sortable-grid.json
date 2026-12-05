@@ -14,7 +14,8 @@
   "whenToUse": "For dashboards, launchers, galleries or pinned items where the person arranges tiles in rows and columns.",
   "whenNotToUse": "For a single column of rows use MonarchReorderableList. For moving items between containers use Compose drag and drop (dragAndDropSource and dragAndDropTarget).",
   "api": [
-    "@Composable public fun <T> MonarchSortableGrid(items: List<T>, key: (T) -> Any, itemLabel: (T) -> String, onReorder: (from: Int, to: Int) -> Unit, modifier: Modifier = Modifier, columns: Int? = null, minItemWidth: Dp = 160.dp, enabled: Boolean = true, itemEnabled: (T) -> Boolean = { true }, state: LazyGridState = rememberLazyGridState(), labels: MonarchSortableGridLabels = MonarchSortableGridLabels(), itemContent: @Composable ColumnScope.(item: T, state: MonarchSortableGridItemState) -> Unit)",
+    "@Composable public fun <T> MonarchSortableGrid(items: List<T>, key: (T) -> Any, itemLabel: (T) -> String, onReorder: (from: Int, to: Int) -> Unit, modifier: Modifier = Modifier, columns: Int? = null, minItemWidth: Dp = 160.dp, enabled: Boolean = true, itemEnabled: (T) -> Boolean = { true }, state: LazyGridState = rememberLazyGridState(), labels: MonarchSortableGridLabels = MonarchSortableGridLabels(), handlePlacement: MonarchSortableGridHandlePlacement = MonarchSortableGridHandlePlacement.Beside, itemContent: @Composable ColumnScope.(item: T, state: MonarchSortableGridItemState) -> Unit)",
+    "public enum class MonarchSortableGridHandlePlacement { Beside, Overlay }",
     "public class MonarchSortableGridItemState(index: Int, dragged: Boolean, enabled: Boolean)",
     "public class MonarchSortableGridLabels(handle: ((label: String) -> String)? = null, pickedUp: ((label: String, position: Int, total: Int) -> String)? = null, moved: ((label: String, position: Int, total: Int) -> String)? = null, dropped: ((label: String, position: Int, total: Int) -> String)? = null, cancelled: ((label: String, position: Int, total: Int) -> String)? = null, actions: Map<MonarchDragHandleDirection, String> = emptyMap())"
   ],
@@ -86,16 +87,26 @@
       "description": "Replacements for the handle's name, the four announcements and the handle's action names."
     },
     {
+      "name": "handlePlacement",
+      "type": "MonarchSortableGridHandlePlacement",
+      "default": "MonarchSortableGridHandlePlacement.Beside",
+      "description": "Beside: a framed tile with the handle in its own column. Overlay: the handle is a small raised chip over the tile's top end corner and the tile has no frame, so cards keep the size they have outside the grid."
+    },
+    {
       "name": "itemContent",
       "type": "@Composable ColumnScope.(item: T, state: MonarchSortableGridItemState) -> Unit",
       "default": "required",
-      "description": "The content of a tile, beside the handle. The state gives the index as shown, whether the tile is dragged and whether it can move."
+      "description": "The content of a tile, beside or under the handle. The state gives the index as shown, whether the tile is dragged and whether it can move."
     }
   ],
   "states": [
     {
       "name": "idle",
       "description": "Tiles on the surface fill with a subtle border, each with a small idle drag handle."
+    },
+    {
+      "name": "overlay handle",
+      "description": "handlePlacement Overlay: no frame; the handle is a raised chip (bgRaised, subtle border, small shadow) over the top end corner. The held card gets the medium shadow and the accent border."
     },
     {
       "name": "dragged",
@@ -114,7 +125,7 @@
       "description": "An empty list draws nothing."
     }
   ],
-  "appearance": "Each tile is the surface fill with a 1dp subtle border and medium corners, the small drag handle at the start. The held tile has the medium shadow and the accent border; its handle uses the grabbed colors of MonarchDragHandle. Every color comes from the theme roles, so light, dark and both high-contrast themes follow the theme.",
+  "appearance": "Each tile is the surface fill with a 1dp subtle border and medium corners, the small drag handle at the start. The held tile has the medium shadow and the accent border; its handle uses the grabbed colors of MonarchDragHandle. Every color comes from the theme roles, so light, dark and both high-contrast themes follow the theme. With handlePlacement Overlay the tile has no fill, border or padding, and the handle is a raised chip with a subtle border and the small shadow over the top end corner, as on the web and iOS.",
   "platformNotes": "The web grid follows the pointer from the handle and slides the other tiles away, and picks a tile up with Space and moves it with the arrow keys. On Android a long press anywhere on the tile picks it up, as Android launchers and grids do, and the tiles slide as on the web; TalkBack, Switch Access and hardware keyboards use the handle's four move actions and the arrow keys, which move one place at once and announce the new position. iOS shows a lifted system drag preview and moves the tile on drop, and marks the drop target with an outline (isDropTarget); Android reorders while dragging, so the item state has dragged instead of a drop target. Same type, labels and default minimum width (160dp) as iOS; the order is hoisted (from and to) instead of a binding. The web's uncontrolled defaultItems is not offered. The grid scrolls vertically only.",
   "accessibility": [
     "Every tile has a MonarchDragHandle named Reorder and the item's label, with Move up, Move down, Move backward and Move forward (up and down only in one column); the arrow keys move the tile while the handle has focus.",
@@ -158,6 +169,11 @@
       "title": "Adaptive columns with a pinned tile",
       "setup": "val apps = remember { mutableStateListOf(\"Mail\", \"Calendar\", \"Files\", \"Notes\", \"Tasks\") }",
       "code": "MonarchSortableGrid(\n    items = apps,\n    key = { it },\n    itemLabel = { it },\n    onReorder = { from, to -> apps.add(to, apps.removeAt(from)) },\n    minItemWidth = 120.dp,\n    itemEnabled = { it != \"Mail\" },\n) { app, state ->\n    MonarchText(text = app)\n    MonarchText(text = \"Position ${state.index + 1}\", style = MonarchTextStyle.Caption)\n}"
+    },
+    {
+      "title": "Cards that keep their size",
+      "setup": "val cards = remember { mutableStateListOf(\"Inbox\", \"Calendar\", \"Reports\", \"Files\", \"People\", \"Settings\") }",
+      "code": "MonarchSortableGrid(\n    items = cards,\n    key = { it },\n    itemLabel = { it },\n    onReorder = { from, to -> cards.add(to, cards.removeAt(from)) },\n    columns = 3,\n    handlePlacement = MonarchSortableGridHandlePlacement.Overlay,\n) { card, _ ->\n    MonarchText(text = card, style = MonarchTextStyle.Label)\n}"
     }
   ],
   "webEquivalent": "SortableGrid",

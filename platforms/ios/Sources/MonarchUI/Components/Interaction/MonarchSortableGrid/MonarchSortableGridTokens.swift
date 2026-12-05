@@ -8,8 +8,22 @@ enum MonarchSortableGridTokens {
     /// The smallest tile width when the number of columns is not fixed,
     /// before Dynamic Type scaling: two columns on a phone in portrait.
     static let minimumItemWidth: CGFloat = MonarchTokens.Space.space20 * 2
-    /// The inset of the drag handle from the tile's top trailing corner.
-    static let handleInset: CGFloat = MonarchTokens.Space.space1
+    /// The side of the handle chip over a tile: the small drag handle's visible box.
+    static let chipSide: CGFloat = MonarchDragHandleTokens.boxSize(.sm)
+    /// The fill of the handle chip over a tile: raised, so it reads on any card.
+    static var chipFill: MonarchColorRole { \.bgRaised }
+    /// The border of the handle chip and of a framed tile.
+    static var chipBorder: MonarchColorRole { \.borderSubtle }
+    /// The shape of the handle chip.
+    static var chip: RoundedRectangle {
+        RoundedRectangle(cornerRadius: MonarchTokens.Radius.sm, style: .continuous)
+    }
+    /// The fill of a framed tile (`beside`).
+    static var tileFill: MonarchColorRole { \.bgSurface }
+    /// The space inside a framed tile (`beside`).
+    static let besidePadding: CGFloat = MonarchTokens.Space.space2
+    /// The space between the handle and the content of a framed tile (`beside`).
+    static let besideGap: CGFloat = MonarchTokens.Space.space2
     /// The colour of the outline around the tile a drag is over.
     static var dropTargetRole: MonarchColorRole { \.accentStrong }
     /// The width of that outline: twice the hairline, so it is seen in every theme.

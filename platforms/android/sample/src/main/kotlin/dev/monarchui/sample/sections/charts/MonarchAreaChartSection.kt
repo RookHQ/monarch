@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import dev.monarchui.components.charts.areachart.MonarchAreaChart
 import dev.monarchui.components.charts.areachart.MonarchAreaChartStacking
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.components.charts.linechart.MonarchLineChartCurve
 import dev.monarchui.components.charts.linechart.MonarchLineChartReferenceLine
 import dev.monarchui.components.charts.linechart.MonarchLineChartSeries
@@ -32,6 +33,14 @@ object MonarchAreaChartSection : CataloguePage {
     private const val MARCH_1 = 1_772_323_200_000L
     private val months = listOf(0, 31, 59, 90).map { MARCH_1 + it * DAY }
     private val users = listOf(MonarchLineChartSeries("users", "Users", listOf(1000.0, 1085.0, 1170.0, 1255.0)))
+    private val fortnight = List(14) { MARCH_1 + it * DAY }
+    private val clicks = listOf(
+        MonarchLineChartSeries(
+            "clicks",
+            "Clicks",
+            listOf(40.0, 52.0, 47.0, 60.0, 88.0, 91.0, 85.0, 70.0, 76.0, 95.0, 90.0, 99.0, 104.0, 101.0),
+        ),
+    )
 
     @Composable
     override fun Content() {
@@ -64,6 +73,14 @@ object MonarchAreaChartSection : CataloguePage {
             referenceLines = listOf(MonarchLineChartReferenceLine(GOAL, "Goal")),
             activeIndex = active,
             onActiveIndexChange = { active = it },
+        )
+        CatalogueCaption("In the product accent")
+        MonarchAreaChart(
+            title = "Link clicks",
+            dates = fortnight,
+            series = clicks,
+            description = "Last 14 days",
+            palette = MonarchChartPalette.AccentFirst,
         )
     }
 

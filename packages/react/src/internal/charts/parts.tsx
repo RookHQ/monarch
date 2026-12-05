@@ -1,12 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cx } from '../cx.js';
-import { chartColor, type ChartColor } from './palette.js';
+import { chartColor, chartTint, type ChartColor } from './palette.js';
 import type { ChartLegendItem, ChartLegendMarker, ChartTableData } from './types.js';
 import type { LinearScale } from './scale.js';
 
-/** Inline style that hands a series colour to CSS as `--_c` (always a token). */
+/**
+ * Inline style that hands a series colour to CSS as `--_c` (always a token),
+ * plus `--_t`, the flat tint its areas are filled with, for the accent.
+ */
 export function colorStyle(color: ChartColor): CSSProperties {
-  return { ['--_c' as string]: chartColor(color) } as CSSProperties;
+  const tint = chartTint(color);
+  return {
+    ['--_c' as string]: chartColor(color),
+    ...(tint ? { ['--_t' as string]: tint } : {}),
+  } as CSSProperties;
 }
 
 /* ------------------------------------------------------------------ */

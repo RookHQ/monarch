@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.sp
 import dev.monarchui.foundation.MonarchTypography
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartColor
+import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
 
 /** Component tokens of MonarchBarList, built from primitives and roles only. */
 internal object MonarchBarListTokens {
@@ -39,6 +41,9 @@ internal object MonarchBarListTokens {
      * default accent. A highlighted row stands out by its semibold label.
      */
     fun barColor(colors: MonarchColors): Color = colors.data1
+
+    /** The filled share of the track in [slot]: a data colour, or the product accent. */
+    fun barColor(colors: MonarchColors, slot: MonarchChartColor): Color = MonarchChartLegendTokens.color(slot, colors)
 
     fun labelColor(colors: MonarchColors): Color = colors.textDefault
 

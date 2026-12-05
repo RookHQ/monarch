@@ -12,12 +12,16 @@ enum MonarchBurndownChartTokens {
     static let todayDash: [CGFloat] = [MonarchTokens.Space.space0_5, MonarchTokens.Space.space1 * 0.75]
     /// The most day labels on the x axis, so they never collide.
     static let maximumTicks = 5
-    /// The colour slot of each line.
-    static func color(_ line: MonarchBurndownChartLine) -> MonarchChartColor {
-        switch line {
-        case .remaining: .data1
-        case .ideal: .neutral
-        case .scope: .data2
+    /// The colour slot of each line. With ``MonarchChartPalette/accentFirst``
+    /// the remaining work is the product accent and the scope the first data
+    /// slot, as on the web.
+    static func color(_ line: MonarchBurndownChartLine, palette: MonarchChartPalette = .data) -> MonarchChartColor {
+        switch (line, palette) {
+        case (.remaining, .data): .data1
+        case (.remaining, .accentFirst): .accent
+        case (.ideal, _): .neutral
+        case (.scope, .data): .data2
+        case (.scope, .accentFirst): .data1
         }
     }
     /// Whether a line is dashed: the ideal, so it never reads as data.
@@ -47,8 +51,17 @@ enum MonarchBurndownChartTokens {
         let lastActual: Int?
         /// The index of the today marker.
         let today: Int?
+        /// How the lines are coloured.
+        var palette: MonarchChartPalette = .data
 
         var count: Int { days.count }
+
+        /// This model with its lines coloured by `palette`.
+        func coloured(_ palette: MonarchChartPalette) -> Model {
+            var next = self
+            next.palette = palette
+            return next
+        }
         /// The largest value any line reaches.
         var maximum: Double { [remaining, scope, ideal].flatMap { $0 }.compactMap { $0 }.max() ?? 0 }
     }
@@ -259,7 +272,7 @@ enum MonarchBurndownChartTokens {
             MonarchChartLegendItem(
                 line.rawValue,
                 label: labels.name(line),
-                color: color(line),
+                color: color(line, palette: model.palette),
                 isDashed: isDashed(line)
             )
         }
@@ -297,7 +310,7 @@ enum MonarchBurndownChartTokens {
                 key: line.rawValue,
                 label: labels.name(line),
                 value: value.map { valueText($0, locale: locale, formatValue: formatValue) } ?? noValue,
-                role: MonarchChartLegendTokens.role(color(line)),
+                role: MonarchChartLegendTokens.role(color(line, palette: model.palette)),
                 isDashed: isDashed(line)
             )
         }
