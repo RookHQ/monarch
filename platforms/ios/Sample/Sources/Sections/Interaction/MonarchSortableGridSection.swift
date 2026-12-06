@@ -24,6 +24,10 @@ struct MonarchSortableGridSection: CataloguePage {
         MonarchSortableGrid($widgets, itemLabel: \.title, columns: 3) { widget, state in
             SortableGridDemoTile(widget: widget, state: state)
         }
+        CatalogueCaption("Handle beside the content, in a framed tile")
+        MonarchSortableGrid($widgets, itemLabel: \.title, columns: 2, handlePlacement: .beside) { widget, _ in
+            Text(widget.title).monarchTextStyle(.bodyStrong)
+        }
     }
 }
 

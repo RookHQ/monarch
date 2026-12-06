@@ -222,6 +222,9 @@ function buildTheme(id: ThemeId): Theme {
   const aiFollowers = new Map<string, string>();
   let focusRingWidth = 0;
   for (const [path, token] of semantic) {
+    // `--mn-color-data-accent` is the accent's solid or strong role, chosen per accent by contrast. Native themes
+    // swap accents at runtime, so MonarchChartAccent on each platform makes the same choice from the live colours.
+    if (path === 'color.data.accent') continue;
     const value = resolveAlias(token.$value, all);
     if (value === null) throw new Error(`Unresolved alias at ${path} (${id})`);
     if (token.$type === 'color' && isColorValue(value)) {

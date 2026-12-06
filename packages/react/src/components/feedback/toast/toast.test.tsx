@@ -477,6 +477,122 @@ describe('Toast', () => {
   });
 });
 
+describe('Toast: solid and edge placement', () => {
+  it('keeps the default look unless asked', async () => {
+    const t = capture();
+    act(() => {
+      t.current.toast({ title: 'Saved', tone: 'success' });
+    });
+    await screen.findByText('Saved');
+    expect(document.querySelector('.mn-toast')).not.toHaveAttribute('data-appearance');
+    expect(document.querySelector('.mn-toast-viewport')).toHaveAttribute(
+      'data-position',
+      'bottom-right',
+    );
+  });
+
+  it('fills solid toasts and marks them for the accent or the ink surface', async () => {
+    const t = capture({ appearance: 'solid' });
+    act(() => {
+      t.current.toast({ title: 'Link copied', tone: 'success' });
+    });
+    const toast = (await screen.findByText('Link copied')).closest('.mn-toast');
+    expect(toast).toHaveAttribute('data-appearance', 'solid');
+    expect(toast).toHaveAttribute('data-tone', 'success');
+    expect(toast?.querySelector('.mn-toast__icon svg')).toBeTruthy();
+  });
+
+  it('places one centred toast at the top and swipes it up', async () => {
+    const t = capture({ placement: 'top', appearance: 'solid' });
+    act(() => {
+      t.current.toast({ title: 'Link copied', tone: 'success' });
+    });
+    await screen.findByText('Link copied');
+    expect(document.querySelector('.mn-toast-viewport')).toHaveAttribute(
+      'data-position',
+      'top-center',
+    );
+  });
+
+  it('shows one toast at a time: a new one replaces the one on screen', async () => {
+    const t = capture({ appearance: 'solid' });
+    act(() => {
+      t.current.toast({ title: 'First' });
+      t.current.toast({ title: 'Second' });
+    });
+    await screen.findByText('Second');
+    await waitFor(() =>
+      expect(document.querySelectorAll('.mn-toast[data-state="open"]')).toHaveLength(1),
+    );
+    expect(document.querySelector('.mn-toast[data-state="open"]')).toHaveTextContent('Second');
+  });
+
+  it('closes after about 2.5s, or 5s with an action', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const t = capture({ appearance: 'solid' });
+      act(() => {
+        t.current.toast({ title: 'Brief' });
+      });
+      await screen.findByText('Brief');
+      act(() => vi.advanceTimersByTime(2600));
+      await waitFor(() =>
+        expect(document.querySelectorAll('.mn-toast[data-state="open"]')).toHaveLength(0),
+      );
+      act(() => {
+        t.current.toast({ title: 'Archived', action: { label: 'Undo', onClick: () => {} } });
+      });
+      await screen.findByText('Archived');
+      act(() => vi.advanceTimersByTime(2600));
+      expect(document.querySelectorAll('.mn-toast[data-state="open"]')).toHaveLength(1);
+      act(() => vi.advanceTimersByTime(2600));
+      await waitFor(() =>
+        expect(document.querySelectorAll('.mn-toast[data-state="open"]')).toHaveLength(0),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('announces solid errors politely unless they block', async () => {
+    const t = capture({ appearance: 'solid' });
+    act(() => {
+      t.current.toast({ title: 'Could not save', tone: 'danger' });
+    });
+    await waitFor(() => expect(announcer()).toHaveTextContent('Could not save'));
+    expect(announcer()).toHaveAttribute('aria-live', 'polite');
+    act(() => t.current.dismiss());
+    await waitFor(() => expect(announcer()).toBeUndefined(), { timeout: 2000 });
+    act(() => {
+      t.current.toast({ title: 'Signed out', tone: 'danger', politeness: 'assertive' });
+    });
+    await waitFor(() => expect(announcer()).toHaveAttribute('aria-live', 'assertive'));
+  });
+
+  it('never moves focus and has no axe violations in solid mode', async () => {
+    const { container } = renderToast(
+      [{ title: 'Link copied', tone: 'success', action: { label: 'Undo', onClick: () => {} } }],
+      { appearance: 'solid', placement: 'top' },
+    );
+    const trigger = screen.getByRole('button', { name: 'Notify' });
+    await userEvent.setup().click(trigger);
+    await screen.findByText('Link copied');
+    expect(trigger).toHaveFocus();
+    // The action is a plain text button in the toast's own colour.
+    expect(screen.getByRole('button', { name: 'Undo' })).not.toHaveClass('mn-button');
+    await expectNoA11yViolations(container.ownerDocument.body);
+  });
+
+  it('lets one toast opt into solid under a default provider', async () => {
+    const t = capture();
+    act(() => {
+      t.current.toast({ title: 'Copied', tone: 'info', appearance: 'solid' });
+    });
+    const toast = (await screen.findByText('Copied')).closest('.mn-toast');
+    expect(toast).toHaveAttribute('data-appearance', 'solid');
+  });
+});
+
 describe('getErrorMessage', () => {
   it('passes readable strings and Error messages through', () => {
     expect(getErrorMessage('Name is taken')).toBe('Name is taken');

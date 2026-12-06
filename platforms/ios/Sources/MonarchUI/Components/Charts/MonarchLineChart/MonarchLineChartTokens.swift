@@ -59,7 +59,12 @@ enum MonarchLineChartTokens {
     /// The series with one value per x value: missing values and values
     /// that are not finite are gaps, extra values are dropped. Colour slots
     /// follow the position in the list, so hiding one never repaints the others.
-    static func resolve(_ series: [MonarchLineChartSeries], count: Int) -> [Series] {
+    /// Series without a colour take the slot of their position in `palette`.
+    static func resolve(
+        _ series: [MonarchLineChartSeries],
+        count: Int,
+        palette: MonarchChartPalette = .data
+    ) -> [Series] {
         series.enumerated().map { index, item in
             Series(
                 key: item.key,
@@ -69,10 +74,17 @@ enum MonarchLineChartTokens {
                     else { return nil }
                     return value
                 },
-                color: MonarchChartLegendTokens.color(item.color, index: index),
+                color: MonarchChartLegendTokens.color(item.color, index: index, palette: palette),
                 isDashed: item.isDashed
             )
         }
+    }
+
+    /// The order the series are painted in: in the area variant the accent's
+    /// opaque tint goes first, under the translucent fills.
+    static func paintOrder(_ series: [Series], variant: MonarchLineChartVariant) -> [Series] {
+        guard variant == .area else { return series }
+        return series.filter { $0.color == .accent } + series.filter { $0.color != .accent }
     }
 
     /// The runs of consecutive values, as indices. Each run is drawn as its

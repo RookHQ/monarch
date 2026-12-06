@@ -14,6 +14,7 @@ struct MonarchAreaChartSection: CataloguePage {
     private let ios: [Double?] = [210, 230, 220, 240, 300, 320, 310, 260, 280, 300, 310, 330, 350, 340]
     private let android: [Double?] = [150, 160, 170, 160, 210, 220, 230, 190, 200, 220, 230, 240, 250, 260]
     private let users: [Double?] = (0..<14).map { Double(1_000 + $0 * 85) }
+    private let clicks: [Double?] = [40, 52, 47, 60, 88, 91, 85, 70, 76, 95, 90, 99, 104, 101]
 
     var body: some View {
         CatalogueCaption("Traffic by platform. Touch the plot.")
@@ -61,6 +62,17 @@ struct MonarchAreaChartSection: CataloguePage {
             referenceLines: [MonarchLineChartReferenceLine(1_800, label: "Goal")],
             curve: .monotone,
             height: 180
+        )
+
+        CatalogueCaption("In the product accent")
+        MonarchAreaChart(
+            "Link clicks",
+            dates: days,
+            series: [MonarchLineChartSeries("clicks", label: "Clicks", values: clicks)],
+            palette: .accentFirst,
+            description: "Last 14 days",
+            xTitle: "Day",
+            height: 200
         )
     }
 }

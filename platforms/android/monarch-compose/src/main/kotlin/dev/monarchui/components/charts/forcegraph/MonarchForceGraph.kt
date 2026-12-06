@@ -38,6 +38,7 @@ import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegend
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendItem
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendMarker
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -80,6 +81,7 @@ import java.util.Locale
  * @param onRetry shows Try again in the error status.
  * @param onSelect called with a node when it is tapped or activated with TalkBack, for example to open it.
  * @param labels replacements for the built-in strings, including the frame's.
+ * @param palette the colours of groups without their own: the data colours in order, or the product accent first.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -103,6 +105,7 @@ public fun MonarchForceGraph(
     onRetry: (() -> Unit)? = null,
     onSelect: ((MonarchForceGraphNode) -> Unit)? = null,
     labels: MonarchForceGraphLabels = MonarchForceGraphLabels(),
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val words = forceGraphWords(labels, locale)
@@ -116,7 +119,8 @@ public fun MonarchForceGraph(
         layoutOptions.collide,
         layoutOptions.gravity,
         layoutOptions.ticks,
-    ) { ForceGraphModel(nodes, edges, groups, edgeKinds, layoutOptions) }
+        palette,
+    ) { ForceGraphModel(nodes, edges, groups, edgeKinds, layoutOptions, palette) }
     val view = remember(model) { ForceGraphViewState() }
     var inspectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val inspected = model.indexOf(inspectedId)

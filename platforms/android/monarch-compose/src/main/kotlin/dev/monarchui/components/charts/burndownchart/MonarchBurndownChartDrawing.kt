@@ -66,8 +66,7 @@ internal object MonarchBurndownChartMeasure {
         val x0 = (axis.ticks.maxOfOrNull { textWidth(paint.tickFormat(it)) } ?: 0f) + gap
         val x1 = max(x0 + 1f, width - pad)
         val positions = model.fractions.map { x0 + it * (x1 - x0) }
-        val widest = model.xLabels.maxOfOrNull { textWidth(it) } ?: 0f
-        val labelled = MonarchLineChartGeometry.labelIndices(model.xLabels.size, x1 - x0, widest + gap)
+        val labelled = MonarchLineChartGeometry.fitLabelIndices(positions, model.xLabels.map(::textWidth), gap)
         MonarchLineChartPlot(
             width, height, x0, x1, y0, y1, MonarchBarChartScale(axis.domain, y1, y0), axis.ticks, positions, labelled,
         )

@@ -62,6 +62,12 @@ export default {
     variants: {
       items: [
         {
+          prop: 'palette',
+          values: ['data', 'accent-first'],
+          description:
+            'Colours of series without a `color`: the data palette in order (default), or the product accent first so the lead series matches the rest of the product.',
+        },
+        {
           prop: 'showScope',
           values: ['true', 'false'],
           description:
@@ -144,6 +150,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` on a series, or `palette="accent-first"`, paints it in the product accent (`--mn-color-data-accent`: the brand fill where it meets 3:1 on every chart background, otherwise the accent strong role; never a gradient), with the flat `--mn-color-accent-subtle` tint for area fills. Default colours are unchanged.',
         'Remaining uses data slot 1, scope slot 2, the ideal the neutral slot; the today marker and labels use border and text tokens.',
         'Forced colours: today marker, crosshair and labels use system colours.',
         'Reduced motion: only the shared tooltip fade, which becomes instant.',

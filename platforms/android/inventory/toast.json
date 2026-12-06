@@ -14,9 +14,12 @@
   "whenToUse": "For a brief confirmation of something the user just did, such as \"Ticket archived\", optionally with one action such as Undo.",
   "whenNotToUse": "For a message that must stay until it is resolved, use MonarchBanner or MonarchCalloutBanner. For a decision, use AlertDialog. For an error the user must act on, do not rely on a snackbar alone.",
   "api": [
-    "@Composable fun MonarchSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier)",
-    "class MonarchSnackbarVisuals(override val message: String, val tone: MonarchTone = MonarchTone.Neutral, override val actionLabel: String? = null, override val withDismissAction: Boolean = false, override val duration: SnackbarDuration = …, val icon: ImageVector? = null) : SnackbarVisuals",
-    "suspend fun SnackbarHostState.showMonarchSnackbar(message: String, tone: MonarchTone = MonarchTone.Neutral, actionLabel: String? = null, withDismissAction: Boolean = false, duration: SnackbarDuration = …, icon: ImageVector? = null): SnackbarResult"
+    "@Composable fun MonarchSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier, appearance: MonarchSnackbarAppearance = MonarchSnackbarAppearance.Standard, placement: MonarchSnackbarPlacement = MonarchSnackbarPlacement.Bottom, topInset: Dp = 0.dp, haptics: Boolean = false)",
+    "class MonarchSnackbarVisuals(override val message: String, val tone: MonarchTone = MonarchTone.Neutral, override val actionLabel: String? = null, override val withDismissAction: Boolean = false, override val duration: SnackbarDuration = …, val icon: ImageVector? = null, val description: String? = null, val politeness: MonarchSnackbarPoliteness = MonarchSnackbarPoliteness.Polite) : SnackbarVisuals",
+    "suspend fun SnackbarHostState.showMonarchSnackbar(message: String, tone: MonarchTone = MonarchTone.Neutral, actionLabel: String? = null, withDismissAction: Boolean = false, duration: SnackbarDuration = …, icon: ImageVector? = null, description: String? = null, politeness: MonarchSnackbarPoliteness = MonarchSnackbarPoliteness.Polite): SnackbarResult",
+    "enum class MonarchSnackbarAppearance { Standard, Solid }",
+    "enum class MonarchSnackbarPlacement { Bottom, Top }",
+    "enum class MonarchSnackbarPoliteness { Polite, Assertive }"
   ],
   "options": [
     {
@@ -66,6 +69,36 @@
       "type": "ImageVector?",
       "default": "null",
       "description": "An outlined icon at the start in the tone colour; null shows the status mark of the info, success, warning and danger tones."
+    },
+    {
+      "name": "appearance",
+      "type": "MonarchSnackbarAppearance",
+      "default": "MonarchSnackbarAppearance.Standard",
+      "description": "Standard is the raised panel. Solid fills success, info and neutral with the accent (solid role, on-solid text and icon) and warning and danger with the inverse ink and its text, with the alert mark, never red; one at a time, about 2.5 s (5 s with an action), with the slide motion."
+    },
+    {
+      "name": "placement",
+      "type": "MonarchSnackbarPlacement",
+      "default": "MonarchSnackbarPlacement.Bottom",
+      "description": "Bottom, or Top below the status bar, the display cutout and topInset. Top shows one at a time with the slide motion and the solid timing."
+    },
+    {
+      "name": "topInset",
+      "type": "Dp",
+      "default": "0.dp",
+      "description": "The height of an app bar the top host must stay below."
+    },
+    {
+      "name": "haptics",
+      "type": "Boolean",
+      "default": "false",
+      "description": "A light haptic tick (ContextClick) when a snackbar appears."
+    },
+    {
+      "name": "politeness",
+      "type": "MonarchSnackbarPoliteness",
+      "default": "MonarchSnackbarPoliteness.Polite",
+      "description": "Assertive only for an error that blocks the user."
     }
   ],
   "states": [
@@ -78,8 +111,8 @@
       "description": "By its timer, the action, the dismiss button, a swipe, or SnackbarData.dismiss(). showMonarchSnackbar returns ActionPerformed or Dismissed."
     }
   ],
-  "appearance": "Every tone is the raised background with the default text, a subtle border (strong in high contrast), 12dp corners and one soft shadow in the light themes (none in the dark ones), up to 384dp wide. The tone colours only the status mark at the start (a ring with a check, an exclamation mark or an i, in the strong role of the tone), or the snackbar's own icon. The action is a small ghost MonarchButton; the close button is a MonarchIconButton.",
-  "platformNotes": "Planned as style: the Material 3 snackbar is the Android answer to a toast, so Monarch supplies the themed host, a SnackbarVisuals with a tone and a show function, and keeps Material 3 behavior. iOS builds MonarchToast with its own center and overlay. The host is placed by the app, normally in the snackbarHost slot of a Scaffold at the bottom; the web's top positions, offsets and hotkey are not offered. Material 3 shows one snackbar at a time, where the web stacks up to three. There is no title and description pair, only one message; the tone shows as a status mark or the snackbar's own icon. The tone is not spoken: write the outcome into the message. The web altText for the action and onDismiss callback are covered by the SnackbarResult returned by showMonarchSnackbar. Durations are the Material 3 Short (4 s) and Long (10 s); the web uses 5 s and 10 s.",
+  "appearance": "Every tone is the raised background with the default text, a subtle border (strong in high contrast), 12dp corners and one soft shadow in the light themes (none in the dark ones), up to 384dp wide. The tone colours only the status mark at the start (a ring with a check, an exclamation mark or an i, in the strong role of the tone), or the snackbar's own icon. The action is a small ghost MonarchButton; the close button is a MonarchIconButton. With appearance Solid the panel is flat and filled: the accent's solid role with its on-solid text, icon, action and close for success, info and neutral, so each product shows its own colour; the inverse surface (ink in a light theme) with the inverse text and the alert mark for warning and danger, never red; no border, one large shadow.",
+  "platformNotes": "Planned as style: the Material 3 snackbar is the Android answer to a toast, so Monarch supplies the themed host, a SnackbarVisuals with a tone and a show function, and keeps Material 3 behavior. iOS builds MonarchToast with its own center and overlay. The host is placed by the app, normally in the snackbarHost slot of a Scaffold at the bottom; placement Top (with topInset for the app bar) matches the web's top placement; the web's offsets and hotkey are not offered. Material 3 shows one snackbar at a time, where the web stacks up to three. There is no title and description pair, only one message; the tone shows as a status mark or the snackbar's own icon. The tone is not spoken: write the outcome into the message. The web altText for the action and onDismiss callback are covered by the SnackbarResult returned by showMonarchSnackbar. Durations are the Material 3 Short (4 s) and Long (10 s); the web uses 5 s and 10 s. Solid or Top: the snackbar slides in from its edge with a fade (fade only when animations are removed), is dragged toward its edge to dismiss, stays 2.5 s or 5 s with an action (TalkBack's recommended timeout lengthens it), and a new one replaces the one on screen, as on the web.",
   "accessibility": [
     "Material 3 behavior: the snackbar is a polite live region, so TalkBack announces its message when it appears.",
     "The action and the dismiss button are separate buttons with 48dp touch targets; the dismiss button is named by Material 3 (\"Dismiss\").",
@@ -96,7 +129,8 @@
     "MonarchSnackbarHostTest",
     "ComponentMatrixTest",
     "InventoryExamplesTest",
-    "ComponentPreviewsTest"
+    "ComponentPreviewsTest",
+    "MonarchSnackbarSolidTest"
   ],
   "examples": [
     {
@@ -114,6 +148,11 @@
     {
       "title": "An error that stays until dismissed",
       "code": "MonarchSnackbarHost(hostState = snackbars)\nLaunchedEffect(snackbars) {\n    snackbars.showMonarchSnackbar(\n        message = \"Could not sync. Check your connection.\",\n        tone = MonarchTone.Danger,\n        withDismissAction = true,\n        duration = SnackbarDuration.Indefinite,\n    )\n}",
+      "setup": "val snackbars = remember { SnackbarHostState() }"
+    },
+    {
+      "title": "Solid toast at the top",
+      "code": "MonarchSnackbarHost(\n    hostState = snackbars,\n    appearance = MonarchSnackbarAppearance.Solid,\n    placement = MonarchSnackbarPlacement.Top,\n)\nLaunchedEffect(snackbars) {\n    snackbars.showMonarchSnackbar(\n        message = \"Link copied\",\n        tone = MonarchTone.Success,\n        actionLabel = \"Undo\",\n        duration = SnackbarDuration.Indefinite,\n    )\n}",
       "setup": "val snackbars = remember { SnackbarHostState() }"
     }
   ],

@@ -28,6 +28,7 @@ import {
   useHiddenSeries,
   valueAxisLayout,
   type ChartColor,
+  type ChartPalette,
   type ChartDatum,
   type ChartDomainBound,
   type ChartInteractionLabels,
@@ -61,6 +62,12 @@ export interface BarChartProps extends Omit<
   categoryLabel?: string | undefined;
   /** The measures to draw. Colours follow the order unless pinned. */
   series: readonly ChartSeries[];
+  /**
+   * Colours of series without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first series in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   /** `vertical` (default) columns, or `horizontal` bars for long category names and rankings. Exposed as `data-orientation`. */
   orientation?: BarChartOrientation | undefined;
   /** With several series: side by side (`grouped`, default) or one stacked bar per category. Exposed as `data-layout`. */
@@ -133,6 +140,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(function BarChart
     categoryKey,
     categoryLabel,
     series,
+    palette = 'data',
     orientation = 'vertical',
     layout = 'grouped',
     valueLabels = false,
@@ -179,8 +187,12 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(function BarChart
   const fmtCat = createXFormatter(locale, categoryFormat, formatCategory, zone);
 
   const colored = useMemo(
-    () => series.map((s, i) => ({ ...s, color: (s.color ?? defaultChartColor(i)) as ChartColor })),
-    [series],
+    () =>
+      series.map((s, i) => ({
+        ...s,
+        color: (s.color ?? defaultChartColor(i, palette)) as ChartColor,
+      })),
+    [series, palette],
   );
   const visible = colored.filter((s) => !hidden.includes(s.key));
   const cats = data.map((d, i) => fmtCat(d[categoryKey] as XValue, i));

@@ -9,7 +9,7 @@ import {
   resolveTheme,
   themes,
 } from '../src/themes.js';
-import { DATA_PALETTE_ORDER, compatPrimary, dataPalette } from '../src/css.js';
+import { DATA_PALETTE_ORDER, compatPrimary, dataAccentRole, dataPalette } from '../src/css.js';
 import { products, productIds } from '../src/generated/products.js';
 
 const accents = [
@@ -265,6 +265,49 @@ const CVD: Record<string, readonly Rgb[]> = {
     [-0.01182, 0.04294, 0.968881],
   ],
 };
+
+describe('accent series colour', () => {
+  it('uses the brand fill where it reads and the strong role where it does not', () => {
+    // Rook Links green reads as a chart line on white; Rook Base yellow does not.
+    expect(
+      dataAccentRole(
+        themes.light,
+        resolveTheme(themes.light, products.links.accent).intents.accent,
+      ),
+    ).toBe('solid');
+    expect(
+      dataAccentRole(themes.light, resolveTheme(themes.light, products.base.accent).intents.accent),
+    ).toBe('strong');
+  });
+});
+
+describe.each(THEME_IDS)('accent series colour in %s', (themeId) => {
+  const theme = themes[themeId];
+  const n = theme.neutrals;
+
+  it.each(accents)(
+    "%s: --mn-color-data-accent meets the theme's non-text target on every chart background",
+    (_id, accent) => {
+      const scale = resolveTheme(theme, accent).intents.accent;
+      const role = dataAccentRole(theme, scale);
+      for (const bg of ['bg-canvas', 'bg-surface', 'bg-raised', 'bg-subtle'] as const) {
+        expect(contrast(scale[role], n[bg]), `accent ${role} on ${bg}`).toBeGreaterThanOrEqual(
+          theme.targets.ui,
+        );
+      }
+    },
+  );
+
+  it('keeps the brand fill whenever it already meets the target', () => {
+    for (const [id, accent] of accents) {
+      const scale = resolveTheme(theme, accent).intents.accent;
+      const solidOk = ['bg-canvas', 'bg-surface', 'bg-raised', 'bg-subtle'].every(
+        (bg) => contrast(scale.solid, n[bg as 'bg-canvas']) >= theme.targets.ui,
+      );
+      expect(dataAccentRole(theme, scale), id).toBe(solidOk ? 'solid' : 'strong');
+    }
+  });
+});
 
 describe.each(THEME_IDS)('data palette in %s', (themeId) => {
   const theme = themes[themeId];

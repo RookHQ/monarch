@@ -86,6 +86,81 @@ enum MonarchToastTokens {
         tone == .danger
     }
 
+    // MARK: Solid toasts and toasts at the top
+
+    /// Seconds a solid toast or a toast at the top stays without an action.
+    static let modernDuration: TimeInterval = 2.5
+    /// Seconds a solid toast or a toast at the top stays with an action, such as Undo.
+    static let modernActionDuration: TimeInterval = 5
+    /// How much longer a solid toast or a toast at the top stays while VoiceOver runs.
+    static let screenReaderFactor: Double = 2
+    /// The padding before the content of a solid toast.
+    static let solidLeadingPadding: CGFloat = MonarchTokens.Space.space4
+    /// The padding above, below and after the content of a solid toast.
+    static let solidPadding: CGFloat = MonarchTokens.Space.space3
+    /// The elevation of a solid toast.
+    static let solidElevation: MonarchElevationLevel = .lg
+    /// The shape of a solid toast: the surface radius.
+    static var solidShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
+    }
+
+    /// Whether a toast is drawn filled: its own appearance, or the host's.
+    static func isSolid(_ toast: MonarchToast, host: MonarchToastAppearance) -> Bool {
+        (toast.appearance ?? host) == .solid
+    }
+
+    /// Whether the host shows one toast at a time: in solid appearance or at the top.
+    static func showsOneAtATime(appearance: MonarchToastAppearance, position: MonarchToastPosition) -> Bool {
+        appearance == .solid || position == .top
+    }
+
+    /// Whether a solid toast uses the inverse ink surface: warning and danger.
+    /// Success, info and neutral use the accent.
+    static func usesInk(tone: MonarchTone) -> Bool {
+        tone == .warning || tone == .danger
+    }
+
+    /// The fill of a solid toast: the accent solid, or the inverse ink surface for warning and danger.
+    static func solidBackground(tone: MonarchTone) -> MonarchColorRole {
+        usesInk(tone: tone) ? \.bgInverse : \.accentSolid
+    }
+
+    /// The text, icon, action and close colour of a solid toast: on the accent, or on the ink surface.
+    static func solidForeground(tone: MonarchTone) -> MonarchColorRole {
+        usesInk(tone: tone) ? \.textInverse : \.accentOnSolid
+    }
+
+    /// The SF Symbol of a solid toast: the tone's, with the alert symbol for warning and danger.
+    static func solidSymbol(tone: MonarchTone) -> String? {
+        switch tone {
+        case .neutral: nil
+        case .warning, .danger: MonarchTonePalette.palette(for: .warning).symbol
+        default: MonarchTonePalette.palette(for: tone).symbol
+        }
+    }
+
+    /// Seconds before a toast closes itself in solid appearance or at the
+    /// top, or `nil` when it stays: 2.5 seconds, 5 with an action, twice as
+    /// long while VoiceOver runs. The toast's own duration wins; the scale
+    /// multiplies the result.
+    static func modernLifetime(of toast: MonarchToast, scale: Double, voiceOver: Bool) -> TimeInterval? {
+        let base =
+            toast.duration
+            ?? (toast.hasAction ? modernActionDuration : modernDuration) * (voiceOver ? screenReaderFactor : 1)
+        let scaled = base * scale
+        guard scaled.isFinite else { return nil }
+        return max(0, scaled)
+    }
+
+    /// Whether the announcement of a toast interrupts speech. A solid toast
+    /// or a toast at the top is polite unless marked assertive; a standard
+    /// one keeps the tone default.
+    static func isAssertive(_ toast: MonarchToast, modern: Bool) -> Bool {
+        if let politeness = toast.politeness { return politeness == .assertive }
+        return !modern && isUrgent(tone: toast.tone)
+    }
+
     /// Whether a drag closes a toast: far enough towards the edge the
     /// toasts sit on.
     static func dragDismisses(translation: CGFloat, position: MonarchToastPosition) -> Bool {

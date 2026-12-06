@@ -6,6 +6,7 @@ struct MonarchBarListRow: View {
     let valueText: String?
     let accessibilityValue: String
     let isRanked: Bool
+    var color: MonarchChartColor = .data1
     let onSelect: (@MainActor (MonarchBarListItem) -> Void)?
 
     @Environment(\.monarchTheme) private var theme
@@ -52,7 +53,7 @@ struct MonarchBarListRow: View {
                     .monospacedDigit()
                     .foregroundStyle(theme.colors[role: valueText == nil ? \.textMuted : \.textDefault])
             }
-            bar(fill: MonarchBarListTokens.bar(isHighlighted: row.item.isHighlighted))
+            bar(fill: MonarchBarListTokens.bar(isHighlighted: row.item.isHighlighted, color: color))
                 .frame(height: MonarchBarListTokens.trackHeight)
                 .padding(.leading, isRanked ? MonarchBarListTokens.rankWidth + MonarchBarListTokens.columnSpacing : 0)
         }

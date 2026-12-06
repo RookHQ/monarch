@@ -14,9 +14,10 @@
   "whenToUse": "For a dashboard of widgets, a photo or card board, or any grid whose order the person arranges.",
   "whenNotToUse": "For a single column of rows, use a List with onMove(perform:) (see reorderable-list). For moving items between groups, use a Kanban board.",
   "api": [
-    "init(_ items: Binding<[Item]>, itemLabel: KeyPath<Item, String>, columns: Int? = nil, minimumItemWidth: CGFloat? = nil, isItemDisabled: ((Item) -> Bool)? = nil, labels: MonarchSortableGridLabels = MonarchSortableGridLabels(), onReorder: (@MainActor (_ from: Int, _ to: Int) -> Void)? = nil, @ViewBuilder content: @escaping (Item, MonarchSortableGridItemState) -> Content)",
+    "init(_ items: Binding<[Item]>, itemLabel: KeyPath<Item, String>, columns: Int? = nil, minimumItemWidth: CGFloat? = nil, isItemDisabled: ((Item) -> Bool)? = nil, labels: MonarchSortableGridLabels = MonarchSortableGridLabels(), handlePlacement: MonarchSortableGridHandlePlacement? = nil, onReorder: (@MainActor (_ from: Int, _ to: Int) -> Void)? = nil, @ViewBuilder content: @escaping (Item, MonarchSortableGridItemState) -> Content)",
     "struct MonarchSortableGridItemState { let index: Int; let isDropTarget: Bool; let isDisabled: Bool }",
-    "struct MonarchSortableGridLabels { var handle: (@Sendable (String) -> String)?; var moved, dropped: (@Sendable (String, Int, Int) -> String)?; var actions: [MonarchDragHandleDirection: String] }"
+    "struct MonarchSortableGridLabels { var handle: (@Sendable (String) -> String)?; var moved, dropped: (@Sendable (String, Int, Int) -> String)?; var actions: [MonarchDragHandleDirection: String] }",
+    "enum MonarchSortableGridHandlePlacement { case leading, trailing, beside; static let overlay = trailing }"
   ],
   "options": [
     {
@@ -56,6 +57,12 @@
       "description": "Replacements for the handle name, the two announcements and the move action names."
     },
     {
+      "name": "handlePlacement",
+      "type": "MonarchSortableGridHandlePlacement?",
+      "default": "nil",
+      "description": "overlay (trailing) or leading: the handle is a raised chip over the tile's corner and the tile keeps its size. beside: a framed tile with the handle in its own column, as the web's default. nil uses monarchSortableGridHandle(_:), beside by default, as on the web."
+    },
+    {
       "name": "onReorder",
       "type": "(@MainActor (Int, Int) -> Void)?",
       "default": "nil",
@@ -82,8 +89,8 @@
       "description": "With .disabled(true) no tile can be dragged or moved."
     }
   ],
-  "appearance": "The grid draws only the handle in each tile's top trailing corner (muted grip, disabled colour when locked) and a strong-accent outline around the tile a drag is over. The tiles are the app's own views.",
-  "platformNotes": "The web grid follows the pointer and slides the other tiles out of the way while dragging; on iOS the system drag shows a lifted preview and the order changes on drop. The web picks up a tile with Space and moves it with the arrow keys; on iOS each handle offers named actions (Move up, Move down, Move backward, Move forward) to VoiceOver, Switch Control and Full Keyboard Access. The web's uncontrolled defaultItems is not offered: the order is always a binding. The default minimum tile width is 160 points instead of the web's 12rem, so a phone shows two columns.",
+  "appearance": "By default each tile is framed (surface fill, subtle border) with the handle in its own column before the content, as on the web. With handlePlacement .overlay (or .leading) the grid draws only the handle over the tile's corner, as a small raised chip (bgRaised, subtle border, small shadow) so it reads on any card, and the tiles keep their size. A strong-accent outline marks the tile a drag is over.",
+  "platformNotes": "The web grid follows the pointer and slides the other tiles out of the way while dragging; on iOS the system drag shows a lifted preview and the order changes on drop. The web picks up a tile with Space and moves it with the arrow keys; on iOS each handle offers named actions (Move up, Move down, Move backward, Move forward) to VoiceOver, Switch Control and Full Keyboard Access. The web's uncontrolled defaultItems is not offered: the order is always a binding. The default minimum tile width is 160 points instead of the web's 12rem, so a phone shows two columns. Like the web and Android, handlePlacement defaults to beside and the overlay chip is opt-in.",
   "accessibility": [
     "Each tile has a drag handle named Reorder and the item's name, with move actions for each direction that the column count allows (up and down only in one column).",
     "After a move with an action the new position is announced: \"Design review moved to position 3 of 8.\"; after a drop: \"Design review dropped at position 3 of 8.\"",

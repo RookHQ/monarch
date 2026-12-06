@@ -135,6 +135,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` paints it in the product accent (`--mn-color-data-accent`, contrast-checked in every theme, never a gradient). Default colours are unchanged.',
         'Bars use `--mn-color-data-1` on a `--mn-color-bg-muted` track, which are defined for light, dark and high-contrast themes.',
         'Values use the default text colour; rank and descriptions are muted.',
       ],
@@ -151,6 +152,24 @@ export default {
                 items={pages}
                 unit={fixture.data.unit}
                 locale={fixture.data.locale}
+              />
+            </div>
+          ),
+        },
+        {
+          title: 'In the product accent',
+          stack: true,
+          render: () => (
+            <div style={{ width: '100%', maxWidth: '28rem' }}>
+              <BarList
+                label="Top referrers"
+                color="accent"
+                items={[
+                  { id: 'instagram', label: 'Instagram', value: 1240 },
+                  { id: 'direct', label: 'Direct', value: 860 },
+                  { id: 'x', label: 'X', value: 310 },
+                ]}
+                locale="en-US"
               />
             </div>
           ),

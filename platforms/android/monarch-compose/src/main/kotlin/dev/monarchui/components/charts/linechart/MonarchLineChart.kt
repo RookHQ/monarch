@@ -16,6 +16,7 @@ import dev.monarchui.components.charts.chartframe.MonarchChartFrame
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendItem
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendMarker
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.internal.MonarchUtcDates
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchChartValueFormat
@@ -65,6 +66,8 @@ import java.util.Locale
  * @param labels replacements for the built-in strings, including the frame's.
  * @param formatValue writes values in the inspection row, TalkBack, the table, the summary and on the axis. `null`
  * writes numbers in the current locale, compact on the axis.
+ * @param palette the colours of series without their own: the data colours in order, or the product accent
+ * first so the lead series matches the rest of the product.
  * @param onRetry shows Try again in the error status.
  * @param onSelect drill-in: called with the x index from Details in the inspection row or from the TalkBack action
  * of that x value.
@@ -96,6 +99,7 @@ public fun MonarchLineChart(
     height: Dp? = null,
     labels: MonarchLineChartLabels = MonarchLineChartLabels(),
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
     onRetry: (() -> Unit)? = null,
     onSelect: ((Int) -> Unit)? = null,
 ) {
@@ -107,7 +111,7 @@ public fun MonarchLineChart(
         options = LineChartOptions(
             series, modifier, description, summary, variant, curve, status, hiddenSeries, onHiddenSeriesChange,
             activeIndex, onActiveIndexChange, referenceLines, valueRange, includeZero, showPoints, legendToggle,
-            tableToggle, emptyMessage, footer, height, labels, formatValue, onRetry, onSelect,
+            tableToggle, emptyMessage, footer, height, labels, formatValue, palette, onRetry, onSelect,
         ),
     )
 }
@@ -144,6 +148,8 @@ public fun MonarchLineChart(
  * @param formatDate writes a date on the axis, in the inspection row, TalkBack, the table and the summary. `null`
  * writes the abbreviated month and the day in the current locale, in UTC.
  * @param formatValue writes values. `null` writes numbers in the current locale, compact on the axis.
+ * @param palette the colours of series without their own: the data colours in order, or the product accent
+ * first so the lead series matches the rest of the product.
  * @param onRetry shows Try again in the error status.
  * @param onSelect drill-in: called with the date's index from Details or from its TalkBack action.
  */
@@ -176,6 +182,7 @@ public fun MonarchLineChart(
     labels: MonarchLineChartLabels = MonarchLineChartLabels(),
     formatDate: ((Long) -> String)? = null,
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
     onRetry: (() -> Unit)? = null,
     onSelect: ((Int) -> Unit)? = null,
 ) {
@@ -189,7 +196,7 @@ public fun MonarchLineChart(
         options = LineChartOptions(
             series, modifier, description, summary, variant, curve, status, hiddenSeries, onHiddenSeriesChange,
             activeIndex, onActiveIndexChange, referenceLines, valueRange, includeZero, showPoints, legendToggle,
-            tableToggle, emptyMessage, footer, height, labels, formatValue, onRetry, onSelect,
+            tableToggle, emptyMessage, footer, height, labels, formatValue, palette, onRetry, onSelect,
         ),
     )
 }
@@ -222,6 +229,7 @@ private class LineChartOptions(
     val height: Dp?,
     val labels: MonarchLineChartLabels,
     val formatValue: ((Double) -> String)?,
+    val palette: MonarchChartPalette,
     val onRetry: (() -> Unit)?,
     val onSelect: ((Int) -> Unit)?,
 )
@@ -250,7 +258,7 @@ private fun LineChartBody(
     val visible = series.indices.filter { series[it].key !in hidden }
     val labels = options.labels
     val words = lineChartWords(labels)
-    val legend = legendItems(series, visible, options.legendToggle)
+    val legend = legendItems(series, visible, options.legendToggle, options.palette)
     val resolved = resolvedStatus(options.status, xLabels.isEmpty() || series.isEmpty())
     MonarchChartFrame(
         title = title,
@@ -304,12 +312,13 @@ private fun PlotContent(
         clear = monarchString(labels.clearSelection, R.string.monarch_linechart_clear),
     )
     val colors = MonarchTheme.colors
-    val slots = series.mapIndexed { index, item -> MonarchLineChartTokens.slot(item.color, index) }
+    val slots = series.mapIndexed { index, item -> MonarchLineChartTokens.slot(item.color, index, options.palette) }
     val paint = MonarchLineChartPaint(
         style = MonarchTheme.typography.caption,
         colors = MonarchLineChartTokens.colors(colors),
         lineColors = slots.map { MonarchLineChartTokens.lineColor(it, colors) },
-        areaColors = slots.map { MonarchLineChartTokens.areaColor(it, colors) },
+        areaColors = slots.mapIndexed { i, slot -> MonarchLineChartTokens.areaColor(slot, colors, series[i].dashed) },
+        tinted = slots.mapIndexed { i, slot -> !series[i].dashed && MonarchLineChartTokens.isTinted(slot) },
         tickFormat = tickFormat,
     )
     val model = remember(
@@ -353,10 +362,12 @@ private fun legendItems(
     series: List<MonarchLineChartSeries>,
     visible: List<Int>,
     toggle: Boolean,
+    palette: MonarchChartPalette,
 ): List<MonarchChartLegendItem> {
     if (series.size < 2) return emptyList()
     return series.mapIndexedNotNull { index, item ->
-        MonarchChartLegendItem(item.key, item.label, MonarchLineChartTokens.slot(item.color, index), item.dashed)
+        val slot = MonarchLineChartTokens.slot(item.color, index, palette)
+        MonarchChartLegendItem(item.key, item.label, slot, item.dashed)
             .takeIf { toggle || index in visible }
     }
 }

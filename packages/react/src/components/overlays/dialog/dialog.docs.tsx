@@ -143,6 +143,7 @@ export default {
         'A click on the overlay closes it, unless `closeOnOutsideClick={false}`.',
         'While `busy`, nothing closes it; disable your own Cancel button as well.',
         'Escape is ignored while focus is on a combobox or menu button whose popup is open (`escapeGuard`, on by default); Radix popups inside the dialog are already stacked layers.',
+        'Select, Combobox, DropdownMenu and Popover opened inside a Dialog, Sheet or Drawer open above it: popups sit on the popover layer (`--mn-z-popover`), over the modal layer. No z-index of your own is needed.',
         'Controlled with `open` + `onOpenChange`, or uncontrolled.',
       ],
     },

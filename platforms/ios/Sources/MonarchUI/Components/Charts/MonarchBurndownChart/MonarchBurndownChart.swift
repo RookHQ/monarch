@@ -38,6 +38,7 @@ import SwiftUI
 public struct MonarchBurndownChart: View {
     private let title: String
     private let points: [MonarchBurndownChartPoint]
+    private let palette: MonarchChartPalette
     private let description: String?
     private let idealStart: Double?
     private let todayIndex: Int?
@@ -63,6 +64,7 @@ public struct MonarchBurndownChart: View {
     /// - Parameters:
     ///   - title: The name of the chart, already localised.
     ///   - points: One point per sprint day, in order, including days not reached yet.
+    ///   - palette: The data slots (default), or the product accent for the remaining work and the first data slot for the scope.
     ///   - description: One line under the title. Default: the generated summary of where the sprint stands.
     ///   - idealStart: The work at the start of the ideal line. Default: the first day's scope, else its remaining.
     ///   - todayIndex: The day of the today marker. Default: the latest day with data, when later days exist.
@@ -81,6 +83,7 @@ public struct MonarchBurndownChart: View {
     public init(
         _ title: String,
         points: [MonarchBurndownChartPoint],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         idealStart: Double? = nil,
         todayIndex: Int? = nil,
@@ -99,6 +102,7 @@ public struct MonarchBurndownChart: View {
     ) {
         self.title = title
         self.points = points
+        self.palette = palette
         self.description = description
         self.idealStart = idealStart
         self.todayIndex = todayIndex
@@ -152,6 +156,7 @@ public struct MonarchBurndownChart: View {
             showsScope: showsScope,
             dayLabel: { point in point.label ?? point.date?.formatted(format) ?? "" }
         )
+        .coloured(palette)
         MonarchChartFrame(
             title,
             description: description

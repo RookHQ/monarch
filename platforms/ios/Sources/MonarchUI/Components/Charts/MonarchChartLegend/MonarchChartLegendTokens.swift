@@ -30,10 +30,22 @@ enum MonarchChartLegendTokens {
     /// The colour slot of an entry: its own, or the slot of its position.
     /// Slots are given in order and never cycled; the sixth series and
     /// later are neutral.
-    static func color(_ explicit: MonarchChartColor?, index: Int) -> MonarchChartColor {
+    /// With ``MonarchChartPalette/accentFirst`` the first series takes the
+    /// accent and the next five the data slots.
+    static func color(
+        _ explicit: MonarchChartColor?,
+        index: Int,
+        palette: MonarchChartPalette = .data
+    ) -> MonarchChartColor {
         if let explicit { return explicit }
         let slots: [MonarchChartColor] = [.data1, .data2, .data3, .data4, .data5]
-        return index >= 0 && index < paletteSize ? slots[index] : .neutral
+        switch palette {
+        case .data:
+            return index >= 0 && index < paletteSize ? slots[index] : .neutral
+        case .accentFirst:
+            if index == 0 { return .accent }
+            return index > 0 && index <= paletteSize ? slots[index - 1] : .neutral
+        }
     }
 
     /// The theme role of a colour slot.
@@ -45,7 +57,15 @@ enum MonarchChartLegendTokens {
         case .data4: \.data4
         case .data5: \.data5
         case .neutral: \.textSubtle
+        case .accent: \.dataAccent
         }
+    }
+
+    /// The role an area in this colour is filled with when areas overlap:
+    /// the flat accent tint for the accent, or `nil` for a translucent fill
+    /// of the series colour.
+    static func tintRole(_ color: MonarchChartColor) -> MonarchColorRole? {
+        color == .accent ? \.accentSubtle : nil
     }
 
     /// The role of a marker: the series colour, or the disabled text colour

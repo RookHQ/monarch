@@ -13,7 +13,7 @@
  * combination always beats the theme alone whichever file loads first
  * (tested in test/css.test.ts).
  */
-import { ensureContrast, toChannels, toCss, type Hsl } from './color.js';
+import { contrast, ensureContrast, toChannels, toCss, type Hsl } from './color.js';
 import {
   breakpoint,
   display,
@@ -214,10 +214,15 @@ const DATA_STEPS: Readonly<Record<'light' | 'dark', readonly Step[]>> = {
   dark: [500, 700, 400, 500, 500],
 };
 
+/** The backgrounds a chart is drawn on; every series colour meets the non-text target on each. */
+export function chartBackgrounds(theme: ThemeDefinition): Hsl[] {
+  const n = theme.neutrals;
+  return [n['bg-canvas'], n['bg-surface'], n['bg-raised'], n['bg-subtle']];
+}
+
 /** The resolved data palette for one theme, in slot order. Tested in test/contrast.test.ts. */
 export function dataPalette(theme: ThemeDefinition): Hsl[] {
-  const n = theme.neutrals;
-  const against = [n['bg-canvas'], n['bg-surface'], n['bg-raised'], n['bg-subtle']];
+  const against = chartBackgrounds(theme);
   const steps = DATA_STEPS[theme.scheme];
   return DATA_PALETTE_ORDER.map((hue, i) =>
     ensureContrast(
@@ -231,6 +236,23 @@ export function dataPalette(theme: ThemeDefinition): Hsl[] {
 
 function dataDecls(theme: ThemeDefinition): Decls {
   return dataPalette(theme).map((c, i) => [`--mn-color-data-${i + 1}`, toCss(c)] as const);
+}
+
+/**
+ * The accent role a chart series painted in the product's accent uses
+ * (`--mn-color-data-accent`): the brand fill (`solid`) whenever it meets the
+ * theme's non-text target (3:1, 4.5:1 in high contrast) on every chart
+ * background, otherwise `strong`, the accessible version of the same brand.
+ * The brand colour itself is never changed.
+ */
+export function dataAccentRole(theme: ThemeDefinition, accent: IntentScale): 'solid' | 'strong' {
+  const ok = chartBackgrounds(theme).every((bg) => contrast(accent.solid, bg) >= theme.targets.ui);
+  return ok ? 'solid' : 'strong';
+}
+
+/** `--mn-color-data-accent` for one theme and accent, as an alias of the chosen accent role. */
+export function dataAccentDecl(theme: ThemeDefinition, accent: IntentScale): Decls[number] {
+  return ['--mn-color-data-accent', `var(--mn-color-accent-${dataAccentRole(theme, accent)})`];
 }
 
 export function themeDecls(resolved: ResolvedTheme): Decls {
@@ -252,6 +274,7 @@ export function themeDecls(resolved: ResolvedTheme): Decls {
       (k) => [`--mn-shadow-${k}`, theme.shadow[k]] as const,
     ),
     ...dataDecls(theme),
+    dataAccentDecl(theme, resolved.intents.accent),
   ];
 }
 
@@ -307,6 +330,7 @@ export function buildProductCss(productId: string, accent: Hsl): string {
     parts.push(
       block(productSelectors(productId, id), [
         ...intentDecls('accent', resolved.intents.accent),
+        dataAccentDecl(themes[id], resolved.intents.accent),
         ...compatAccentDecls(resolved),
       ]),
     );

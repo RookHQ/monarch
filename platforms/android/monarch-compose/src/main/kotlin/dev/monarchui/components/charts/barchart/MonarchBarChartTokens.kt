@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameTokens
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 
@@ -102,6 +103,10 @@ internal object MonarchBarChartTokens {
 
     /** The palette slot of the series at [index]: its own, or the one of its position, as in the legend. */
     fun slot(color: MonarchChartColor?, index: Int): MonarchChartColor = MonarchChartLegendTokens.slot(color, index)
+
+    /** The palette slot of the series at [index] in [palette]: its own, or the one of its position. */
+    fun slot(color: MonarchChartColor?, index: Int, palette: MonarchChartPalette): MonarchChartColor =
+        MonarchChartLegendTokens.slot(color, index, palette)
 
     /**
      * The colour of a bar: its slot's data colour softened [BAR_SOFTEN] of the way towards the surface, or, when

@@ -126,3 +126,16 @@ describe('FunnelChart', () => {
     expect(html).toContain('Started trial');
   });
 });
+
+describe('FunnelChart colour', () => {
+  it('paints every stage in the chart colour unless a stage pins its own', () => {
+    const { container } = render(
+      chart({ color: 'accent', stages: [...STAGES.slice(0, 3), { ...STAGES[3]!, color: 2 }] }),
+    );
+    const styles = Array.from(container.querySelectorAll('[style*="--_c"]')).map(
+      (el) => el.getAttribute('style') ?? '',
+    );
+    expect(styles.filter((s) => s.includes('--mn-color-data-accent'))).toHaveLength(3);
+    expect(styles.filter((s) => s.includes('--mn-color-data-2'))).toHaveLength(1);
+  });
+});

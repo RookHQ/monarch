@@ -7,6 +7,7 @@ import SwiftUI
 /// `AreaMark` between its own lower and upper edge.
 struct MonarchAreaChartPlot<X: Plottable & Hashable>: View {
     let xs: [X]
+    let axisValues: MonarchLineChartTokens.XValues
     let xName: String
     let valueName: String
     let stack: MonarchAreaChartTokens.Stack
@@ -25,12 +26,13 @@ struct MonarchAreaChartPlot<X: Plottable & Hashable>: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.locale) private var locale
+    @State private var plotWidth: CGFloat = 0
 
     var body: some View {
         axes(
             scaled(
                 Chart {
-                    ForEach(stack.layers) { layer in
+                    ForEach(MonarchAreaChartTokens.paintOrder(stack.layers, stacking: stacking)) { layer in
                         layerMarks(layer)
                     }
                     ForEach(Array(referenceLines.enumerated()), id: \.offset) { _, line in
@@ -43,6 +45,14 @@ struct MonarchAreaChartPlot<X: Plottable & Hashable>: View {
             )
         )
         .chartLegend(.hidden)
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                let width = proxy.plotFrame.map { geometry[$0].width } ?? 0
+                Color.clear
+                    .onAppear { plotWidth = width }
+                    .onChange(of: width) { _, next in plotWidth = next }
+            }
+        }
         .chartXSelection(
             value: Binding<X?>(
                 get: { active.flatMap { xs.indices.contains($0) ? xs[$0] : nil } },
@@ -93,14 +103,15 @@ struct MonarchAreaChartPlot<X: Plottable & Hashable>: View {
         }
     }
 
-    /// The x labels as the web picks them: about five on a phone, the first and last always among them. The first
-    /// label starts at its tick and the last ends at it, so neither is cut off at the edge of the plot.
+    /// The x labels as the web picks them: measured where they sit on the plot, so no two touch, with the first
+    /// label always shown. The first label starts at its tick and the last ends at it, so neither is cut off at the
+    /// edge of the plot.
     private var dateAxis: some AxisContent {
-        let indices = MonarchAreaChartTokens.labelIndices(count: xs.count)
+        let indices = MonarchChartAxisLabels.indices(axisValues, labels: xLabels, width: plotWidth)
         return AxisMarks(values: indices.map { xs[$0] }) { value in
             let index = value.as(X.self).flatMap(indexOf)
             AxisValueLabel(
-                anchor: MonarchAreaChartTokens.labelAnchor(index, count: xs.count),
+                anchor: MonarchChartAxisLabels.anchor(index, count: xs.count),
                 collisionResolution: .greedy
             ) {
                 if let index, xLabels.indices.contains(index) { Text(xLabels[index]).fixedSize() }
@@ -141,11 +152,7 @@ struct MonarchAreaChartPlot<X: Plottable & Hashable>: View {
                         yEnd: .value(valueName, band.high),
                         series: .value("Series", "\(layer.series.key)#\(run)")
                     )
-                    .foregroundStyle(
-                        color.opacity(
-                            MonarchAreaChartTokens.fillOpacity(stacking: stacking, isDashed: layer.series.isDashed)
-                        )
-                    )
+                    .foregroundStyle(fill(layer.series, color: color))
                     .interpolationMethod(interpolation)
                     LineMark(
                         x: .value(xName, xs[index]),
@@ -167,6 +174,13 @@ struct MonarchAreaChartPlot<X: Plottable & Hashable>: View {
                     )
             }
         }
+    }
+
+    /// An area's fill: the flat accent tint for an accent series among overlapping areas, otherwise the series
+    /// colour at the strength of the stacking.
+    private func fill(_ series: MonarchLineChartTokens.Series, color: Color) -> Color {
+        if let tint = MonarchAreaChartTokens.tintRole(series, stacking: stacking) { return theme.colors[role: tint] }
+        return color.opacity(MonarchAreaChartTokens.fillOpacity(stacking: stacking, isDashed: series.isDashed))
     }
 
     private func referenceMark(_ line: MonarchLineChartReferenceLine) -> some ChartContent {

@@ -16,7 +16,7 @@ import {
   defaultChartColor,
   describeTrend,
   extent,
-  labelIndices,
+  fitLabelIndices,
   linePath,
   linearScale,
   nearestIndex,
@@ -27,6 +27,7 @@ import {
   useElementWidth,
   valueAxisLayout,
   type ChartColor,
+  type ChartPalette,
   type ChartDatum,
   type ChartDomainBound,
   type ChartInteractionLabels,
@@ -74,6 +75,12 @@ export interface AreaChartProps extends Omit<
   xLabel?: string | undefined;
   /** The measures to draw, bottom of the stack first. Colours follow the order unless pinned. */
   series: readonly ChartSeries[];
+  /**
+   * Colours of series without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first series in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   /** `overlap` (default), `stacked` or `expand` (100%). Exposed as `data-stacking`. */
   stacking?: AreaChartStacking | undefined;
   /** `linear` (default) or `monotone`, which smooths without overshooting. */
@@ -163,6 +170,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(function AreaCh
     xKey,
     xLabel,
     series,
+    palette = 'data',
     stacking = 'overlap',
     curve = 'linear',
     xScale,
@@ -216,8 +224,12 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(function AreaCh
   const fmtX = createXFormatter(locale, xFormat, formatX, zone);
 
   const colored = useMemo(
-    () => series.map((s, i) => ({ ...s, color: (s.color ?? defaultChartColor(i)) as ChartColor })),
-    [series],
+    () =>
+      series.map((s, i) => ({
+        ...s,
+        color: (s.color ?? defaultChartColor(i, palette)) as ChartColor,
+      })),
+    [series, palette],
   );
   const visible = colored.filter((s) => !hidden.includes(s.key));
   const n = data.length;
@@ -291,6 +303,12 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(function AreaCh
   });
 
   const baseline = y(Math.max(axis.domain[0], Math.min(0, axis.domain[1])));
+  // Overlapping areas: the accent's opaque tint is painted first, under the see-through ones.
+  const areaOrder = visible
+    .map((_, i) => i)
+    .sort((a, b) =>
+      stacked ? 0 : Number(visible[b]?.color === 'accent') - Number(visible[a]?.color === 'accent'),
+    );
   const edges = stack.layers.map((layer) => ({
     upper: layer.map((p, i) => (p ? { x: positions[i] ?? 0, y: y(p.hi) } : null)),
     lower: layer.map((p, i) =>
@@ -298,7 +316,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(function AreaCh
     ),
   }));
 
-  const ticks = labelIndices(n, x1 - x0).map((i) => ({
+  const ticks = fitLabelIndices(positions, xLabels).map((i) => ({
     key: i,
     at: positions[i] ?? 0,
     label: xLabels[i] ?? '',
@@ -416,15 +434,17 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(function AreaCh
             labelAt={x0 - 8}
           />
           <CategoryAxis labels={ticks} orientation="horizontal" position={y1 + 8} />
-          {visible.map((s, si) => {
+          {areaOrder.map((si) => {
+            const s = visible[si];
             const e = edges[si];
-            if (!e) return null;
+            if (!s || !e) return null;
             return (
               <path
                 key={`area-${s.key}`}
                 className="mn-chart__area mn-area-chart__area"
                 data-series={s.key}
                 data-dashed={s.dashed || undefined}
+                data-tint={s.color === 'accent' || undefined}
                 style={colorStyle(s.color)}
                 d={bandPath(e.upper, e.lower, curve)}
               />

@@ -79,7 +79,7 @@ struct MonarchBurndownChartPlot: View {
     private var valueName: String { labels.remaining }
 
     private func color(_ line: MonarchBurndownChartLine) -> Color {
-        theme.colors[role: MonarchChartLegendTokens.role(Tokens.color(line))]
+        theme.colors[role: MonarchChartLegendTokens.role(Tokens.color(line, palette: model.palette))]
     }
 
     @ChartContentBuilder private func lineMarks(

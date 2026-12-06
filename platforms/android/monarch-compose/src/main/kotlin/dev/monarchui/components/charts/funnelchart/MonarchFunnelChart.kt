@@ -42,6 +42,7 @@ import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
 import dev.monarchui.components.charts.chartframe.MonarchChartTable
 import dev.monarchui.components.charts.chartframe.MonarchChartTableSeries
 import dev.monarchui.components.typography.tabularnumberstyle.MonarchTabularNumberStyle
+import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchChartPercentFormat
@@ -77,6 +78,8 @@ import java.util.Locale
  * @param onRetry shows Try again in the error status.
  * @param onSelect makes every stage a button called with its stage, for example to list the people who dropped.
  * @param labels replacements for the built-in strings, including the frame's.
+ * @param color the colour of stages without their own: a data colour, or the product accent with
+ * [MonarchChartColor.Accent].
  */
 @Composable
 @Suppress("LongParameterList")
@@ -96,6 +99,7 @@ public fun MonarchFunnelChart(
     onRetry: (() -> Unit)? = null,
     onSelect: ((MonarchFunnelChartStage) -> Unit)? = null,
     labels: MonarchFunnelChartLabels = MonarchFunnelChartLabels(),
+    color: MonarchChartColor = MonarchChartColor.Data1,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val writeValue = rememberMonarchChartValueFormat(formatValue)
@@ -172,6 +176,7 @@ public fun MonarchFunnelChart(
                     alignment = alignment,
                     writeValue = writeValue,
                     writeRate = writeRate,
+                    color = color,
                     onSelect = onSelect,
                 )
             }
@@ -216,6 +221,7 @@ private fun FunnelStage(
     writeValue: (Double) -> String,
     writeRate: (Double) -> String,
     onSelect: ((MonarchFunnelChartStage) -> Unit)?,
+    color: MonarchChartColor,
 ) {
     val colors = MonarchTheme.colors
     val typography = MonarchTheme.typography
@@ -292,7 +298,10 @@ private fun FunnelStage(
                     Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(fraction)
-                        .background(MonarchFunnelChartTokens.barColor(stage.color, colors), MonarchShapeDefaults.Mark),
+                        .background(
+                            MonarchFunnelChartTokens.barColor(stage.color ?: color, colors),
+                            MonarchShapeDefaults.Mark,
+                        ),
                 )
             }
         }

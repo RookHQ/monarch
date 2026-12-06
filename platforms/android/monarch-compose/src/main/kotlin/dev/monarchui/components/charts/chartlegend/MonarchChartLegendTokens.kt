@@ -40,7 +40,20 @@ internal object MonarchChartLegendTokens {
 
     /** The palette slot of an entry: its own, or the one of its position. */
     fun slot(color: MonarchChartColor?, index: Int): MonarchChartColor =
-        color ?: if (index in 0 until DATA_SLOTS) MonarchChartColor.entries[index] else MonarchChartColor.Neutral
+        slot(color, index, MonarchChartPalette.Data)
+
+    /**
+     * The palette slot of an entry: its own, or the one of its position in [palette]. `AccentFirst` gives the
+     * first entry the accent and the next ones the data colours in order, as on the web.
+     */
+    fun slot(color: MonarchChartColor?, index: Int, palette: MonarchChartPalette): MonarchChartColor = when {
+        color != null -> color
+        palette == MonarchChartPalette.AccentFirst && index == 0 -> MonarchChartColor.Accent
+        palette == MonarchChartPalette.AccentFirst ->
+            if (index in 1..DATA_SLOTS) MonarchChartColor.entries[index - 1] else MonarchChartColor.Neutral
+        index in 0 until DATA_SLOTS -> MonarchChartColor.entries[index]
+        else -> MonarchChartColor.Neutral
+    }
 
     /** The colour of a palette slot in the current theme. */
     fun color(slot: MonarchChartColor, colors: MonarchColors): Color = when (slot) {
@@ -50,7 +63,9 @@ internal object MonarchChartLegendTokens {
         MonarchChartColor.Data4 -> colors.data4
         MonarchChartColor.Data5 -> colors.data5
         MonarchChartColor.Neutral -> colors.textSubtle
+        MonarchChartColor.Accent -> MonarchChartAccent.color(colors)
     }
+
 
     /** The colour of a marker: the series colour, or the disabled text colour while hidden or disabled. */
     fun markerColor(slot: MonarchChartColor, shown: Boolean, enabled: Boolean, colors: MonarchColors): Color =

@@ -1,4 +1,10 @@
-import { forwardRef, type ElementType, type HTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef,
+  type CSSProperties,
+  type ElementType,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { cx } from '../../../internal/cx.js';
 import { formatNumber } from '../../../internal/format-number.js';
 import { formatMoney } from '../../billing/money/index.js';
@@ -6,6 +12,7 @@ import { Skeleton } from '../../feedback/skeleton/index.js';
 import { VisuallyHidden } from '../../layout/visually-hidden/index.js';
 import { maxOf } from '../../../internal/math.js';
 import { isSafeUrl } from '../../../internal/sanitize.js';
+import { chartColor, type ChartColor } from '../../../internal/charts/index.js';
 
 /** One row of a BarList. */
 export interface BarListItem {
@@ -27,7 +34,9 @@ export interface BarListItem {
   highlighted?: boolean;
 }
 
-export interface BarListProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+export interface BarListProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'color'> {
+  /** Bar colour: a data palette slot or `accent` for the product accent. Default 1. */
+  color?: ChartColor | undefined;
   items: BarListItem[];
   /** Names the list for assistive technology, e.g. "Top pages". */
   label?: string;
@@ -112,6 +121,8 @@ export const BarList = forwardRef<HTMLDivElement, BarListProps>(function BarList
     loadingRows = 5,
     loadingLabel,
     className,
+    color,
+    style,
     ...rest
   },
   ref,
@@ -121,6 +132,10 @@ export const BarList = forwardRef<HTMLDivElement, BarListProps>(function BarList
     ref,
     ...rest,
     className: cx('mn-bar-list', className),
+    style:
+      color === undefined
+        ? style
+        : ({ ['--_bar' as string]: chartColor(color), ...style } as CSSProperties),
     'data-layout': layout,
     'data-ranked': ranked || undefined,
   };
