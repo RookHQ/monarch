@@ -10,6 +10,8 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.10 - 2026-12-06
+
 ### Added
 
 - Charts can paint a series in the product accent: `MonarchChartColor.Accent` (the accent fill where it meets 3:1 on
