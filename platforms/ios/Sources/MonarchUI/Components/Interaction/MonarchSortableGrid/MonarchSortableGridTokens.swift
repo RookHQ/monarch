@@ -16,7 +16,7 @@ enum MonarchSortableGridTokens {
     static var chipBorder: MonarchColorRole { \.borderSubtle }
     /// The shape of the handle chip.
     static var chip: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.sm, style: .continuous)
+        MonarchShapes.action
     }
     /// The fill of a framed tile (`beside`).
     static var tileFill: MonarchColorRole { \.bgSurface }

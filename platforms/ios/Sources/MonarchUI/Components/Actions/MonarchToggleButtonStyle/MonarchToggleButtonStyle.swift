@@ -111,7 +111,7 @@ private struct MonarchToggleButtonSurface: View {
         .padding(.horizontal, MonarchButtonTokens.horizontalPadding(size))
         .padding(.vertical, MonarchButtonTokens.verticalPadding)
         .frame(minHeight: MonarchButtonTokens.minHeight(size))
-        .monarchSurface(appearance, in: MonarchShapes.control)
+        .monarchSurface(appearance, in: MonarchShapes.action)
         .monarchMinimumHitTarget()
         .monarchAnimation(.fast, value: isOn)
         .monarchAnimation(.fast, value: configuration.isPressed)

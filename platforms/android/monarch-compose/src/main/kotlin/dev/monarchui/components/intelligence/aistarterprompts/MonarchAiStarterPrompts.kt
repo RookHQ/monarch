@@ -126,7 +126,7 @@ private fun Starter(
     val spec = MonarchTheme.motion.spec<Color>(MonarchTokens.Duration.fast)
     val container by animateColorAsState(target.container, spec, label = "starter fill")
     val border by animateColorAsState(target.border ?: target.container, spec, label = "starter border")
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     Surface(
         onClick = onClick,
         modifier = modifier

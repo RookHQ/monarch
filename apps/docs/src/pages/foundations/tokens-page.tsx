@@ -2,6 +2,14 @@ import '../../styles/foundations.css';
 import { PageFrame, PageSection } from '../../layout/page-frame.js';
 import { T, cssKey } from './token-data.js';
 
+const SHAPE_ROLES = [
+  ['action', 'Buttons, chips, segmented controls, pill tabs, search'],
+  ['field', 'Text fields, selects, pickers, text areas'],
+  ['surface', 'Cards, tiles, popovers, menus, toasts'],
+  ['overlay', 'Dialogs and sheets'],
+  ['row', 'Rows inside lists and menus'],
+] as const;
+
 const LAYOUT = [
   ['--mn-layout-content-max', 'Widest content column in an app'],
   ['--mn-layout-reading-max', 'Comfortable line length for prose'],
@@ -17,7 +25,7 @@ export function TokensPage() {
     <PageFrame
       eyebrow="Foundations"
       title="Tokens"
-      lead="Spacing, radius, elevation, motion and layout, as CSS variables. Colour and type have their own pages. Use the variables or the Tailwind preset; never raw values."
+      lead="Spacing, radius, shape, elevation, motion and layout, as CSS variables. Colour and type have their own pages. Use the variables or the Tailwind preset; never raw values."
     >
       <PageSection id="spacing" title="Spacing">
         <p className="docs-text">A 4px grid with half steps at the small end.</p>
@@ -41,6 +49,26 @@ export function TokensPage() {
               <div className="docs-swatch__text">
                 <span className="docs-swatch__name">--mn-radius-{k}</span>
                 <span className="docs-swatch__meta">{v.$value}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </PageSection>
+
+      <PageSection id="shape" title="Shape">
+        <p className="docs-text">
+          One corner per role, on web, iOS and Android. Press it: a pill. Type in it: 12. Hold
+          content: 16.
+        </p>
+        <div className="docs-swatches docs-swatches--compact">
+          {SHAPE_ROLES.map(([k, use]) => (
+            <div className="docs-swatch" key={k}>
+              <div className="docs-radius-box" style={{ borderRadius: `var(--mn-shape-${k})` }} />
+              <div className="docs-swatch__text">
+                <span className="docs-swatch__name">--mn-shape-{k}</span>
+                <span className="docs-swatch__meta">
+                  {k === 'action' ? 'pill' : T.shape[k]?.$value} · {use}
+                </span>
               </div>
             </div>
           ))}

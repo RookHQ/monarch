@@ -23,6 +23,15 @@ patch series, and shares it with Monarch for Android. Each release is a plain
   Solid toasts and toasts at the top show one at a time, slide from their edge with the emphasised curve (a fade with
   Reduce Motion), stay 2.5 seconds (5 with an action, twice as long while VoiceOver runs) and are announced politely
   unless marked assertive. `haptics: true` plays a light impact when one appears. Defaults are unchanged.
+- `theme.radius.action`, `.field`, `.surface`, `.overlay` and `.row`, and `MonarchTokens.Shape` with the same roles.
+  Use the role, not a radius step.
+
+### Changed
+
+- One corner per role, as on the web and Android. Buttons, button groups, toggle buttons, tags, attachment and
+  starter chips, pill tabs, `MonarchSegmentedControl` (track and thumb), provenance, method and SLA badges are
+  pills. Text fields, selects, comboboxes, pickers, OTP boxes, password and colour fields and the rich-text editor
+  take 12-point corners. Cards, banners and other containers take 16 points.
 
 ### Fixed
 

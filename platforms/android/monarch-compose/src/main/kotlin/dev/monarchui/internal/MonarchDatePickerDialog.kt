@@ -95,7 +95,7 @@ internal fun MonarchDatePickerDialog(
                 variant = MonarchButtonVariant.Ghost,
             )
         },
-        shape = MonarchTheme.shapes.xl,
+        shape = MonarchTheme.shapes.overlay,
         tonalElevation = MonarchTokens.Space.space0.dp,
         colors = colors,
     ) {

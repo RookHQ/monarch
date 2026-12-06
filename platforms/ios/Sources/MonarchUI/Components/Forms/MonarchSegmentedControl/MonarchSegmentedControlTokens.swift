@@ -27,10 +27,10 @@ enum MonarchSegmentedControlTokens {
         isDark ? .none : .xs
     }
     /// The shape of the track.
-    static var trackShape: RoundedRectangle { MonarchShapes.control }
+    static var trackShape: RoundedRectangle { MonarchShapes.action }
     /// The shape of a segment: a smaller radius than the track.
     static var segmentShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.sm, style: .continuous)
+        MonarchShapes.action
     }
 
     /// The visible height of the track: 32, 36 or 40 points.

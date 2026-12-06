@@ -111,7 +111,7 @@ public struct MonarchSlashMenu: View {
     }
 
     private var panel: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
     }
 
     @ViewBuilder private func content(query: MonarchSlashMenuQuery, shown: [MonarchSlashMenuItem]) -> some View {

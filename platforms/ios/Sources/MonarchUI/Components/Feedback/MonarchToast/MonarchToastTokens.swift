@@ -100,9 +100,9 @@ enum MonarchToastTokens {
     static let solidPadding: CGFloat = MonarchTokens.Space.space3
     /// The elevation of a solid toast.
     static let solidElevation: MonarchElevationLevel = .lg
-    /// The shape of a solid toast: the large radius.
+    /// The shape of a solid toast: the surface radius.
     static var solidShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+        RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
     }
 
     /// Whether a toast is drawn filled: its own appearance, or the host's.

@@ -10,7 +10,7 @@ enum MonarchUsageMeterTokens {
     /// The padding of an item's card.
     static let cardPadding: CGFloat = MonarchTokens.Space.space4
     /// The corner radius of an item's card.
-    static let cardRadius: CGFloat = CGFloat(MonarchTokens.Radius.lg)
+    static let cardRadius: CGFloat = CGFloat(MonarchTokens.Shape.surface)
     /// The gap between lines of one item.
     static let textSpacing: CGFloat = MonarchTokens.Space.space1
     /// The gap between an icon and its text.

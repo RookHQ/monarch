@@ -17,7 +17,7 @@ enum MonarchConnectedAppsListTokens {
     /// The gap between a scope's mark and its text.
     static let scopeSpacing: CGFloat = MonarchTokens.Space.space1_5
     /// The corner radius of the list.
-    static let radius: CGFloat = MonarchTokens.Radius.lg
+    static let radius: CGFloat = MonarchTokens.Shape.surface
     /// The number of placeholder rows while loading.
     static let loadingRowCount = 2
     /// The SF Symbol in the empty state.

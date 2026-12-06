@@ -97,7 +97,7 @@ public fun MonarchAttachmentChip(
     val opens = MonarchAttachmentChipTokens.opens(status, onOpen != null)
     Row(
         modifier = modifier
-            .monarchSurface(colors, MonarchShapeDefaults.Control)
+            .monarchSurface(colors, MonarchShapeDefaults.Action)
             .padding(MonarchAttachmentChipTokens.Padding),
         horizontalArrangement = Arrangement.spacedBy(MonarchAttachmentChipTokens.Gap),
         verticalAlignment = Alignment.CenterVertically,

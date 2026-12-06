@@ -114,9 +114,9 @@ public struct MonarchAiInlinePrompt: View {
         }
         .padding(Tokens.sheetPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.colors.bgSurface, in: RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg))
+        .background(theme.colors.bgSurface, in: MonarchShapes.field)
         .overlay(
-            RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg).stroke(theme.colors.borderDefault, lineWidth: 1)
+            MonarchShapes.field.stroke(theme.colors.borderDefault, lineWidth: 1)
         )
     }
 

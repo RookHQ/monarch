@@ -149,7 +149,7 @@ public fun MonarchTagInput(
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .monarchSurface(boxColors, MonarchShapeDefaults.Control)
+                .monarchSurface(boxColors, MonarchShapeDefaults.Field)
                 .padding(tokens.BoxPadding),
             horizontalArrangement = Arrangement.spacedBy(tokens.TagGap),
             verticalArrangement = Arrangement.spacedBy(tokens.TagGap),

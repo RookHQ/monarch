@@ -129,7 +129,7 @@ public fun MonarchAiSpendCap(
     val request = onRequestIncrease.takeIf { !canEdit }
     Column(
         modifier = modifier
-            .monarchSurface(tokens.cardColors(colors), MonarchTheme.shapes.lg)
+            .monarchSurface(tokens.cardColors(colors), MonarchTheme.shapes.surface)
             .padding(tokens.Padding)
             .semantics { isTraversalGroup = true },
         verticalArrangement = Arrangement.spacedBy(tokens.Gap),

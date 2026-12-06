@@ -27,6 +27,16 @@ version of both artifacts. The rules are in
   dismiss, stay 2.5 s or 5 s with an action (longer for TalkBack) and replace the one on screen.
   `MonarchSnackbarVisuals` and `showMonarchSnackbar` gain `politeness` (`MonarchSnackbarPoliteness.Polite`, or
   `Assertive` for an error that blocks). Same as the web's `appearance="solid"` and `placement="top"`.
+- `MonarchTheme.shapes.action`, `.field`, `.surface`, `.overlay` and `.row`, and `MonarchTokens.Shape` with the same
+  roles. Use the role, not a radius step.
+
+### Changed
+
+- One corner per role, as on the web and iOS. `MonarchButton`, `MonarchIconButton`, button groups (outer ends),
+  `MonarchTag`, `MonarchChip`, attachment and memory chips, pill `MonarchTabs`, `MonarchSearchBar`, method and SLA
+  badges and the icon buttons inside fields are pills. Text fields, selects, pickers, OTP boxes, the secret field and
+  the rich-text editor take 12dp corners. Cards, popovers, menus, toasts and other containers take 16dp; dialogs,
+  bottom sheets and picker dialogs 20dp. `MonarchSegmentedControl` was already a pill.
 
 ### Fixed
 

@@ -12,7 +12,7 @@ enum MonarchRichTextEditorTokens {
     /// The gap between the box and the count.
     static let footerSpacing: CGFloat = MonarchTokens.Space.space1
     /// The corner radius of the box.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.field
     /// The tools the editor applies itself; others go to `onTool`.
     static let builtInTools: Set<MonarchEditorTool> = [
         .undo, .redo, .paragraph, .heading(1), .heading(2), .heading(3), .bold, .italic, .strikethrough, .code,

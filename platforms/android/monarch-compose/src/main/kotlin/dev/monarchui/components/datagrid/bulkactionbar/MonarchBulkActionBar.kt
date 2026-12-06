@@ -111,7 +111,7 @@ private fun BulkActionBarContent(
 ) {
     val tokens = MonarchBulkActionBarTokens
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val split = tokens.split(actions, maxVisibleActions)
     val blocked = tokens.blocked(busy, busyActionId)
     val barName = monarchString(labels.bar, R.string.monarch_bulkactionbar_bar)

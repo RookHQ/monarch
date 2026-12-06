@@ -11,7 +11,7 @@ enum MonarchSlaIndicatorTokens {
     /// The gap between the icon and the text.
     static let iconSpacing: CGFloat = MonarchTokens.Space.space1
     /// The corner radius of the chip.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.sm
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.action
     /// The type role of the text.
     static let textStyle: MonarchTextStyle = .caption
     /// The length of the step in which the time left is shown, in seconds.

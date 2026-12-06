@@ -130,7 +130,7 @@ public struct MonarchSelectField<Value: Hashable, Content: View>: View {
     /// The compact trigger: a hairline box as high as a button (36 points)
     /// and as wide as its text, inside a 44 point touch area.
     private var compactFace: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         return HStack(spacing: MonarchSelectFieldTokens.compactSpacing) {
             Text(shownText.isEmpty ? " " : shownText)
                 .monarchFieldText()

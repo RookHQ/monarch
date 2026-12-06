@@ -280,7 +280,7 @@ private fun SortableTile(
     }
     val lifted = if (dragged) Modifier.monarchShadow(MonarchTheme.elevation.md, shape) else Modifier
     if (placement == MonarchSortableGridHandlePlacement.Overlay) {
-        val chip = MonarchTheme.shapes.sm
+        val chip = MonarchTheme.shapes.action
         val ring = if (dragged) Modifier.border(tokens.BorderWidth, tokens.border(true, colors), shape) else Modifier
         Box(modifier = modifier.fillMaxWidth().then(lifted).then(ring)) {
             Column(modifier = Modifier.fillMaxWidth(), content = content)

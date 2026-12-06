@@ -165,7 +165,7 @@ private fun <T> RadioCard(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val card = tokens.card(selected, enabled, colors, pressed)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val container by animateColorAsState(card.container, motion.spec(motion.fast), label = "card fill")
     val edge by animateColorAsState(card.border ?: card.container, motion.spec(motion.fast), label = "card edge")
     val inner by animateFloatAsState(if (selected) 1f else 0f, motion.spec(motion.fast), label = "card inner edge")

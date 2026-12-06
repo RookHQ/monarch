@@ -232,7 +232,7 @@ private struct MonarchFieldBoxModifier: ViewModifier {
     @Environment(\.monarchAiTone) private var aiTone
 
     func body(content: Content) -> some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         let tinted = aiTone && !hasError && isEnabled && !isReadOnly
         let border: MonarchColorRole =
             tinted

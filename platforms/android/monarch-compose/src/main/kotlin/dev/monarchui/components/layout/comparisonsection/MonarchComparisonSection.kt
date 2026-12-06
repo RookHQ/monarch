@@ -80,7 +80,7 @@ public fun MonarchComparisonSection(
             .then(
                 if (tone == MonarchMarketingSectionTone.Subtle) {
                     Modifier
-                        .background(colors.bgSubtle, MonarchTheme.shapes.lg)
+                        .background(colors.bgSubtle, MonarchTheme.shapes.surface)
                         .padding(MonarchComparisonSectionTokens.NotePadding)
                 } else {
                     Modifier

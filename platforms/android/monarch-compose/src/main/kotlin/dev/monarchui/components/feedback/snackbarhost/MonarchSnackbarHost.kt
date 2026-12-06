@@ -265,7 +265,7 @@ internal fun MonarchSnackbarContent(
     val tokens = MonarchSnackbarHostTokens
     val solid = appearance == MonarchSnackbarAppearance.Solid
     val colors = tokens.colors(tone, MonarchTheme.colors, MonarchTheme.isHighContrast, appearance)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val shadow = tokens.shadow(MonarchTheme.elevation, MonarchTheme.isDark, appearance)
     Box(
         modifier = Modifier
@@ -353,8 +353,8 @@ private fun SolidAction(label: String, onClick: () -> Unit, color: Color) {
     Box(
         modifier = Modifier
             .monarchMinimumTouchTarget()
-            .monarchFocusRing(MonarchTheme.shapes.sm)
-            .clip(MonarchTheme.shapes.sm)
+            .monarchFocusRing(MonarchTheme.shapes.action)
+            .clip(MonarchTheme.shapes.action)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = MonarchTheme.spacing.space2),
         contentAlignment = Alignment.Center,

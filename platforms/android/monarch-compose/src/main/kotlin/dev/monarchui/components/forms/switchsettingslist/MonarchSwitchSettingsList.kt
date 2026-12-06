@@ -57,7 +57,7 @@ public fun MonarchSwitchSettingsList(
     }
     val colors = MonarchTheme.colors
     val typography = MonarchTheme.typography
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     Column(modifier = modifier) {
         if (title != null || description != null) {
             Column(

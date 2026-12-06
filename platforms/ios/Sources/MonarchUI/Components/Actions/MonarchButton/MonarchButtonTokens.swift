@@ -59,7 +59,7 @@ enum MonarchButtonTokens {
     /// The gap between an icon and the label.
     static let iconSpacing: CGFloat = MonarchTokens.Space.space1_5
     /// The corner radius.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.action
     /// The width of the border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
 }

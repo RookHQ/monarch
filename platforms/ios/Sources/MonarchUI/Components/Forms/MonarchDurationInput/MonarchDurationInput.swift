@@ -162,7 +162,7 @@ public struct MonarchDurationInput: View {
     }
 
     private var field: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         let border = MonarchDurationInputTokens.border(hasError: activeError != nil, isEnabled: isEnabled)
         return TextField(
             label,

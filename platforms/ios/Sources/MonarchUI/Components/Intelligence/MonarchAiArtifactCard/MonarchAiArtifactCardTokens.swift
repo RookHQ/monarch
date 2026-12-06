@@ -18,7 +18,7 @@ enum MonarchAiArtifactCardTokens {
     /// The corner radius of the icon tile.
     static let iconTileRadius: CGFloat = MonarchTokens.Radius.md
     /// The corner radius of the card.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The greatest width of the card: 448 points, 28rem on the web.
     static let maxWidth: CGFloat = MonarchTokens.Space.space24 * 4 + MonarchTokens.Space.space16
     /// The SF Symbol after the action text. It mirrors in right-to-left layouts.

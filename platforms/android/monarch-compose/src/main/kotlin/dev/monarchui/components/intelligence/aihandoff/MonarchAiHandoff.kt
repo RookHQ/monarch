@@ -117,8 +117,8 @@ public fun MonarchAiHandoff(
             Row(
                 modifier = Modifier
                     .then(if (lines) Modifier.widthIn(max = tokens.bodyMaxWidth(width)) else Modifier.weight(1f))
-                    .background(tokens.container(colors), MonarchTheme.shapes.lg)
-                    .border(tokens.LineWidth, border, MonarchTheme.shapes.lg)
+                    .background(tokens.container(colors), MonarchTheme.shapes.surface)
+                    .border(tokens.LineWidth, border, MonarchTheme.shapes.surface)
                     .padding(horizontal = tokens.HorizontalPadding, vertical = tokens.VerticalPadding),
                 horizontalArrangement = Arrangement.spacedBy(tokens.BodyGap),
                 verticalAlignment = if (lines) Alignment.CenterVertically else Alignment.Top,

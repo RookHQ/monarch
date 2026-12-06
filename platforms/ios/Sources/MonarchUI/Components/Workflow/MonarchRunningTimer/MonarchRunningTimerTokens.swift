@@ -17,7 +17,7 @@ enum MonarchRunningTimerTokens {
     /// The padding of the panel.
     static let panelPadding: CGFloat = MonarchTokens.Space.space3
     /// The corner radius of the panel.
-    static let panelCornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let panelCornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The space between the buttons of the panel.
     static let actionSpacing: CGFloat = MonarchTokens.Space.space2
     /// The space between the icon, label and clock of the indicator.

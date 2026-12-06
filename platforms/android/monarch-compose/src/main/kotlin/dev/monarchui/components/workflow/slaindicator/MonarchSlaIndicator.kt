@@ -117,7 +117,7 @@ public fun MonarchSlaIndicator(
                 .then(
                     if (chip) {
                         Modifier
-                            .monarchSurface(colors, MonarchTheme.shapes.sm)
+                            .monarchSurface(colors, MonarchTheme.shapes.action)
                             .heightIn(min = tokens.MinHeight)
                             .padding(horizontal = tokens.HorizontalPadding, vertical = tokens.VerticalPadding)
                     } else {

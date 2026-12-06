@@ -11,7 +11,7 @@ enum MonarchWeeklyHoursEditorTokens {
     /// The padding inside a day of the card.
     static let dayPadding: CGFloat = MonarchTokens.Space.space3
     /// The corner radius of the card around the days.
-    static let cardRadius: CGFloat = CGFloat(MonarchTokens.Radius.lg)
+    static let cardRadius: CGFloat = CGFloat(MonarchTokens.Shape.surface)
     /// The gap between the controls of one day.
     static let controlGap: CGFloat = MonarchTokens.Space.space2
     /// The gap inside the day's label and the read-only text.

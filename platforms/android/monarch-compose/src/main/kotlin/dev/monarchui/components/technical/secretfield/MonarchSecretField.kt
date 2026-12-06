@@ -207,7 +207,7 @@ private fun RevealToggle(
     } else {
         monarchString(labels.showText, R.string.monarch_secretfield_show)
     }
-    val shape = MonarchTheme.shapes.md
+    val shape = MonarchTheme.shapes.field
     Box(
         modifier = Modifier
             .monarchMinimumTouchTarget()
