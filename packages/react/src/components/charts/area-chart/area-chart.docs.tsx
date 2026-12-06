@@ -65,6 +65,12 @@ export default {
     variants: {
       items: [
         {
+          prop: 'palette',
+          values: ['data', 'accent-first'],
+          description:
+            'Colours of series without a `color`: the data palette in order (default), or the product accent first so the lead series matches the rest of the product.',
+        },
+        {
           prop: 'stacking',
           values: ['overlap', 'stacked', 'expand'],
           description:
@@ -150,6 +156,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` on a series, or `palette="accent-first"`, paints it in the product accent (`--mn-color-data-accent`: the brand fill where it meets 3:1 on every chart background, otherwise the accent strong role; never a gradient), with the flat `--mn-color-accent-subtle` tint for area fills. Default colours are unchanged.',
         'Series use `--mn-color-data-1` … `-5`, contrast-checked per theme; stacked bands are more opaque than overlapping ones.',
         'Forced colours: fills keep their hue; the crosshair and focus ring use system colours.',
         'Reduced motion: the only motion is the shared tooltip fade, which becomes instant.',
@@ -172,6 +179,24 @@ export default {
               curve={fixture.data.curve as AreaChartProps['curve']}
               locale={fixture.data.locale}
               xFormat={UTC_DAY}
+            />
+          ),
+        },
+        {
+          title: 'In the product accent',
+          stack: true,
+          render: () => (
+            <AreaChart
+              title="Link clicks"
+              description="Last 14 days"
+              data={USERS}
+              xKey="date"
+              xLabel="Day"
+              series={[{ key: 'signups', label: 'Clicks' }]}
+              palette="accent-first"
+              locale="en-US"
+              xFormat={UTC_DAY}
+              height={200}
             />
           ),
         },

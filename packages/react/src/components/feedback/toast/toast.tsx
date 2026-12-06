@@ -21,6 +21,17 @@ import { useOverlayStage } from '../../../internal/overlay-stage.js';
 
 export type ToastTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
+/**
+ * `default`: a raised card with a tone stripe. `solid`: filled and flat.
+ * Success, info and neutral fill with the product accent (`accent-solid`, text
+ * and icon in `accent-on-solid`); warning and danger fill with the inverse
+ * ink surface (`bg-inverse`, `text-inverse`) and an alert icon, never red.
+ */
+export type ToastAppearance = 'default' | 'solid';
+
+/** Edge a single, centred toast appears at. */
+export type ToastPlacement = 'top' | 'bottom';
+
 export interface ToastOptions {
   /** Short headline, e.g. "Ticket assigned". */
   title: ReactNode;
@@ -52,6 +63,8 @@ export interface ToastOptions {
   politeness?: 'polite' | 'assertive';
   /** Called once when the toast closes, however it closed (timer, Dismiss, Escape, swipe, action, overflow). */
   onDismiss?: () => void;
+  /** Overrides the provider's `appearance` for this toast. */
+  appearance?: ToastAppearance;
 }
 
 /** `toast.success(title, options)` and friends: the tone is set for you. */
@@ -121,6 +134,9 @@ function isOptions(value: unknown): value is ToastOptions {
 const EXIT_MS = 600;
 const SHORT_MS = 5000;
 const LONG_MS = 10000;
+/** Solid or single-toast mode: brief by default, longer when there is something to do. */
+const BRIEF_MS = 2500;
+const BRIEF_ACTION_MS = 5000;
 let counter = 0;
 const nextId = () => `mn-toast-${++counter}`;
 
@@ -180,6 +196,20 @@ export interface ToastProviderProps {
    */
   position?: 'bottom-right' | 'bottom-center' | 'top-right';
   /**
+   * One centred toast at the `top` or `bottom` edge, clear of the safe area and
+   * of an app bar given in `offset.blockStart` (or `--mn-toast-offset-block-start`).
+   * It slides in from that edge, is swiped back toward it, and a new toast
+   * replaces the one on screen. Wins over `position`. Default: unset, `position` applies.
+   */
+  placement?: ToastPlacement;
+  /**
+   * `solid` fills toasts with the product accent (ink for warnings and errors),
+   * shows one at a time, keeps them 2.5s (5s with an action) and announces
+   * them politely unless a toast asks for `politeness: 'assertive'`.
+   * Default `default`: the current look and timings.
+   */
+  appearance?: ToastAppearance;
+  /**
    * Moves the region in from the window edges, for example clear of a docked
    * panel. Sets the public `--mn-toast-offset-*` variables on the viewport;
    * a value given here wins over the same variable set in a stylesheet.
@@ -219,8 +249,14 @@ export function ToastProvider({
   limit = 3,
   dismissLabel = 'Dismiss',
   offset,
+  placement,
+  appearance = 'default',
   children,
 }: ToastProviderProps) {
+  // Solid and edge-placed toasts are single: a new one replaces the one on screen.
+  const single = appearance === 'solid' || placement !== undefined;
+  const region = placement ? (`${placement}-center` as const) : position;
+  const effectiveLimit = single ? 1 : limit;
   const readDir = useDirection();
   // In a docs preview stage the region sits in the page and its toasts stay
   // until closed: the preview is a picture of a toast, not a timed one.
@@ -274,7 +310,7 @@ export function ToastProvider({
       setToasts((list) => {
         const next = [...list, { ...options, id, open: true }];
         const openOnes = next.filter((t) => t.open);
-        const overflow = openOnes.length - Math.max(1, limit);
+        const overflow = openOnes.length - Math.max(1, effectiveLimit);
         if (overflow > 0) {
           const set = new Set(openOnes.slice(0, overflow).map((t) => t.id));
           return next.map((t) => (set.has(t.id) ? { ...t, open: false } : t));
@@ -284,7 +320,7 @@ export function ToastProvider({
       sweep();
       return { id, dismiss: () => dismiss(id) };
     },
-    [dismiss, sweep, limit],
+    [dismiss, sweep, effectiveLimit],
   );
 
   const toast = useMemo(() => makeToastFunction((options) => show(options)), [show]);
@@ -314,7 +350,15 @@ export function ToastProvider({
   return (
     <ToastContext.Provider value={value}>
       <ToastPrimitive.Provider
-        swipeDirection={position.endsWith('right') ? (rtl ? 'left' : 'right') : 'down'}
+        swipeDirection={
+          region.endsWith('right')
+            ? rtl
+              ? 'left'
+              : 'right'
+            : region.startsWith('top')
+              ? 'up'
+              : 'down'
+        }
         label={label}
       >
         {children}
@@ -324,6 +368,8 @@ export function ToastProvider({
             record={t}
             durationScale={staged ? Infinity : durationScale}
             dismissLabel={dismissLabel}
+            appearance={t.appearance ?? appearance}
+            brief={single}
             onOpenChange={(open) => (open ? undefined : dismiss(t.id))}
             onNotified={() => {
               notified.current.add(t.id);
@@ -334,7 +380,8 @@ export function ToastProvider({
         <ToastPrimitive.Viewport
           ref={viewportRef}
           className="mn-toast-viewport"
-          data-position={position}
+          data-position={region}
+          data-appearance={appearance}
           style={offsetStyle(offset)}
           hotkey={hotkey}
           label={hotkey.length ? `${label} ({hotkey})` : label}
@@ -354,9 +401,22 @@ const toneIcon = {
   danger: <WarningGlyph />,
 } as const;
 
-/** The duration Radix should use: scaled, and Infinity when auto-dismiss is off. */
-function toastDuration(record: ToastOptions, scale: number): number {
-  const base = record.duration ?? (record.tone === 'danger' || record.action ? LONG_MS : SHORT_MS);
+const solidIcon = { ...toneIcon, neutral: <InfoGlyph />, danger: <WarningGlyph /> } as const;
+
+/**
+ * The duration Radix should use: scaled, and Infinity when auto-dismiss is off.
+ * `brief` (solid or single-toast mode): 2.5s, 5s with an action.
+ */
+function toastDuration(record: ToastOptions, scale: number, brief = false): number {
+  const base =
+    record.duration ??
+    (brief
+      ? record.action
+        ? BRIEF_ACTION_MS
+        : BRIEF_MS
+      : record.tone === 'danger' || record.action
+        ? LONG_MS
+        : SHORT_MS);
   const scaled = base * (scale > 0 ? scale : 1);
   return Number.isFinite(scaled) ? Math.round(scaled) : Infinity;
 }
@@ -367,17 +427,23 @@ function ToastItem({
   dismissLabel,
   onOpenChange,
   onNotified,
+  appearance,
+  brief,
 }: {
   record: ToastRecord;
   durationScale: number;
   dismissLabel: string;
+  appearance: ToastAppearance;
+  brief: boolean;
   onOpenChange: (open: boolean) => void;
   onNotified: () => void;
 }) {
   const titleId = useId();
   const tone = record.tone ?? 'neutral';
-  const politeness = record.politeness ?? (tone === 'danger' ? 'assertive' : 'polite');
-  const icon = toneIcon[tone];
+  const solid = appearance === 'solid';
+  // Solid toasts are polite; an error that blocks the user asks for `assertive`.
+  const politeness = record.politeness ?? (tone === 'danger' && !solid ? 'assertive' : 'polite');
+  const icon = (solid ? solidIcon : toneIcon)[tone];
 
   // onDismiss fires once, the first time the record closes.
   const notified = useRef(false);
@@ -399,10 +465,11 @@ function ToastItem({
     <ToastPrimitive.Root
       open={record.open}
       onOpenChange={onOpenChange}
-      duration={toastDuration(record, durationScale)}
+      duration={toastDuration(record, durationScale, brief)}
       type={politeness === 'assertive' ? 'foreground' : 'background'}
       className="mn-toast"
       data-tone={tone}
+      data-appearance={solid ? 'solid' : undefined}
       data-politeness={politeness}
       aria-labelledby={titleId}
     >
@@ -425,9 +492,9 @@ function ToastItem({
         <ToastPrimitive.Action asChild altText={record.action.altText || record.action.label}>
           <button
             type="button"
-            className={cx('mn-button', 'mn-toast__action')}
-            data-variant="secondary"
-            data-size="xs"
+            className={solid ? 'mn-toast__action' : cx('mn-button', 'mn-toast__action')}
+            data-variant={solid ? undefined : 'secondary'}
+            data-size={solid ? undefined : 'xs'}
             onClick={record.action.onClick}
           >
             {record.action.label}

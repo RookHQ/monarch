@@ -26,6 +26,7 @@ import SwiftUI
 /// Labels scale with Dynamic Type and toggles keep a 44-point target.
 public struct MonarchChartLegend: View {
     private let items: [MonarchChartLegendItem]
+    private let palette: MonarchChartPalette
     private let hiddenSeries: Binding<Set<String>>?
     private let marker: MonarchChartLegendMarker
     private let axis: Axis
@@ -40,16 +41,19 @@ public struct MonarchChartLegend: View {
     ///
     /// - Parameters:
     ///   - items: The entries, in series order.
+    ///   - palette: How entries without a colour are coloured: the data slots in order, or the product accent first.
     ///   - marker: The mark beside each label.
     ///   - axis: A wrapping row, or a column.
     ///   - legendLabel: Replaces the built-in spoken name "Legend".
     public init(
         _ items: [MonarchChartLegendItem],
+        palette: MonarchChartPalette = .data,
         marker: MonarchChartLegendMarker = .line,
         axis: Axis = .horizontal,
         legendLabel: String? = nil
     ) {
         self.items = items
+        self.palette = palette
         self.hiddenSeries = nil
         self.marker = marker
         self.axis = axis
@@ -63,6 +67,7 @@ public struct MonarchChartLegend: View {
     ///
     /// - Parameters:
     ///   - items: The entries, in series order.
+    ///   - palette: How entries without a colour are coloured: the data slots in order, or the product accent first.
     ///   - hiddenSeries: The keys of the hidden series.
     ///   - marker: The mark beside each label.
     ///   - axis: A wrapping row, or a column.
@@ -72,6 +77,7 @@ public struct MonarchChartLegend: View {
     ///   - showAllLabel: Replaces the built-in button title "Show all".
     public init(
         _ items: [MonarchChartLegendItem],
+        palette: MonarchChartPalette = .data,
         hiddenSeries: Binding<Set<String>>,
         marker: MonarchChartLegendMarker = .line,
         axis: Axis = .horizontal,
@@ -81,6 +87,7 @@ public struct MonarchChartLegend: View {
         showAllLabel: String? = nil
     ) {
         self.items = items
+        self.palette = palette
         self.hiddenSeries = hiddenSeries
         self.marker = marker
         self.axis = axis
@@ -101,7 +108,7 @@ public struct MonarchChartLegend: View {
                 if let hiddenSeries {
                     toggle(item, index: index, hidden: hiddenSeries)
                 } else {
-                    MonarchChartLegendEntry(item: item, index: index, marker: marker, isHidden: false)
+                    MonarchChartLegendEntry(item: item, index: index, palette: palette, marker: marker, isHidden: false)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
                             MonarchChartLegendTokens.accessibilityLabel(label: item.label, value: item.value)
@@ -144,7 +151,7 @@ public struct MonarchChartLegend: View {
             }
         )
         return Toggle(isOn: isVisible) {
-            MonarchChartLegendEntry(item: item, index: index, marker: marker, isHidden: isHidden)
+            MonarchChartLegendEntry(item: item, index: index, palette: palette, marker: marker, isHidden: isHidden)
         }
         .toggleStyle(MonarchChartLegendToggleStyle())
         .accessibilityLabel(MonarchChartLegendTokens.accessibilityLabel(label: item.label, value: item.value))
@@ -155,6 +162,7 @@ public struct MonarchChartLegend: View {
 private struct MonarchChartLegendEntry: View {
     let item: MonarchChartLegendItem
     let index: Int
+    let palette: MonarchChartPalette
     let marker: MonarchChartLegendMarker
     let isHidden: Bool
 
@@ -162,7 +170,7 @@ private struct MonarchChartLegendEntry: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        let color = MonarchChartLegendTokens.color(item.color, index: index)
+        let color = MonarchChartLegendTokens.color(item.color, index: index, palette: palette)
         HStack(spacing: MonarchChartLegendTokens.contentSpacing) {
             MonarchChartLegendSwatch(
                 marker: marker,

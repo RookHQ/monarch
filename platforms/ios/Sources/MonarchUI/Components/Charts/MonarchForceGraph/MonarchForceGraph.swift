@@ -35,6 +35,7 @@ import SwiftUI
 public struct MonarchForceGraph: View {
     private let title: String
     private let nodes: [MonarchForceGraphNode]
+    private let palette: MonarchChartPalette
     private let edges: [MonarchForceGraphEdge]
     private let groups: [MonarchForceGraphGroup]?
     private let edgeKinds: [MonarchForceGraphEdgeKind]
@@ -64,6 +65,7 @@ public struct MonarchForceGraph: View {
     /// - Parameters:
     ///   - title: The name of the chart, already localised.
     ///   - nodes: The nodes.
+    ///   - palette: How groups without a colour are coloured: the data slots in order, or the product accent first.
     ///   - edges: The links. Links to unknown nodes and to the same node are ignored.
     ///   - groups: The groups in legend order. The distinct group keys of the nodes, labelled by key, when `nil`.
     ///   - edgeKinds: The kinds of link, listed in a second legend.
@@ -83,6 +85,7 @@ public struct MonarchForceGraph: View {
     public init(
         _ title: String,
         nodes: [MonarchForceGraphNode],
+        palette: MonarchChartPalette = .data,
         edges: [MonarchForceGraphEdge],
         groups: [MonarchForceGraphGroup]? = nil,
         edgeKinds: [MonarchForceGraphEdgeKind] = [],
@@ -101,6 +104,7 @@ public struct MonarchForceGraph: View {
     ) {
         self.title = title
         self.nodes = nodes
+        self.palette = palette
         self.edges = edges
         self.groups = groups
         self.edgeKinds = edgeKinds
@@ -121,7 +125,7 @@ public struct MonarchForceGraph: View {
     /// The content of the view.
     public var body: some View {
         let resolved = MonarchForceGraphTokens.status(status, nodeCount: nodes.count)
-        let graph = MonarchForceGraphTokens.graph(nodes: nodes, edges: edges, groups: groups)
+        let graph = MonarchForceGraphTokens.graph(nodes: nodes, edges: edges, groups: groups, palette: palette)
         let legend = MonarchForceGraphTokens.legendGroups(graph)
         MonarchChartFrame(
             title,

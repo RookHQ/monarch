@@ -81,6 +81,10 @@ describe('generated css', () => {
     expect(p).toContain('[data-mn-product="tickets"]');
     expect(p).not.toMatch(/--mn-color-bg-/);
     expect(p).toMatch(/--primary: /);
+    // The accent series colour follows the product, one alias per theme.
+    expect(
+      p.match(/--mn-color-data-accent: var\(--mn-color-accent-(solid|strong)\);/g),
+    ).toHaveLength(4);
   });
 
   it('legacy bridge keeps shadcn channel format', () => {

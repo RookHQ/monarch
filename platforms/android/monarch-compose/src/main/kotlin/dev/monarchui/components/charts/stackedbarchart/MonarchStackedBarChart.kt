@@ -17,6 +17,7 @@ import dev.monarchui.components.charts.barchart.MonarchBarChartOrientation
 import dev.monarchui.components.charts.barchart.MonarchBarChartReferenceLine
 import dev.monarchui.components.charts.barchart.MonarchBarChartSeries
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchChartPercentFormat
 
@@ -60,6 +61,8 @@ import dev.monarchui.internal.rememberMonarchChartPercentFormat
  * @param labels replacements for the built-in strings: the bar chart's and the share summary sentence.
  * @param formatValue writes values with the normal offset. Ignored with the 100% offset, which writes
  * percentages.
+ * @param palette the colours of series without their own: the data colours in order, or the product accent
+ * first so the lead series matches the rest of the product.
  * @param onRetry shows Try again in the error status.
  * @param onSelect drill-in: called with the category index, also with the 100% offset.
  */
@@ -89,6 +92,7 @@ public fun MonarchStackedBarChart(
     height: Dp? = null,
     labels: MonarchStackedBarChartLabels = MonarchStackedBarChartLabels(),
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
     onRetry: (() -> Unit)? = null,
     onSelect: ((Int) -> Unit)? = null,
 ) {
@@ -142,6 +146,7 @@ public fun MonarchStackedBarChart(
         height = height,
         labels = labels.bar,
         formatValue = if (expand) percent else formatValue,
+        palette = palette,
         onRetry = onRetry,
         onSelect = onSelect,
     )

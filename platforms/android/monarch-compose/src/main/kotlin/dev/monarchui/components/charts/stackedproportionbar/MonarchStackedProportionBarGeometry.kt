@@ -2,6 +2,7 @@ package dev.monarchui.components.charts.stackedproportionbar
 
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.foundation.MonarchTone
 
 /**
@@ -63,6 +64,7 @@ internal object MonarchStackedProportionBarGeometry {
         segments: List<MonarchStackedProportionBarSegment>,
         total: Double?,
         hideZero: Boolean,
+        palette: MonarchChartPalette = MonarchChartPalette.Data,
     ): MonarchStackedProportionBarModel {
         val status = statusMode(segments)
         val parts = segments.mapIndexed { index, segment ->
@@ -70,7 +72,7 @@ internal object MonarchStackedProportionBarGeometry {
                 key = segment.key,
                 label = segment.label,
                 value = clean(segment.value),
-                slot = MonarchChartLegendTokens.slot(segment.color, index),
+                slot = MonarchChartLegendTokens.slot(segment.color, index, palette),
                 tone = segment.tone.takeIf { status },
             )
         }.filter { !hideZero || it.value > 0 }

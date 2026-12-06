@@ -35,8 +35,9 @@ extension InventoryExamples {
         InventoryExample(id: "skeleton", title: "Shapes") { AnyView(SkeletonExample0()) },
         InventoryExample(id: "spinner", title: "Sizes") { AnyView(SpinnerExample0()) },
         InventoryExample(id: "toast", title: "Success with undo") { AnyView(ToastExample0()) },
-        InventoryExample(id: "toast", title: "An error that stays until dismissed, at the top") { AnyView(ToastExample1()) },
-        InventoryExample(id: "toast", title: "Undo that commits on close") { AnyView(ToastExample2()) },
+        InventoryExample(id: "toast", title: "Solid toast at the top") { AnyView(ToastExample1()) },
+        InventoryExample(id: "toast", title: "An error that stays until dismissed, at the top") { AnyView(ToastExample2()) },
+        InventoryExample(id: "toast", title: "Undo that commits on close") { AnyView(ToastExample3()) },
         InventoryExample(id: "undo-toast", title: "Delete with undo", acts: true) { AnyView(UndoToastExample0()) },
     ]
 }
@@ -478,8 +479,22 @@ private struct ToastExample0: View {
     }
 }
 
-/// toast: An error that stays until dismissed, at the top
+/// toast: Solid toast at the top
 private struct ToastExample1: View {
+    @State private var toasts = MonarchToastCenter()
+
+    var body: some View {
+        Text("Content")
+            .frame(maxWidth: .infinity, minHeight: 240)
+            .monarchToastHost(toasts, position: .top, appearance: .solid, haptics: true)
+            .onAppear {
+                toasts.show("Link copied", tone: .success, actionTitle: "Undo") {}
+            }
+    }
+}
+
+/// toast: An error that stays until dismissed, at the top
+private struct ToastExample2: View {
     @State private var toasts = MonarchToastCenter()
 
     var body: some View {
@@ -493,7 +508,7 @@ private struct ToastExample1: View {
 }
 
 /// toast: Undo that commits on close
-private struct ToastExample2: View {
+private struct ToastExample3: View {
     @State private var toasts = MonarchToastCenter()
     func commitArchive() {}
 

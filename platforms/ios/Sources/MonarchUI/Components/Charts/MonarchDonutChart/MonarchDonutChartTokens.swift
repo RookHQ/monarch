@@ -58,7 +58,11 @@ enum MonarchDonutChartTokens {
     /// slots. The default order is the largest first; equal values keep
     /// their given order. Colours follow the position after sorting unless
     /// a segment pins one.
-    static func ordered(_ segments: [MonarchDonutChartSegment], sort: MonarchDonutChartSort) -> [Slice] {
+    static func ordered(
+        _ segments: [MonarchDonutChartSegment],
+        sort: MonarchDonutChartSort,
+        palette: MonarchChartPalette = .data
+    ) -> [Slice] {
         var indexed = Array(segments.enumerated())
         if sort == .descending {
             indexed.sort { lhs, rhs in
@@ -72,7 +76,7 @@ enum MonarchDonutChartTokens {
                 key: entry.element.key,
                 label: entry.element.label,
                 value: clean(entry.element.value),
-                color: MonarchChartLegendTokens.color(entry.element.color, index: position)
+                color: MonarchChartLegendTokens.color(entry.element.color, index: position, palette: palette)
             )
         }
     }

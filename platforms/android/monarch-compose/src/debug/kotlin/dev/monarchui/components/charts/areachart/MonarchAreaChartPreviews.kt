@@ -2,6 +2,7 @@ package dev.monarchui.components.charts.areachart
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.components.charts.linechart.MonarchLineChartCurve
 import dev.monarchui.components.charts.linechart.MonarchLineChartReferenceLine
 import dev.monarchui.components.charts.linechart.MonarchLineChartSeries
@@ -42,6 +43,14 @@ internal fun MonarchAreaChartPreview() {
             series = listOf(MonarchLineChartSeries("users", "Users", listOf(1000.0, 1085.0, 1170.0, 1255.0))),
             curve = MonarchLineChartCurve.Monotone,
             referenceLines = listOf(MonarchLineChartReferenceLine(1200.0, "Goal")),
+            height = 140.dp,
+        )
+        MonarchAreaChart(
+            title = "Link clicks",
+            categories = days,
+            series = listOf(MonarchLineChartSeries("clicks", "Clicks", listOf(40.0, 52.0, 47.0, 60.0, 88.0))),
+            description = "In the product accent",
+            palette = MonarchChartPalette.AccentFirst,
             height = 140.dp,
         )
     }

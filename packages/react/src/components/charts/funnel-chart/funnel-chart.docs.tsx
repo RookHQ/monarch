@@ -122,6 +122,7 @@ export default {
     },
     theme: {
       items: [
+        'Accent: `color="accent"` paints it in the product accent (`--mn-color-data-accent`, contrast-checked in every theme, never a gradient). Default colours are unchanged.',
         'Bars use the data tokens (slot 1 by default); text and step markers use text tokens.',
         'Forced colours: bars are drawn in CanvasText, the inspected stage gets a Highlight outline.',
         'Reduced motion: the dim and highlight transitions become instant.',

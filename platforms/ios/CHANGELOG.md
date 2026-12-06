@@ -8,6 +8,27 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+### Added
+
+- Charts in the product accent: `MonarchChartColor.accent` and `MonarchChartPalette` (`.data`, `.accentFirst`) with
+  a `palette:` parameter on `MonarchAreaChart`, `MonarchLineChart`, `MonarchBarChart`, `MonarchStackedBarChart`,
+  `MonarchDonutChart`, `MonarchStackedProportionBar`, `MonarchChartLegend`, `MonarchForceGraph` and
+  `MonarchBurndownChart`, and a `color:` parameter on `MonarchBarList` and `MonarchFunnelChart`. The accent is the
+  brand fill where it meets 3:1 (4.5:1 in high contrast) on every chart background, otherwise the accent strong
+  role, as on the web; overlapping areas in the accent fill with the flat accent subtle tint. Defaults are unchanged.
+- Solid toasts at the top: `MonarchToastAppearance` (`.standard`, `.solid`), `MonarchToastPoliteness`, the
+  `MonarchToastPlacement` alias of `MonarchToastPosition`, and `appearance:`, `topInset:` and `haptics:` on
+  `monarchToastHost`; `appearance:` and `politeness:` on `MonarchToast` and `show`. A solid toast is the accent with
+  its on-solid colour (success, info, neutral) or the ink surface with an alert icon (warning, danger), never red.
+  Solid toasts and toasts at the top show one at a time, slide from their edge with the emphasised curve (a fade with
+  Reduce Motion), stay 2.5 seconds (5 with an action, twice as long while VoiceOver runs) and are announced politely
+  unless marked assertive. `haptics: true` plays a light impact when one appears. Defaults are unchanged.
+
+### Fixed
+
+- `MonarchAreaChart` and `MonarchLineChart` x labels are chosen by where they sit on the measured plot, as on the
+  web, so labels never touch at the start of a phone-width axis, also with uneven dates.
+
 ## 0.14.9 - 2026-12-04
 
 ### Fixed

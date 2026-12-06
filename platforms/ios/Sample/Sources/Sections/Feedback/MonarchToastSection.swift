@@ -5,6 +5,7 @@ struct MonarchToastSection: CataloguePage {
     static let title = "Toast"
 
     @State private var toasts = MonarchToastCenter()
+    @State private var solidToasts = MonarchToastCenter()
     @State private var undone = 0
     @State private var committed = 0
     @State private var note = ""
@@ -42,5 +43,15 @@ struct MonarchToastSection: CataloguePage {
             MonarchTextField("Note", text: $note)
         }
         .monarchToastHost(toasts)
+        Group {
+            CatalogueCaption("Solid toast at the top: one at a time, slides from the top, a light tap")
+            MonarchButton("Copy the link", variant: .primary) {
+                solidToasts.show("Link copied", tone: .success, actionTitle: "Undo") {}
+            }
+            MonarchButton("Fail to save") {
+                solidToasts.show("Couldn't save", message: "Check your connection.", tone: .danger)
+            }
+        }
+        .monarchToastHost(solidToasts, position: .top, appearance: .solid, haptics: true)
     }
 }

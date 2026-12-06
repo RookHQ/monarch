@@ -7,8 +7,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monarchui.components.charts.barchart.MonarchBarChartTokens
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartAccent
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 
@@ -86,10 +88,22 @@ internal object MonarchLineChartTokens {
     /** The palette slot of the series at [index]: its own, or the one of its position, as in the legend. */
     fun slot(color: MonarchChartColor?, index: Int): MonarchChartColor = MonarchChartLegendTokens.slot(color, index)
 
+    /** The palette slot of the series at [index] in [palette]: its own, or the one of its position. */
+    fun slot(color: MonarchChartColor?, index: Int, palette: MonarchChartPalette): MonarchChartColor =
+        MonarchChartLegendTokens.slot(color, index, palette)
+
+    /** Whether a series in [slot] fills with a flat tint of its own, painted first under the other fills. */
+    fun isTinted(slot: MonarchChartColor): Boolean = slot == MonarchChartColor.Accent
+
     /** The colour of a series' line and dots: its slot's data colour. */
     fun lineColor(slot: MonarchChartColor, colors: MonarchColors): Color = MonarchChartLegendTokens.color(slot, colors)
 
-    /** The fill under a series' line: its data colour mixed [AREA_MIX] of the way towards the surface colour. */
-    fun areaColor(slot: MonarchChartColor, colors: MonarchColors): Color =
-        lerp(lineColor(slot, colors), colors.bgSurface, AREA_MIX)
+    /**
+     * The fill under a series' line: its data colour mixed [AREA_MIX] of the way towards the surface colour. The
+     * accent fills with the flat accent tint (`accentSubtle`) unless the series is [dashed].
+     */
+    fun areaColor(slot: MonarchChartColor, colors: MonarchColors, dashed: Boolean = false): Color {
+        if (!dashed) MonarchChartAccent.areaTint(slot, colors)?.let { return it }
+        return lerp(lineColor(slot, colors), colors.bgSurface, AREA_MIX)
+    }
 }

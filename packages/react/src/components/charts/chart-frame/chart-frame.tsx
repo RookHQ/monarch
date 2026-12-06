@@ -19,6 +19,7 @@ import { Skeleton } from '../../feedback/skeleton/index.js';
 export {
   chartColor,
   type ChartColor,
+  type ChartPalette,
   type ChartDatum,
   type ChartLegendItem,
   type ChartLegendMarker,

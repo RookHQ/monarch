@@ -86,6 +86,20 @@ internal object MonarchLineChartGeometry {
         return out
     }
 
+    /**
+     * The indices of the x labels to write so that no two touch, measured from where each label really sits: the
+     * first starts at its point, the last ends at its point and the rest are centred, each [widths] wide. Points
+     * spaced by time and long labels stay apart, as the web's `fitLabelIndices`. Labels are taken at a regular
+     * stride from the first; the last point is labelled when it fits, replacing the label before it when the two
+     * would touch. [gap] is the space kept between neighbours.
+     */
+    fun fitLabelIndices(positions: List<Float>, widths: List<Float>, gap: Float): List<Int> {
+        val count = minOf(positions.size, widths.size)
+        if (count <= 1) return List(count) { it }
+        val labels = AxisLabelBoxes(positions, widths, gap, count - 1)
+        return (1 until count).firstNotNullOfOrNull { labels.atStride(it) } ?: listOf(0)
+    }
+
     /** The index of the position in [positions] nearest to [at], or `null` when there are none. */
     fun nearestIndex(positions: List<Float>, at: Float): Int? =
         positions.indices.minByOrNull { abs(positions[it] - at) }

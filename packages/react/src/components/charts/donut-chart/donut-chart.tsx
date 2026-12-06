@@ -5,6 +5,7 @@ import {
   createValueFormatter,
   defaultChartColor,
   type ChartColor,
+  type ChartPalette,
   type ChartTableData,
   type ValueFormatter,
 } from '../../../internal/charts/index.js';
@@ -20,7 +21,7 @@ export interface DonutChartSegment {
   label: string;
   /** Amount; negative and non-finite values count as 0. */
   value: number;
-  /** Palette slot. Default: the position after sorting (1, 2, …). Pin it so colours follow the entity. */
+  /** Palette slot or `accent`. Default: the position after sorting (1, 2, …). Pin it so colours follow the entity. */
   color?: ChartColor | undefined;
 }
 
@@ -43,6 +44,12 @@ export interface DonutChartProps extends Omit<
   'children' | 'legend' | 'legendMarker' | 'onLegendToggle' | 'table' | 'labels' | 'height'
 > {
   segments: readonly DonutChartSegment[];
+  /**
+   * Colours of slices without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   /** `desc` (default) orders slices largest first; `none` keeps the given order. */
   sort?: 'desc' | 'none' | undefined;
   /**
@@ -86,6 +93,7 @@ const GAP = 2;
 export const DonutChart = forwardRef<HTMLElement, DonutChartProps>(function DonutChart(
   {
     segments,
+    palette = 'data',
     sort = 'desc',
     maxSegments = 6,
     size = 160,
@@ -132,7 +140,10 @@ export const DonutChart = forwardRef<HTMLElement, DonutChartProps>(function Donu
       maximumFractionDigits: percentDigits,
     });
 
-  const colored = ordered.map((s, i) => ({ ...s, color: s.color ?? defaultChartColor(i) }));
+  const colored = ordered.map((s, i) => ({
+    ...s,
+    color: s.color ?? defaultChartColor(i, palette),
+  }));
   const limit = Math.max(2, Math.floor(maxSegments));
   const slices: { key: string; label: string; value: number; color: ChartColor }[] =
     colored.length > limit

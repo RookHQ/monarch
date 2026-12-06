@@ -966,6 +966,7 @@ enum InventoryExamples {
             "timezone-select|Detected and pinned zones",
             "timezone-select|A curated list",
             "toast|Success with undo",
+            "toast|Solid toast at the top",
             "toast|An error that stays until dismissed, at the top",
             "toast|Undo that commits on close",
             "today-panel|Agenda and tasks with checkboxes",

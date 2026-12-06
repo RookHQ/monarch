@@ -16,6 +16,7 @@ import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendItem
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendMarker
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchChartValueFormat
 import dev.monarchui.theme.MonarchTheme
@@ -62,6 +63,8 @@ import dev.monarchui.theme.MonarchTheme
  * @param labels replacements for the built-in strings, including the frame's.
  * @param formatValue writes values on the axis, in value labels, the inspection row, TalkBack, the table and
  * the summary. `null` writes numbers in the current locale, compact on the axis and on the bars.
+ * @param palette the colours of series without their own: the data colours in order, or the product accent
+ * first so the lead series matches the rest of the product.
  * @param onRetry shows Try again in the error status.
  * @param onSelect drill-in: called with the category index from Details in the inspection row or from the
  * TalkBack action of that category.
@@ -91,6 +94,7 @@ public fun MonarchBarChart(
     height: Dp? = null,
     labels: MonarchBarChartLabels = MonarchBarChartLabels(),
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
     onRetry: (() -> Unit)? = null,
     onSelect: ((Int) -> Unit)? = null,
 ) {
@@ -121,7 +125,7 @@ public fun MonarchBarChart(
     // A legend that cannot toggle lists only the series that are drawn.
     val legend = if (series.size > 1) {
         series.mapIndexedNotNull { index, item ->
-            MonarchChartLegendItem(item.key, item.label, MonarchBarChartTokens.slot(item.color, index))
+            MonarchChartLegendItem(item.key, item.label, MonarchBarChartTokens.slot(item.color, index, palette))
                 .takeIf { legendToggle || index in visible }
         }
     } else {
@@ -170,7 +174,8 @@ public fun MonarchBarChart(
             style = MonarchTheme.typography.caption,
             colors = MonarchBarChartTokens.colors(colors),
             seriesColors = series.mapIndexed { index, item ->
-                MonarchBarChartTokens.barColor(MonarchBarChartTokens.slot(item.color, index), dimmed = false, colors)
+                val slot = MonarchBarChartTokens.slot(item.color, index, palette)
+                MonarchBarChartTokens.barColor(slot, dimmed = false, colors)
             },
             dimmedColor = MonarchBarChartTokens.barColor(MonarchChartColor.Neutral, dimmed = true, colors),
             tickFormat = tickFormat,
