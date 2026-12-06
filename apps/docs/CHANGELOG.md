@@ -1,5 +1,17 @@
 # @rookcom/monarch-docs
 
+## 0.0.36
+
+### Patch Changes
+
+- Updated dependencies [a01da65]
+- Updated dependencies [a01da65]
+- Updated dependencies [1270f94]
+- Updated dependencies [a01da65]
+- Updated dependencies [a01da65]
+  - @rookcom/monarch-tokens@0.5.7
+  - @rookcom/monarch-react@0.14.10
+
 ## 0.0.35
 
 ### Patch Changes

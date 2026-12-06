@@ -1,5 +1,12 @@
 # @rookcom/monarch-tokens
 
+## 0.5.7
+
+### Patch Changes
+
+- a01da65: Charts: series can use the product accent. `ChartColor` accepts `'accent'` wherever a chart takes a colour, and AreaChart, LineChart, BarChart, StackedBarChart, DonutChart, StackedProportionBar, ChartLegend, ForceGraph and BurndownChart take `palette="accent-first"` to paint the first series in the accent and the rest in the data palette. BarList and FunnelChart gain a `color` prop. The accent is the new `--mn-color-data-accent` token (the brand fill where it meets 3:1 on every chart background, 4.5:1 in high contrast, otherwise the accent strong role; the brand colour is never changed), and overlapping accent areas fill with the flat `--mn-color-accent-subtle` tint. Defaults are unchanged. Time axes now pick labels from their measured width and real position, so the first labels no longer overlap on phone-width charts. Monarch for Android and iOS add `MonarchChartColor` accent, `MonarchChartPalette` and the same axis fix.
+- 1270f94: One corner per role, on web, iOS and Android. New shape tokens: `--mn-shape-action` (24px: a pill on every one-line control, a rounded rectangle when a label wraps), `--mn-shape-field` (12px), `--mn-shape-surface` (16px), `--mn-shape-overlay` (20px) and `--mn-shape-row` (8px), also in the Tailwind presets (`rounded-action`, `rounded-field`, …), DTCG, Figma and the native token files (`MonarchTokens.Shape`). Buttons, icon buttons, chips, tags, segmented controls, pill tabs and the search input are now pills; text fields, selects, pickers and other inputs take 12px corners; cards, popovers, menus and toasts take 16px; dialogs and sheets 20px. `npm run shapes:check` keeps components on the rule.
+
 ## 0.5.6
 
 ### Patch Changes
