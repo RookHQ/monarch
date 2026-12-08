@@ -19,6 +19,8 @@ import dev.monarchui.components.overlays.dialog.MonarchDialogScrim
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.theme.MonarchTheme
 import dev.monarchui.tokens.MonarchTokens
+import java.time.Instant
+import java.time.ZoneOffset
 
 /**
  * The Material 3 `DatePickerDialog` with Monarch buttons, opened by a date
@@ -49,11 +51,16 @@ internal fun MonarchDatePickerDialog(
     cancelLabel: String,
     onPick: (Long) -> Unit,
     onClose: () -> Unit,
+    latest: Long? = null,
 ) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial,
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = earliest == null || utcTimeMillis >= earliest
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                (earliest == null || utcTimeMillis >= earliest) && (latest == null || utcTimeMillis <= latest)
+
+            override fun isSelectableYear(year: Int): Boolean =
+                (earliest == null || year >= utcYear(earliest)) && (latest == null || year <= utcYear(latest))
         },
     )
     MonarchDatePickerDialog(state, confirmLabel, cancelLabel, onPick, onClose)
@@ -143,3 +150,5 @@ internal fun monarchDatePickerColors(colors: MonarchColors): DatePickerColors = 
     dayInSelectionRangeContainerColor = colors.accentSubtle,
     dividerColor = colors.borderSubtle,
 )
+
+private fun utcYear(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).year

@@ -53,6 +53,8 @@ import dev.monarchui.internal.monarchString
  * @param cancelLabel replaces the dialog's "Cancel".
  * @param clearLabel replaces "Clear date".
  * @param size the height step: 40dp `Small`, 48dp `Medium` (default) or 52dp `Large`. The hit area stays 48dp.
+ * @param latest the last day that can be picked, as UTC milliseconds, such as today for a date of birth. `null` has
+ * no limit.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -74,6 +76,7 @@ public fun MonarchDateField(
     cancelLabel: String? = null,
     clearLabel: String? = null,
     size: MonarchFieldSize = MonarchFieldSize.Medium,
+    latest: Long? = null,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
@@ -114,6 +117,7 @@ public fun MonarchDateField(
         MonarchDatePickerDialog(
             initial = value,
             earliest = earliest,
+            latest = latest,
             confirmLabel = monarchString(confirmLabel, R.string.monarch_datefield_confirm),
             cancelLabel = monarchString(cancelLabel, R.string.monarch_datefield_cancel),
             onPick = onValueChange,

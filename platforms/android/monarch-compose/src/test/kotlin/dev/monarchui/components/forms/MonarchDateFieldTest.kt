@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -66,6 +67,16 @@ internal class MonarchDateFieldTest {
         rule.setMonarchContent { MonarchDateField(value = null, onValueChange = {}, label = "Due date") }
         rule.onNodeWithText("Choose a date", useUnmergedTree = true).assertExists()
         assertEquals("Choose a date", field.stateDescription())
+    }
+
+    @Test
+    fun daysAfterTheLatestOneCannotBePicked() {
+        rule.setMonarchContent {
+            MonarchDateField(value = nov17, onValueChange = {}, label = "Due date", latest = nov17)
+        }
+        field.performClick()
+        rule.onNodeWithText("November 18, 2026", substring = true).assertIsNotEnabled()
+        rule.onNodeWithText("November 16, 2026", substring = true).assertIsEnabled()
     }
 
     @Test
