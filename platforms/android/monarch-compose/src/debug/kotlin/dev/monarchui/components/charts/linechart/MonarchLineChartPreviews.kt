@@ -3,6 +3,7 @@ package dev.monarchui.components.charts.linechart
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.internal.preview.MonarchPreviews
 import dev.monarchui.internal.preview.PreviewFrame
 
@@ -40,6 +41,17 @@ internal fun MonarchLineChartPreview() {
             includeZero = false,
             height = 140.dp,
             formatValue = { "${it.toInt()} ms" },
+        )
+        MonarchLineChart(
+            title = "Link clicks",
+            categories = days,
+            series = listOf(
+                MonarchLineChartSeries("clicks", "Clicks", listOf(40.0, 52.0, 47.0, 60.0, 88.0)),
+                MonarchLineChartSeries("visits", "Visits", listOf(70.0, 81.0, 76.0, 92.0, 120.0)),
+            ),
+            description = "In the product accent",
+            palette = MonarchChartPalette.AccentFirst,
+            height = 140.dp,
         )
     }
 }

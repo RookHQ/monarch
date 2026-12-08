@@ -34,7 +34,7 @@ enum MonarchOtpPinInputTokens {
     /// The gap between the error icon and the error text.
     static let messageIconSpacing: CGFloat = MonarchTokens.Space.space1
     /// The corner radius of a cell.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.field
     /// The width of the border of a cell.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The width of the caret in the active cell.

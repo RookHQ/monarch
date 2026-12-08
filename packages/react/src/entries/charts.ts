@@ -11,6 +11,7 @@ export {
   type ChartFrameStatus,
   type ChartFrameHeadingLevel,
   type ChartColor,
+  type ChartPalette,
   type ChartDatum,
   type ChartLegendItem,
   type ChartLegendMarker,

@@ -17,7 +17,7 @@ enum MonarchUsernameAvailabilityInputTokens {
     /// The gap between the message and the retry button.
     static let messageSpacing: CGFloat = MonarchTokens.Space.space2
     /// The corner radius.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.field
     /// The width of the border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// How long typing must pause before the check runs, as on the web.

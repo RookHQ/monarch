@@ -56,6 +56,8 @@ import dev.monarchui.theme.MonarchTheme
  * at the end.
  * @param enabled `false` draws markers and text in the disabled colour.
  * @param legendLabel replaces the built-in spoken name of the legend, "Legend" (`monarch_chartlegend_legend`).
+ * @param palette the colours of entries without their own: the data colours in order, or the product accent first,
+ * as in the chart the legend belongs to.
  */
 @Composable
 public fun MonarchChartLegend(
@@ -65,11 +67,12 @@ public fun MonarchChartLegend(
     orientation: Orientation = Orientation.Horizontal,
     enabled: Boolean = true,
     legendLabel: String? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
 ) {
     val name = monarchString(legendLabel, R.string.monarch_chartlegend_legend)
     LegendLayout(orientation, modifier, name) {
         items.forEachIndexed { index, item ->
-            val slot = MonarchChartLegendTokens.slot(item.color, index)
+            val slot = MonarchChartLegendTokens.slot(item.color, index, palette)
             Row(
                 modifier = Modifier
                     .then(if (orientation == Orientation.Vertical) Modifier.fillMaxWidth() else Modifier)
@@ -112,6 +115,8 @@ public fun MonarchChartLegend(
  * @param showAllLabel replaces the built-in button text "Show all" (`monarch_chartlegend_show_all`).
  * @param shownLabel replaces the built-in state "Shown" (`monarch_chartlegend_shown`).
  * @param hiddenLabel replaces the built-in state "Hidden" (`monarch_chartlegend_hidden`).
+ * @param palette the colours of entries without their own: the data colours in order, or the product accent first,
+ * as in the chart the legend belongs to.
  */
 @Composable
 public fun MonarchChartLegend(
@@ -128,6 +133,7 @@ public fun MonarchChartLegend(
     showAllLabel: String? = null,
     shownLabel: String? = null,
     hiddenLabel: String? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
 ) {
     val name = monarchString(legendLabel, R.string.monarch_chartlegend_legend)
     val shown = monarchString(shownLabel, R.string.monarch_chartlegend_shown)
@@ -138,7 +144,7 @@ public fun MonarchChartLegend(
     LegendLayout(orientation, modifier, name) {
         items.forEachIndexed { index, item ->
             val visible = item.key !in hiddenSeries
-            val slot = MonarchChartLegendTokens.slot(item.color, index)
+            val slot = MonarchChartLegendTokens.slot(item.color, index, palette)
             LegendEntry(
                 selected = visible,
                 onClick = {

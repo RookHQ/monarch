@@ -15,6 +15,7 @@ import dev.monarchui.components.charts.chartframe.MonarchChartFrame
 import dev.monarchui.components.charts.chartframe.MonarchChartFrameStatus
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendItem
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendMarker
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.components.charts.linechart.MonarchLineChartCurve
 import dev.monarchui.components.charts.linechart.MonarchLineChartGeometry
 import dev.monarchui.components.charts.linechart.MonarchLineChartModel
@@ -71,6 +72,8 @@ import java.util.Locale
  * UTC.
  * @param formatValue writes a value, such as "24 pts", everywhere the chart writes one but the axis, which writes
  * plain compact numbers. `null` writes numbers in the current locale, compact on the axis.
+ * @param palette the data colours (the work left in the first, the scope in the second), or the product accent
+ * first: the work left in the accent and the scope in the first data colour.
  * @param onRetry shows Try again in the error status.
  * @param onSelect drill-in, such as the issues closed that day: called with the day's index from Details in the
  * inspection row or from the TalkBack action of that day.
@@ -98,6 +101,7 @@ public fun MonarchBurndownChart(
     labels: MonarchBurndownChartLabels = MonarchBurndownChartLabels(),
     formatDate: ((Long) -> String)? = null,
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
     onRetry: (() -> Unit)? = null,
     onSelect: ((Int) -> Unit)? = null,
 ) {
@@ -133,7 +137,7 @@ public fun MonarchBurndownChart(
             status
         },
         table = MonarchBurndownChartText.table(days, data, shown, words),
-        legend = burndownChartLegend(words, scopeOn),
+        legend = burndownChartLegend(words, scopeOn, palette),
         hiddenSeries = hidden.map { it.name }.toSet(),
         onHiddenSeriesChange = { next ->
             val lines = MonarchBurndownChartLine.entries.filter { it.name in next }.toSet()
@@ -149,7 +153,7 @@ public fun MonarchBurndownChart(
         labels = labels.frame,
     ) {
         BurndownChartPlot(
-            title, days, data, shown, words, labels, summary ?: generated, active, changeActive, onSelect,
+            title, days, data, shown, words, labels, summary ?: generated, active, changeActive, onSelect, palette,
         )
     }
 }
@@ -168,6 +172,7 @@ private fun BurndownChartPlot(
     active: Int?,
     changeActive: (Int?) -> Unit,
     onSelect: ((Int) -> Unit)?,
+    palette: MonarchChartPalette,
 ) {
     val details = monarchString(labels.details, R.string.monarch_linechart_details)
     val detailsPattern = stringResource(R.string.monarch_linechart_details_action)
@@ -179,7 +184,7 @@ private fun BurndownChartPlot(
         details = details,
         clear = monarchString(labels.clearSelection, R.string.monarch_linechart_clear),
     )
-    val colors = MonarchBurndownChartTokens.colors(MonarchTheme.colors)
+    val colors = MonarchBurndownChartTokens.colors(MonarchTheme.colors, palette)
     val paint = MonarchLineChartPaint(
         style = MonarchTheme.typography.caption,
         colors = MonarchLineChartTokens.colors(MonarchTheme.colors),
@@ -189,14 +194,14 @@ private fun BurndownChartPlot(
         tickFormat = rememberBurndownChartFormat(null, compact = true),
     )
     val todayLabel = monarchString(labels.today, R.string.monarch_burndownchart_today)
-    val scene = remember(days, data, shown.remaining, shown.ideal, shown.scope, words.format, todayLabel) {
+    val scene = remember(days, data, shown.remaining, shown.ideal, shown.scope, words.format, todayLabel, palette) {
         MonarchBurndownChartScene(
             model = MonarchLineChartModel(
                 xLabels = days,
                 fractions = MonarchLineChartGeometry.evenFractions(days.size),
                 series = listOf(
                     MonarchLineChartSeries(
-                        REMAINING, words.remaining, data.remaining, MonarchBurndownChartTokens.RemainingSlot,
+                        REMAINING, words.remaining, data.remaining, MonarchBurndownChartTokens.remainingSlot(palette),
                     ),
                     MonarchLineChartSeries(
                         IDEAL, words.ideal, data.ideal, MonarchBurndownChartTokens.IdealSlot, dashed = true,
@@ -228,12 +233,15 @@ private fun BurndownChartPlot(
 }
 
 /** The legend: Remaining, the dashed Ideal and, with a scope, Scope. */
-private fun burndownChartLegend(words: MonarchBurndownChartWords, scopeOn: Boolean): List<MonarchChartLegendItem> =
-    listOfNotNull(
-        MonarchChartLegendItem(REMAINING, words.remaining, MonarchBurndownChartTokens.RemainingSlot),
-        MonarchChartLegendItem(IDEAL, words.ideal, MonarchBurndownChartTokens.IdealSlot, dashed = true),
-        MonarchChartLegendItem(SCOPE, words.scope, MonarchBurndownChartTokens.ScopeSlot).takeIf { scopeOn },
-    )
+private fun burndownChartLegend(
+    words: MonarchBurndownChartWords,
+    scopeOn: Boolean,
+    palette: MonarchChartPalette,
+): List<MonarchChartLegendItem> = listOfNotNull(
+    MonarchChartLegendItem(REMAINING, words.remaining, MonarchBurndownChartTokens.remainingSlot(palette)),
+    MonarchChartLegendItem(IDEAL, words.ideal, MonarchBurndownChartTokens.IdealSlot, dashed = true),
+    MonarchChartLegendItem(SCOPE, words.scope, MonarchBurndownChartTokens.scopeSlot(palette)).takeIf { scopeOn },
+)
 
 /** The abbreviated month and the day, such as "Mar 4", in [locale] and UTC. */
 private fun burndownChartMonthDay(locale: Locale): (Long) -> String = MonarchUtcDates.monthDay(locale)

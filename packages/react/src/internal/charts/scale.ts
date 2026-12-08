@@ -99,6 +99,53 @@ export function labelIndices(count: number, plotWidth: number, minGap = 72): num
   return out;
 }
 
+/**
+ * Indices of the x labels to show along a horizontal axis so that no two
+ * touch. Unlike `labelIndices`, it measures where each label really sits: the
+ * first starts at its point, the last ends at its point and the rest are
+ * centred, each as wide as its text. That keeps time axes with uneven dates,
+ * and long first labels, from writing over each other. Labels are taken at a
+ * regular stride from the first; the last point is labelled when it fits,
+ * replacing the label before it when the two would touch.
+ */
+export function fitLabelIndices(
+  positions: readonly number[],
+  labels: readonly string[],
+  { gap = 12, fontSize = 11 }: { gap?: number; fontSize?: number } = {},
+): number[] {
+  const n = Math.min(positions.length, labels.length);
+  if (n <= 0) return [];
+  if (n === 1) return [0];
+  const last = n - 1;
+  const box = (i: number): [number, number] => {
+    const p = positions[i] ?? 0;
+    const w = estimateTextWidth(labels[i] ?? '', fontSize);
+    if (i === 0) return [p, p + w];
+    if (i === last) return [p - w, p];
+    return [p - w / 2, p + w / 2];
+  };
+  const clear = (a: number, b: number) => box(a)[1] + gap <= box(b)[0];
+  for (let step = 1; step < n; step++) {
+    const out = [0];
+    let fits = true;
+    for (let i = step; i < n; i += step) {
+      if (!clear(out[out.length - 1] ?? 0, i)) {
+        fits = false;
+        break;
+      }
+      out.push(i);
+    }
+    if (!fits) continue;
+    const prev = out[out.length - 1] ?? 0;
+    if (prev !== last) {
+      if (clear(prev, last)) out.push(last);
+      else if (out.length > 1 && clear(out[out.length - 2] ?? 0, last)) out[out.length - 1] = last;
+    }
+    return out;
+  }
+  return [0];
+}
+
 /** Rough text width for layout before the browser can measure (SSR-safe). */
 export function estimateTextWidth(text: string, fontSize = 11): number {
   return Math.ceil(text.length * fontSize * 0.6);

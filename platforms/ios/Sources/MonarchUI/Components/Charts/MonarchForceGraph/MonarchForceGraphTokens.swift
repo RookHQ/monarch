@@ -86,7 +86,8 @@ enum MonarchForceGraphTokens {
     static func graph(
         nodes: [MonarchForceGraphNode],
         edges: [MonarchForceGraphEdge],
-        groups given: [MonarchForceGraphGroup]?
+        groups given: [MonarchForceGraphGroup]?,
+        palette: MonarchChartPalette = .data
     ) -> Graph {
         var byID: [String: MonarchForceGraphNode] = [:]
         for node in nodes where byID[node.id] == nil {
@@ -111,7 +112,7 @@ enum MonarchForceGraphTokens {
         }
         var groupColor: [String: MonarchChartColor] = [:]
         for (index, group) in groups.enumerated() {
-            groupColor[group.key] = MonarchChartLegendTokens.color(group.color, index: index)
+            groupColor[group.key] = MonarchChartLegendTokens.color(group.color, index: index, palette: palette)
         }
         let order = byID.values
             .sorted {

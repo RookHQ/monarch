@@ -107,7 +107,7 @@ public fun MonarchIssueCard(
     onPriorityChange: ((MonarchPriorityLevel) -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
 ) {
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     MonarchCard(
         // An inline card has no shadow at rest; only a dragged card lifts, with the one presented shadow.
         modifier = if (dragging) modifier.monarchShadow(MonarchTheme.elevation.presented, shape) else modifier,

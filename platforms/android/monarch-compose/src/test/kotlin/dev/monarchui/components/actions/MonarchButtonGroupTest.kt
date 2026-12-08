@@ -211,18 +211,20 @@ class MonarchButtonGroupTest {
     fun theOuterCornersAreRoundAndTheInnerOnesSquare() {
         val density = Density(1f)
         val size = Size(100f, 40f)
+        // The outer ends take the action radius.
+        val pill = 24f
         fun corners(index: Int, count: Int, orientation: Orientation, attached: Boolean = true): List<Float> {
             val shape = MonarchButtonGroupTokens.shape(index, count, orientation, attached)
             return listOf(shape.topStart, shape.topEnd, shape.bottomEnd, shape.bottomStart)
                 .map { corner: CornerSize -> corner.toPx(size, density) }
         }
-        assertEquals(listOf(8f, 0f, 0f, 8f), corners(0, 3, Orientation.Horizontal))
+        assertEquals(listOf(pill, 0f, 0f, pill), corners(0, 3, Orientation.Horizontal))
         assertEquals(listOf(0f, 0f, 0f, 0f), corners(1, 3, Orientation.Horizontal))
-        assertEquals(listOf(0f, 8f, 8f, 0f), corners(2, 3, Orientation.Horizontal))
-        assertEquals(listOf(8f, 8f, 0f, 0f), corners(0, 2, Orientation.Vertical))
-        assertEquals(listOf(0f, 0f, 8f, 8f), corners(1, 2, Orientation.Vertical))
-        assertEquals(listOf(8f, 8f, 8f, 8f), corners(0, 1, Orientation.Horizontal))
-        assertEquals(listOf(8f, 8f, 8f, 8f), corners(1, 3, Orientation.Horizontal, attached = false))
+        assertEquals(listOf(0f, pill, pill, 0f), corners(2, 3, Orientation.Horizontal))
+        assertEquals(listOf(pill, pill, 0f, 0f), corners(0, 2, Orientation.Vertical))
+        assertEquals(listOf(0f, 0f, pill, pill), corners(1, 2, Orientation.Vertical))
+        assertEquals(listOf(pill, pill, pill, pill), corners(0, 1, Orientation.Horizontal))
+        assertEquals(listOf(pill, pill, pill, pill), corners(1, 3, Orientation.Horizontal, attached = false))
     }
 
     @Test

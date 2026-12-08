@@ -17,7 +17,7 @@ enum MonarchTextFieldTokens {
     /// The gap between an accessory and the text.
     static let accessorySpacing: CGFloat = MonarchTokens.Space.space2
     /// The corner radius.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.md
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.field
     /// The width of the border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The SF Symbol shown before an error message.

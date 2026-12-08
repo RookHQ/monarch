@@ -34,6 +34,7 @@ import SwiftUI
 public struct MonarchStackedProportionBar: View {
     private let label: String
     private let segments: [MonarchStackedProportionBarSegment]
+    private let palette: MonarchChartPalette
     private let total: Double?
     private let remainderLabel: String?
     private let legendContent: MonarchStackedProportionBarLegendContent
@@ -52,6 +53,7 @@ public struct MonarchStackedProportionBar: View {
     /// - Parameters:
     ///   - label: Names the legend for VoiceOver, such as "Lead pipeline". Already localised.
     ///   - segments: The parts, in display order.
+    ///   - palette: How segments without a colour are coloured: the data slots in order, or the product accent first. Status segments keep their tone.
     ///   - total: The size of the whole, for a capacity. The sum of the parts by default.
     ///   - remainderLabel: The legend name of the empty remainder, such as "Free". Without it the remainder is not listed.
     ///   - legendContent: What each legend entry shows after its label.
@@ -64,6 +66,7 @@ public struct MonarchStackedProportionBar: View {
     public init(
         _ label: String,
         segments: [MonarchStackedProportionBarSegment],
+        palette: MonarchChartPalette = .data,
         total: Double? = nil,
         remainderLabel: String? = nil,
         legendContent: MonarchStackedProportionBarLegendContent = .both,
@@ -76,6 +79,7 @@ public struct MonarchStackedProportionBar: View {
     ) {
         self.label = label
         self.segments = segments
+        self.palette = palette
         self.total = total
         self.remainderLabel = remainderLabel
         self.legendContent = legendContent
@@ -89,7 +93,7 @@ public struct MonarchStackedProportionBar: View {
 
     /// The content of the view.
     public var body: some View {
-        let parts = MonarchStackedProportionBarTokens.parts(segments, hidesZero: hidesZero)
+        let parts = MonarchStackedProportionBarTokens.parts(segments, hidesZero: hidesZero, palette: palette)
         let sum = parts.reduce(0) { $0 + $1.value }
         let whole = MonarchStackedProportionBarTokens.total(sum: sum, given: total)
         let remainder = max(0, whole - sum)

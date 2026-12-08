@@ -29,6 +29,7 @@ import SwiftUI
 public struct MonarchFunnelChart: View {
     private let title: String
     private let stages: [MonarchFunnelChartStage]
+    private let color: MonarchChartColor
     private let description: String?
     private let status: MonarchChartFrameStatus
     private let alignment: MonarchFunnelChartAlignment
@@ -49,6 +50,7 @@ public struct MonarchFunnelChart: View {
     /// - Parameters:
     ///   - title: The name of the chart, already localised.
     ///   - stages: The steps, first (widest) to last.
+    ///   - color: The colour of stages without their own: a data slot, or ``MonarchChartColor/accent`` for the product accent.
     ///   - description: One line under the title, such as the period.
     ///   - status: Whether the chart, a placeholder, an empty state or an error shows.
     ///     A ready chart without stages shows the empty state.
@@ -65,6 +67,7 @@ public struct MonarchFunnelChart: View {
     public init(
         _ title: String,
         stages: [MonarchFunnelChartStage],
+        color: MonarchChartColor = .data1,
         description: String? = nil,
         status: MonarchChartFrameStatus = .ready,
         alignment: MonarchFunnelChartAlignment = .center,
@@ -80,6 +83,7 @@ public struct MonarchFunnelChart: View {
     ) {
         self.title = title
         self.stages = stages
+        self.color = color
         self.description = description
         self.status = status
         self.alignment = alignment
@@ -152,7 +156,8 @@ public struct MonarchFunnelChart: View {
                         widest: model.widest,
                         alignment: alignment
                     ),
-                    scale: scale
+                    scale: scale,
+                    color: color
                 )
                 let label = MonarchFunnelChartTokens.describe(
                     stage,

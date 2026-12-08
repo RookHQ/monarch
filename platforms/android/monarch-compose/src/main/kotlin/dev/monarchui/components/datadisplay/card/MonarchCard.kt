@@ -54,7 +54,7 @@ public fun MonarchCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val shadow = MonarchTheme.elevation.md
     Surface(
         modifier = modifier.cardWidth(fillWidth).then(
@@ -107,7 +107,7 @@ public fun MonarchCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val shadow = MonarchTheme.elevation.md
     val base = modifier.cardWidth(fillWidth).monarchFocusRing(shape)
     Surface(

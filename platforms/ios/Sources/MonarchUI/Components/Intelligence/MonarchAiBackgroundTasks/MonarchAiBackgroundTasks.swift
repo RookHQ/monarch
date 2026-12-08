@@ -155,9 +155,9 @@ import SwiftUI
             cardGroup(labels.finishedGroup ?? MonarchAiBackgroundTasksStrings.finishedGroup, groups.finished, now)
         }
         .padding(MonarchTokens.Space.space4)
-        .background(theme.colors.bgSurface, in: RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg))
+        .background(theme.colors.bgSurface, in: RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface))
         .overlay(
-            RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg).stroke(theme.colors.borderDefault, lineWidth: 1)
+            RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface).stroke(theme.colors.borderDefault, lineWidth: 1)
         )
     }
 

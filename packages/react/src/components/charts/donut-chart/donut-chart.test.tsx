@@ -191,3 +191,13 @@ describe('DonutChart', () => {
     expect(html).toContain('2,500');
   });
 });
+
+describe('DonutChart accent', () => {
+  it('gives the largest slice the product accent with accent-first', () => {
+    const { container } = render(
+      <DonutChart title="Devices" segments={devices} palette="accent-first" />,
+    );
+    const first = arcs(container)[0]?.closest('[style]')?.getAttribute('style') ?? '';
+    expect(first).toContain('--mn-color-data-accent');
+  });
+});

@@ -11,11 +11,17 @@ import dev.monarchui.tokens.MonarchTokens
  * controls, all containers and all marks have the same corners.
  */
 internal object MonarchShapeDefaults {
-    /** Buttons, fields and other controls: 8dp corners. */
-    val Control: CornerBasedShape = MonarchShapes.Default.md
+    /** Buttons, chips, search bars and other things you press or pick: fully rounded. */
+    val Action: CornerBasedShape = MonarchShapes.Default.action
 
-    /** Cards, banners and other containers: 12dp corners. */
-    val Container: CornerBasedShape = MonarchShapes.Default.lg
+    /** Text fields, selects and pickers: 12dp corners. */
+    val Field: CornerBasedShape = MonarchShapes.Default.field
+
+    /** Small inner controls and rows: 8dp corners. */
+    val Control: CornerBasedShape = MonarchShapes.Default.row
+
+    /** Cards, banners and other containers: 16dp corners. */
+    val Container: CornerBasedShape = MonarchShapes.Default.surface
 
     /** Badges, chips, avatars and other small marks: fully rounded. */
     val Mark: CornerBasedShape = MonarchShapes.Default.full

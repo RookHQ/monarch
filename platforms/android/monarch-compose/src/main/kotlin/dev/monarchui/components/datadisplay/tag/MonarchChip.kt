@@ -103,7 +103,7 @@ public fun MonarchChip(
         secondaryText = secondaryText,
         modifier = modifier
             .monarchMinimumTouchTarget()
-            .monarchFocusRing(MonarchShapeDefaults.Control)
+            .monarchFocusRing(MonarchShapeDefaults.Action)
             .selectable(
                 selected = selected,
                 interactionSource = source,
@@ -157,7 +157,7 @@ public fun MonarchChip(
         size = MonarchTagSize.Md,
         modifier = modifier
             .monarchMinimumTouchTarget()
-            .monarchFocusRing(MonarchShapeDefaults.Control)
+            .monarchFocusRing(MonarchShapeDefaults.Action)
             .selectable(
                 selected = selected,
                 interactionSource = source,
@@ -218,7 +218,7 @@ public fun MonarchChip(
         trailing = removeIcon ?: { CloseMark(colors.content) },
         modifier = modifier
             .monarchMinimumTouchTarget()
-            .monarchFocusRing(MonarchShapeDefaults.Control)
+            .monarchFocusRing(MonarchShapeDefaults.Action)
             .semantics { contentDescription = name }
             .onPreviewKeyEvent { event ->
                 val delete = event.key == Key.Delete || event.key == Key.Backspace
@@ -297,7 +297,7 @@ private fun ChipFrame(
         label = "chip border",
     )
     val framed = modifier
-        .monarchSurface(MonarchSurfaceColors(container, text, border), MonarchShapeDefaults.Control)
+        .monarchSurface(MonarchSurfaceColors(container, text, border), MonarchShapeDefaults.Action)
         .heightIn(min = MonarchTagTokens.minHeight(size))
         .padding(horizontal = MonarchTagTokens.HorizontalPadding, vertical = MonarchTagTokens.VerticalPadding)
     CompositionLocalProvider(LocalContentColor provides text) { content(framed, text) }

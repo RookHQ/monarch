@@ -34,6 +34,7 @@ public struct MonarchDonutChart: View {
 
     private let title: String
     private let segments: [MonarchDonutChartSegment]
+    private let palette: MonarchChartPalette
     private let description: String?
     private let centerValue: String?
     private let centerLabel: String?
@@ -61,6 +62,7 @@ public struct MonarchDonutChart: View {
     /// - Parameters:
     ///   - title: The name of the chart, already localised.
     ///   - segments: The parts of the whole.
+    ///   - palette: How segments without a colour are coloured: the data slots in order, or the product accent first.
     ///   - description: One line under the title, such as what the whole is.
     ///   - centerValue: The large text in the middle. The formatted total when `nil`.
     ///   - centerLabel: Small text under the centre value, such as "assets".
@@ -86,6 +88,7 @@ public struct MonarchDonutChart: View {
     public init(
         _ title: String,
         segments: [MonarchDonutChartSegment],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         centerValue: String? = nil,
         centerLabel: String? = nil,
@@ -108,6 +111,7 @@ public struct MonarchDonutChart: View {
     ) {
         self.title = title
         self.segments = segments
+        self.palette = palette
         self.description = description
         self.centerValue = centerValue
         self.centerLabel = centerLabel
@@ -135,7 +139,7 @@ public struct MonarchDonutChart: View {
 
     /// The content of the view.
     public var body: some View {
-        let ordered = Tokens.ordered(segments, sort: sort)
+        let ordered = Tokens.ordered(segments, sort: sort, palette: palette)
         let total = Tokens.total(ordered)
         let slices = Tokens.slices(
             ordered,

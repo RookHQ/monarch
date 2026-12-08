@@ -34,7 +34,7 @@ internal object MonarchBottomSheetTokens {
 
     /** The top corners of the sheet; the bottom ones meet the screen edge. */
     fun shape(shapes: MonarchShapes): CornerBasedShape =
-        shapes.xl.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
+        shapes.overlay.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
 
     /**
      * The sheet: the raised background (a lighter step than the canvas in a

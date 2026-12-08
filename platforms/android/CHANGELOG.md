@@ -10,6 +10,42 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.10 - 2026-12-06
+
+### Added
+
+- Charts can paint a series in the product accent: `MonarchChartColor.Accent` (the accent fill where it meets 3:1 on
+  every chart background, otherwise the accent strong role; overlapping area fills use the flat `accentSubtle`
+  tint, painted under the other fills). `MonarchChartPalette` with `Data` (default, unchanged) and `AccentFirst`,
+  as a `palette` parameter on `MonarchAreaChart`, `MonarchLineChart`, `MonarchBarChart`, `MonarchStackedBarChart`,
+  `MonarchDonutChart`, `MonarchStackedProportionBar`, `MonarchChartLegend`, `MonarchForceGraph` and
+  `MonarchBurndownChart`, and a `color` parameter on `MonarchBarList` and `MonarchFunnelChart`. Same as the web's
+  `color="accent"` and `palette="accent-first"`.
+- Solid toasts at the top: `MonarchSnackbarHost` gains `appearance` (`MonarchSnackbarAppearance.Standard`, the
+  default, or `Solid`: success, info and neutral fill with the accent's solid role and on-solid text, warning and
+  danger with the inverse ink, never red), `placement` (`MonarchSnackbarPlacement.Bottom`, the default, or `Top`
+  below the status bar, the cutout and `topInset`) and `haptics` (a light tick on show). Solid or top snackbars
+  slide in from their edge with a fade (a fade only when animations are removed), are dragged toward their edge to
+  dismiss, stay 2.5 s or 5 s with an action (longer for TalkBack) and replace the one on screen.
+  `MonarchSnackbarVisuals` and `showMonarchSnackbar` gain `politeness` (`MonarchSnackbarPoliteness.Polite`, or
+  `Assertive` for an error that blocks). Same as the web's `appearance="solid"` and `placement="top"`.
+- `MonarchTheme.shapes.action`, `.field`, `.surface`, `.overlay` and `.row`, and `MonarchTokens.Shape` with the same
+  roles. Use the role, not a radius step.
+
+### Changed
+
+- One corner per role, as on the web and iOS. `MonarchButton`, `MonarchIconButton`, button groups (outer ends),
+  `MonarchTag`, `MonarchChip`, attachment and memory chips, pill `MonarchTabs`, `MonarchSearchBar`, method and SLA
+  badges and the icon buttons inside fields are pills. Text fields, selects, pickers, OTP boxes, the secret field and
+  the rich-text editor take 12dp corners. Cards, popovers, menus, toasts and other containers take 16dp; dialogs,
+  bottom sheets and picker dialogs 20dp. `MonarchSegmentedControl` was already a pill.
+
+### Fixed
+
+- Line, area and burndown charts choose their x labels from where each label really sits and how wide it is, so
+  dates spaced unevenly and long labels no longer write over each other at the start of a phone-width axis
+  ("Nov 2Nov 30").
+
 ## 0.14.9 - 2026-12-04
 
 ### Changed

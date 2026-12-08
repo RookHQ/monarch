@@ -129,7 +129,7 @@ private fun FieldIconTarget(
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.sm
+    val shape = MonarchTheme.shapes.action
     val pad = MonarchFieldIconButtonPad
     // The room is a layout of its own, so the button's node keeps a 48dp layout and touch area for TalkBack.
     Box(modifier.fieldButtonRoom(pad, bleedStart, bleedEnd)) {

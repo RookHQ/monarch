@@ -102,7 +102,7 @@ public fun <T> MonarchSelect(
         ExposedDropdownMenu(
             expanded = open,
             onDismissRequest = { expanded = false },
-            shape = MonarchTheme.shapes.lg,
+            shape = MonarchTheme.shapes.surface,
             containerColor = MonarchTheme.colors.bgRaised,
             border = BorderStroke(MonarchControlMetrics.BorderWidth, MonarchTheme.colors.borderSubtle),
         ) {

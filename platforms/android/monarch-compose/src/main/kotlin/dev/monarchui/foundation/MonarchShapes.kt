@@ -23,10 +23,10 @@ public class MonarchShapes private constructor() {
     /** 6dp corners. */
     public val sm: CornerBasedShape = RoundedCornerShape(MonarchTokens.Radius.sm.dp)
 
-    /** 8dp corners: buttons and fields. */
+    /** 8dp corners. */
     public val md: CornerBasedShape = RoundedCornerShape(MonarchTokens.Radius.md.dp)
 
-    /** 12dp corners: cards and banners. */
+    /** 12dp corners. */
     public val lg: CornerBasedShape = RoundedCornerShape(MonarchTokens.Radius.lg.dp)
 
     /** 16dp corners. */
@@ -37,6 +37,24 @@ public class MonarchShapes private constructor() {
 
     /** Fully rounded ends: badges and pills. */
     public val full: CornerBasedShape = RoundedCornerShape(percent = FULL_PERCENT)
+
+    /**
+     * Things you press or pick: buttons, icon buttons, chips, segmented controls, pill tabs, search bars.
+     * `MonarchTokens.Shape.action`: a pill on every one-line control, a rounded rectangle when a label wraps.
+     */
+    public val action: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.action.dp)
+
+    /** Things you type into or choose a value in: text fields, selects, pickers. `MonarchTokens.Shape.field`. */
+    public val field: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.field.dp)
+
+    /** Things that hold content: cards, tiles, popovers, menus, toasts. `MonarchTokens.Shape.surface`. */
+    public val surface: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.surface.dp)
+
+    /** Dialogs and sheets. `MonarchTokens.Shape.overlay`. */
+    public val overlay: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.overlay.dp)
+
+    /** Rows inside lists and menus. `MonarchTokens.Shape.row`. */
+    public val row: CornerBasedShape = RoundedCornerShape(MonarchTokens.Shape.row.dp)
 
     /** Holds the shape scale. */
     public companion object {

@@ -34,6 +34,7 @@ public struct MonarchLineChart: View {
     private let title: String
     private let xs: MonarchLineChartTokens.XValues
     private let series: [MonarchLineChartSeries]
+    private let palette: MonarchChartPalette
     private let description: String?
     private let xTitle: String?
     private let valueTitle: String?
@@ -66,6 +67,7 @@ public struct MonarchLineChart: View {
     ///   - title: The name of the chart, already localised.
     ///   - dates: The x values, in order.
     ///   - series: The measures to draw, each with one value per date. Two to five read best.
+    ///   - palette: How series without a colour are coloured: the data slots in order, or the product accent first.
     ///   - description: One line under the title: the period, the unit or the question it answers.
     ///   - xTitle: The heading of the date column in the data table. Built in: "Date".
     ///   - valueTitle: What the values measure, such as "Sessions", for the data table and VoiceOver.
@@ -90,6 +92,7 @@ public struct MonarchLineChart: View {
         _ title: String,
         dates: [Date],
         series: [MonarchLineChartSeries],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         xTitle: String? = nil,
         valueTitle: String? = nil,
@@ -114,6 +117,7 @@ public struct MonarchLineChart: View {
         self.title = title
         self.xs = .dates(dates)
         self.series = series
+        self.palette = palette
         self.description = description
         self.xTitle = xTitle
         self.valueTitle = valueTitle
@@ -143,6 +147,7 @@ public struct MonarchLineChart: View {
     ///   - title: The name of the chart, already localised.
     ///   - categories: The x values, in order, already localised.
     ///   - series: The measures to draw, each with one value per category. Two to five read best.
+    ///   - palette: How series without a colour are coloured: the data slots in order, or the product accent first.
     ///   - description: One line under the title: the period, the unit or the question it answers.
     ///   - xTitle: The heading of the category column in the data table. Built in: "Category".
     ///   - valueTitle: What the values measure, such as "Sessions", for the data table and VoiceOver.
@@ -166,6 +171,7 @@ public struct MonarchLineChart: View {
         _ title: String,
         categories: [String],
         series: [MonarchLineChartSeries],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         xTitle: String? = nil,
         valueTitle: String? = nil,
@@ -189,6 +195,7 @@ public struct MonarchLineChart: View {
         self.title = title
         self.xs = .categories(categories)
         self.series = series
+        self.palette = palette
         self.description = description
         self.xTitle = xTitle
         self.valueTitle = valueTitle
@@ -229,7 +236,7 @@ public struct MonarchLineChart: View {
 
     /// The content of the view.
     public var body: some View {
-        let resolved = MonarchLineChartTokens.resolve(series, count: xs.count)
+        let resolved = MonarchLineChartTokens.resolve(series, count: xs.count, palette: palette)
         let xLabels = MonarchLineChartTokens.xLabels(xs, dateFormat: dateFormat, locale: locale)
         let legend = MonarchLineChartTokens.legend(resolved)
         MonarchChartFrame(
@@ -273,6 +280,7 @@ public struct MonarchLineChart: View {
         case .dates(let dates):
             MonarchLineChartPlot(
                 xs: dates,
+                axisValues: xs,
                 xName: xName,
                 valueName: valueName,
                 series: visible,
@@ -292,6 +300,7 @@ public struct MonarchLineChart: View {
         case .categories(let categories):
             MonarchLineChartPlot(
                 xs: categories,
+                axisValues: xs,
                 xName: xName,
                 valueName: valueName,
                 series: visible,
@@ -347,6 +356,30 @@ public struct MonarchLineChart: View {
                     includesZero: false
                 )
             }
+        }
+    }
+
+    #Preview("MonarchLineChart in the product accent") {
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+        MonarchPreviewMatrix {
+            MonarchLineChart(
+                "Sessions",
+                categories: months,
+                series: [
+                    MonarchLineChartSeries(
+                        "current",
+                        label: "This period",
+                        values: [1200, 1450, 1380, 1600, 1720, 1810]
+                    ),
+                    MonarchLineChartSeries(
+                        "previous",
+                        label: "Previous period",
+                        values: [1000, 1100, 1150, 1200, 1300, 1350]
+                    ),
+                ],
+                palette: .accentFirst,
+                variant: .area
+            )
         }
     }
 #endif

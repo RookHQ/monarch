@@ -200,7 +200,7 @@ public fun MonarchStatCard(
 ) {
     val tokens = MonarchStatCardTokens
     val colors = tokens.container(variant, highlighted, MonarchTheme.colors)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val border = colors.border?.let { BorderStroke(tokens.BorderWidth, it) }
     val loadingLabel = monarchString(labels.loading, R.string.monarch_statcard_loading)
     val state = Modifier.semantics { if (loading) stateDescription = loadingLabel }

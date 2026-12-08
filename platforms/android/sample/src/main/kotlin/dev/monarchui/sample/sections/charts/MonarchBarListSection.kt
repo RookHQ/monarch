@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.monarchui.components.charts.barlist.MonarchBarList
 import dev.monarchui.components.charts.barlist.MonarchBarListItem
+import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.sample.CatalogueCaption
 import dev.monarchui.sample.CataloguePage
@@ -29,6 +30,12 @@ object MonarchBarListSection : CataloguePage {
         MonarchBarListItem("Social", 0.07, displayValue = "7%"),
     )
 
+    private val referrers = listOf(
+        MonarchBarListItem("Instagram", 1240.0),
+        MonarchBarListItem("Direct", 860.0),
+        MonarchBarListItem("X", 310.0),
+    )
+
     @Composable
     override fun Content() {
         var selected by rememberSaveable { mutableStateOf("None") }
@@ -42,6 +49,8 @@ object MonarchBarListSection : CataloguePage {
             onSelect = { selected = it.label },
         )
         MonarchText(text = "Selected: $selected", color = MonarchTheme.colors.textMuted)
+        CatalogueCaption("In the product accent")
+        MonarchBarList(items = referrers, label = "Top referrers", color = MonarchChartColor.Accent)
         CatalogueCaption("Empty and loading")
         MonarchBarList(items = emptyList())
         MonarchBarList(items = pages, loading = true)

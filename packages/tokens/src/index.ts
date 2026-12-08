@@ -29,6 +29,8 @@ export {
   INTENT_ROLES,
   DATA_PALETTE_ORDER,
   dataPalette,
+  dataAccentRole,
+  chartBackgrounds,
 } from './css.js';
 export * from './appearance.js';
 export { products, productIds, type ProductId, type ProductAccent } from './generated/products.js';

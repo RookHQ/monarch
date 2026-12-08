@@ -37,6 +37,7 @@ import dev.monarchui.R
 import dev.monarchui.accessibility.MonarchTouchTarget
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.components.typography.tabularnumberstyle.MonarchTabularNumberStyle
+import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchChartValueFormat
@@ -68,6 +69,7 @@ import java.text.NumberFormat
  * @param emptyLabel replaces the built-in text "No data yet" (`monarch_barlist_empty`).
  * @param loadingLabel replaces the built-in text "Loading" (`monarch_barlist_loading`).
  * @param overflowLabel replaces the built-in footer "Top 5 of 12" (`monarch_barlist_overflow`).
+ * @param color the colour of the bars: a data colour, or the product accent with [MonarchChartColor.Accent].
  */
 @Composable
 public fun MonarchBarList(
@@ -85,6 +87,7 @@ public fun MonarchBarList(
     emptyLabel: String? = null,
     loadingLabel: String? = null,
     overflowLabel: String? = null,
+    color: MonarchChartColor = MonarchChartColor.Data1,
 ) {
     val colors = MonarchTheme.colors
     val typography = MonarchTheme.typography
@@ -140,6 +143,7 @@ public fun MonarchBarList(
                 missing = missing,
                 ranked = ranked,
                 onSelect = onSelect,
+                color = color,
             )
         }
         if (shown.size < sorted.size) {
@@ -162,6 +166,7 @@ private fun BarListRow(
     missing: String,
     ranked: Boolean,
     onSelect: ((MonarchBarListItem) -> Unit)?,
+    color: MonarchChartColor,
 ) {
     val colors = MonarchTheme.colors
     val typography = MonarchTheme.typography
@@ -252,7 +257,7 @@ private fun BarListRow(
                         Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(fraction)
-                            .background(MonarchBarListTokens.barColor(colors), MonarchShapeDefaults.Mark),
+                            .background(MonarchBarListTokens.barColor(colors, color), MonarchShapeDefaults.Mark),
                     )
                 }
             }

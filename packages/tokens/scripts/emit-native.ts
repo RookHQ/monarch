@@ -130,6 +130,11 @@ const primitives = {
     ['Space', 'Spacing on a 4-unit grid.', entries(p.space, (k) => stepName('space', k), points)],
     ['Radius', 'Corner radii.', entries(p.radius, ident, points)],
     [
+      'Shape',
+      'Corner radius by role: 24 (a pill) for actions, 12 for fields, 16 for surfaces, 20 for dialogs and sheets, 8 for rows.',
+      entries(p.shape, ident, points),
+    ],
+    [
       'Control',
       'Heights that keep buttons and fields aligned in a row. Touch targets are a separate, larger minimum set by each platform.',
       entries(p.controlHeight, ident, points),
@@ -217,6 +222,9 @@ function buildTheme(id: ThemeId): Theme {
   const aiFollowers = new Map<string, string>();
   let focusRingWidth = 0;
   for (const [path, token] of semantic) {
+    // `--mn-color-data-accent` is the accent's solid or strong role, chosen per accent by contrast. Native themes
+    // swap accents at runtime, so MonarchChartAccent on each platform makes the same choice from the live colours.
+    if (path === 'color.data.accent') continue;
     const value = resolveAlias(token.$value, all);
     if (value === null) throw new Error(`Unresolved alias at ${path} (${id})`);
     if (token.$type === 'color' && isColorValue(value)) {

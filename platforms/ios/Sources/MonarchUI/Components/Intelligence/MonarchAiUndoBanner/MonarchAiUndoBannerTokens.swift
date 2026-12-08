@@ -16,7 +16,7 @@ enum MonarchAiUndoBannerTokens {
     /// The gap between actions.
     static let actionSpacing: CGFloat = MonarchTokens.Space.space3
     /// The corner radius.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The width of the border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// More changes than this collapse into a disclosure.

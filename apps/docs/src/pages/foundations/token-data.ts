@@ -10,6 +10,7 @@ export const T = tokens as unknown as {
   };
   space: Record<string, Dim>;
   radius: Record<string, Dim>;
+  shape: Record<string, Dim>;
   duration: Record<string, Dim>;
   themes: Record<string, unknown>;
 };

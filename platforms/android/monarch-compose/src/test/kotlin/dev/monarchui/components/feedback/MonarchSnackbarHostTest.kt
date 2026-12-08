@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.monarchui.components.feedback.snackbarhost.MonarchSnackbarAppearance
 import dev.monarchui.components.feedback.snackbarhost.MonarchSnackbarHost
 import dev.monarchui.components.feedback.snackbarhost.MonarchSnackbarHostTokens
 import dev.monarchui.components.feedback.snackbarhost.MonarchSnackbarVisuals
@@ -50,13 +51,17 @@ import kotlin.test.assertNotEquals
  * so the matrix test, which renders one frame per setting, sees it.
  */
 @Composable
-private fun ShowingHost(visuals: MonarchSnackbarVisuals, onResult: (SnackbarResult) -> Unit = {}) {
+private fun ShowingHost(
+    visuals: MonarchSnackbarVisuals,
+    appearance: MonarchSnackbarAppearance = MonarchSnackbarAppearance.Standard,
+    onResult: (SnackbarResult) -> Unit = {},
+) {
     val state = remember {
         SnackbarHostState().also { state ->
             CoroutineScope(Dispatchers.Unconfined).launch { onResult(state.showSnackbar(visuals)) }
         }
     }
-    MonarchSnackbarHost(hostState = state)
+    MonarchSnackbarHost(hostState = state, appearance = appearance)
 }
 
 internal object MonarchSnackbarHostFixtures : ComponentFixtures {
@@ -74,6 +79,28 @@ internal object MonarchSnackbarHostFixtures : ComponentFixtures {
             )
         }
     } + listOf(
+        fixture("solid success with an action") {
+            ShowingHost(
+                MonarchSnackbarVisuals(
+                    message = "Link copied",
+                    tone = MonarchTone.Success,
+                    actionLabel = "Undo",
+                    duration = SnackbarDuration.Indefinite,
+                ),
+                appearance = MonarchSnackbarAppearance.Solid,
+            )
+        },
+        fixture("solid danger") {
+            ShowingHost(
+                MonarchSnackbarVisuals(
+                    message = "Couldn't save",
+                    tone = MonarchTone.Danger,
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Indefinite,
+                ),
+                appearance = MonarchSnackbarAppearance.Solid,
+            )
+        },
         fixture("long text") {
             ShowingHost(
                 MonarchSnackbarVisuals(

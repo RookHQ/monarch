@@ -83,7 +83,10 @@ export const monarchPreset = {
           warning: intent('warning'),
           info: intent('info'),
           ai: intent('ai'),
-          data: Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, mn(`data-${i}`)])),
+          data: {
+            ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, mn(`data-${i}`)])),
+            accent: mn('data-accent'),
+          },
         },
         border: legacy('border'),
         input: legacy('input'),
@@ -124,6 +127,11 @@ export const monarchPreset = {
         lg: 'var(--mn-radius-lg)',
         xl: 'var(--mn-radius-xl)',
         '2xl': 'var(--mn-radius-2xl)',
+        action: 'var(--mn-shape-action)',
+        field: 'var(--mn-shape-field)',
+        surface: 'var(--mn-shape-surface)',
+        overlay: 'var(--mn-shape-overlay)',
+        row: 'var(--mn-shape-row)',
       },
       boxShadow: Object.fromEntries(
         ['xs', 'sm', 'md', 'lg', 'xl'].map((k) => [`mn-${k}`, `var(--mn-shadow-${k})`]),

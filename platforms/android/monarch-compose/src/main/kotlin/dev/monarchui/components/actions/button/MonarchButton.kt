@@ -30,7 +30,7 @@ import dev.monarchui.theme.MonarchTheme
  * @param trailingIcon an icon after the label.
  * @param loadingLabel the state announced while [loading]. `null` uses the built-in string
  * `monarch_button_loading`.
- * @param shape the outline of the button and its focus ring. `null` uses the medium Monarch shape. A button
+ * @param shape the outline of the button and its focus ring. `null` uses the Monarch action shape (a pill). A button
  * group passes the shape of each position (first, middle, last).
  * @param interactionSource the source of the press, focus and hover interactions of the button.
  */
@@ -89,7 +89,7 @@ public fun MonarchButton(
  * and ignores taps.
  * @param loadingLabel the state announced while [loading]. `null` uses the built-in string
  * `monarch_button_loading`.
- * @param shape the outline of the button and its focus ring. `null` uses the medium Monarch shape. A button
+ * @param shape the outline of the button and its focus ring. `null` uses the Monarch action shape (a pill). A button
  * group passes the shape of each position (first, middle, last).
  * @param interactionSource the source of the press, focus and hover interactions of the button.
  * @param content the content of the button. Text inside uses the label style and the content colour of
@@ -146,7 +146,7 @@ private fun MonarchButtonImpl(
         enabled = enabled,
         loading = loading,
         loadingLabel = loadingLabel,
-        shape = shape ?: MonarchTheme.shapes.md,
+        shape = shape ?: MonarchTheme.shapes.action,
         interactionSource = interactionSource,
         touchTarget = Modifier.monarchMinimumTouchTarget(),
         minHeight = MonarchButtonTokens.minHeight(size),

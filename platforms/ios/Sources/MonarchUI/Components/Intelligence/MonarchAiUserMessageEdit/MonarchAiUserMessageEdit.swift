@@ -106,7 +106,7 @@ public struct MonarchAiUserMessageEdit: View {
     }
 
     private var field: some View {
-        let shape = MonarchShapes.control
+        let shape = MonarchShapes.field
         let lines = MonarchAiUserMessageEditTokens.lineLimit(maxLines: maxLines)
         return TextField(fieldLabel, text: $text, axis: .vertical)
             .lineLimit(lines)

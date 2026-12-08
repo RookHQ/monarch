@@ -40,7 +40,7 @@ public fun MonarchMethodBadge(
     val fontScale = LocalDensity.current.fontScale
     Box(
         modifier = modifier
-            .monarchSurface(colors, MonarchTheme.shapes.sm)
+            .monarchSurface(colors, MonarchTheme.shapes.action)
             .widthIn(min = tokens.MinWidth * fontScale)
             .heightIn(min = tokens.MinHeight)
             .padding(horizontal = tokens.HorizontalPadding, vertical = tokens.VerticalPadding),

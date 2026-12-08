@@ -315,7 +315,7 @@ private fun StageCard(
 ) {
     val tokens = MonarchStageJourneyTokens
     val (fill, border) = tokens.cardColors(MonarchTheme.colors, terminal)
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val title = labels.now?.invoke(stage.label) ?: stringResource(R.string.monarch_stagejourney_now, stage.label)
     val outcome = when (terminal) {
         MonarchStageJourneyTerminal.Success -> monarchString(labels.success, R.string.monarch_stagejourney_success)

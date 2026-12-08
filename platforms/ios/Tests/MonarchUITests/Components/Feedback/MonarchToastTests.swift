@@ -41,7 +41,32 @@ enum MonarchToastFixtures: ComponentFixtures {
                 .frame(maxWidth: .infinity, minHeight: 200)
                 .monarchToastHost(MonarchToastCenter(), position: .top, dismissLabel: "Close")
         },
+        Fixture("solid, every tone") {
+            VStack {
+                ForEach(MonarchTone.allCases, id: \.self) { tone in
+                    MonarchToastView(
+                        toast: MonarchToast("Link copied", tone: tone, appearance: .solid),
+                        dismissLabel: nil,
+                        onDismiss: {}
+                    )
+                }
+            }
+        },
+        Fixture("solid at the top, with Undo") {
+            Text("Content")
+                .frame(maxWidth: .infinity, minHeight: 200)
+                .monarchToastHost(solidCenter(), position: .top, appearance: .solid)
+        },
     ]
+
+    @MainActor
+    private static func solidCenter() -> MonarchToastCenter {
+        let center = MonarchToastCenter()
+        center.appearance = .solid
+        center.position = .top
+        center.show("Link copied", tone: .success, actionTitle: "Undo", duration: .infinity) {}
+        return center
+    }
 
     @MainActor
     private static func centerWithTwoToasts() -> MonarchToastCenter {
@@ -266,5 +291,111 @@ private final class ToastSleeper: @unchecked Sendable {
             return waiting
         }
         for continuation in pending { continuation.resume() }
+    }
+}
+
+@Suite("MonarchToast, solid and top")
+@MainActor
+struct MonarchToastSolidTests {
+    @Test("Solid success, info and neutral use the accent; warning and danger use the ink surface with the alert icon")
+    func roles() {
+        for tone in [MonarchTone.success, .info, .neutral] {
+            #expect(MonarchToastTokens.solidBackground(tone: tone) == \MonarchColorTokens.accentSolid)
+            #expect(MonarchToastTokens.solidForeground(tone: tone) == \MonarchColorTokens.accentOnSolid)
+        }
+        for tone in [MonarchTone.warning, .danger] {
+            #expect(MonarchToastTokens.solidBackground(tone: tone) == \MonarchColorTokens.bgInverse)
+            #expect(MonarchToastTokens.solidForeground(tone: tone) == \MonarchColorTokens.textInverse)
+            #expect(MonarchToastTokens.solidSymbol(tone: tone) == MonarchTonePalette.palette(for: .warning).symbol)
+        }
+        #expect(MonarchToastTokens.solidSymbol(tone: .neutral) == nil)
+    }
+
+    @Test("Every solid pair meets 4.5:1 for every bundled accent in every theme, without changing the accent")
+    func contrast() {
+        for theme in MonarchTokens.themes {
+            for accent in MonarchTokens.Accents.all {
+                let colors = theme.withAccent(accent).colors
+                for tone in MonarchTone.allCases {
+                    let fill = colors[keyPath: MonarchToastTokens.solidBackground(tone: tone)]
+                    let ink = colors[keyPath: MonarchToastTokens.solidForeground(tone: tone)]
+                    #expect(MonarchChartAccent.contrast(ink, fill) >= 4.5, "\(accent.id) \(theme.id) \(tone)")
+                }
+            }
+        }
+    }
+
+    @Test("Solid or top toasts stay 2.5 s, 5 s with an action, twice as long with VoiceOver; their own duration wins")
+    func durations() {
+        let plain = MonarchToast("Link copied", tone: .success)
+        let undo = MonarchToast("Link deleted", actionTitle: "Undo") {}
+        #expect(MonarchToastTokens.modernLifetime(of: plain, scale: 1, voiceOver: false) == 2.5)
+        #expect(MonarchToastTokens.modernLifetime(of: undo, scale: 1, voiceOver: false) == 5)
+        #expect(MonarchToastTokens.modernLifetime(of: plain, scale: 1, voiceOver: true) == 5)
+        #expect(MonarchToastTokens.modernLifetime(of: undo, scale: 1, voiceOver: true) == 10)
+        #expect(
+            MonarchToastTokens.modernLifetime(of: MonarchToast("Kept", duration: 1), scale: 2, voiceOver: true) == 2
+        )
+        #expect(MonarchToastTokens.modernLifetime(of: plain, scale: .infinity, voiceOver: false) == nil)
+        // The standard appearance keeps its timings.
+        #expect(MonarchToastTokens.lifetime(of: plain, scale: 1) == 5)
+    }
+
+    @Test("Solid and top toasts are polite unless marked assertive; standard danger stays assertive")
+    func politeness() {
+        let error = MonarchToast("Couldn't save", tone: .danger)
+        #expect(!MonarchToastTokens.isAssertive(error, modern: true))
+        #expect(MonarchToastTokens.isAssertive(error, modern: false))
+        let blocking = MonarchToast("Couldn't save", tone: .danger, politeness: .assertive)
+        #expect(MonarchToastTokens.isAssertive(blocking, modern: true))
+        #expect(!MonarchToastTokens.isAssertive(MonarchToast("Saved", politeness: .polite), modern: false))
+    }
+
+    @Test("In solid appearance or at the top a new toast replaces the one on screen")
+    func replaces() {
+        let solid = MonarchToastCenter()
+        solid.appearance = .solid
+        var replaced = false
+        solid.show("First", duration: .infinity, onDismiss: { replaced = true })
+        solid.show("Second", duration: .infinity)
+        #expect(solid.toasts.map(\.title) == ["Second"])
+        #expect(replaced)
+
+        let top = MonarchToastCenter()
+        top.position = .top
+        top.show("First", duration: .infinity)
+        top.show("Second", duration: .infinity)
+        #expect(top.toasts.map(\.title) == ["Second"])
+
+        let standard = MonarchToastCenter()
+        standard.show("First", duration: .infinity)
+        standard.show("Second", duration: .infinity, appearance: .solid)
+        #expect(standard.toasts.map(\.title) == ["Second"])
+        standard.show("Third", duration: .infinity)
+        #expect(standard.toasts.map(\.title) == ["Second", "Third"])
+    }
+
+    @Test("A solid toast or a toast at the top uses the modern timer, read with VoiceOver's state")
+    func modernTimer() async {
+        let sleeper = ToastSleeper()
+        let center = MonarchToastCenter(limit: 3, durationScale: 1, sleeper: sleeper.sleep)
+        center.appearance = .solid
+        center.isVoiceOverRunning = { true }
+        let id = center.show("Link copied", tone: .success)
+        await sleeper.untilRequested(1)
+        #expect(sleeper.requested == [.seconds(5)])
+        sleeper.releaseAll()
+        await center.waitForTimer(id)
+        #expect(center.toasts.isEmpty)
+    }
+
+    @Test("The placement name of the web and Android is the position; one at a time in solid or at the top")
+    func placement() {
+        let top: MonarchToastPlacement = .top
+        #expect(top == MonarchToastPosition.top)
+        #expect(MonarchToastTokens.showsOneAtATime(appearance: .solid, position: .bottom))
+        #expect(MonarchToastTokens.showsOneAtATime(appearance: .standard, position: .top))
+        #expect(!MonarchToastTokens.showsOneAtATime(appearance: .standard, position: .bottom))
+        #expect(MonarchToastTokens.dragDismisses(translation: -40, position: .top))
     }
 }

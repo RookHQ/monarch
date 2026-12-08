@@ -131,7 +131,7 @@ private fun AiAgentPickerOptionRow(
     modifier: Modifier,
 ) {
     val tokens = MonarchAiAgentPickerTokens
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val colors = MonarchTheme.colors
     val markSize = MonarchTokens.Space.space5.dp
     val markInset = MonarchTokens.Space.space5.dp

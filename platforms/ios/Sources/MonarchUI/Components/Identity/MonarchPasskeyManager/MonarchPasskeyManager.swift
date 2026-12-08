@@ -227,10 +227,10 @@ public struct MonarchPasskeyManager: View {
                     .padding(MonarchPasskeyManagerTokens.iconSpacing)
                     .background(
                         theme.colors.bgSubtle,
-                        in: RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: MonarchTokens.Radius.lg, style: .continuous)
+                        RoundedRectangle(cornerRadius: MonarchTokens.Shape.surface, style: .continuous)
                             .strokeBorder(theme.colors.borderSubtle, lineWidth: 1)
                     )
                 }

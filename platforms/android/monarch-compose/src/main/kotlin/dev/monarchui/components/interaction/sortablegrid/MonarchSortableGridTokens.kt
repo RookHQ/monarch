@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monarchui.components.interaction.draghandle.MonarchDragHandleAxis
 import dev.monarchui.components.interaction.draghandle.MonarchDragHandleDirection
+import dev.monarchui.components.interaction.draghandle.MonarchDragHandleSize
+import dev.monarchui.components.interaction.draghandle.MonarchDragHandleTokens
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 
@@ -39,6 +41,12 @@ internal object MonarchSortableGridTokens {
 
     /** The fill of a tile. */
     fun container(colors: MonarchColors): Color = colors.bgSurface
+
+    /** The visible side of an overlaid handle chip: the small drag handle's. */
+    fun chipSize(): Dp = MonarchDragHandleTokens.visibleSize(MonarchDragHandleSize.Sm)
+
+    /** The fill of an overlaid handle chip: raised, so it reads on any card. */
+    fun chip(colors: MonarchColors): Color = colors.bgRaised
 
     /** The border of a tile: the accent border while dragged, so the state is not the shadow alone. */
     fun border(dragged: Boolean, colors: MonarchColors): Color =

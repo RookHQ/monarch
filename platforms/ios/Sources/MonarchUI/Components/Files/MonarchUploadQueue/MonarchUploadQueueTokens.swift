@@ -18,7 +18,7 @@ enum MonarchUploadQueueTokens {
     /// The padding at the sides of the header and the rows.
     static let cardPadding: CGFloat = MonarchTokens.Space.space4
     /// The corner radius of the card.
-    static let cardRadius: CGFloat = CGFloat(MonarchTokens.Radius.lg)
+    static let cardRadius: CGFloat = CGFloat(MonarchTokens.Shape.surface)
     /// The size and corner radius of the tile behind a file's icon.
     static let mediaSize: CGFloat = 36
     static let mediaRadius: CGFloat = CGFloat(MonarchTokens.Radius.md)

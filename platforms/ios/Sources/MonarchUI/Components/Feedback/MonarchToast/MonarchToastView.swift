@@ -1,3 +1,4 @@
+import MonarchTokens
 import SwiftUI
 
 /// One toast on its raised surface: the icon of the tone, the title, the
@@ -5,11 +6,103 @@ import SwiftUI
 struct MonarchToastView: View {
     let toast: MonarchToast
     let dismissLabel: String?
+    var hostAppearance: MonarchToastAppearance = .standard
     let onDismiss: @MainActor () -> Void
 
     @Environment(\.monarchTheme) private var theme
 
     var body: some View {
+        if MonarchToastTokens.isSolid(toast, host: hostAppearance) {
+            solidBody
+        } else {
+            standardBody
+        }
+    }
+
+    // MARK: Solid
+
+    private var onColor: Color { theme.colors[role: MonarchToastTokens.solidForeground(tone: toast.tone)] }
+
+    /// Flat and filled: the accent, or the ink surface for warning and danger, with one on-colour for everything on it.
+    private var solidBody: some View {
+        HStack(alignment: .center, spacing: MonarchToastTokens.itemSpacing) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MonarchToastTokens.itemSpacing) {
+                    solidText
+                    Spacer(minLength: 0)
+                    solidAction
+                }
+                VStack(alignment: .leading, spacing: MonarchToastTokens.itemSpacing) {
+                    solidText
+                    solidAction
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onDismiss) {
+                MonarchIcon(systemName: MonarchToastTokens.dismissSymbol, size: .sm)
+                    .foregroundStyle(onColor)
+                    .monarchMinimumHitTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(dismissLabel ?? MonarchToastStrings.dismiss)
+        }
+        .padding(.leading, MonarchToastTokens.solidLeadingPadding)
+        .padding(.trailing, MonarchToastTokens.itemSpacing)
+        .padding(.vertical, MonarchToastTokens.solidPadding)
+        .frame(maxWidth: MonarchToastTokens.maxWidth, alignment: .leading)
+        .monarchElevation(
+            MonarchToastTokens.solidElevation,
+            fill: MonarchToastTokens.solidBackground(tone: toast.tone),
+            in: MonarchToastTokens.solidShape
+        )
+        .accessibilityElement(children: .contain)
+    }
+
+    private var solidText: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MonarchToastTokens.itemSpacing) {
+            if let symbol = MonarchToastTokens.solidSymbol(tone: toast.tone) {
+                Group {
+                    if let spoken = MonarchToastStrings.toneName(toast.tone) {
+                        MonarchIcon(systemName: symbol, label: spoken)
+                    } else {
+                        MonarchIcon(systemName: symbol)
+                    }
+                }
+                .foregroundStyle(onColor)
+            }
+            VStack(alignment: .leading, spacing: MonarchToastTokens.textSpacing) {
+                Text(toast.title)
+                    .monarchTextStyle(.bodyStrong)
+                    .foregroundStyle(onColor)
+                if let message = toast.message {
+                    Text(message)
+                        .monarchTextStyle(.caption)
+                        .foregroundStyle(onColor)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var solidAction: some View {
+        if let actionTitle = toast.actionTitle, let action = toast.action {
+            Button {
+                action()
+                onDismiss()
+            } label: {
+                Text(actionTitle)
+                    .monarchTextStyle(.bodyStrong)
+                    .underline()
+                    .foregroundStyle(onColor)
+                    .monarchMinimumHitTarget()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: Standard
+
+    private var standardBody: some View {
         HStack(alignment: .center, spacing: MonarchToastTokens.itemSpacing) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MonarchToastTokens.itemSpacing) {
@@ -110,6 +203,38 @@ struct MonarchToastView: View {
                     onDismiss: {}
                 )
             }
+        }
+    }
+
+    #Preview("MonarchToast, solid") {
+        MonarchPreviewMatrix {
+            VStack {
+                ForEach(MonarchTone.allCases, id: \.self) { tone in
+                    MonarchToastView(
+                        toast: MonarchToast("Link copied", tone: tone, appearance: .solid),
+                        dismissLabel: nil,
+                        onDismiss: {}
+                    )
+                }
+            }
+        }
+    }
+
+    #Preview("Solid toast at the top") {
+        MonarchToastSolidTopPreview()
+            .monarchTheme(accent: MonarchTokens.Accents.links)
+    }
+
+    /// A host showing one solid success toast at the top, in Rook Links green.
+    private struct MonarchToastSolidTopPreview: View {
+        @State private var toasts = MonarchToastCenter()
+
+        var body: some View {
+            Color.clear
+                .monarchToastHost(toasts, position: .top, appearance: .solid)
+                .onAppear {
+                    toasts.show("Link copied", tone: .success, actionTitle: "Undo", duration: .infinity) {}
+                }
         }
     }
 #endif

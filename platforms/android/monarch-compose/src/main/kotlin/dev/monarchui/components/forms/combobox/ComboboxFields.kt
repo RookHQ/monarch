@@ -59,7 +59,7 @@ internal fun ComboboxMenuField(state: ComboboxState, actions: ComboboxActions, m
         ExposedDropdownMenu(
             expanded = state.expanded,
             onDismissRequest = actions.close,
-            shape = MonarchTheme.shapes.lg,
+            shape = MonarchTheme.shapes.surface,
             containerColor = MonarchTheme.colors.bgRaised,
             border = BorderStroke(MonarchControlMetrics.BorderWidth, MonarchTheme.colors.borderSubtle),
             modifier = Modifier.heightIn(max = MonarchComboboxTokens.MenuMaxHeight),

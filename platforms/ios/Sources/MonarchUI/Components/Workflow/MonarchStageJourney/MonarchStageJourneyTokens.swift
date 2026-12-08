@@ -39,7 +39,7 @@ enum MonarchStageJourneyTokens {
     /// The padding before and after the card's content.
     static let cardHorizontalPadding: CGFloat = MonarchTokens.Space.space4
     /// The corner radius of the card.
-    static let cardCornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cardCornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The space between the move buttons.
     static let buttonSpacing: CGFloat = MonarchTokens.Space.space2
     /// The space between the entries of a history.

@@ -31,7 +31,7 @@ struct MonarchAiVoiceInputHoldButton: View {
             .padding(.horizontal, MonarchButtonTokens.horizontalPadding(size))
             .padding(.vertical, MonarchButtonTokens.verticalPadding)
             .frame(minHeight: MonarchButtonTokens.minHeight(size))
-            .monarchSurface(appearance, in: MonarchShapes.control)
+            .monarchSurface(appearance, in: MonarchShapes.action)
             .monarchMinimumHitTarget()
             .monarchAnimation(.fast, value: isActive)
             .monarchAnimation(.fast, value: isPressed)

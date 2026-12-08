@@ -29,7 +29,7 @@ enum MonarchTabsTokens {
     }
 
     /// The shape of the track and of a pill.
-    static var shape: RoundedRectangle { MonarchShapes.control }
+    static var shape: RoundedRectangle { MonarchShapes.action }
 
     /// The gap between two tabs.
     static func spacing(_ variant: MonarchTabsVariant) -> CGFloat {

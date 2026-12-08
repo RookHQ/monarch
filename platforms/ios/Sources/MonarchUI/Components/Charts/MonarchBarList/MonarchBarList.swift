@@ -24,6 +24,7 @@ import SwiftUI
 public struct MonarchBarList: View {
     private let label: String?
     private let items: [MonarchBarListItem]
+    private let color: MonarchChartColor
     private let sort: MonarchBarListSort
     private let maximum: Double?
     private let limit: Int?
@@ -49,6 +50,7 @@ public struct MonarchBarList: View {
     /// - Parameters:
     ///   - label: Names the list for VoiceOver, such as "Top pages". Already localised.
     ///   - items: The rows.
+    ///   - color: The colour of the bars: a data slot, or ``MonarchChartColor/accent`` for the product accent.
     ///   - sort: The row order. Rows without a value go last.
     ///   - maximum: The value of a full bar. The largest value when `nil`.
     ///   - limit: Shows only the first rows, with a "Top 5 of 12" footer.
@@ -68,6 +70,7 @@ public struct MonarchBarList: View {
     public init(
         _ label: String? = nil,
         items: [MonarchBarListItem],
+        color: MonarchChartColor = .data1,
         sort: MonarchBarListSort = .descending,
         maximum: Double? = nil,
         limit: Int? = nil,
@@ -87,6 +90,7 @@ public struct MonarchBarList: View {
     ) {
         self.label = label
         self.items = items
+        self.color = color
         self.sort = sort
         self.maximum = maximum
         self.limit = limit
@@ -140,6 +144,7 @@ public struct MonarchBarList: View {
                     valueText: MonarchBarListTokens.placeholderName,
                     accessibilityValue: "",
                     isRanked: isRanked,
+                    color: color,
                     onSelect: nil
                 )
             }
@@ -168,6 +173,7 @@ public struct MonarchBarList: View {
                     valueText: value,
                     accessibilityValue: value ?? missing,
                     isRanked: isRanked,
+                    color: color,
                     onSelect: onSelect
                 )
             }
@@ -214,6 +220,20 @@ public struct MonarchBarList: View {
                 MonarchBarList("Loading", items: [], isLoading: true)
                 MonarchBarList("Failed", items: [], error: "The pages could not be loaded.", onRetry: {})
             }
+        }
+    }
+
+    #Preview("MonarchBarList in the product accent") {
+        MonarchPreviewMatrix {
+            MonarchBarList(
+                "Top referrers",
+                items: [
+                    MonarchBarListItem("Instagram", value: 1_240),
+                    MonarchBarListItem("Direct", value: 860),
+                    MonarchBarListItem("X", value: 310),
+                ],
+                color: .accent
+            )
         }
     }
 #endif

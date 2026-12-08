@@ -35,6 +35,7 @@ import dev.monarchui.components.charts.chartlegend.ChartLegendMarkerShape
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendMarker
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import dev.monarchui.components.charts.donutchart.MonarchDonutChartSlices
 import dev.monarchui.components.charts.donutchart.MonarchDonutChartWords
 import dev.monarchui.internal.monarchString
@@ -68,6 +69,8 @@ import dev.monarchui.theme.MonarchTheme
  * @param percentDigits the decimal places of shares. A share too small to write reads "<1%".
  * @param emptyLabel replaces "No data yet", shown when no part has a value.
  * @param formatValue writes a value. `null` writes numbers in the current locale.
+ * @param palette the colours of segments without their own: the data colours in order, or the product accent
+ * first.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,9 +87,10 @@ public fun MonarchStackedProportionBar(
     percentDigits: Int = 0,
     emptyLabel: String? = null,
     formatValue: ((Double) -> String)? = null,
+    palette: MonarchChartPalette = MonarchChartPalette.Data,
 ) {
-    val model = remember(segments, total, hideZero) {
-        MonarchStackedProportionBarGeometry.model(segments, total, hideZero)
+    val model = remember(segments, total, hideZero, palette) {
+        MonarchStackedProportionBarGeometry.model(segments, total, hideZero, palette)
     }
     val format = rememberMonarchChartValueFormat(formatValue)
     val percentFormat = rememberMonarchChartPercentFormat(percentDigits)

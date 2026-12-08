@@ -5,6 +5,7 @@ import dev.monarchui.components.charts.chartframe.MonarchChartTableSeries
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor
 import dev.monarchui.components.charts.chartlegend.MonarchChartColor.Neutral
 import dev.monarchui.components.charts.chartlegend.MonarchChartLegendTokens
+import dev.monarchui.components.charts.chartlegend.MonarchChartPalette
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -87,10 +88,15 @@ internal object MonarchDonutChartSlices {
      * The slices to draw: every segment with a value while there are at most [maxSegments] (at least 2);
      * otherwise the first `maxSegments - 1` and one neutral Other slice named [other] with the rest.
      */
-    fun slices(ordered: List<MonarchDonutChartSegment>, maxSegments: Int, other: String): List<MonarchDonutChartSlice> {
+    fun slices(
+        ordered: List<MonarchDonutChartSegment>,
+        maxSegments: Int,
+        other: String,
+        palette: MonarchChartPalette = MonarchChartPalette.Data,
+    ): List<MonarchDonutChartSlice> {
         val limit = max(MIN_SEGMENTS, maxSegments)
         val colored = ordered.mapIndexed { index, segment ->
-            val slot = MonarchChartLegendTokens.slot(segment.color, index)
+            val slot = MonarchChartLegendTokens.slot(segment.color, index, palette)
             MonarchDonutChartSlice(segment.key, segment.label, segment.value, slot)
         }
         val folded = if (colored.size > limit) {

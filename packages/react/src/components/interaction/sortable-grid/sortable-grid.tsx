@@ -79,7 +79,7 @@ export interface SortableGridProps<T> extends Omit<
   getKey: (item: T) => string;
   /** Plain-text name of each item, used in labels and announcements. */
   getLabel: (item: T) => string;
-  /** Draws the tile's content; the drag handle is added beside it. */
+  /** Draws the tile's content; the drag handle is added beside it or over it (`handlePlacement`). */
   renderItem: (item: T, state: SortableGridItemState) => ReactNode;
   /** An item that cannot be moved. Other items can still move past it. */
   isItemDisabled?: ((item: T) => boolean) | undefined;
@@ -91,6 +91,13 @@ export interface SortableGridProps<T> extends Omit<
   minItemWidth?: string | number | undefined;
   /** Override labels and announcements. */
   messages?: Partial<SortableGridMessages> | undefined;
+  /**
+   * Where each tile's drag handle sits. `beside` (default): in a padded frame,
+   * in its own column next to the content. `overlay`: as a small chip over the
+   * tile's top end corner, with no frame, so a card keeps the size it has
+   * outside the grid (use it for grids of cards on phones).
+   */
+  handlePlacement?: 'beside' | 'overlay' | undefined;
 }
 
 interface Drag {
@@ -133,6 +140,7 @@ function SortableGridInner<T>(
     columns,
     minItemWidth = '12rem',
     messages: messagesProp,
+    handlePlacement = 'beside',
     className,
     style,
     ...rest
@@ -440,7 +448,11 @@ function SortableGridInner<T>(
       };
 
   return (
-    <div className={ROOT} data-dragging={drag ? drag.mode : undefined}>
+    <div
+      className={ROOT}
+      data-dragging={drag ? drag.mode : undefined}
+      data-handle={handlePlacement === 'overlay' ? 'overlay' : undefined}
+    >
       <ul
         ref={setListRef}
         {...rest}

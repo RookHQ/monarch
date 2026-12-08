@@ -257,3 +257,13 @@ describe('BarList', () => {
     expect(html).toContain('/pricing');
   });
 });
+
+describe('BarList colour', () => {
+  it('uses the first data colour by default and the product accent when asked', () => {
+    const { container, rerender } = render(<BarList label="Top pages" items={pages} />);
+    const root = () => container.querySelector<HTMLElement>('.mn-bar-list')!;
+    expect(root().style.getPropertyValue('--_bar')).toBe('');
+    rerender(<BarList label="Top pages" items={pages} color="accent" />);
+    expect(root().style.getPropertyValue('--_bar')).toContain('--mn-color-data-accent');
+  });
+});

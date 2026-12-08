@@ -62,10 +62,14 @@ enum MonarchStackedProportionBarTokens {
     /// The parts in display order, with values cleaned and colours resolved.
     /// Palette slots follow the position in `segments`, before zeros are
     /// left out, so hiding a part never repaints the others.
-    static func parts(_ segments: [MonarchStackedProportionBarSegment], hidesZero: Bool) -> [Part] {
+    static func parts(
+        _ segments: [MonarchStackedProportionBarSegment],
+        hidesZero: Bool,
+        palette: MonarchChartPalette = .data
+    ) -> [Part] {
         let statusMode = isStatusMode(segments)
         let parts = segments.enumerated().map { index, segment in
-            let color = MonarchChartLegendTokens.color(segment.color, index: index)
+            let color = MonarchChartLegendTokens.color(segment.color, index: index, palette: palette)
             let role: MonarchColorRole =
                 if statusMode, let tone = segment.tone { toneRole(tone) } else { MonarchChartLegendTokens.role(color) }
             return Part(

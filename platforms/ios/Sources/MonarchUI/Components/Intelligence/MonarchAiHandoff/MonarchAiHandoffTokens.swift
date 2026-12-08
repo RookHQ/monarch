@@ -25,7 +25,7 @@ enum MonarchAiHandoffTokens {
     /// Padding above and below the body inside its border.
     static let bodyVerticalPadding: CGFloat = MonarchTokens.Space.space1_5
     /// The corner radius of the body's border.
-    static let cornerRadius: CGFloat = MonarchTokens.Radius.lg
+    static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
     /// The size of the pictures.
     static let avatarSize: MonarchAvatarSize = .sm
     /// The arrow between the pictures; `forward` follows the writing direction.

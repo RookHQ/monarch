@@ -25,7 +25,7 @@
  * caching. It runs the same on the server, in a worker or in the browser.
  */
 import { colorDistance, fromHex, toChannels, toCss, toHex, type Hsl } from './color.js';
-import { compatPrimary, INTENT_ROLES, themeSelectors, LAYER } from './css.js';
+import { compatPrimary, dataAccentRole, INTENT_ROLES, themeSelectors, LAYER } from './css.js';
 import { defaultAccent, statusBase } from './primitives.js';
 import {
   THEME_IDS,
@@ -184,6 +184,8 @@ function accentVars(
   vars['--mn-color-text-link'] = toCss(accent.strong);
   vars['--mn-color-focus-ring'] =
     themes[theme].contrast === 'more' ? 'var(--mn-color-text-default)' : toCss(accent.strong);
+  // Charts painted in the accent (`color="accent"`): solid or strong, whichever meets 3:1.
+  vars['--mn-color-data-accent'] = toCss(accent[dataAccentRole(themes[theme], accent)]);
   if (compat) {
     const p = compatPrimary(resolveTheme(themes[theme], base));
     vars['--primary'] = toChannels(p.fill);

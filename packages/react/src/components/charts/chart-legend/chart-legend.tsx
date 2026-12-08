@@ -15,6 +15,7 @@ import {
   defaultChartColor,
   useControllable,
   type ChartColor,
+  type ChartPalette,
 } from '../../../internal/charts/index.js';
 import { useDirection } from '../../../internal/direction.js';
 
@@ -24,7 +25,7 @@ export interface ChartLegendEntry {
   key: string;
   /** Visible name. Always shown, so identity never rests on colour alone. */
   label: string;
-  /** Palette slot (1–5 or `neutral`). Default: the entry's position, as in every chart. */
+  /** Palette slot (1–5, `accent` or `neutral`). Default: the entry's position, as in every chart. */
   color?: ChartColor | undefined;
   /** Draw the marker dashed (line) or outlined (square), matching a dashed series. */
   dashed?: boolean | undefined;
@@ -53,6 +54,12 @@ const DEFAULT_MESSAGES: ChartLegendMessages = {
 export interface ChartLegendProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /** The entries, in series order. */
   items: readonly ChartLegendEntry[];
+  /**
+   * Colours of entries without a `color`: `data` (default) uses the data
+   * palette in order; `accent-first` paints the first in the product
+   * accent, then the data palette.
+   */
+  palette?: ChartPalette | undefined;
   /** Marker shape. Default `line`. Exposed as `data-marker`. */
   marker?: ChartLegendMarkerShape | undefined;
   /** `horizontal` (default) wraps entries in a row; `vertical` stacks them. Exposed as `data-orientation`. */
@@ -98,6 +105,7 @@ function textOf(node: ReactNode): string | undefined {
 export const ChartLegend = forwardRef<HTMLElement, ChartLegendProps>(function ChartLegend(
   {
     items,
+    palette = 'data',
     marker = 'line',
     orientation = 'horizontal',
     toggleable = false,
@@ -128,7 +136,7 @@ export const ChartLegend = forwardRef<HTMLElement, ChartLegendProps>(function Ch
 
   const entries = items.map((item, i) => ({
     ...item,
-    color: item.color ?? defaultChartColor(i),
+    color: item.color ?? defaultChartColor(i, palette),
     isHidden: hidden.includes(item.key),
   }));
   const visibleCount = entries.filter((e) => !e.isHidden).length;

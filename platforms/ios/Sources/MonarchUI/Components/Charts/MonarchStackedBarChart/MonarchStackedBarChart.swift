@@ -32,6 +32,7 @@ public struct MonarchStackedBarChart: View {
     private let title: String
     private let categories: [String]
     private let series: [MonarchBarChartSeries]
+    private let palette: MonarchChartPalette
     private let description: String?
     private let categoryTitle: String?
     private let valueTitle: String?
@@ -64,6 +65,7 @@ public struct MonarchStackedBarChart: View {
     ///   - title: The name of the chart, already localised.
     ///   - categories: The categories in display order, already formatted.
     ///   - series: The parts, each with one value per category. The first
+    ///   - palette: How series without a colour are coloured: the data slots in order, or the product accent first.
     ///     series sits on the baseline.
     ///   - description: One line under the title: the period or the unit.
     ///   - categoryTitle: The heading of the category column of the table.
@@ -99,6 +101,7 @@ public struct MonarchStackedBarChart: View {
         _ title: String,
         categories: [String],
         series: [MonarchBarChartSeries],
+        palette: MonarchChartPalette = .data,
         description: String? = nil,
         categoryTitle: String? = nil,
         valueTitle: String? = nil,
@@ -125,6 +128,7 @@ public struct MonarchStackedBarChart: View {
         self.title = title
         self.categories = categories
         self.series = series
+        self.palette = palette
         self.description = description
         self.categoryTitle = categoryTitle
         self.valueTitle = valueTitle
@@ -175,6 +179,7 @@ public struct MonarchStackedBarChart: View {
             title,
             categories: categories,
             series: shares,
+            palette: palette,
             description: description,
             categoryTitle: categoryTitle,
             valueTitle: valueTitle,

@@ -51,7 +51,7 @@ private const val GanttTimelineMaxIndentDepth = 3
 internal fun GanttTimelineChart(model: GanttTimelineModel) {
     val tokens = MonarchGanttTimelineTokens
     val colors = MonarchTheme.colors
-    val shape = MonarchTheme.shapes.lg
+    val shape = MonarchTheme.shapes.surface
     val line = tokens.lineColor(colors)
     val scroll = rememberScrollState()
     SubcomposeLayout(

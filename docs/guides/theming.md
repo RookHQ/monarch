@@ -26,10 +26,30 @@
 - Layout: `--mn-space-*`, `--mn-radius-*`, `--mn-control-*`, `--mn-layout-*`, `--mn-z-*`, `--mn-breakpoint-*`
 - Motion: `--mn-duration-*` (0ms under reduced motion), `--mn-ease-*`
 - Elevation: `--mn-shadow-{xs,sm,md,lg,xl}`
+- Shape: `--mn-shape-{action,field,surface,overlay,row}` (see [Shape](#shape))
 
 Rule of thumb: `solid` for fills with `on-solid` text; `strong` for text,
 icons and rings on surfaces; `subtle` for tinted backgrounds with `strong`
 text; `border` for intent outlines.
+
+## Shape
+
+One corner per role, the same on web, iOS and Android:
+
+| Role      | Corner    | Use                                                                         |
+| --------- | --------- | --------------------------------------------------------------------------- |
+| `action`  | pill (24) | Buttons, icon buttons, chips, badges, segmented controls, pill tabs, search |
+| `field`   | 12        | Text fields, selects, pickers, text areas, OTP boxes                        |
+| `surface` | 16        | Cards, tiles, popovers, menus, toasts                                       |
+| `overlay` | 20        | Dialogs and sheets                                                          |
+| `row`     | 8         | Rows inside lists and menus                                                 |
+
+`action` is 24, not 9999: every one-line control is fully round, and a label
+that wraps stays a rounded rectangle instead of becoming an ellipse.
+
+Use the role, not a radius step: `border-radius: var(--mn-shape-field)`,
+`MonarchTheme.shapes.field` on Android, `theme.radius.field` on iOS.
+`npm run shapes:check` holds the components to it (`registry/shape-roles.json`).
 
 ## Guarantees
 
