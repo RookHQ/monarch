@@ -14,6 +14,11 @@ export interface WorkspaceOption {
   name: string;
   /** Short handle shown as `@handle` and matched by search. */
   handle?: string | undefined;
+  /**
+   * A second line of plain text instead of the handle: the plan or the person's role ("Premium", "Admin"). Shown
+   * in the trigger and beside the name in the list, and matched by search.
+   */
+  detail?: string | undefined;
   avatarUrl?: string | null | undefined;
   /** Extra words search matches but never shows (old names). */
   keywords?: string | undefined;
@@ -105,7 +110,7 @@ export const WorkspaceSwitcher = forwardRef<HTMLButtonElement, WorkspaceSwitcher
     const options: ComboboxOption[] = workspaces.map((w) => ({
       value: w.id,
       label: w.name,
-      ...(w.handle ? { hint: `@${w.handle}` } : {}),
+      ...(w.detail ? { hint: w.detail } : w.handle ? { hint: `@${w.handle}` } : {}),
       ...(w.keywords ? { keywords: w.keywords } : {}),
       media: <Avatar name={w.name} src={w.avatarUrl ?? null} shape="square" size={24} decorative />,
     }));
@@ -152,8 +157,10 @@ export const WorkspaceSwitcher = forwardRef<HTMLButtonElement, WorkspaceSwitcher
             <span className="mn-workspace-switcher__text">
               <span className="mn-visually-hidden">{messages.label}: </span>
               <span className="mn-workspace-switcher__name">{name}</span>{' '}
-              {current?.handle ? (
-                <span className="mn-workspace-switcher__handle">@{current.handle}</span>
+              {current?.detail || current?.handle ? (
+                <span className="mn-workspace-switcher__handle">
+                  {current.detail ?? `@${current.handle}`}
+                </span>
               ) : null}
             </span>
             <ChevronsGlyph className="mn-workspace-switcher__chevron" />

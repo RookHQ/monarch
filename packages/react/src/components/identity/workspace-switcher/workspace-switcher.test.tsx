@@ -120,6 +120,24 @@ describe('WorkspaceSwitcher', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Workspace: Northfield');
   });
 
+  it('shows a detail line (plan or role) instead of the handle', async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkspaceSwitcher
+        workspaces={[
+          { id: 'a', name: 'Northwind', handle: 'northwind', detail: 'Premium' },
+          { id: 'b', name: 'Harbor', handle: 'harbor', detail: 'Free' },
+        ]}
+        defaultValue="a"
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Workspace: Northwind Premium' });
+    expect(trigger).not.toHaveTextContent('@northwind');
+    await user.click(trigger);
+    expect(await screen.findByRole('option', { name: /Harbor/ })).toHaveTextContent('Free');
+    expect(screen.queryByText('@harbor')).toBeNull();
+  });
+
   it('renders on the server', () => {
     expect(
       renderToString(<WorkspaceSwitcher workspaces={workspaces} defaultValue="w1" />),

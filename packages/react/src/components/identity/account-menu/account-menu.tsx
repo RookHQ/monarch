@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useState,
   type ButtonHTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -65,6 +66,12 @@ export interface AccountMenuMessages {
   themeSystem: string;
   /** Default "Sign out". */
   signOut: string;
+  /** Question of the sign-out confirmation (`confirmSignOut`). Default "Sign out?". */
+  signOutConfirmTitle: string;
+  /** What signing out does. Default "You will need to sign in again to continue.". */
+  signOutConfirmDescription: string;
+  /** Default "Cancel". */
+  signOutCancel: string;
 }
 
 export const defaultAccountMenuMessages: AccountMenuMessages = {
@@ -77,6 +84,9 @@ export const defaultAccountMenuMessages: AccountMenuMessages = {
   themeDark: 'Dark',
   themeSystem: 'System',
   signOut: 'Sign out',
+  signOutConfirmTitle: 'Sign out?',
+  signOutConfirmDescription: 'You will need to sign in again to continue.',
+  signOutCancel: 'Cancel',
 };
 
 /** Props a `renderLink` function receives for each link item. */
@@ -94,6 +104,8 @@ export interface AccountMenuProps extends Omit<
   user: AccountMenuUser;
   /** Show the name beside the avatar in the trigger. Default `false` (avatar only). */
   showName?: boolean | undefined;
+  /** With `showName`, the email under the name in the trigger. Default `false`. */
+  showEmail?: boolean | undefined;
   /** Profile page link. */
   profileHref?: string | undefined;
   /** Called when Profile is chosen, instead of (or as well as) following `profileHref`. */
@@ -126,6 +138,8 @@ export interface AccountMenuProps extends Omit<
   items?: ReactNode;
   /** Called when Sign out is chosen. Without it there is no Sign out item. */
   onSignOut?: (() => void) | undefined;
+  /** Ask "Sign out?" inside the menu (Sign out or Cancel) before `onSignOut` runs. Default `false`. */
+  confirmSignOut?: boolean | undefined;
   /** Controlled open state. */
   open?: boolean | undefined;
   /** Initial open state when uncontrolled. */
@@ -152,6 +166,7 @@ export const AccountMenu = forwardRef<HTMLButtonElement, AccountMenuProps>(funct
   {
     user,
     showName = false,
+    showEmail = false,
     profileHref,
     onProfile,
     settingsHref,
@@ -165,6 +180,7 @@ export const AccountMenu = forwardRef<HTMLButtonElement, AccountMenuProps>(funct
     onThemeChange,
     items,
     onSignOut,
+    confirmSignOut = false,
     open,
     defaultOpen,
     onOpenChange,
@@ -176,10 +192,15 @@ export const AccountMenu = forwardRef<HTMLButtonElement, AccountMenuProps>(funct
   ref,
 ) {
   const m = { ...defaultAccountMenuMessages, ...messages };
+  // The sign-out question is asked inside the menu (no dialog to mount), and starts over each time it opens.
+  const [confirming, setConfirming] = useState(false);
   const rootProps = {
     ...(open !== undefined ? { open } : {}),
     ...(defaultOpen !== undefined ? { defaultOpen } : {}),
-    ...(onOpenChange ? { onOpenChange } : {}),
+    onOpenChange: (next: boolean) => {
+      if (!next) setConfirming(false);
+      onOpenChange?.(next);
+    },
   };
 
   const navItem = (
@@ -227,6 +248,7 @@ export const AccountMenu = forwardRef<HTMLButtonElement, AccountMenuProps>(funct
           {...rest}
           className={cx('mn-account-menu', className)}
           data-show-name={showName || undefined}
+          data-show-email={(showName && showEmail && user.email) || undefined}
         >
           <Avatar
             name={user.name}
@@ -241,8 +263,11 @@ export const AccountMenu = forwardRef<HTMLButtonElement, AccountMenuProps>(funct
           <span className="mn-visually-hidden">{m.triggerLabel(user.name)}</span>
           {showName ? (
             <>
-              <span className="mn-account-menu__trigger-name" aria-hidden="true">
-                {user.name}
+              <span className="mn-account-menu__trigger-text" aria-hidden="true">
+                <span className="mn-account-menu__trigger-name">{user.name}</span>
+                {showEmail && user.email ? (
+                  <span className="mn-account-menu__trigger-email">{user.email}</span>
+                ) : null}
               </span>
               <ChevronDownGlyph className="mn-account-menu__chevron" aria-hidden="true" />
             </>
@@ -320,9 +345,39 @@ export const AccountMenu = forwardRef<HTMLButtonElement, AccountMenuProps>(funct
         {onSignOut ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem icon={<SignOutGlyph />} onSelect={onSignOut}>
-              {m.signOut}
-            </DropdownMenuItem>
+            {confirmSignOut && confirming ? (
+              <DropdownMenuGroup aria-label={m.signOutConfirmTitle}>
+                <DropdownMenuLabel className="mn-account-menu__section">
+                  {m.signOutConfirmTitle}
+                  <span className="mn-account-menu__email">{m.signOutConfirmDescription}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuItem icon={<SignOutGlyph />} onSelect={onSignOut}>
+                  {m.signOut}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setConfirming(false);
+                  }}
+                >
+                  {m.signOutCancel}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            ) : (
+              <DropdownMenuItem
+                icon={<SignOutGlyph />}
+                onSelect={
+                  confirmSignOut
+                    ? (event) => {
+                        event.preventDefault();
+                        setConfirming(true);
+                      }
+                    : onSignOut
+                }
+              >
+                {m.signOut}
+              </DropdownMenuItem>
+            )}
           </>
         ) : null}
       </DropdownMenuContent>

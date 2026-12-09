@@ -103,17 +103,18 @@ const DemoLink = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorEl
   },
 );
 
-function Demo({ start = false }: { start?: boolean }) {
+function Demo({ start = false, quiet = false }: { start?: boolean; quiet?: boolean }) {
   const [path, setPath] = useState('/teams/design/backlog');
   const [collapsed, setCollapsed] = useState(start);
   return (
     <div style={{ height: 460, borderInlineEnd: '1px solid var(--mn-color-border-default)' }}>
       <SidebarNav
-        aria-label={start ? 'Collapsed demo' : 'Demo'}
+        aria-label={start ? 'Collapsed demo' : quiet ? 'Quiet demo' : 'Demo'}
         sections={SECTIONS}
         currentPath={path}
         linkAs={DemoLink}
         collapsible
+        {...(quiet ? { activeStyle: 'quiet' as const, collapseButton: 'icon' as const } : {})}
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         onNavigate={(item) => item.href && setPath(item.href.slice(1))}
@@ -164,6 +165,7 @@ export default {
     typedProperties: {
       source: 'typescript',
       notes: [
+        '`activeStyle="quiet"` marks the current page with a neutral block and the default text colour (the thin accent bar stays); `collapseButton="icon"` makes the collapse control a compact icon button with a tooltip.',
         'Migrating from the app `Sidebar.tsx` lists: `NAV.map(({ href, label, icon: Icon }) => …)` becomes `sections={[{ key: "main", items: NAV.map((n) => ({ key: n.href, label: n.label, icon: <n.icon />, href: n.href })) }]}`; `match: (p) => p.startsWith(…)` becomes `currentPath={usePathname()}` (prefix matching by default, `exact` for home), or `active` for custom rules; `<Link>` becomes `linkAs={Link}`.',
         'From the local RookRail item type: `key`, `label`, `icon`, `href`, `external`, `onSelect`, `badge`, `active` and `exact` mean the same here.',
       ],
@@ -268,6 +270,11 @@ export default {
       items: [
         { title: 'Sections, nested groups and badges', stack: true, render: () => <Demo /> },
         { title: 'Collapsed to icons', stack: true, render: () => <Demo start /> },
+        {
+          title: 'Quiet current page and an icon collapse button',
+          stack: true,
+          render: () => <Demo quiet />,
+        },
       ],
     },
     doDont: {

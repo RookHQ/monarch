@@ -103,7 +103,20 @@ export const SIDEBAR_NAV_MESSAGES: SidebarNavMessages = {
 
 export type SidebarNavLinkComponent = MonarchLinkComponent;
 
+/**
+ * How the current page reads. `accent` (default): an accent-tinted block with accent text. `quiet`: a neutral block
+ * with the default text colour; the thin accent bar still marks the page.
+ */
+export type SidebarNavActiveStyle = 'accent' | 'quiet';
+
+/** The collapse button. `row` (default) is a full item with a label; `icon` is a compact icon button. */
+export type SidebarNavCollapseButton = 'row' | 'icon';
+
 export interface SidebarNavProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+  /** How the current page is marked. Default `accent`. */
+  activeStyle?: SidebarNavActiveStyle | undefined;
+  /** The collapse button's form (with `collapsible`). Default `row`. */
+  collapseButton?: SidebarNavCollapseButton | undefined;
   /** The navigation, in sections. A single unlabelled section is fine. */
   sections: readonly SidebarNavSection[];
   /** The current path (e.g. `usePathname()`); items whose `href` matches are marked current. */
@@ -182,11 +195,22 @@ function ItemBody({ item, ctx }: { item: SidebarNavItem; ctx: Ctx }) {
   );
 }
 
-function WithTip({ ctx, label, children }: { ctx: Ctx; label: string; children: ReactElement }) {
+function WithTip({
+  ctx,
+  label,
+  always = false,
+  children,
+}: {
+  ctx: Ctx;
+  label: string;
+  /** Show the tooltip even when expanded (an icon-only button). */
+  always?: boolean;
+  children: ReactElement;
+}) {
   // Open away from the sidebar: Radix sides are physical, so flip them in RTL.
   const side = useDirectionContext() === 'rtl' ? 'left' : 'right';
   return (
-    <Tooltip side={side} content={label} disabled={!ctx.collapsed}>
+    <Tooltip side={side} content={label} disabled={!always && !ctx.collapsed}>
       {children}
     </Tooltip>
   );
@@ -316,6 +340,8 @@ export const SidebarNav = forwardRef<HTMLElement, SidebarNavProps>(function Side
     defaultCollapsed = false,
     onCollapsedChange,
     collapsible = false,
+    activeStyle = 'accent',
+    collapseButton = 'row',
     header,
     footer,
     onNavigate,
@@ -359,6 +385,7 @@ export const SidebarNav = forwardRef<HTMLElement, SidebarNavProps>(function Side
         {...rest}
         aria-label={ariaLabel ?? messages.nav}
         data-collapsed={collapsed || undefined}
+        data-active-style={activeStyle === 'quiet' ? 'quiet' : undefined}
         className={cx('mn-sidebar-nav', className)}
       >
         {header ? <div className="mn-sidebar-nav__header">{header}</div> : null}
@@ -387,17 +414,26 @@ export const SidebarNav = forwardRef<HTMLElement, SidebarNavProps>(function Side
         </div>
         {footer ? <div className="mn-sidebar-nav__footer">{footer}</div> : null}
         {collapsible ? (
-          <div className="mn-sidebar-nav__toggle-row">
-            <WithTip ctx={ctx} label={messages.expand}>
+          <div className="mn-sidebar-nav__toggle-row" data-form={collapseButton}>
+            <WithTip
+              ctx={ctx}
+              label={collapsed ? messages.expand : messages.collapse}
+              always={collapseButton === 'icon'}
+            >
               <button
                 type="button"
                 className="mn-sidebar-nav__item mn-sidebar-nav__toggle"
+                aria-expanded={!collapsed}
                 onClick={() => setCollapsed(!collapsed)}
               >
                 <span className="mn-sidebar-nav__icon" aria-hidden>
                   <PanelGlyph />
                 </span>
-                <span className="mn-sidebar-nav__label">
+                <span
+                  className={
+                    collapseButton === 'icon' ? 'mn-visually-hidden' : 'mn-sidebar-nav__label'
+                  }
+                >
                   {collapsed ? messages.expand : messages.collapse}
                 </span>
               </button>

@@ -110,6 +110,36 @@ describe('AccountMenu', () => {
     expect(await screen.findByRole('menuitem', { name: 'Abmelden' })).toBeInTheDocument();
   });
 
+  it('shows the email under the name in the trigger when asked', () => {
+    const { rerender } = render(<AccountMenu user={USER} showName />);
+    expect(screen.queryByText('sam@example.com')).toBeNull();
+    rerender(<AccountMenu user={USER} showName showEmail />);
+    expect(screen.getByText('sam@example.com')).toHaveClass('mn-account-menu__trigger-email');
+    // Avatar-only has no room for it.
+    rerender(<AccountMenu user={USER} showEmail />);
+    expect(screen.queryByText('sam@example.com')).toBeNull();
+  });
+
+  it('asks before signing out when confirmSignOut is set, and only then signs out', async () => {
+    const user = userEvent.setup();
+    const onSignOut = vi.fn();
+    render(<AccountMenu user={USER} onSignOut={onSignOut} confirmSignOut />);
+    const open = () =>
+      user.click(screen.getByRole('button', { name: 'Account menu for Sam Rivera' }));
+    await open();
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+    // The menu stays open and asks.
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByText('Sign out?')).toBeInTheDocument();
+    expect(onSignOut).not.toHaveBeenCalled();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Cancel' }));
+    expect(within(menu).queryByText('Sign out?')).toBeNull();
+    expect(onSignOut).not.toHaveBeenCalled();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
+    expect(onSignOut).toHaveBeenCalledOnce();
+  });
+
   it('renders on the server', () => {
     const html = renderToString(<AccountMenu user={USER} />);
     expect(html).toContain('mn-account-menu');

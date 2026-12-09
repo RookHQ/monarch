@@ -61,6 +61,7 @@ export default {
     typedProperties: {
       source: 'typescript',
       notes: [
+        '`showEmail` (with `showName`) puts the email under the name in the trigger; `confirmSignOut` asks “Sign out?” before `onSignOut` runs.',
         '`user` is `{ name, email?, avatarSrc?, id?, status? }`; `workspaces` is `{ id, name, avatarSrc? }[]`.',
         '`renderLink({ href, className, children })` renders the Profile and Settings links, e.g. with Next.js `Link`.',
         'Migrating from shadcn/ui: a hand-built `<DropdownMenu><DropdownMenuTrigger><Avatar/></DropdownMenuTrigger><DropdownMenuContent>…` user menu becomes `<AccountMenu user profileHref settingsHref onSignOut />`; any other `DropdownMenuItem`s move into `items`, and a theme toggle item becomes `theme` + `onThemeChange`.',
@@ -142,6 +143,19 @@ export default {
     examples: {
       items: [
         { title: 'Workspaces, theme and sign out', stage: true, render: () => <Interactive /> },
+        {
+          title: 'Name and email in the trigger, with a sign-out confirmation',
+          render: () => (
+            <AccountMenu
+              user={PERSON}
+              showName
+              showEmail
+              profileHref="#profile"
+              onSignOut={() => undefined}
+              confirmSignOut
+            />
+          ),
+        },
         {
           title: 'With the name in the trigger',
           render: () => (
