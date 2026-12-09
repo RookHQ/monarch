@@ -6,6 +6,8 @@ import fixture from './workspace-switcher.fixture.json';
 
 const workspaces = fixture.data.workspaces;
 
+const DETAILS = ['Premium', 'Admin', 'Free'];
+
 function Basic() {
   const [workspace, setWorkspace] = useState(fixture.data.value);
   const [open, setOpen] = useState(true);
@@ -68,6 +70,7 @@ export default {
       source: 'typescript',
       notes: [
         'Controlled with `value` + `onValueChange`, or uncontrolled with `defaultValue`. There is no "none" choice.',
+        '`detail` on a workspace is a second line of plain text (the plan or the person’s role) shown instead of `@handle`.',
         '`onCreate` or `createHref` adds "Create workspace"; `manageHref` adds "All workspaces" (new tab unless `manageExternal={false}`).',
       ],
     },
@@ -137,6 +140,20 @@ export default {
           title: 'Switch, create and manage',
           stage: true,
           render: () => <Basic />,
+        },
+        {
+          title: 'A plan or role as the second line',
+          render: () => (
+            <div style={{ width: '15rem' }}>
+              <WorkspaceSwitcher
+                workspaces={workspaces.map((w, i) => ({
+                  ...w,
+                  detail: DETAILS[i % DETAILS.length] ?? '',
+                }))}
+                defaultValue="w1"
+              />
+            </div>
+          ),
         },
         {
           title: 'Collapsed, and nothing chosen yet',

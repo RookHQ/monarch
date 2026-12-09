@@ -183,16 +183,19 @@ const spaces = [
   { id: 's2', name: 'Marketing' },
 ];
 
-function ExpandedDemo() {
+function ExpandedDemo({ tone = 'accent' }: { tone?: 'accent' | 'surface' }) {
   const [space, setSpace] = useState<string | null>('s1');
   return (
     <Frame
-      name="expanded"
+      name={tone === 'surface' ? 'surface' : 'expanded'}
       rail={
         <RookRail
           {...base()}
+          tone={tone}
           persist={false}
-          messages={{ nav: 'Main (expanded example)' }}
+          messages={{
+            nav: tone === 'surface' ? 'Main (surface example)' : 'Main (expanded example)',
+          }}
           defaultExpanded
           support={{ onOpen: () => {} }}
           workspaceSwitcher={({ collapsed }: RookRailSlotContext) => (
@@ -291,6 +294,7 @@ export default {
     typedProperties: {
       source: 'typescript',
       notes: [
+        '`tone`: `accent` (default) paints the panel in the product colour; `surface` uses the surface and border tokens, with the accent only on the current page and badges.',
         'RookRailItem: `key`, `label`, `icon`, `href` or `onSelect`, `external`, `opensIn`, `badge`, `active`/`exact`, `shortcut`.',
         'Expand state: uncontrolled and persisted (default), `persist={false}` (in memory), or controlled with `expanded` + `onExpandedChange` (nothing is written).',
         '`cookies` replaces `document.cookie` (tests, embedded frames); `cookieDomain` defaults to `.rookhq.com` on Rook hosts.',
@@ -404,6 +408,11 @@ export default {
           title: 'Expanded, with workspace and Space switchers',
           stack: true,
           render: () => <ExpandedDemo />,
+        },
+        {
+          title: 'Surface tone: neutral panel, the accent only on the current page',
+          stack: true,
+          render: () => <ExpandedDemo tone="surface" />,
         },
         {
           title: 'NotificationsBell in the notifications slot',
