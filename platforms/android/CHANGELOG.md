@@ -10,6 +10,8 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.11 - 2026-12-10
+
 - `MonarchSearchBar`: the input is a pill, matching its surface, so its corners are no longer cut off. With results open the surface has card corners.
 - `MonarchDateField`: new `latest` sets the last day that can be picked, such as today for a date of birth.
 
