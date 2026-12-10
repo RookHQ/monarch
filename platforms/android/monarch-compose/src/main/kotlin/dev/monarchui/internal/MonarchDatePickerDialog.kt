@@ -19,8 +19,8 @@ import dev.monarchui.components.overlays.dialog.MonarchDialogScrim
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.theme.MonarchTheme
 import dev.monarchui.tokens.MonarchTokens
-import java.time.Instant
-import java.time.ZoneOffset
+import java.util.Calendar
+import java.util.TimeZone
 
 /**
  * The Material 3 `DatePickerDialog` with Monarch buttons, opened by a date
@@ -151,4 +151,6 @@ internal fun monarchDatePickerColors(colors: MonarchColors): DatePickerColors = 
     dividerColor = colors.borderSubtle,
 )
 
-private fun utcYear(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).year
+// java.util.Calendar, not java.time: the library supports Android 7 (API 24).
+private fun utcYear(millis: Long): Int =
+    Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }.get(Calendar.YEAR)
