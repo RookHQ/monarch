@@ -8,6 +8,8 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.11 - 2026-12-10
+
 ## 0.14.10 - 2026-12-06
 
 ### Added

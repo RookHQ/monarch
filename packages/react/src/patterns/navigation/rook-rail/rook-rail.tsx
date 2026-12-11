@@ -173,7 +173,15 @@ const DEFAULT_MESSAGES: RookRailMessages = {
   opensIn: (product) => `Opens in ${product}`,
 };
 
+/**
+ * `accent` (default): the panel is the product colour, as in every Rook app.
+ * `surface`: the panel sits on the surface and border tokens, and the accent only marks the current page and badges.
+ */
+export type RookRailTone = 'accent' | 'surface';
+
 export interface RookRailProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** The panel's colour. Default `accent`. */
+  tone?: RookRailTone | undefined;
   /** The current app: its icon, wordmark and home link. */
   brand: RookRailBrand;
   /** The app's own navigation, in order. */
@@ -451,6 +459,7 @@ function AccountMenu({
  */
 export const RookRail = forwardRef<HTMLDivElement, RookRailProps>(function RookRail(
   {
+    tone = 'accent',
     brand,
     sections,
     workspaceSection,
@@ -693,6 +702,7 @@ export const RookRail = forwardRef<HTMLDivElement, RookRailProps>(function RookR
             : 'collapsed'
       }
       data-wordmark={brand.wordmark ? '' : undefined}
+      data-tone={tone === 'surface' ? 'surface' : undefined}
     >
       <TooltipProvider delayDuration={100}>
         {/* No landmark of its own: the rail sits beside <main> and may be embedded in

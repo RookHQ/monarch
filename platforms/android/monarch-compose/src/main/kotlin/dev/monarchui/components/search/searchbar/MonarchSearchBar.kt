@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
  * A search box in Monarch colours, with an optional delay before the search
  * runs, a pending state and a clear button.
  *
- * The input is Monarch's field box (48dp, radius `md`, 1dp border, a search icon at the start) on the
+ * The input is Monarch's field box (48dp, a pill, 1dp border, a search icon at the start) on the
  * platform's `BasicTextField` with the keyboard's search action. The results area that opens under the field
  * when [expanded] stays the Material 3 `DockedSearchBar`, with a transparent container while closed. Monarch
  * adds [onSearch] with a debounce, a progress indicator while a search runs, and a clear button named
@@ -182,7 +182,8 @@ public fun MonarchSearchBar(
         // The bar is drawn the ring width wider on each side, so the field box inside (inset by the ring) lines
         // up with every other field at the container's edge and its focus ring is not clipped by the bar.
         modifier = modifier.fillMaxWidth().outsetBy(MonarchTheme.focusRingWidth),
-        shape = MonarchShapeDefaults.Action,
+        // A pill around the pill-shaped input; once results show under it, the surface is a card.
+        shape = if (expanded) MonarchShapeDefaults.Container else MonarchShapeDefaults.Action,
         colors = SearchBarDefaults.colors(containerColor = container, dividerColor = roles.divider),
         tonalElevation = MonarchSearchBarTokens.Elevation,
         shadowElevation = MonarchSearchBarTokens.Elevation,
@@ -231,6 +232,8 @@ private fun SearchInput(
             MonarchFieldBox(
                 size = MonarchFieldSize.Medium,
                 state = state,
+                // Search is picked, not filled in: a pill like the other actions, so the surface never clips it.
+                shape = MonarchShapeDefaults.Action,
                 leading = leading ?: { MonarchFieldGlyphIcon(MonarchFieldGlyph.Search) },
                 trailing = trailing,
             ) {

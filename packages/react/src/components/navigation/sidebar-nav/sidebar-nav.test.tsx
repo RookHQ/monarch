@@ -254,6 +254,33 @@ describe('SidebarNav', () => {
     expect(screen.getByText('Footer')).toBeInTheDocument();
   });
 
+  it('activeStyle="quiet" marks the current page neutrally; the default is unchanged', () => {
+    const { rerender } = render(<SidebarNav sections={SECTIONS} currentPath="/home" />);
+    expect(screen.getByRole('navigation')).not.toHaveAttribute('data-active-style');
+    rerender(<SidebarNav sections={SECTIONS} currentPath="/home" activeStyle="quiet" />);
+    expect(screen.getByRole('navigation')).toHaveAttribute('data-active-style', 'quiet');
+  });
+
+  it('collapseButton="icon" is a compact icon button that still has its name and a tooltip', async () => {
+    const user = userEvent.setup();
+    const onCollapsedChange = vi.fn();
+    render(
+      <SidebarNav
+        sections={SECTIONS}
+        collapsible
+        collapseButton="icon"
+        onCollapsedChange={onCollapsedChange}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(button.closest('.mn-sidebar-nav__toggle-row')).toHaveAttribute('data-form', 'icon');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await user.hover(button);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Collapse sidebar');
+    await user.click(button);
+    expect(onCollapsedChange).toHaveBeenCalledWith(true);
+  });
+
   it('renders on the server', () => {
     const html = renderToString(<SidebarNav sections={SECTIONS} currentPath="/home" />);
     expect(html).toContain('mn-sidebar-nav');

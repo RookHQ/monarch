@@ -19,5 +19,5 @@
 /// declaration mentions one. The API reference lists them separately.
 public enum MonarchUI {
     /// The version of the library, matching `CHANGELOG.md`.
-    public static let version = "0.14.10"
+    public static let version = "0.14.11"
 }

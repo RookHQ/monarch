@@ -413,4 +413,10 @@ describe('RookRail', () => {
     document.cookie = 'rook_rail=; max-age=0; path=/';
     expect(() => rookRailScript({ cookieName: 'x;y' })).toThrow('Invalid cookie name');
   });
+  it('tone="surface" is opt-in: the default rail is the accent panel', () => {
+    const { rerender, container } = render(rail());
+    expect(container.querySelector('.mn-rook-rail')).not.toHaveAttribute('data-tone');
+    rerender(rail({ tone: 'surface' }));
+    expect(container.querySelector('.mn-rook-rail')).toHaveAttribute('data-tone', 'surface');
+  });
 });
