@@ -10,6 +10,10 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.12 - 2026-12-21
+
+- No changes. The version moves with `@rookcom/monarch-react`.
+
 ## 0.14.11 - 2026-12-10
 
 - `MonarchSearchBar`: the input is a pill, matching its surface, so its corners are no longer cut off. With results open the surface has card corners.
