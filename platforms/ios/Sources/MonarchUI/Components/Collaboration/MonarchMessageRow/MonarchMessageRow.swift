@@ -173,27 +173,36 @@ public struct MonarchMessageRow<Content: View, Actions: View>: View {
     // MARK: - Standard and internal
 
     @ViewBuilder private var message: some View {
-        let row = HStack(alignment: .top, spacing: Tokens.gutterSpacing) {
-            gutter
-            VStack(alignment: .leading, spacing: Tokens.stackSpacing) {
-                readable
-                if status == .failed { failedLine }
-                if Tokens.showsReactions(reactions, isDeleted: isDeleted) {
-                    MonarchReactionBar(reactions, labels: labels.reactions, onToggle: onReactionToggle)
-                }
-                if !isDeleted, let replies = Tokens.repliesText(replyCount, labels: labels) {
-                    threadButton(replies)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
         if Tokens.showsActions(status: status, isDeleted: isDeleted, variant: variant), Actions.self != EmptyView.self {
-            row
+            messageRow
                 .contentShape(Rectangle())
                 .contextMenu { actions }
         } else {
-            row
+            messageRow
         }
+    }
+
+    // The row is built from small parts: one large expression used a stack frame big enough to overflow the
+    // stack on iOS 26.1 when rows were laid out in a list.
+    private var messageRow: some View {
+        HStack(alignment: .top, spacing: Tokens.gutterSpacing) {
+            gutter
+            messageStack
+        }
+    }
+
+    private var messageStack: some View {
+        VStack(alignment: .leading, spacing: Tokens.stackSpacing) {
+            readable
+            if status == .failed { failedLine }
+            if Tokens.showsReactions(reactions, isDeleted: isDeleted) {
+                MonarchReactionBar(reactions, labels: labels.reactions, onToggle: onReactionToggle)
+            }
+            if !isDeleted, let replies = Tokens.repliesText(replyCount, labels: labels) {
+                threadButton(replies)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var gutter: some View {
