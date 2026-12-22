@@ -33,10 +33,12 @@ public struct MonarchColors: Sendable, Hashable {
         self.box = Box(tokens)
     }
 
+    /// Two colour sets are equal when they hold the same tokens.
     public static func == (lhs: MonarchColors, rhs: MonarchColors) -> Bool {
         lhs.box === rhs.box || lhs.box.tokens == rhs.box.tokens
     }
 
+    /// Hashes the tokens.
     public func hash(into hasher: inout Hasher) { hasher.combine(box.tokens) }
 
     /// The colour for a role, by member name.

@@ -58,10 +58,12 @@ public struct MonarchTheme: Sendable, Hashable {
         self.box = Box(tokens: tokens, typography: typography)
     }
 
+    /// Two themes are equal when they hold the same tokens and typography.
     public static func == (lhs: MonarchTheme, rhs: MonarchTheme) -> Bool {
         lhs.box === rhs.box || (lhs.box.tokens == rhs.box.tokens && lhs.box.typography == rhs.box.typography)
     }
 
+    /// Hashes the tokens and the typography.
     public func hash(into hasher: inout Hasher) {
         hasher.combine(box.tokens)
         hasher.combine(box.typography)
