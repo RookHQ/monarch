@@ -1,5 +1,12 @@
 # @rookcom/monarch-react
 
+## 0.14.12
+
+### Patch Changes
+
+- iOS: `MonarchVirtualMessageList` draws its first-load placeholder with the light skeleton rows, so opening a
+  conversation no longer overflows the stack on iOS 26.1. No change to the React components.
+
 ## 0.14.11
 
 ### Patch Changes

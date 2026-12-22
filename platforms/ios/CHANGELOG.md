@@ -8,6 +8,8 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.12 - 2026-12-21
+
 ### Fixed
 
 - `MonarchVirtualMessageList` draws the loading state with `MonarchLoadingState` skeleton rows in place of four full
