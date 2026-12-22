@@ -8,6 +8,15 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.12 - 2026-12-21
+
+### Fixed
+
+- `MonarchVirtualMessageList` draws the loading state with `MonarchLoadingState` skeleton rows in place of four full
+  `MonarchMessageRow`s, and `MonarchMessageRow` builds its row from smaller parts. On iOS 26.1 the first-load
+  placeholder overflowed the main thread's stack (a crash when a conversation opened). Looks and behaviour are
+  otherwise unchanged.
+
 ## 0.14.11 - 2026-12-10
 
 ## 0.14.10 - 2026-12-06

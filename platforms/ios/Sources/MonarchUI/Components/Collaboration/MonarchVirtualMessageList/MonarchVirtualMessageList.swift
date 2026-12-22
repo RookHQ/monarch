@@ -318,20 +318,10 @@ public struct MonarchVirtualMessageList<
     }
 
     private var placeholder: some View {
-        // The text of these rows is never shown or read: the rows are
-        // redacted and hidden behind one "Loading messages" element.
-        let date = Date(timeIntervalSinceReferenceDate: 0)
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<Tokens.placeholderRows, id: \.self) { _ in
-                MonarchMessageRow(MonarchMessageRowAuthor("Placeholder"), time: date, now: date) {
-                    Text("Placeholder message text on one line")
-                }
-            }
-        }
-        .redacted(reason: .placeholder)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(labels.loading ?? Strings.loading)
+        // Skeleton rows of the loading state, not full message rows: four real rows (each a generic row with the
+        // app's content inside) used so much stack that iOS 26.1 overflowed it while the first messages loaded.
+        MonarchLoadingState(labels.loading ?? Strings.loading, rows: Tokens.placeholderRows)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     // MARK: - Behaviour
