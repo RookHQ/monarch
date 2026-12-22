@@ -8,6 +8,16 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+### Fixed
+
+- `MonarchTheme` and `MonarchColors` hold their token tables in a shared box, so a theme is one pointer wide (it was
+  about 7 KB). Views store and capture the theme, so every component body carried that copy: a `MonarchSectionCard`
+  body was 56 KB and a short screen of nested components overflowed the main thread's 1 MB stack on an iPhone
+  ("Thread stack size exceeded"; the simulator has 8 MB and hid it). The card body is now 4 KB. The look and the way
+  you use both types are unchanged. In the API listing, the token properties of `MonarchTheme` and `MonarchColors`
+  (`tokens`, `colors`, `elevation`, `motion`, `radius`, `spacing`, `typography`) are now read-only computed properties
+  instead of stored `let`s, and both types declare their `==` and `hash(into:)` explicitly.
+
 ## 0.14.12 - 2026-12-21
 
 ### Fixed
