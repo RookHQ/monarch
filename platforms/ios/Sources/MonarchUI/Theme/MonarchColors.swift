@@ -15,21 +15,37 @@ public typealias MonarchColorRole = KeyPath<MonarchColorTokens, MonarchRGBA>
 /// ```
 @dynamicMemberLookup
 public struct MonarchColors: Sendable, Hashable {
+    /// The token colours are held once, in a box. The table is several kilobytes, and a view that stores or
+    /// captures a theme would otherwise carry a copy of it: view bodies would grow to tens of kilobytes and a
+    /// screen of a few nested components could overflow the main thread's 1 MB stack on a device.
+    private let box: Box
+
+    private final class Box: Sendable {
+        let tokens: MonarchColorTokens
+        init(_ tokens: MonarchColorTokens) { self.tokens = tokens }
+    }
+
     /// The token colours this value reads from.
-    public let tokens: MonarchColorTokens
+    public var tokens: MonarchColorTokens { box.tokens }
 
     /// Wraps the colour roles of one theme.
     public init(_ tokens: MonarchColorTokens) {
-        self.tokens = tokens
+        self.box = Box(tokens)
     }
+
+    public static func == (lhs: MonarchColors, rhs: MonarchColors) -> Bool {
+        lhs.box === rhs.box || lhs.box.tokens == rhs.box.tokens
+    }
+
+    public func hash(into hasher: inout Hasher) { hasher.combine(box.tokens) }
 
     /// The colour for a role, by member name.
     public subscript(dynamicMember role: MonarchColorRole) -> Color {
-        Color(monarch: tokens[keyPath: role])
+        Color(monarch: box.tokens[keyPath: role])
     }
 
     /// The colour for a role held in a variable.
     public subscript(role role: MonarchColorRole) -> Color {
-        Color(monarch: tokens[keyPath: role])
+        Color(monarch: box.tokens[keyPath: role])
     }
 }
