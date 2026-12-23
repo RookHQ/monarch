@@ -8,6 +8,8 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.13 - 2026-12-23
+
 ### Fixed
 
 - `MonarchTheme` and `MonarchColors` hold their token tables in a shared box, so a theme is one pointer wide (it was

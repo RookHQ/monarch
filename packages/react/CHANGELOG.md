@@ -1,5 +1,12 @@
 # @rookcom/monarch-react
 
+## 0.14.13
+
+### Patch Changes
+
+- iOS: `MonarchTheme` and `MonarchColors` hold their token tables in a shared box, so a theme is one pointer wide and
+  nested components no longer overflow an iPhone's main thread stack. No change to the React components.
+
 ## 0.14.12
 
 ### Patch Changes

@@ -10,6 +10,10 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.13 - 2026-12-23
+
+- No changes. The version moves with `@rookcom/monarch-react`.
+
 ## 0.14.12 - 2026-12-21
 
 - No changes. The version moves with `@rookcom/monarch-react`.
