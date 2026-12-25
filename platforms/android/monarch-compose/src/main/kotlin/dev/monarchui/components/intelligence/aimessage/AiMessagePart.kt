@@ -13,6 +13,8 @@ import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.files.attachmentchip.MonarchAttachmentChip
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityItem
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityTrace
 import dev.monarchui.components.intelligence.aiartifactcard.MonarchAiArtifactCard
 import dev.monarchui.components.intelligence.aichainofsteps.MonarchAiChainOfSteps
 import dev.monarchui.components.intelligence.aicitation.MonarchAiCitation
@@ -126,6 +128,17 @@ private fun AiMessageQuestion(part: MonarchAiQuestionPart, context: AiMessagePar
         onSkip = context.onSkipQuestion?.let { skip -> { skip(part.id) } },
         readOnly = answer == null,
         labels = context.labels.question,
+    )
+}
+
+/** Everything the reply did, gathered into one line that opens. */
+@Composable
+internal fun AiMessageActivity(parts: List<MonarchAiPart>, context: AiMessagePartContext) {
+    MonarchAiActivityTrace(
+        items = MonarchAiActivityItem.fromParts(parts, context.toolLabels, context.classifyActivityTool),
+        announces = context.announces,
+        toolLabels = context.toolLabels,
+        labels = context.labels.activityTrace,
     )
 }
 

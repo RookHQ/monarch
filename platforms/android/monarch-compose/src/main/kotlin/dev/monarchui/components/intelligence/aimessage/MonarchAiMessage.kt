@@ -37,6 +37,8 @@ import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.identity.avatar.MonarchAvatar
 import dev.monarchui.components.identity.avatar.MonarchAvatarSize
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityItem
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityParts
 import dev.monarchui.components.intelligence.aicitation.MonarchAiCitationDefaults
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiAgentRef
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiArtifactPart
@@ -165,6 +167,11 @@ private typealias Tokens = MonarchAiMessageTokens
  * `null` for other tools.
  * @param errorMessage the options of the error card of an error part: show the service's own message as the
  * description, or replace the title or the description. Called per error.
+ * @param activityVariant `Parts` shows reasoning and tool calls where they happened. `Trace` gathers all of a
+ * reply's reasoning and tool calls into one `MonarchAiActivityTrace` line ("Worked for 42s") that opens, where the
+ * first of them stood. Only in the rich variant; a call waiting for approval keeps its own card.
+ * @param classifyActivityTool for the trace: turns a tool call into a typed line, a search or a file edit.
+ * Return `null` for other tools.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -228,6 +235,8 @@ public fun MonarchAiMessage(
     toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
     toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
     errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
+    activityVariant: MonarchAiMessageActivityVariant = MonarchAiMessageActivityVariant.Parts,
+    classifyActivityTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -271,6 +280,8 @@ public fun MonarchAiMessage(
         toolGroupThreshold = toolGroupThreshold,
         toolFileEdit = toolFileEdit,
         errorMessage = errorMessage,
+        activityVariant = activityVariant,
+        classifyActivityTool = classifyActivityTool,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued
@@ -365,10 +376,12 @@ private fun AiMessageParts(
     context: AiMessagePartContext,
 ) {
     val customs = parts.mapIndexed { index, part -> renderPart?.invoke(part, index) }
+    // One trace for all of the reply's reasoning and tool calls, where the first of them stood.
+    val traced = MonarchAiActivityParts.tracedParts(parts, context.traced) { customs[it] != null }
     // Runs of tool calls fold into one line; a call that needs a decision stays out.
     val runs = Tokens.toolRuns(parts.size, if (context.rich) context.toolGroupThreshold else 0) { index ->
         val part = parts[index]
-        part is MonarchAiToolCallPart && customs[index] == null &&
+        part is MonarchAiToolCallPart && customs[index] == null && index !in traced &&
             !(part.state == MonarchAiToolCallState.PendingApproval && context.approvals)
     }
     var folded = 0
@@ -378,6 +391,7 @@ private fun AiMessageParts(
             val custom = customs[index]
             when {
                 custom != null -> custom()
+                index in traced -> if (index == traced.first()) AiMessageActivity(traced.map(parts::get), context)
                 end != null -> {
                     val run = parts.subList(index, end).filterIsInstance<MonarchAiToolCallPart>()
                     AiMessageToolGroup(run, context)

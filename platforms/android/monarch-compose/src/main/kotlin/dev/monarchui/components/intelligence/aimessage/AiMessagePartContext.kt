@@ -1,5 +1,6 @@
 package dev.monarchui.components.intelligence.aimessage
 
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityItem
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiArtifactPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposalPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiErrorPart
@@ -54,7 +55,12 @@ internal class AiMessagePartContext(
     val toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
     val toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
     val errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
+    val activityVariant: MonarchAiMessageActivityVariant = MonarchAiMessageActivityVariant.Parts,
+    val classifyActivityTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null,
 ) {
+    /** Whether reasoning and tool calls are gathered into one activity trace. */
+    val traced: Boolean get() = rich && activityVariant == MonarchAiMessageActivityVariant.Trace
+
     /** Whether a tool call that waits for approval shows its approval card. */
     val approvals: Boolean get() = onApproveTool != null || onDenyTool != null
 
