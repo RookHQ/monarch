@@ -103,6 +103,7 @@ export default {
         'Model output is untrusted: links pass `isSafeUrl` and get `rel="noopener noreferrer nofollow"`; no raw HTML.',
         'Every part type has a default, and the default is the full component: AiReasoning, AiToolCall (a plain-words name, never the raw tool id as the title), AiSourceList and the AiCitation card. A plan is a read-only step list, or an AiPlan with Approve and Reject once `onApprovePlan` or `onRejectPlan` is given. Artifact, generative UI and edit-proposal parts render once `onOpenArtifact`, `uiRegistry` or `getEditHunks` is given. `renderPart` replaces any of them.',
         '`partsVariant="compact"` keeps the one-line rows for dense surfaces (a side panel, a log).',
+        '`activityVariant="trace"` goes further: all of a reply’s reasoning and tool calls become one AiActivityTrace line (“Worked for 42s”) where the first of them stood, with typed lines for searches and file edits (`activityOptions.classifyTool`). A call waiting for approval keeps its own card.',
         'Three or more tool calls in a row fold into one AiToolCallGroup line (“Ran 4 steps”) that expands to the calls, so a reply that took many steps stays short. `toolGroupMin` changes the threshold (`0` never groups); a call waiting for approval is never folded away.',
       ],
     },
@@ -131,6 +132,12 @@ export default {
           values: ['rich', 'compact'],
           description:
             'How reasoning, tool calls, sources, citations and plans are drawn: the full components (default) or one-line rows.',
+        },
+        {
+          prop: 'activityVariant',
+          values: ['parts', 'trace'],
+          description:
+            'Reasoning and tool calls where they happened (default), or gathered into one AiActivityTrace.',
         },
         {
           prop: 'actionsVisibility',
@@ -253,6 +260,7 @@ export default {
         'copy-button',
         'spinner',
         'avatar',
+        'ai-activity-trace',
         'ai-artifact-card',
         'ai-chain-of-steps',
         'ai-citation',
@@ -284,6 +292,7 @@ export default {
         'Error part retry; `errorMessageProps` (object or function) reach the error card; renderPart override.',
         'A pending tool call renders AiToolApproval when `onApproveTool` or `onDenyTool` is set; `awaiting-result` is labelled.',
         'Three or more tool calls in a row fold into one group; two stay cards; text between calls starts a new run; a waiting call stays out; `toolGroupMin` tunes or turns it off; compact never groups.',
+        '`activityVariant="trace"` gathers reasoning and tool calls into one trace before the text, classifies tools, and leaves a waiting call as its own card.',
         'A `question` part renders AiQuestion: answers and a skip reach `onAnswerQuestion` and `onSkipQuestion`; without a handler it is read-only.',
         '`approvalsVariant="queue"` shows several waiting calls one at a time; the chosen scope reaches `onApproveTool`; a call whose approval expired says so.',
         'Finish notices for `length`, `content-filter` and `refusal`; the retry countdown comes from `retryAfterMs`.',

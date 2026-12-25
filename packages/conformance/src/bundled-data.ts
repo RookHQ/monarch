@@ -118,6 +118,7 @@ export const BUNDLED_COMPONENTS: readonly { readonly name: string; readonly stem
   { name: 'AddressAutocomplete', stem: 'address-autocomplete' },
   { name: 'AgendaList', stem: 'agenda-list' },
   { name: 'AiActionLog', stem: 'ai-action-log' },
+  { name: 'AiActivityTrace', stem: 'ai-activity-trace' },
   { name: 'AiAgentAvatar', stem: 'ai-agent-avatar' },
   { name: 'AiAgentBuilder', stem: 'ai-agent-builder' },
   { name: 'AiAgentCard', stem: 'ai-agent-card' },

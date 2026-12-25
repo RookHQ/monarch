@@ -1781,6 +1781,10 @@ const EXPORT_GROUPS = [
     ],
   },
   { id: 'ai-question', exports: ['AI_QUESTION_MESSAGES', 'AiQuestion'] },
+  {
+    id: 'ai-activity-trace',
+    exports: ['AI_ACTIVITY_TRACE_MESSAGES', 'AiActivityTrace', 'aiActivityFromParts'],
+  },
 ];
 
 /**

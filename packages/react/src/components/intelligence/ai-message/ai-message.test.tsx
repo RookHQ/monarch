@@ -731,6 +731,52 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
     expect(onStop).toHaveBeenCalledWith('plan-1');
   });
 
+  it('activityVariant="trace" gathers reasoning and tool calls into one line; a waiting call keeps its card', async () => {
+    const parts: AiPart[] = [
+      { type: 'reasoning', text: 'Look it up first.', state: 'done', durationMs: 3000 },
+      {
+        type: 'tool-call',
+        id: 's',
+        name: 'search_documents',
+        input: { query: 'launch' },
+        state: 'succeeded',
+        startedAt: '2026-03-02T10:15:00.000Z',
+        endedAt: '2026-03-02T10:15:04.000Z',
+      },
+      { type: 'text', text: 'Here it is.', state: 'done' },
+      { type: 'tool-call', id: 'w', name: 'write_file', input: {}, state: 'succeeded' },
+      { ...pending, id: 'p' },
+    ];
+    const { container } = render(
+      <AiMessageView
+        message={assistant(parts)}
+        activityVariant="trace"
+        onApproveTool={() => {}}
+        activityOptions={{
+          classifyTool: (part) =>
+            part.name === 'search_documents'
+              ? { kind: 'search', id: part.id, query: 'launch', sourceCount: 2, durationMs: 4000 }
+              : undefined,
+        }}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-message__activity')).toHaveLength(1);
+    expect(container.querySelector('.mn-ai-message__thinking')).toBeNull();
+    expect(container.querySelector('.mn-ai-message__tool-call')).toBeNull();
+    // The trace stands where the first of them stood: before the text.
+    const order = Array.from(
+      container.querySelectorAll('.mn-ai-message__activity, .mn-ai-message__text'),
+    ).map((el) => el.className.includes('__activity'));
+    expect(order).toEqual([true, false]);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByText('Worked for 7s'));
+    const lines = within(screen.getByRole('list', { name: 'Activity' })).getAllByRole('listitem');
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toHaveTextContent('Searched for “launch”');
+    expect(lines[1]).toHaveTextContent('2 sources');
+    expect(lines[2]).toHaveTextContent('Write file');
+  });
+
   it('a call whose approval expired says so in its row', () => {
     render(
       <AiMessageView

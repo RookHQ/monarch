@@ -51,6 +51,12 @@ import {
   type AiToolCallPart,
   type AiToolCallState,
 } from '../ai-conversation/index.js';
+import {
+  AiActivityTrace,
+  aiActivityFromParts,
+  type AiActivityFromPartsOptions,
+  type AiActivityTraceProps,
+} from '../ai-activity-trace/index.js';
 import { AiArtifactCard } from '../ai-artifact-card/index.js';
 import { AiCitation, type AiCitationProps } from '../ai-citation/index.js';
 import { AiPlan, type AiPlanProps, type AiPlanStep } from '../ai-plan/index.js';
@@ -379,6 +385,17 @@ export interface AiMessageViewProps extends Omit<
   /** Extra AiToolCall props for `rich` tool calls: `toolLabels`, `describeTool`, `icon`, `messages`… */
   toolCallProps?: Partial<Omit<AiToolCallProps, 'part'>> | undefined;
   /**
+   * `parts` (default) shows reasoning and tool calls where they happened.
+   * `trace` gathers all of a reply's reasoning and tool calls into one
+   * AiActivityTrace line ("Worked for 42s", expandable) where the first of
+   * them stood. `rich` only; a call waiting for approval keeps its own card.
+   */
+  activityVariant?: AiMessageActivityVariant | undefined;
+  /** For `trace`: turns tool calls into typed lines (`classifyTool`) and names tools. */
+  activityOptions?: AiActivityFromPartsOptions | undefined;
+  /** Extra AiActivityTrace props: `defaultOpen`, `durationMs`, `messages`… */
+  activityTraceProps?: Partial<Omit<AiActivityTraceProps, 'items'>> | undefined;
+  /**
    * From how many tool calls in a row they fold into one AiToolCallGroup line
    * ("Ran 4 steps", expandable). Default 3; `0` never groups. `rich` only. A
    * call waiting for approval is never folded away.
@@ -442,6 +459,9 @@ export interface AiMessageViewProps extends Omit<
 
 /** The AiErrorMessage props AiMessageView passes through; it sets `code` and `details` from the part. */
 export type AiMessageErrorProps = Partial<Omit<AiErrorMessageProps, 'code' | 'details'>>;
+
+/** Where AiMessageView shows a reply's reasoning and tool calls: in place, or in one trace. */
+export type AiMessageActivityVariant = 'parts' | 'trace';
 
 /** The AiPlan props AiMessageView passes through. */
 export type AiMessagePlanProps = Partial<Omit<AiPlanProps, 'part' | 'onApprove' | 'onReject'>>;
@@ -740,6 +760,9 @@ export const AiMessageView = memo(
       toolCallProps,
       toolGroupMin = 3,
       toolGroupProps,
+      activityVariant = 'parts',
+      activityOptions,
+      activityTraceProps,
       reasoningProps,
       sourceListProps,
       citationProps,
@@ -1062,10 +1085,23 @@ export const AiMessageView = memo(
     const customs = message.parts.map((part, index) =>
       renderPart ? renderPart(part, index, message) : undefined,
     );
+    // One trace for all of the reply's reasoning and tool calls, where the first of them stood.
+    const traced: number[] = [];
+    if (rich && activityVariant === 'trace')
+      message.parts.forEach((part, index) => {
+        if (customs[index] !== undefined) return;
+        if (
+          part.type === 'reasoning' ||
+          (part.type === 'tool-call' && part.state !== 'pending-approval')
+        )
+          traced.push(index);
+      });
+    const inTrace = new Set(traced);
     // Runs of tool calls fold into one line; a call that needs a decision stays out.
     const foldable = (part: AiPart, index: number): part is AiToolCallPart =>
       rich &&
       toolGroupMin > 0 &&
+      !inTrace.has(index) &&
       part.type === 'tool-call' &&
       customs[index] === undefined &&
       !(part.state === 'pending-approval' && approvals);
@@ -1089,6 +1125,23 @@ export const AiMessageView = memo(
     const content = message.parts.map((part, index) => {
       const custom = customs[index];
       if (custom !== undefined) return <Fragment key={`custom-${index}`}>{custom}</Fragment>;
+      if (inTrace.has(index)) {
+        if (traced[0] !== index) return null;
+        return (
+          <AiActivityTrace
+            key="activity"
+            announce={announce}
+            locale={locale}
+            toolLabels={toolApprovalProps?.toolLabels}
+            {...activityTraceProps}
+            className={cx('mn-ai-message__activity', activityTraceProps?.className)}
+            items={aiActivityFromParts(
+              traced.map((i) => message.parts[i] as AiPart),
+              { toolLabels: toolApprovalProps?.toolLabels, ...activityOptions },
+            )}
+          />
+        );
+      }
       if (folded.has(index)) return null;
       const run = groupAt.get(index);
       if (run)

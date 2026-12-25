@@ -173,6 +173,7 @@ export {
   type AiFinishNoticeReason,
   type AiMessagePartsVariant,
   type AiMessageApprovalsVariant,
+  type AiMessageActivityVariant,
   type AiMessageErrorProps,
   type AiMessagePlanProps,
   type AiMessagePropsInput,
@@ -1173,3 +1174,19 @@ export {
   type AiQuestionMessages,
   type AiQuestionProps,
 } from '../components/intelligence/ai-question/index.js';
+export {
+  AI_ACTIVITY_TRACE_MESSAGES,
+  AiActivityTrace,
+  aiActivityFromParts,
+  type AiActivityEdit,
+  type AiActivityFromPartsOptions,
+  type AiActivityItem,
+  type AiActivityKind,
+  type AiActivityReasoning,
+  type AiActivitySearch,
+  type AiActivityState,
+  type AiActivityStep,
+  type AiActivityTool,
+  type AiActivityTraceMessages,
+  type AiActivityTraceProps,
+} from '../components/intelligence/ai-activity-trace/index.js';

@@ -26,10 +26,10 @@ enters Monarch.
 | ---------------------- | -------- | -------------------- | ------------------------ | ------------------------ |
 | implemented-complete   | 2        | 0                    | 1                        | 3                        |
 | implemented-incomplete | 86       | 0                    | 16                       | 4                        |
-| missing                | 0        | 1                    | 0                        | 0                        |
+| missing                | 0        | 0                    | 0                        | 0                        |
 | product-extension      | 0        | 0                    | 0                        | 0                        |
 | not-evidenced          | 0        | 0                    | 0                        | 0                        |
-| not-assessed           | 0        | 395                  | 0                        | 13                       |
+| not-assessed           | 0        | 396                  | 0                        | 13                       |
 
 <!-- /generated:gap-summary -->
 
