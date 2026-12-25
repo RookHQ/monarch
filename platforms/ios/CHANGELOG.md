@@ -8,6 +8,12 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+### Fixed
+
+- The spinner turns with an implicit animation, so a transaction that disables animations holds the ring still. It
+  turns as before in an app. The snapshot of a loading component no longer depends on where the ring was when it
+  was drawn.
+
 ## 0.14.13 - 2026-12-23
 
 ### Fixed
