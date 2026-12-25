@@ -182,6 +182,8 @@ describe('AiPlan', () => {
   it('renders on the server', () => {
     const html = renderToString(<AiPlan part={part} />);
     expect(html).toContain('mn-ai-plan');
+    // Step text, typed or written by the model, takes its own direction.
+    expect(html).toContain('dir="auto"');
     expect(html).toContain('Proposed plan');
   });
 });

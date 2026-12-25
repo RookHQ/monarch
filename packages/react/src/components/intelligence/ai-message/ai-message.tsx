@@ -534,7 +534,9 @@ function ToolRow({ part, m }: { part: AiToolCallPart; m: Omit<AiMessageViewMessa
         <span className="mn-ai-message__tool-duration">{m.duration(seconds(ms))}</span>
       ) : null}
       {part.state === 'failed' && part.error ? (
-        <span className="mn-ai-message__tool-error">{part.error}</span>
+        <span className="mn-ai-message__tool-error" dir="auto">
+          {part.error}
+        </span>
       ) : null}
     </div>
   );
@@ -1241,6 +1243,7 @@ function EditForm({
       <textarea
         ref={ref}
         className="mn-ai-message__edit-input"
+        dir="auto"
         aria-label={m.editLabel}
         aria-describedby={hintId}
         value={value}

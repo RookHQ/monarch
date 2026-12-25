@@ -416,6 +416,8 @@ describe('AiPromptInput', () => {
     );
     expect(html).toContain('mn-ai-prompt-input');
     expect(html).toContain('0 / 100');
+    // What a person types takes its own direction.
+    expect(html).toMatch(/<textarea[^>]*dir="auto"/);
   });
 });
 

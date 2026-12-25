@@ -500,7 +500,7 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
         </div>
       </details>
       {part.state === 'failed' && part.error ? (
-        <p className="mn-ai-tool-call__error">
+        <p className="mn-ai-tool-call__error" dir="auto">
           <span className="mn-visually-hidden">{messages.error}: </span>
           {part.error}
         </p>

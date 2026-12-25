@@ -731,6 +731,8 @@ export const AiPromptInput = forwardRef<HTMLDivElement, AiPromptInputProps>(func
           )
         ) : null}
         <textarea
+          // What a person types takes its own direction, whatever the interface's.
+          dir="auto"
           {...textareaProps}
           ref={(el) => {
             area.current = el;

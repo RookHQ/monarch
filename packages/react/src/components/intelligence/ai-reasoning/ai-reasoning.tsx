@@ -180,6 +180,7 @@ export const AiReasoning = forwardRef<HTMLDivElement, AiReasoningProps>(function
         </summary>
         <AiStreamingText
           className="mn-ai-reasoning__body"
+          dir="auto"
           text={part.text}
           streaming={streaming}
           announce={false}

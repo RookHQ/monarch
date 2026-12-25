@@ -192,6 +192,7 @@ export default {
       role: 'Native `<details>`/`<summary>` disclosure',
       name: 'The summary row: the humanized summary, the state text and the duration',
       items: [
+        'The summary and the error text have `dir="auto"`; input and output stay left-to-right code. The chevron mirrors with `:dir(rtl)`.',
         'State icons are `aria-hidden`; the state word carries the meaning.',
         'A hidden polite `role="status"` announces state changes; turn it off with `announce={false}` when a thread already announces them.',
         'The error line is prefixed with a hidden “Error:”.',

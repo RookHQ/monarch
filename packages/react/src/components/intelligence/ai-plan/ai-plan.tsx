@@ -294,6 +294,7 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
                   }}
                   size="sm"
                   className="mn-ai-plan__input"
+                  dir="auto"
                   value={step.label}
                   placeholder={m.stepPlaceholder}
                   aria-label={m.stepLabel(index + 1)}

@@ -172,6 +172,7 @@ export default {
       role: 'group',
       name: 'The title, default "Proposed plan"; described by the human-in-the-loop copy',
       items: [
+        'Step fields and step labels have `dir="auto"`: a plan written in a right-to-left language reads correctly in a left-to-right interface.',
         'Step fields are named "Step 1", "Step 2" …; remove buttons "Remove <step>"; handles "Reorder <step>".',
         'Moves, removals and the decision are announced politely; the reorder announcements come from ReorderableList.',
         'Focus never gets lost: it follows added and removed steps and lands on the plan after a decision.',
@@ -254,6 +255,7 @@ export default {
     },
     testing: {
       unit: [
+        'Step fields and step labels have `dir="auto"`.',
         'Renders a named group described by the human-in-the-loop copy, with one named field per step; ref and props forwarding.',
         'Inline edits report the draft through `onChange`.',
         'Reorders with move buttons and the keyboard handle.',

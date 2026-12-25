@@ -315,6 +315,7 @@ export default {
       role: 'textbox',
       name: '`label`, a real `<label>` that is visually hidden unless `showLabel`.',
       items: [
+        'The textarea has `dir="auto"`: a prompt typed in a right-to-left language reads correctly in a left-to-right interface, and the other way round. While it is empty the placeholder follows the interface.',
         'A visually hidden hint (“Enter to send, Shift+Enter for a new line.”, plus “Escape stops the response.” while busy) is the textarea’s description, with the counter and the disabled reason.',
         'The counter is read as “120 of 4000 characters”; reaching the warning threshold or going over is announced once, politely, never per keystroke.',
         'Attaching and removing files is announced politely; removing a chip moves focus to the next chip or back to the textarea.',
@@ -415,6 +416,7 @@ export default {
     },
     testing: {
       unit: [
+        'The textarea has `dir="auto"`: typed text takes its own direction; empty, it follows the interface.',
         'Enter sends, Shift+Enter adds a line, and the box clears; whitespace-only prompts are not sent.',
         '`avoidKeyboard`: off by default; on, the root gets `--mn-keyboard-inset` and `data-keyboard` from a stand-in `visualViewport`; the stylesheet uses the safe-area inset.',
         '`submitOn="mod-enter"`: Enter adds a line, Ctrl/⌘+Enter sends.',
