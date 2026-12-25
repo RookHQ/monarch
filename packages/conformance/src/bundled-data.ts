@@ -22,8 +22,8 @@ export interface ColourToken {
 
 export const BUNDLED_COMPATIBILITY: Compatibility = {
   packages: {
-    '@rookcom/monarch-tokens': { current: '0.5.7', supported: '>=0.5.0 <0.6.0', deprecated: [] },
-    '@rookcom/monarch-react': { current: '0.14.13', supported: '>=0.14.0 <0.15.0', deprecated: [] },
+    '@rookcom/monarch-tokens': { current: '0.5.8', supported: '>=0.5.0 <0.6.0', deprecated: [] },
+    '@rookcom/monarch-react': { current: '0.14.14', supported: '>=0.14.0 <0.15.0', deprecated: [] },
     '@rookcom/monarch-conformance': {
       current: '0.5.5',
       supported: '>=0.5.0 <0.6.0',

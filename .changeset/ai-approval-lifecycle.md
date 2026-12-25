@@ -1,5 +1,0 @@
----
-'@rookcom/monarch-react': patch
----
-
-Approval lifecycle for tool calls. `AiToolApproval` takes a deadline (`expiresAt`, or `part.approvalExpiresAt`) with a visible countdown that is announced at one minute, 30 and 10 seconds, then becomes `expired` and can no longer be approved (`onExpire`); shows `timed-out` and `failed` outcomes (`outcome`, or `part.approvalOutcome`); offers a scope choice with `scopes` ("Just this once", "For this session", "Always", in place of the checkbox; never for destructive risk) and passes it as `onApprove(input, { scope })`; and has an opt-in `approveShortcut` (Ctrl+Enter or ⌘ Enter) for low and medium risk only. New `AiToolApprovalQueue` shows several waiting calls one at a time ("1 of 3"). `useAiConversation` gains `approveTool(id, input, { scope })` and `expireTool(id, outcome?)`; `AiToolCallPart` gains `approvalExpiresAt`, `approvalOutcome` and `approvalScope`; `AiToolResponse` gains `scope` and `outcome`. `AiMessageView` gains `onExpireTool`, `approvalsVariant` and `approvalQueueMessages`, and `AiToolCall` says "Approval expired" for such a call.

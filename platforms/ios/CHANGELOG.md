@@ -6,7 +6,7 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
-## Unreleased
+## 0.14.14 - 2026-12-25
 
 ### Added
 

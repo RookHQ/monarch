@@ -8,7 +8,7 @@ Monarch for Android has the version of `@rookcom/monarch-react`, in the
 version of both artifacts. The rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
-## Unreleased
+## 0.14.14 - 2026-12-25
 
 - `MonarchSearchBar`: the input is a pill, matching its surface, so its corners are no longer cut off. With results open the surface has card corners.
 - `MonarchDateField`: new `latest` sets the last day that can be picked, such as today for a date of birth.
