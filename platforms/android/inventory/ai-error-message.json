@@ -14,9 +14,11 @@
   "whenToUse": "In place of, or at the end of, an assistant reply that failed: a rate limit, a conversation that is too long, a safety block, a lost connection or a failed tool.",
   "whenNotToUse": "For a failure outside an AI conversation use MonarchInlineErrorRetry or MonarchBanner. For a whole screen that failed to load use MonarchErrorState.",
   "api": [
-    "@Composable fun MonarchAiErrorMessage(modifier: Modifier = Modifier, kind: MonarchAiErrorKind = MonarchAiErrorKind.Unknown, title: String? = null, message: String? = null, details: String? = null, retryAfterMillis: Long? = null, retrying: Boolean = false, announce: Boolean = true, icon: (@Composable () -> Unit)? = null, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (() -> Unit)? = null, onEditPrompt: (() -> Unit)? = null, onSwitchModel: (() -> Unit)? = null, onNewConversation: (() -> Unit)? = null, onSummarize: (() -> Unit)? = null, actions: (@Composable FlowRowScope.() -> Unit)? = null)",
+    "@Composable fun MonarchAiErrorMessage(modifier: Modifier = Modifier, kind: MonarchAiErrorKind = MonarchAiErrorKind.Unknown, title: String? = null, message: String? = null, details: String? = null, retryAfterMillis: Long? = null, retrying: Boolean = false, announce: Boolean = true, icon: (@Composable () -> Unit)? = null, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (() -> Unit)? = null, onEditPrompt: (() -> Unit)? = null, onSwitchModel: (() -> Unit)? = null, onNewConversation: (() -> Unit)? = null, onSummarize: (() -> Unit)? = null, detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure, actions: (@Composable FlowRowScope.() -> Unit)? = null)",
     "enum class MonarchAiErrorKind { RateLimit, ContextOverflow, SafetyBlock, Network, ToolFailure, Unknown; companion object { fun fromCode(code: String?): MonarchAiErrorKind } }",
-    "class MonarchAiErrorMessageLabels(tone: String? = null, retry: String? = null, retryIn: ((seconds: Int) -> String)? = null, retryReady: String? = null, editPrompt: String? = null, switchModel: String? = null, newConversation: String? = null, summarize: String? = null, details: String? = null)"
+    "class MonarchAiErrorMessageLabels(tone: String? = null, retry: String? = null, retryIn: ((seconds: Int) -> String)? = null, retryReady: String? = null, editPrompt: String? = null, switchModel: String? = null, newConversation: String? = null, summarize: String? = null, details: String? = null)",
+    "enum class MonarchAiErrorDetailsPlacement { Disclosure, Description }",
+    "class MonarchAiErrorMessageOptions(detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure, title: String? = null, message: String? = null)"
   ],
   "options": [
     {
@@ -114,6 +116,12 @@
       "type": "(@Composable FlowRowScope.() -> Unit)?",
       "default": "null",
       "description": "Extra actions after the built-in ones."
+    },
+    {
+      "name": "detailsPlacement",
+      "type": "MonarchAiErrorDetailsPlacement",
+      "default": "MonarchAiErrorDetailsPlacement.Disclosure",
+      "description": "Where details goes. Disclosure keeps it collapsed under Technical details. Description shows it as the description in place of the kind's built-in text, for a service that already writes messages people can read; a message still wins, and then details stays in the disclosure."
     }
   ],
   "states": [
@@ -132,6 +140,10 @@
     {
       "name": "details expanded",
       "description": "The technical details are shown in code type in a bordered box."
+    },
+    {
+      "name": "service message as description",
+      "description": "With detailsPlacement = Description the details are the description and there is no disclosure."
     }
   ],
   "appearance": "The surface of MonarchBanner: the subtle fill and the border of the warning or danger tone, the strong role of the tone for the icon, default text for the title and muted text for the description. The first action is a primary button, the others secondary. The details box is the surface role with the default border.",
@@ -149,7 +161,8 @@
     "onSummarize is ignored unless the kind is ContextOverflow.",
     "A non-positive retryAfterMillis is no countdown.",
     "A code that matches several rules takes the first: rate limit, then context, safety, tool, network.",
-    "Long titles, messages and details wrap; details keep their line breaks."
+    "Long titles, messages and details wrap; details keep their line breaks.",
+    "Empty details with detailsPlacement = Description keep the built-in description."
   ],
   "tests": [
     "MonarchAiErrorMessageTest",

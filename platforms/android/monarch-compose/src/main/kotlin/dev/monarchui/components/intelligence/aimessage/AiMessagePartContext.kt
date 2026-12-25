@@ -2,6 +2,7 @@ package dev.monarchui.components.intelligence.aimessage
 
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiArtifactPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposalPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiErrorPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFilePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
@@ -12,6 +13,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessageOptions
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
@@ -51,6 +53,7 @@ internal class AiMessagePartContext(
     val onSkipQuestion: ((questionId: String) -> Unit)? = null,
     val toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
     val toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
+    val errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
 ) {
     /** Whether a tool call that waits for approval shows its approval card. */
     val approvals: Boolean get() = onApproveTool != null || onDenyTool != null

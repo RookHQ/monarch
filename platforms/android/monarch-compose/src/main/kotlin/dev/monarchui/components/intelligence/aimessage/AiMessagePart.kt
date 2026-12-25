@@ -34,6 +34,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPar
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiUiPart
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditProposal
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorDetailsPlacement
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorKind
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessage
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiGenerativeUi
@@ -255,9 +256,13 @@ private fun AiMessageError(part: MonarchAiErrorPart, context: AiMessagePartConte
     var shown by rememberSaveable(part.code, part.message) { mutableStateOf(false) }
     val announce = remember(part.code, part.message) { context.announces && !shown }
     SideEffect { shown = true }
+    val options = context.errorMessage?.invoke(part)
     MonarchAiErrorMessage(
         kind = MonarchAiErrorKind.fromCode(part.code),
+        title = options?.title,
+        message = options?.message,
         details = part.message,
+        detailsPlacement = options?.detailsPlacement ?: MonarchAiErrorDetailsPlacement.Disclosure,
         retryAfterMillis = part.retryAfterMs,
         announce = announce,
         labels = context.labels.error,

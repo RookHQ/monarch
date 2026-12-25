@@ -13,6 +13,16 @@ internal enum class MonarchAiErrorAction { Retry, EditPrompt, SwitchModel, NewCo
 
 /** Component tokens and the pure logic of MonarchAiErrorMessage. */
 internal object MonarchAiErrorMessageTokens {
+    /**
+     * Whether the details stand in for the description: asked to, there are details, and the app gave no message
+     * of its own (which wins, and then the details stay in the disclosure).
+     */
+    fun detailsAsDescription(
+        placement: MonarchAiErrorDetailsPlacement,
+        message: String?,
+        details: String?,
+    ): Boolean = placement == MonarchAiErrorDetailsPlacement.Description && message == null && !details.isNullOrEmpty()
+
     val HorizontalPadding: Dp = MonarchTokens.Space.space4.dp
     val VerticalPadding: Dp = MonarchTokens.Space.space3.dp
     val ContentGap: Dp = MonarchTokens.Space.space3.dp

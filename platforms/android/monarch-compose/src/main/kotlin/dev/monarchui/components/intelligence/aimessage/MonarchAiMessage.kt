@@ -42,6 +42,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiAgentRef
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiArtifactPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiConversationMessage
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposalPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiErrorPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFilePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFinishReason
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
@@ -56,6 +57,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprova
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessageOptions
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageAction
@@ -161,6 +163,8 @@ private typealias Tokens = MonarchAiMessageTokens
  * folded away.
  * @param toolFileEdit marks a tool call of the rich variant as a file edit ("Edited plan.md +12 −3"). Return
  * `null` for other tools.
+ * @param errorMessage the options of the error card of an error part: show the service's own message as the
+ * description, or replace the title or the description. Called per error.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -223,6 +227,7 @@ public fun MonarchAiMessage(
     onSkipQuestion: ((questionId: String) -> Unit)? = null,
     toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
     toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
+    errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -265,6 +270,7 @@ public fun MonarchAiMessage(
         onSkipQuestion = onSkipQuestion,
         toolGroupThreshold = toolGroupThreshold,
         toolFileEdit = toolFileEdit,
+        errorMessage = errorMessage,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued

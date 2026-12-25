@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiConversationMessage
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiErrorPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
@@ -23,6 +24,8 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStepSta
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorDetailsPlacement
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessageOptions
 import dev.monarchui.components.intelligence.aimessage.MonarchAiMessage
 import dev.monarchui.components.intelligence.aimessage.MonarchAiMessagePartsVariant
 import dev.monarchui.components.intelligence.aimessage.MonarchAiMessageTokens
@@ -176,6 +179,24 @@ class MonarchAiMessagePartsTest {
         }
         rule.onNodeWithText("Approve plan").assertDoesNotExist()
         rule.onNodeWithText("Proposed plan").assertDoesNotExist()
+    }
+
+    @Test
+    fun theErrorCardOptionsArePassedThroughPerError() {
+        val error = MonarchAiErrorPart(code = "rate_limited", message = "Zu viele Anfragen.", retryable = false)
+        rule.setMonarchContent {
+            MonarchAiMessage(
+                message = reply(error),
+                showActions = false,
+                errorMessage = { part ->
+                    assertEquals(error, part)
+                    MonarchAiErrorMessageOptions(MonarchAiErrorDetailsPlacement.Description, title = "Bitte warten")
+                },
+            )
+        }
+        rule.onNodeWithText("Bitte warten", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Zu viele Anfragen.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Technical details").assertDoesNotExist()
     }
 
     @Test

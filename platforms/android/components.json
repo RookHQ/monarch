@@ -6638,9 +6638,11 @@
     "whenToUse": "In place of, or at the end of, an assistant reply that failed: a rate limit, a conversation that is too long, a safety block, a lost connection or a failed tool.",
     "whenNotToUse": "For a failure outside an AI conversation use MonarchInlineErrorRetry or MonarchBanner. For a whole screen that failed to load use MonarchErrorState.",
     "api": [
-      "@Composable fun MonarchAiErrorMessage(modifier: Modifier = Modifier, kind: MonarchAiErrorKind = MonarchAiErrorKind.Unknown, title: String? = null, message: String? = null, details: String? = null, retryAfterMillis: Long? = null, retrying: Boolean = false, announce: Boolean = true, icon: (@Composable () -> Unit)? = null, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (() -> Unit)? = null, onEditPrompt: (() -> Unit)? = null, onSwitchModel: (() -> Unit)? = null, onNewConversation: (() -> Unit)? = null, onSummarize: (() -> Unit)? = null, actions: (@Composable FlowRowScope.() -> Unit)? = null)",
+      "@Composable fun MonarchAiErrorMessage(modifier: Modifier = Modifier, kind: MonarchAiErrorKind = MonarchAiErrorKind.Unknown, title: String? = null, message: String? = null, details: String? = null, retryAfterMillis: Long? = null, retrying: Boolean = false, announce: Boolean = true, icon: (@Composable () -> Unit)? = null, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (() -> Unit)? = null, onEditPrompt: (() -> Unit)? = null, onSwitchModel: (() -> Unit)? = null, onNewConversation: (() -> Unit)? = null, onSummarize: (() -> Unit)? = null, detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure, actions: (@Composable FlowRowScope.() -> Unit)? = null)",
       "enum class MonarchAiErrorKind { RateLimit, ContextOverflow, SafetyBlock, Network, ToolFailure, Unknown; companion object { fun fromCode(code: String?): MonarchAiErrorKind } }",
-      "class MonarchAiErrorMessageLabels(tone: String? = null, retry: String? = null, retryIn: ((seconds: Int) -> String)? = null, retryReady: String? = null, editPrompt: String? = null, switchModel: String? = null, newConversation: String? = null, summarize: String? = null, details: String? = null)"
+      "class MonarchAiErrorMessageLabels(tone: String? = null, retry: String? = null, retryIn: ((seconds: Int) -> String)? = null, retryReady: String? = null, editPrompt: String? = null, switchModel: String? = null, newConversation: String? = null, summarize: String? = null, details: String? = null)",
+      "enum class MonarchAiErrorDetailsPlacement { Disclosure, Description }",
+      "class MonarchAiErrorMessageOptions(detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure, title: String? = null, message: String? = null)"
     ],
     "options": [
       {
@@ -6738,6 +6740,12 @@
         "type": "(@Composable FlowRowScope.() -> Unit)?",
         "default": "null",
         "description": "Extra actions after the built-in ones."
+      },
+      {
+        "name": "detailsPlacement",
+        "type": "MonarchAiErrorDetailsPlacement",
+        "default": "MonarchAiErrorDetailsPlacement.Disclosure",
+        "description": "Where details goes. Disclosure keeps it collapsed under Technical details. Description shows it as the description in place of the kind's built-in text, for a service that already writes messages people can read; a message still wins, and then details stays in the disclosure."
       }
     ],
     "states": [
@@ -6756,6 +6764,10 @@
       {
         "name": "details expanded",
         "description": "The technical details are shown in code type in a bordered box."
+      },
+      {
+        "name": "service message as description",
+        "description": "With detailsPlacement = Description the details are the description and there is no disclosure."
       }
     ],
     "appearance": "The surface of MonarchBanner: the subtle fill and the border of the warning or danger tone, the strong role of the tone for the icon, default text for the title and muted text for the description. The first action is a primary button, the others secondary. The details box is the surface role with the default border.",
@@ -6773,7 +6785,8 @@
       "onSummarize is ignored unless the kind is ContextOverflow.",
       "A non-positive retryAfterMillis is no countdown.",
       "A code that matches several rules takes the first: rate limit, then context, safety, tool, network.",
-      "Long titles, messages and details wrap; details keep their line breaks."
+      "Long titles, messages and details wrap; details keep their line breaks.",
+      "Empty details with detailsPlacement = Description keep the built-in description."
     ],
     "tests": [
       "MonarchAiErrorMessageTest",
@@ -9614,7 +9627,7 @@
     "whenToUse": "For each message of a conversation driven by MonarchAiConversation, in the app's LazyColumn of messages, so every part type gets the matching Monarch component.",
     "whenNotToUse": "For a single answer outside a conversation use MonarchAiStreamingText or MonarchAiStructuredAnswer; for a whole thread with its input use the conversation components around a LazyColumn of these messages.",
     "api": [
-      "@ExperimentalMonarchApi @Composable fun MonarchAiMessage(message: MonarchAiConversationMessage, modifier: Modifier = Modifier, agent: MonarchAiAgentRef? = null, agentImage: Painter? = null, announces: Boolean = true, showTimestamp: Boolean = true, timeZone: String? = null, is24Hour: Boolean? = null, showActions: Boolean = true, copyable: Boolean = true, editing: Boolean = false, speaking: Boolean = false, onCopy: ((String) -> Unit)? = null, onRegenerate: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onFeedback: ((MonarchAiMessageFeedback?) -> Unit)? = null, onShare: (() -> Unit)? = null, onReadAloud: ((speaking: Boolean) -> Unit)? = null, onBranch: ((index: Int) -> Unit)? = null, onRetry: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onCancelQueued: (() -> Unit)? = null, onForgetMemory: ((id: String) -> Unit)? = null, onEditMemory: ((id: String, text: String) -> Unit)? = null, onApproveTool: ((toolCallId: String, input: MonarchAiJSON?) -> Unit)? = null, onDenyTool: ((toolCallId: String, reason: String?) -> Unit)? = null, onAlwaysAllowTool: ((toolName: String) -> Unit)? = null, onEditSubmit: ((String) -> Unit)? = null, onEditCancel: (() -> Unit)? = null, onOpenArtifact: ((MonarchAiArtifactPart) -> Unit)? = null, onOpenFile: ((MonarchAiFilePart) -> Unit)? = null, onOpenSource: ((MonarchAiSourcePart) -> Unit)? = null, onOpenLink: ((url: String) -> Unit)? = null, uiRegistry: MonarchAiUiRegistry? = null, onUiAction: ((MonarchAiUiAction) -> Unit)? = null, editHunks: ((MonarchAiEditProposalPart) -> List<MonarchAiEditHunk>?)? = null, renderPart: ((part: MonarchAiPart, index: Int) -> (@Composable () -> Unit)?)? = null, agentIcon: (@Composable () -> Unit)? = null, actionIcon: (@Composable (action: MonarchAiMessageAction, active: Boolean) -> Unit)? = null, moreIcon: (@Composable () -> Unit)? = null, previousVersionIcon: (@Composable () -> Unit)? = null, nextVersionIcon: (@Composable () -> Unit)? = null, partsVariant: MonarchAiMessagePartsVariant = MonarchAiMessagePartsVariant.Rich, toolLabels: Map<String, String> = emptyMap(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null, onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null, toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null, onExpireTool: ((toolCallId: String) -> Unit)? = null, onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null, onSkipQuestion: ((questionId: String) -> Unit)? = null, toolGroupThreshold: Int = 3, toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null, labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null)",
+      "@ExperimentalMonarchApi @Composable fun MonarchAiMessage(message: MonarchAiConversationMessage, modifier: Modifier = Modifier, agent: MonarchAiAgentRef? = null, agentImage: Painter? = null, announces: Boolean = true, showTimestamp: Boolean = true, timeZone: String? = null, is24Hour: Boolean? = null, showActions: Boolean = true, copyable: Boolean = true, editing: Boolean = false, speaking: Boolean = false, onCopy: ((String) -> Unit)? = null, onRegenerate: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onFeedback: ((MonarchAiMessageFeedback?) -> Unit)? = null, onShare: (() -> Unit)? = null, onReadAloud: ((speaking: Boolean) -> Unit)? = null, onBranch: ((index: Int) -> Unit)? = null, onRetry: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onCancelQueued: (() -> Unit)? = null, onForgetMemory: ((id: String) -> Unit)? = null, onEditMemory: ((id: String, text: String) -> Unit)? = null, onApproveTool: ((toolCallId: String, input: MonarchAiJSON?) -> Unit)? = null, onDenyTool: ((toolCallId: String, reason: String?) -> Unit)? = null, onAlwaysAllowTool: ((toolName: String) -> Unit)? = null, onEditSubmit: ((String) -> Unit)? = null, onEditCancel: (() -> Unit)? = null, onOpenArtifact: ((MonarchAiArtifactPart) -> Unit)? = null, onOpenFile: ((MonarchAiFilePart) -> Unit)? = null, onOpenSource: ((MonarchAiSourcePart) -> Unit)? = null, onOpenLink: ((url: String) -> Unit)? = null, uiRegistry: MonarchAiUiRegistry? = null, onUiAction: ((MonarchAiUiAction) -> Unit)? = null, editHunks: ((MonarchAiEditProposalPart) -> List<MonarchAiEditHunk>?)? = null, renderPart: ((part: MonarchAiPart, index: Int) -> (@Composable () -> Unit)?)? = null, agentIcon: (@Composable () -> Unit)? = null, actionIcon: (@Composable (action: MonarchAiMessageAction, active: Boolean) -> Unit)? = null, moreIcon: (@Composable () -> Unit)? = null, previousVersionIcon: (@Composable () -> Unit)? = null, nextVersionIcon: (@Composable () -> Unit)? = null, partsVariant: MonarchAiMessagePartsVariant = MonarchAiMessagePartsVariant.Rich, toolLabels: Map<String, String> = emptyMap(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null, onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null, toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null, onExpireTool: ((toolCallId: String) -> Unit)? = null, onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null, onSkipQuestion: ((questionId: String) -> Unit)? = null, toolGroupThreshold: Int = 3, toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null, errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null, labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null)",
       "class MonarchAiMessageLabels(assistantSaid: String? = null, youSaid: String? = null, systemSaid: String? = null, assistant: String? = null, finishNotice: ((MonarchAiFinishReason) -> String?)? = null, queued: String? = null, cancelQueued: String? = null, resume: String? = null, editLabel: String? = null, editSave: String? = null, editCancel: String? = null, versions: String? = null, previousVersion: String? = null, nextVersion: String? = null, text: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(), toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(), citation: MonarchAiCitationLabels = MonarchAiCitationLabels(), error: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), memory: MonarchAiMemoryChipLabels = MonarchAiMemoryChipLabels(), file: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(), plan: MonarchAiChainOfStepsLabels = MonarchAiChainOfStepsLabels(), actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels(), planCard: MonarchAiPlanLabels = MonarchAiPlanLabels(), question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(), toolGroup: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels())",
       "enum class MonarchAiMessagePartsVariant { Rich, Compact }"
     ],
@@ -9864,6 +9877,12 @@
         "type": "((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?",
         "default": "null",
         "description": "Marks a tool call of the rich variant as a file edit (Edited plan.md +12 −3); null from it for other tools."
+      },
+      {
+        "name": "errorMessage",
+        "type": "((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)?",
+        "default": "null",
+        "description": "The options of the error card, per error: detailsPlacement = Description shows the service's own message as the description; title and message replace the built-in text."
       },
       {
         "name": "labels",
