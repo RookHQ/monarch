@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.R
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTimestamp
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalOutcome
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.foundation.MonarchTone
@@ -69,6 +70,21 @@ internal object MonarchAiToolCallTokens {
         MonarchAiToolCallState.Failed -> R.string.monarch_aitoolcall_state_failed
         MonarchAiToolCallState.Denied -> R.string.monarch_aitoolcall_state_denied
         MonarchAiToolCallState.Cancelled -> R.string.monarch_aitoolcall_state_cancelled
+    }
+
+    /**
+     * How the approval of a call ended when nobody decided, once the call no longer waits: it then says so
+     * instead of a bare "Cancelled".
+     */
+    fun approvalOutcome(part: MonarchAiToolCallPart): MonarchAiToolApprovalOutcome? =
+        part.approvalOutcome.takeIf { part.state != MonarchAiToolCallState.PendingApproval }
+
+    /** The built-in text of an approval that ended without a decision. */
+    @StringRes
+    fun approvalOutcomeText(outcome: MonarchAiToolApprovalOutcome): Int = when (outcome) {
+        MonarchAiToolApprovalOutcome.Expired -> R.string.monarch_aitoolcall_approval_expired
+        MonarchAiToolApprovalOutcome.TimedOut -> R.string.monarch_aitoolcall_approval_timed_out
+        MonarchAiToolApprovalOutcome.Failed -> R.string.monarch_aitoolcall_approval_failed
     }
 
     /** A tool name in words: `search_documents`, `searchDocuments` and `search-documents` give "Search documents". */

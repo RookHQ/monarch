@@ -19,7 +19,10 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiReasoningPa
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiStreamEvent
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTextPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalOutcome
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRisk
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPatch
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolDecision
@@ -306,6 +309,62 @@ class MonarchAiConversationTest {
         assertEquals(MonarchAiJSON.Text("ada"), reply.toolCalls.single().input["to"])
         assertEquals(MonarchAiToolCallState.Succeeded, reply.toolCalls.single().state)
         assertEquals(MonarchAiConversationStatus.Idle, conversation.status.value)
+    }
+
+    @Test
+    fun anApprovalNobodyDecidedExpiresAndTheReplyGoesOn() = runTest {
+        val call = MonarchAiToolCallPart("t1", "delete_file", state = MonarchAiToolCallState.PendingApproval)
+        val conversation = conversation(
+            ScriptedTransport { flowOf(MonarchAiStreamEvent.Part(call), MonarchAiStreamEvent.Done()) },
+        )
+        val responses = mutableListOf<MonarchAiToolResponse>()
+        conversation.onToolResponse = { responses += it }
+        conversation.send("Delete it")
+        runCurrent()
+        conversation.expireTool("t1")
+        runCurrent()
+        val expired = conversation.messages.value.last().toolCalls.single()
+        assertEquals(MonarchAiToolCallState.Cancelled, expired.state)
+        assertEquals(MonarchAiToolApprovalOutcome.Expired, expired.approvalOutcome)
+        assertFalse(responses.single().approved)
+        assertEquals(MonarchAiToolApprovalOutcome.Expired, responses.single().outcome)
+        assertEquals(MonarchAiConversationStatus.Idle, conversation.status.value)
+    }
+
+    @Test
+    fun anApprovalForTheSessionCoversLaterCallsOfTheToolButNeverADestructiveOne() = runTest {
+        var turn = 0
+        var risk: MonarchAiToolCallRisk? = null
+        val conversation = conversation(
+            ScriptedTransport {
+                turn++
+                val call = MonarchAiToolCallPart(
+                    id = "t$turn",
+                    name = "read_file",
+                    state = MonarchAiToolCallState.PendingApproval,
+                    risk = risk,
+                )
+                flowOf(MonarchAiStreamEvent.Part(call), MonarchAiStreamEvent.Done())
+            },
+        )
+        val responses = mutableListOf<MonarchAiToolResponse>()
+        conversation.onToolResponse = { responses += it }
+        conversation.send("Read it")
+        runCurrent()
+        conversation.approveTool("t1", scope = MonarchAiToolApprovalScope.Session)
+        runCurrent()
+        val first = conversation.messages.value.last().toolCalls.single()
+        assertEquals(MonarchAiToolApprovalScope.Session, first.approvalScope)
+        assertEquals(MonarchAiToolApprovalScope.Session, responses.single().scope)
+        conversation.send("Read the next one")
+        runCurrent()
+        // Not asked again.
+        assertEquals(MonarchAiToolCallState.Running, conversation.messages.value.last().toolCalls.single().state)
+        assertEquals(MonarchAiConversationStatus.Idle, conversation.status.value)
+        risk = MonarchAiToolCallRisk.Destructive
+        conversation.send("Now delete it")
+        runCurrent()
+        assertEquals(MonarchAiConversationStatus.AwaitingApproval, conversation.status.value)
     }
 
     @Test

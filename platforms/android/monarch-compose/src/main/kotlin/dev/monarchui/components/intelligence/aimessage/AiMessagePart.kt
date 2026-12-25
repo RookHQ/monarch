@@ -142,6 +142,10 @@ private fun AiMessageToolCall(part: MonarchAiToolCallPart, context: AiMessagePar
             showArguments = options.showArguments,
             allowReason = options.allowReason,
             showRisk = options.showRisk,
+            onExpire = context.onExpireTool?.let { expire -> { expire(part.id) } },
+            scopes = options.scopes,
+            onApproveScope = context.onApproveToolScope?.let { report -> { scope -> report(part.id, scope) } },
+            approveShortcut = options.approveShortcut,
         )
     } else if (context.rich) {
         // As the web: the name in plain words, the state as an icon and a word, the duration, the details on expand.

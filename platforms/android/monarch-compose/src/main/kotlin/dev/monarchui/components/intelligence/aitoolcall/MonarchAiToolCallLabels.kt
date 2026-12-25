@@ -1,6 +1,7 @@
 package dev.monarchui.components.intelligence.aitoolcall
 
 import androidx.compose.runtime.Immutable
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalOutcome
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 
 /**
@@ -20,6 +21,8 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallSta
  * @property truncated how much of a long value is shown, from the shown and total character counts.
  * @property expanded the state TalkBack reads on the header while the details are shown, "Expanded".
  * @property collapsed the state TalkBack reads on the header while the details are hidden, "Collapsed".
+ * @property approvalOutcome the state text of a call whose approval ended without a decision: "Approval expired",
+ * "Approval timed out", "Approval failed". Return `null` to keep the built-in text.
  */
 @Immutable
 public class MonarchAiToolCallLabels(
@@ -35,4 +38,5 @@ public class MonarchAiToolCallLabels(
     public val truncated: ((shown: Int, total: Int) -> String)? = null,
     public val expanded: String? = null,
     public val collapsed: String? = null,
+    public val approvalOutcome: ((MonarchAiToolApprovalOutcome) -> String?)? = null,
 )

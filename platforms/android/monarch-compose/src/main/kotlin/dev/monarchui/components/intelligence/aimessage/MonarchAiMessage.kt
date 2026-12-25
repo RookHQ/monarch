@@ -51,6 +51,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
@@ -142,7 +143,11 @@ private typealias Tokens = MonarchAiMessageTokens
  * Approve and Reject. Called with the steps as the person left them and the plan part.
  * @param onRejectPlan called by Reject on a plan, with the plan part.
  * @param toolApproval the options of the approval card of a tool call that waits for approval: hide the
- * arguments, the reason control or the risk badge, and name the arguments.
+ * arguments, the reason control or the risk badge, name the arguments, offer the scope choice.
+ * @param onApproveToolScope called with the id of the tool call and the scope the person chose, just before
+ * [onApproveTool], when `toolApproval.scopes` are offered.
+ * @param onExpireTool called once with the id of a tool call whose approval deadline passed, for example
+ * `conversation.expireTool(id)`.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -199,6 +204,8 @@ public fun MonarchAiMessage(
     onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null,
     onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null,
     toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
+    onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null,
+    onExpireTool: ((toolCallId: String) -> Unit)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -235,6 +242,8 @@ public fun MonarchAiMessage(
         onApprovePlan = onApprovePlan,
         onRejectPlan = onRejectPlan,
         toolApproval = toolApproval,
+        onApproveToolScope = onApproveToolScope,
+        onExpireTool = onExpireTool,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued

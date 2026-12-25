@@ -119,6 +119,9 @@ internal object MonarchAiStreamReducer {
                     endedAt = incoming.endedAt ?: existing.endedAt,
                     inputText = incoming.inputText ?: existing.inputText,
                     risk = incoming.risk ?: existing.risk,
+                    approvalExpiresAt = incoming.approvalExpiresAt ?: existing.approvalExpiresAt,
+                    approvalOutcome = incoming.approvalOutcome ?: existing.approvalOutcome,
+                    approvalScope = incoming.approvalScope ?: existing.approvalScope,
                 )
             }
         }

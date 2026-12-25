@@ -119,7 +119,15 @@ public fun MonarchAiToolCall(
     }
     val label = tokens.label(part.name, toolLabels)
     val title = summary ?: describeTool?.invoke(part) ?: label
-    val stateText = labels.state?.invoke(part.state) ?: stringResource(tokens.stateText(part.state))
+    val ended = tokens.approvalOutcome(part)
+    val stateText = if (ended != null) {
+        labels.approvalOutcome?.invoke(ended) ?: stringResource(tokens.approvalOutcomeText(ended))
+    } else {
+        labels.state?.invoke(part.state) ?: stringResource(tokens.stateText(part.state))
+    }
+    // The clock for an approval nobody decided, as on the web; an app's own state icons are kept.
+    val clock: @Composable (MonarchAiToolCallState) -> Unit = { MonarchDefaultIcons.Clock() }
+    val stateMark = if (ended != null && stateIcon === MonarchDefaultIcons.toolCallState) clock else stateIcon
     val announcement = stateAnnouncement(part.state, label, stateText, labels).takeIf { announcesChanges }
     Column(modifier = modifier) {
         Column(
@@ -127,7 +135,7 @@ public fun MonarchAiToolCall(
                 .fillMaxWidth()
                 .monarchSurface(tokens.cardColors(MonarchTheme.colors), MonarchTheme.shapes.md),
         ) {
-            ToolCallHeader(part, title, stateText, open, setOpen, icon, stateIcon, toggleIcon, labels, compact)
+            ToolCallHeader(part, title, stateText, open, setOpen, icon, stateMark, toggleIcon, labels, compact)
             AnimatedVisibility(
                 visible = open,
                 enter = expandVertically(MonarchTheme.motion.spec()) + fadeIn(MonarchTheme.motion.spec()),

@@ -4,14 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -26,12 +31,17 @@ import dev.monarchui.R
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
 import dev.monarchui.components.datadisplay.card.MonarchCard
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiTimestamp
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalOutcome
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRisk
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallTokens
+import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
+import kotlinx.coroutines.delay
 
 /**
  * The approval gate for a tool call the assistant wants to run ("Send email
@@ -62,7 +72,7 @@ import dev.monarchui.theme.MonarchTheme
  * @param editable offers Edit arguments.
  * @param onAlwaysAllow shows "Always allow this tool"; when ticked it is called with the tool name just before
  * [onApprove]. Never offered for a destructive call.
- * @param icon an icon before the eyebrow, such as a warning sign. Decorative.
+ * @param icon the icon before the eyebrow: the warning sign, as on the web. Decorative; `null` draws none.
  * @param labels replacements for the built-in strings.
  * @param describeTool the title in plain words for a call, such as "Send email to 3 people". `null`, or `null`
  * from it, uses the tool's display name.
@@ -70,6 +80,20 @@ import dev.monarchui.theme.MonarchTheme
  * question in [describeTool]; Edit arguments goes with it.
  * @param allowReason offers Add a reason for a denial.
  * @param showRisk shows the risk badge.
+ * @param expiresAtMillis until when the person can decide, in epoch milliseconds (UTC). Defaults to the part's
+ * `approvalExpiresAt`. The card counts down to it ("Expires in 0:42"), then shows Expired and can no longer be
+ * approved. The countdown is announced at one minute, 30 and 10 seconds left only.
+ * @param onExpire called once when the countdown reaches zero, for example `conversation.expireTool(part.id)`.
+ * @param outcome how the approval ended when nobody decided. Defaults to the part's `approvalOutcome`. The card
+ * shows it with its explanation and offers no buttons.
+ * @param scopes the choices of how long the approval holds, in this order, for example
+ * `listOf(Once, Session, Always)`; they replace the Always allow checkbox and the first is selected. Never
+ * offered for a destructive call, which is always approved once.
+ * @param onApproveScope called with the chosen scope just before [onApprove], when [scopes] are offered, so
+ * `conversation.approveTool(part.id, input, scope)` can pass it on.
+ * @param approveShortcut lets Ctrl+Enter on a hardware keyboard approve while focus is in the card, and shows the
+ * hint when a keyboard is attached. Only for a low or medium risk: a high or destructive call never has an approve
+ * shortcut.
  */
 @ExperimentalMonarchApi
 @Composable
@@ -85,34 +109,37 @@ public fun MonarchAiToolApproval(
     argumentLabels: Map<String, String> = emptyMap(),
     editable: Boolean = true,
     onAlwaysAllow: ((toolName: String) -> Unit)? = null,
-    icon: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = MonarchDefaultIcons.Warning,
     labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
     describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
     showArguments: Boolean = true,
     allowReason: Boolean = true,
     showRisk: Boolean = true,
+    expiresAtMillis: Long? = part.approvalExpiresAt?.let(MonarchAiTimestamp::millis),
+    onExpire: (() -> Unit)? = null,
+    outcome: MonarchAiToolApprovalOutcome? = part.approvalOutcome,
+    scopes: List<MonarchAiToolApprovalScope> = emptyList(),
+    onApproveScope: ((MonarchAiToolApprovalScope) -> Unit)? = null,
+    approveShortcut: Boolean = false,
 ) {
     val tokens = MonarchAiToolApprovalTokens
     val title = describeTool?.invoke(part) ?: MonarchAiToolCallTokens.label(part.name, toolLabels)
-    val state = rememberAiToolApprovalState(part)
-    val outcome = tokens.outcome(part.state, state.decision.value)
-    val announcement = aiToolApprovalAnnouncement(part.id, title, pending = outcome == null, labels = labels)
+    val state = rememberAiToolApprovalState(
+        part,
+        tokens.offeredScopes(scopes, risk).firstOrNull() ?: MonarchAiToolApprovalScope.Once,
+    )
+    val shown = tokens.outcome(part.state, state.decision.value, outcome)
+    val announcement = aiToolApprovalAnnouncement(part.id, title, pending = shown == null, labels = labels)
+    val left = aiToolApprovalDeadline(expiresAtMillis, pending = shown == null, state = state, onExpire = onExpire)
     MonarchCard(modifier = modifier.semantics { isTraversalGroup = true }) {
         Column(verticalArrangement = Arrangement.spacedBy(tokens.Gap)) {
             AiToolApprovalHeader(title, risk.takeIf { showRisk }, icon, labels)
-            val line = consequence ?: labels.consequence?.invoke(risk)
-                ?: tokens.consequenceText(risk)?.let { stringResource(it) }
-            if (line != null) {
-                Text(
-                    text = line,
-                    style = MonarchTheme.typography.body,
-                    color = tokens.consequenceColor(risk, MonarchTheme.colors),
-                )
-            }
+            AiToolApprovalConsequence(consequence, risk, labels)
             if (showArguments) AiToolApprovalArguments(part.input, argumentLabels, labels)
-            if (outcome != null) {
-                AiToolApprovalOutcomeLine(outcome, labels)
+            if (shown != null) {
+                AiToolApprovalOutcomeLine(shown, labels, part.error)
             } else {
+                if (left != null) AiToolApprovalExpiry(left, labels)
                 AiToolApprovalControls(
                     part = part,
                     state = state,
@@ -124,12 +151,17 @@ public fun MonarchAiToolApproval(
                         onAlwaysAllow = onAlwaysAllow,
                         onApprove = onApprove,
                         onDeny = onDeny,
+                        scopes = tokens.offeredScopes(scopes, risk),
+                        onApproveScope = onApproveScope,
+                        shortcut = tokens.shortcut(approveShortcut, risk),
                     ),
                     labels = labels,
                 )
             }
             // Always present, so TalkBack announces the card once it is on screen.
             MonarchLiveStatus(text = announcement.takeIf { it.isNotEmpty() }, visible = false)
+            // The countdown is read at a few moments only, then that the request expired.
+            MonarchLiveStatus(text = aiToolApprovalStatus(state, shown, labels), visible = false)
         }
     }
 }
@@ -143,10 +175,15 @@ internal class AiToolApprovalState(
     val reasonOpen: MutableState<Boolean>,
     val reason: MutableState<String>,
     val always: MutableState<Boolean>,
+    val scope: MutableState<MonarchAiToolApprovalScope>,
+    val announcedAt: MutableState<Int?>,
 )
 
 @Composable
-private fun rememberAiToolApprovalState(part: MonarchAiToolCallPart): AiToolApprovalState {
+private fun rememberAiToolApprovalState(
+    part: MonarchAiToolCallPart,
+    firstScope: MonarchAiToolApprovalScope,
+): AiToolApprovalState {
     val original = MonarchAiToolApprovalFormat.editableText(part.input)
     return AiToolApprovalState(
         decision = rememberSaveable(part.id) { mutableStateOf(null) },
@@ -156,6 +193,8 @@ private fun rememberAiToolApprovalState(part: MonarchAiToolCallPart): AiToolAppr
         reasonOpen = rememberSaveable(part.id) { mutableStateOf(false) },
         reason = rememberSaveable(part.id) { mutableStateOf("") },
         always = rememberSaveable(part.id) { mutableStateOf(false) },
+        scope = rememberSaveable(part.id) { mutableStateOf(firstScope) },
+        announcedAt = rememberSaveable(part.id) { mutableStateOf(null) },
     )
 }
 
@@ -247,17 +286,178 @@ private fun AiToolApprovalArguments(
     }
 }
 
+/** The text of an outcome: the app's, else the built-in one. */
 @Composable
-private fun AiToolApprovalOutcomeLine(outcome: AiToolApprovalOutcome, labels: MonarchAiToolApprovalLabels) {
-    val text = when (outcome) {
-        AiToolApprovalOutcome.Approved -> monarchString(labels.approved, R.string.monarch_aitoolapproval_approved)
-        AiToolApprovalOutcome.Denied -> monarchString(labels.denied, R.string.monarch_aitoolapproval_denied)
-        AiToolApprovalOutcome.Cancelled -> monarchString(labels.cancelled, R.string.monarch_aitoolapproval_cancelled)
+private fun aiToolApprovalOutcomeText(outcome: AiToolApprovalOutcome, labels: MonarchAiToolApprovalLabels): String {
+    val override = when (outcome) {
+        AiToolApprovalOutcome.Approved -> labels.approved
+        AiToolApprovalOutcome.Denied -> labels.denied
+        AiToolApprovalOutcome.Cancelled -> labels.cancelled
+        AiToolApprovalOutcome.Expired -> labels.expired
+        AiToolApprovalOutcome.TimedOut -> labels.timedOut
+        AiToolApprovalOutcome.Failed -> labels.failed
     }
-    Text(
-        text = text,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MonarchTheme.typography.bodyStrong,
-        color = MonarchAiToolApprovalTokens.outcomeColor(outcome, MonarchTheme.colors),
-    )
+    return monarchString(override, MonarchAiToolApprovalLifecycle.outcomeText(outcome))
+}
+
+/** The line that explains an outcome nobody decided, or `null`: the app's, else the built-in one. */
+@Composable
+private fun aiToolApprovalOutcomeDetail(outcome: AiToolApprovalOutcome, labels: MonarchAiToolApprovalLabels): String? {
+    val ended = MonarchAiToolApprovalLifecycle.ended(outcome) ?: return null
+    val text = labels.outcomeDetail?.invoke(ended)
+        ?: MonarchAiToolApprovalLifecycle.outcomeDetail(outcome)?.let { stringResource(it) }
+    return text?.takeIf { it.isNotEmpty() }
+}
+
+/** What the status live region says: that the request expired, else the last countdown moment. */
+@Composable
+private fun aiToolApprovalStatus(
+    state: AiToolApprovalState,
+    shown: AiToolApprovalOutcome?,
+    labels: MonarchAiToolApprovalLabels,
+): String? {
+    val mark = state.announcedAt.value?.takeIf { shown == null }
+    val custom = labels.expiresSoon
+    return when {
+        state.decision.value == AiToolApprovalDecision.Expired -> {
+            val expired = aiToolApprovalOutcomeText(AiToolApprovalOutcome.Expired, labels)
+            aiToolApprovalOutcomeDetail(AiToolApprovalOutcome.Expired, labels)?.let { detail ->
+                stringResource(R.string.monarch_aitoolapproval_expired_announcement, expired, detail)
+            } ?: expired
+        }
+        mark == null -> null
+        custom != null -> custom(mark)
+        mark >= SecondsPerMinute -> stringResource(R.string.monarch_aitoolapproval_expires_soon_minute)
+        else -> stringResource(R.string.monarch_aitoolapproval_expires_soon_seconds, mark)
+    }
+}
+
+private const val SecondsPerMinute = 60
+private const val TickMillis = 1000L
+
+/** The consequence line: the app's, else the one of the risk, in the strong colour of the risk's tone. */
+@Composable
+private fun AiToolApprovalConsequence(
+    consequence: String?,
+    risk: MonarchAiToolCallRisk,
+    labels: MonarchAiToolApprovalLabels,
+) {
+    val tokens = MonarchAiToolApprovalTokens
+    val line = consequence ?: labels.consequence?.invoke(risk)
+        ?: tokens.consequenceText(risk)?.let { stringResource(it) }
+    if (line != null) {
+        Text(
+            text = line,
+            style = MonarchTheme.typography.body,
+            color = tokens.consequenceColor(risk, MonarchTheme.colors),
+        )
+    }
+}
+
+/**
+ * The seconds left until the deadline while the card is [pending], or `null` without a deadline. When it reaches
+ * zero the card can no longer be approved and the app is told once; on the way it notes the few moments that are
+ * announced.
+ */
+@Composable
+private fun aiToolApprovalDeadline(
+    expiresAtMillis: Long?,
+    pending: Boolean,
+    state: AiToolApprovalState,
+    onExpire: (() -> Unit)?,
+): Long? {
+    val expire by rememberUpdatedState(onExpire)
+    val left = aiToolApprovalSecondsLeft(expiresAtMillis, running = pending)
+    LaunchedEffect(left, pending) {
+        if (left == null || !pending) return@LaunchedEffect
+        if (left == 0L) {
+            state.decision.value = AiToolApprovalDecision.Expired
+            expire?.invoke()
+        } else {
+            MonarchAiToolApprovalLifecycle.announceMark(left)?.let { state.announcedAt.value = it }
+        }
+    }
+    return left
+}
+
+/** The clock of the countdown, so tests move time without waiting. */
+internal val LocalAiToolApprovalClock = staticCompositionLocalOf<() -> Long> { System::currentTimeMillis }
+
+/** Whole seconds until [deadline] (0 once passed, `null` without one), read every second while [running]. */
+@Composable
+private fun aiToolApprovalSecondsLeft(deadline: Long?, running: Boolean): Long? {
+    val lifecycle = MonarchAiToolApprovalLifecycle
+    val clock = LocalAiToolApprovalClock.current
+    var left by remember(deadline) { mutableStateOf(deadline?.let { lifecycle.secondsLeft(it, clock()) }) }
+    LaunchedEffect(deadline, running) {
+        if (deadline == null || !running) return@LaunchedEffect
+        while (true) {
+            val next = MonarchAiToolApprovalLifecycle.secondsLeft(deadline, clock())
+            left = next
+            if (next == 0L) break
+            delay(TickMillis)
+        }
+    }
+    return left
+}
+
+/** The countdown line: the clock and "Expires in 0:42". It is not a live region: TalkBack reads it on focus only. */
+@Composable
+private fun AiToolApprovalExpiry(left: Long, labels: MonarchAiToolApprovalLabels) {
+    val tokens = MonarchAiToolApprovalTokens
+    val time = labels.timeLeft?.invoke(left) ?: MonarchAiToolApprovalLifecycle.timeLeft(left)
+    val color = MonarchAiToolApprovalLifecycle.expiryColor(left, MonarchTheme.colors)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides color) { MonarchDefaultIcons.Clock() }
+        Text(
+            text = labels.expiresIn?.invoke(time)
+                ?: stringResource(R.string.monarch_aitoolapproval_expires_in, time),
+            style = MonarchTheme.typography.caption,
+            color = color,
+        )
+    }
+}
+
+/** The outcome with its mark, and for an approval nobody decided the line that explains it. */
+@Composable
+private fun AiToolApprovalOutcomeLine(
+    outcome: AiToolApprovalOutcome,
+    labels: MonarchAiToolApprovalLabels,
+    error: String?,
+) {
+    val tokens = MonarchAiToolApprovalTokens
+    val colors = MonarchTheme.colors
+    val color = tokens.outcomeColor(outcome, colors)
+    Column(verticalArrangement = Arrangement.spacedBy(tokens.InnerGap)) {
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides color) {
+                when (outcome) {
+                    AiToolApprovalOutcome.Approved -> MonarchDefaultIcons.Check()
+                    AiToolApprovalOutcome.Denied -> MonarchDefaultIcons.Close()
+                    AiToolApprovalOutcome.Expired, AiToolApprovalOutcome.TimedOut -> MonarchDefaultIcons.Clock()
+                    AiToolApprovalOutcome.Failed -> MonarchDefaultIcons.Error()
+                    AiToolApprovalOutcome.Cancelled -> MonarchDefaultIcons.Dash()
+                }
+            }
+            Text(
+                text = aiToolApprovalOutcomeText(outcome, labels),
+                style = MonarchTheme.typography.bodyStrong,
+                color = color,
+            )
+        }
+        aiToolApprovalOutcomeDetail(outcome, labels)?.let { detail ->
+            Text(text = detail, style = MonarchTheme.typography.caption, color = colors.textMuted)
+        }
+        // What the service said about a decision that could not be carried out.
+        if (outcome == AiToolApprovalOutcome.Failed && !error.isNullOrBlank()) {
+            Text(text = error, style = MonarchTheme.typography.caption, color = colors.textMuted)
+        }
+    }
 }

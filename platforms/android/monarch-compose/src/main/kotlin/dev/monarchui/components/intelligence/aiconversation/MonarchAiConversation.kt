@@ -141,6 +141,9 @@ public class MonarchAiConversation(
     /** Called when the reply uses, saves or forgets a memory, with the reply as it is then. */
     public var onMemoryEvent: ((MonarchAiMemoryPart, MonarchAiConversationMessage) -> Unit)? = null
 
+    /** Tool names approved "for this session": later calls are not asked again. */
+    private val sessionAllowed = mutableSetOf<String>()
+
     /** One run: a reply streaming into one message. A run that is no longer current never touches the state. */
     private class Run(val targetId: String, var draft: MonarchAiConversationMessage?) {
         var failure: MonarchAiConversationError? = null
@@ -287,9 +290,31 @@ public class MonarchAiConversation(
      *
      * @param toolCallId the id of the tool call.
      * @param input the edited arguments, when the person changed them.
+     * @param scope how long the approval holds, when the person chose. `Session` and `Always` also approve later
+     * calls of the same tool in this conversation without asking, except destructive ones; `Always` is reported
+     * through [onToolResponse] for the app to remember.
      */
-    public fun approveTool(toolCallId: String, input: MonarchAiJSON? = null) {
-        respond(toolCallId, approved = true, input = input, reason = null)
+    public fun approveTool(
+        toolCallId: String,
+        input: MonarchAiJSON? = null,
+        scope: MonarchAiToolApprovalScope? = null,
+    ) {
+        respond(toolCallId, approved = true, input = input, reason = null, scope = scope)
+        pump()
+    }
+
+    /**
+     * Ends an approval nobody decided, for example because its deadline passed: the call becomes `Cancelled`
+     * with its approval outcome set, the service is told it was not approved, and the reply goes on.
+     *
+     * @param toolCallId the id of the tool call.
+     * @param outcome how the approval ended.
+     */
+    public fun expireTool(
+        toolCallId: String,
+        outcome: MonarchAiToolApprovalOutcome = MonarchAiToolApprovalOutcome.Expired,
+    ) {
+        respond(toolCallId, approved = false, input = null, reason = null, outcome = outcome)
         pump()
     }
 
@@ -385,6 +410,7 @@ public class MonarchAiConversation(
         queuedState.value = emptyList()
         flushing = false
         flushHeld = false
+        sessionAllowed.clear()
         tree = MonarchAiMessageTree(messages)
         statusState.value = MonarchAiConversationStatus.Idle
         errorState.value = null
@@ -687,6 +713,8 @@ public class MonarchAiConversation(
         approved: Boolean,
         input: MonarchAiJSON?,
         reason: String?,
+        scope: MonarchAiToolApprovalScope? = null,
+        outcome: MonarchAiToolApprovalOutcome? = null,
     ): Pair<MonarchAiConversationMessage, MonarchAiToolResponse>? {
         val call = toolOwner(toolCallId)?.toolCalls?.firstOrNull { it.id == toolCallId }
         if (call?.state != MonarchAiToolCallState.PendingApproval) return null
@@ -698,7 +726,11 @@ public class MonarchAiConversation(
                     state = if (clientTool) MonarchAiToolCallState.AwaitingResult else MonarchAiToolCallState.Running,
                     input = input ?: it.input,
                     startedAt = startedAt,
+                    approvalScope = scope ?: it.approvalScope,
                 )
+            } else if (outcome != null) {
+                // Nobody decided: not a denial, so there is no reason to record.
+                it.copy(state = MonarchAiToolCallState.Cancelled, approvalOutcome = outcome, endedAt = startedAt)
             } else {
                 it.copy(
                     state = MonarchAiToolCallState.Denied,
@@ -706,6 +738,10 @@ public class MonarchAiConversation(
                 )
             }
         } ?: return null
+        // "This session" and "always" cover later calls of the same tool in this conversation.
+        if (approved && (scope == MonarchAiToolApprovalScope.Session || scope == MonarchAiToolApprovalScope.Always)) {
+            sessionAllowed += call.name
+        }
         val response = MonarchAiToolResponse(
             toolCallId = toolCallId,
             approved = approved,
@@ -713,6 +749,8 @@ public class MonarchAiConversation(
             reason = reason,
             messages = tree.visiblePath,
             conversationId = conversationIdState.value,
+            scope = scope.takeIf { approved },
+            outcome = outcome.takeIf { !approved },
         )
         onToolResponse?.invoke(response)
         return owner to response
@@ -730,8 +768,15 @@ public class MonarchAiConversation(
         run(owner.id, MonarchAiConversationStatus.Streaming) { transport.respondToTool(response) }
     }
 
-    private fun respond(toolCallId: String, approved: Boolean, input: MonarchAiJSON?, reason: String?) {
-        val (owner, response) = decide(toolCallId, approved, input, reason) ?: return
+    private fun respond(
+        toolCallId: String,
+        approved: Boolean,
+        input: MonarchAiJSON?,
+        reason: String?,
+        scope: MonarchAiToolApprovalScope? = null,
+        outcome: MonarchAiToolApprovalOutcome? = null,
+    ) {
+        val (owner, response) = decide(toolCallId, approved, input, reason, scope, outcome) ?: return
         proceed(response, owner)
     }
 
@@ -760,10 +805,14 @@ public class MonarchAiConversation(
      * Returns whether the policy decided something, which then settles the reply.
      */
     private fun applyPolicy(message: MonarchAiConversationMessage): Boolean {
-        val policy = toolPolicy ?: return false
+        val policy = toolPolicy
+        if (policy == null && sessionAllowed.isEmpty()) return false
         var last: MonarchAiToolResponse? = null
         message.toolCalls.filter { it.state == MonarchAiToolCallState.PendingApproval }.forEach { call ->
-            val decision = policy(call)
+            var decision = policy?.invoke(call) ?: MonarchAiToolDecision.Ask
+            // Approved "for this session" earlier; a destructive call is always asked.
+            val allowed = call.risk != MonarchAiToolCallRisk.Destructive && call.name in sessionAllowed
+            if (decision == MonarchAiToolDecision.Ask && allowed) decision = MonarchAiToolDecision.Allow
             if (decision != MonarchAiToolDecision.Ask) {
                 last = decide(call.id, decision == MonarchAiToolDecision.Allow, null, null)?.second ?: last
             }

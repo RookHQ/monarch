@@ -165,6 +165,9 @@ internal object MonarchAiMessageCodec {
         put("endedAt", part.endedAt)
         put("inputText", part.inputText)
         part.risk?.let { put("risk", wire(it)) }
+        put("approvalExpiresAt", part.approvalExpiresAt)
+        part.approvalOutcome?.let { put("approvalOutcome", wire(it)) }
+        part.approvalScope?.let { put("approvalScope", wire(it)) }
     }
 
     @Suppress("CyclomaticComplexMethod", "LongMethod")
@@ -189,6 +192,10 @@ internal object MonarchAiMessageCodec {
                 endedAt = f.optionalString("endedAt"),
                 inputText = f.optionalString("inputText"),
                 risk = f.optionalString("risk")?.let { enumOf<MonarchAiToolCallRisk>(it) },
+                approvalExpiresAt = f.optionalString("approvalExpiresAt"),
+                approvalOutcome = f.optionalString("approvalOutcome")
+                    ?.let { enumOf<MonarchAiToolApprovalOutcome>(it) },
+                approvalScope = f.optionalString("approvalScope")?.let { enumOf<MonarchAiToolApprovalScope>(it) },
             )
             "citation" -> MonarchAiCitationPart(f.string("id"), f.string("sourceId"), f.optionalString("quote"))
             "source" -> MonarchAiSourcePart(
