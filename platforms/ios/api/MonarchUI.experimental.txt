@@ -1,6 +1,8 @@
 class  MonarchAiSystemSpeechRecognizer  @MainActor final class MonarchAiSystemSpeechRecognizer
 enum  MonarchAddressAutocompleteField  enum MonarchAddressAutocompleteField
 enum  MonarchAddressAutocompleteMode  enum MonarchAddressAutocompleteMode
+enum  MonarchAiActivityItem.Kind  enum Kind
+enum  MonarchAiActivityState  enum MonarchAiActivityState
 enum  MonarchAiAgentCardVariant  enum MonarchAiAgentCardVariant
 enum  MonarchAiAgentPickerLayout  enum MonarchAiAgentPickerLayout
 enum  MonarchAiArtifactCanvasTab  enum MonarchAiArtifactCanvasTab
@@ -18,8 +20,11 @@ enum  MonarchAiEditProposalEvent  enum MonarchAiEditProposalEvent
 enum  MonarchAiHandoffTarget  enum MonarchAiHandoffTarget
 enum  MonarchAiInlineDiffDecision  enum MonarchAiInlineDiffDecision
 enum  MonarchAiMemoryEntityKind  enum MonarchAiMemoryEntityKind
+enum  MonarchAiMessageActivityVariant  enum MonarchAiMessageActivityVariant
+enum  MonarchAiMessageApprovalsVariant  enum MonarchAiMessageApprovalsVariant
+enum  MonarchAiMessagePartsVariant  enum MonarchAiMessagePartsVariant
 enum  MonarchAiMultiAgentRosterVariant  enum MonarchAiMultiAgentRosterVariant
-enum  MonarchAiPlanDecision  enum MonarchAiPlanDecision
+enum  MonarchAiPlanRun  enum MonarchAiPlanRun
 enum  MonarchAiSharedSessionActivity  enum MonarchAiSharedSessionActivity
 enum  MonarchAiSharedSessionKind  enum MonarchAiSharedSessionKind
 enum  MonarchAiSharedSessionPresence  enum MonarchAiSharedSessionPresence
@@ -77,6 +82,14 @@ enum.case  MonarchAddressAutocompleteField.postalCode  case postalCode
 enum.case  MonarchAddressAutocompleteField.region  case region
 enum.case  MonarchAddressAutocompleteMode.manual  case manual
 enum.case  MonarchAddressAutocompleteMode.search  case search
+enum.case  MonarchAiActivityItem.Kind.edit(_:)  case edit(MonarchAiToolFileEdit)
+enum.case  MonarchAiActivityItem.Kind.reasoning(text:isRedacted:)  case reasoning(text: String, isRedacted: Bool)
+enum.case  MonarchAiActivityItem.Kind.search(query:sourceCount:)  case search(query: String, sourceCount: Int?)
+enum.case  MonarchAiActivityItem.Kind.step(label:detail:)  case step(label: String, detail: String?)
+enum.case  MonarchAiActivityItem.Kind.tool(name:label:)  case tool(name: String, label: String?)
+enum.case  MonarchAiActivityState.done  case done
+enum.case  MonarchAiActivityState.failed  case failed
+enum.case  MonarchAiActivityState.running  case running
 enum.case  MonarchAiAgentCardVariant.compact  case compact
 enum.case  MonarchAiAgentCardVariant.full  case full
 enum.case  MonarchAiAgentPickerLayout.grid  case grid
@@ -137,11 +150,20 @@ enum.case  MonarchAiMemoryEntityKind.organization  case organization
 enum.case  MonarchAiMemoryEntityKind.other  case other
 enum.case  MonarchAiMemoryEntityKind.person  case person
 enum.case  MonarchAiMemoryEntityKind.project  case project
+enum.case  MonarchAiMessageActivityVariant.parts  case parts
+enum.case  MonarchAiMessageActivityVariant.trace  case trace
+enum.case  MonarchAiMessageApprovalsVariant.queue  case queue
+enum.case  MonarchAiMessageApprovalsVariant.stacked  case stacked
+enum.case  MonarchAiMessagePartsVariant.compact  case compact
+enum.case  MonarchAiMessagePartsVariant.rich  case rich
 enum.case  MonarchAiMultiAgentRosterVariant.list  case list
 enum.case  MonarchAiMultiAgentRosterVariant.stack  case stack
-enum.case  MonarchAiPlanDecision.approved  case approved
-enum.case  MonarchAiPlanDecision.pending  case pending
-enum.case  MonarchAiPlanDecision.rejected  case rejected
+enum.case  MonarchAiPlanRun.done  case done
+enum.case  MonarchAiPlanRun.failed  case failed
+enum.case  MonarchAiPlanRun.paused  case paused
+enum.case  MonarchAiPlanRun.running  case running
+enum.case  MonarchAiPlanRun.stopped  case stopped
+enum.case  MonarchAiPlanRun.waiting  case waiting
 enum.case  MonarchAiSharedSessionActivity.reviewing  case reviewing
 enum.case  MonarchAiSharedSessionActivity.speaking  case speaking
 enum.case  MonarchAiSharedSessionActivity.typing  case typing
@@ -317,6 +339,10 @@ init  MonarchAddressAutocompleteSuggestion.init(id:label:description:address:)  
 init  MonarchAiActionLog.init(_:now:pageSize:labels:onUndo:)  @MainActor init(_ entries: [MonarchAiActionLogEntry], now: Date? = nil, pageSize: Int = 200, labels: MonarchAiActionLogLabels = MonarchAiActionLogLabels(), onUndo: (@MainActor @Sendable (String) async throws -> Void)? = nil)
 init  MonarchAiActionLogEntry.init(id:date:agent:action:target:url:isUndoable:isUndone:)  init(id: String, date: Date, agent: MonarchAiAgentRef, action: String, target: String? = nil, url: URL? = nil, isUndoable: Bool = false, isUndone: Bool = false)
 init  MonarchAiActionLogLabels.init(label:actorKind:undo:undoLabel:undone:undoneAnnouncement:undoFailed:openTarget:empty:showMore:)  init(label: String? = nil, actorKind: String? = nil, undo: String? = nil, undoLabel: (@Sendable (String) -> String)? = nil, undone: String? = nil, undoneAnnouncement: (@Sendable (String) -> String)? = nil, undoFailed: (@Sendable (String) -> String)? = nil, openTarget: (@Sendable (String) -> String)? = nil, empty: String? = nil, showMore: (@Sendable (Int) -> String)? = nil)
+init  MonarchAiActivityItem.init(id:kind:state:durationMs:)  init(id: String, kind: MonarchAiActivityItem.Kind, state: MonarchAiActivityState = .done, durationMs: Int? = nil)
+init  MonarchAiActivityState.init(rawValue:)  init?(rawValue: String)
+init  MonarchAiActivityTrace.init(_:durationMs:toolLabels:isExpanded:announces:labels:)  @MainActor init(_ items: [MonarchAiActivityItem], durationMs: Int? = nil, toolLabels: [String : String] = [:], isExpanded: Binding<Bool>? = nil, announces: Bool = true, labels: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())
+init  MonarchAiActivityTraceLabels.init(prefix:working:workedFor:worked:failedCount:duration:list:thinking:thought:reasoningHidden:searching:searched:sources:fileAction:linesAdded:linesRemoved:state:)  init(prefix: String? = nil, working: String? = nil, workedFor: (@Sendable (String) -> String)? = nil, worked: String? = nil, failedCount: (@Sendable (Int) -> String)? = nil, duration: (@Sendable (Int) -> String)? = nil, list: String? = nil, thinking: String? = nil, thought: String? = nil, reasoningHidden: String? = nil, searching: (@Sendable (String) -> String)? = nil, searched: (@Sendable (String) -> String)? = nil, sources: (@Sendable (Int) -> String)? = nil, fileAction: (@Sendable (MonarchAiToolFileAction) -> String)? = nil, linesAdded: (@Sendable (Int) -> String)? = nil, linesRemoved: (@Sendable (Int) -> String)? = nil, state: (@Sendable (MonarchAiActivityState) -> String)? = nil)
 init  MonarchAiAgentCard.init(_:description:capabilities:tools:dataAccess:owner:state:variant:labels:)  @MainActor init(_ agent: MonarchAiAgentRef, description: String? = nil, capabilities: [String] = [], tools: [MonarchAiAgentTool] = [], dataAccess: [String] = [], owner: String? = nil, state: MonarchAiAgentState = .idle, variant: MonarchAiAgentCardVariant = .full, labels: MonarchAiAgentCardLabels = MonarchAiAgentCardLabels())
 init  MonarchAiAgentCard.init(_:description:capabilities:tools:dataAccess:owner:state:variant:labels:actions:)  @MainActor init(_ agent: MonarchAiAgentRef, description: String? = nil, capabilities: [String] = [], tools: [MonarchAiAgentTool] = [], dataAccess: [String] = [], owner: String? = nil, state: MonarchAiAgentState = .idle, variant: MonarchAiAgentCardVariant = .full, labels: MonarchAiAgentCardLabels = MonarchAiAgentCardLabels(), @ViewBuilder actions: () -> Actions)
 init  MonarchAiAgentCardLabels.init(kind:capabilities:tools:dataAccess:owner:toolCount:)  init(kind: String? = nil, capabilities: String? = nil, tools: String? = nil, dataAccess: String? = nil, owner: String? = nil, toolCount: (@Sendable (Int) -> String)? = nil)
@@ -379,15 +405,22 @@ init  MonarchAiMemoryItem.init(from:)  init(from decoder: any Decoder) throws
 init  MonarchAiMemoryItem.init(id:text:entity:updatedAt:)  init(id: String, text: String, entity: MonarchAiMemoryEntity, updatedAt: Date)
 init  MonarchAiMemoryPanel.init(_:labels:startsSelecting:onEdit:onForget:onForgetMany:)  @MainActor init(_ memories: [MonarchAiMemoryItem], labels: MonarchAiMemoryPanelLabels = MonarchAiMemoryPanelLabels(), startsSelecting: Bool = false, onEdit: @escaping @MainActor @Sendable (String, String) -> Void, onForget: @escaping @MainActor @Sendable (String) -> Void, onForgetMany: @escaping @MainActor @Sendable ([String]) -> Void)
 init  MonarchAiMemoryPanelLabels.init(label:search:select:done:selectAll:deselectAll:kind:count:updated:empty:noMatches:matches:forget:confirmTitle:confirmMessage:cancel:forgotten:edited:chip:bulkBar:forgetSelected:)  init(label: String? = nil, search: String? = nil, select: String? = nil, done: String? = nil, selectAll: (@Sendable (Int) -> String)? = nil, deselectAll: String? = nil, kind: (@Sendable (MonarchAiMemoryEntityKind) -> String)? = nil, count: (@Sendable (Int) -> String)? = nil, updated: (@Sendable (String) -> String)? = nil, empty: String? = nil, noMatches: (@Sendable (String) -> String)? = nil, matches: (@Sendable (Int) -> String)? = nil, forget: String? = nil, confirmTitle: (@Sendable (Int) -> String)? = nil, confirmMessage: String? = nil, cancel: String? = nil, forgotten: (@Sendable (Int) -> String)? = nil, edited: String? = nil, chip: MonarchAiMemoryChipLabels = MonarchAiMemoryChipLabels(), bulkBar: MonarchBulkActionBarLabels = MonarchBulkActionBarLabels(), forgetSelected: String? = nil)
-init  MonarchAiMessage.init(_:agent:feedback:isReadingAloud:isEditing:showsTimestamp:showsActions:isCopyable:isShareable:announces:labels:onCopy:onRegenerate:onEditSubmit:onBranch:onRetry:onResume:onCancelQueued:onApproveTool:onDenyTool:onAlwaysAllowTool:onEditMemory:onForgetMemory:onOpenArtifact:onOpenSource:onOpenLink:)  @MainActor init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor @Sendable (String) -> Void)? = nil, onRegenerate: (@MainActor @Sendable () -> Void)? = nil, onEditSubmit: (@MainActor @Sendable (String) -> Void)? = nil, onBranch: (@MainActor @Sendable (Int) -> Void)? = nil, onRetry: (@MainActor @Sendable () -> Void)? = nil, onResume: (@MainActor @Sendable () -> Void)? = nil, onCancelQueued: (@MainActor @Sendable () -> Void)? = nil, onApproveTool: (@MainActor @Sendable (String, MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor @Sendable (String, String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor @Sendable (String) -> Void)? = nil, onEditMemory: (@MainActor @Sendable (String, String) -> Void)? = nil, onForgetMemory: (@MainActor @Sendable (String) -> Void)? = nil, onOpenArtifact: (@MainActor @Sendable (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor @Sendable (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor @Sendable (URL) -> Void)? = nil)
-init  MonarchAiMessage.init(_:agent:feedback:isReadingAloud:isEditing:showsTimestamp:showsActions:isCopyable:isShareable:announces:labels:onCopy:onRegenerate:onEditSubmit:onBranch:onRetry:onResume:onCancelQueued:onApproveTool:onDenyTool:onAlwaysAllowTool:onEditMemory:onForgetMemory:onOpenArtifact:onOpenSource:onOpenLink:part:more:)  @MainActor init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor @Sendable (String) -> Void)? = nil, onRegenerate: (@MainActor @Sendable () -> Void)? = nil, onEditSubmit: (@MainActor @Sendable (String) -> Void)? = nil, onBranch: (@MainActor @Sendable (Int) -> Void)? = nil, onRetry: (@MainActor @Sendable () -> Void)? = nil, onResume: (@MainActor @Sendable () -> Void)? = nil, onCancelQueued: (@MainActor @Sendable () -> Void)? = nil, onApproveTool: (@MainActor @Sendable (String, MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor @Sendable (String, String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor @Sendable (String) -> Void)? = nil, onEditMemory: (@MainActor @Sendable (String, String) -> Void)? = nil, onForgetMemory: (@MainActor @Sendable (String) -> Void)? = nil, onOpenArtifact: (@MainActor @Sendable (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor @Sendable (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor @Sendable (URL) -> Void)? = nil, @ViewBuilder part: @escaping (MonarchAiPart) -> Part, @ViewBuilder more: () -> More)
-init  MonarchAiMessageLabels.init(assistantSaid:youSaid:systemSaid:assistant:finishNotice:queued:cancelQueued:resume:plan:versions:previousVersion:nextVersion:versionOf:editLabel:save:cancel:streamingText:reasoning:toolCall:toolApproval:sources:citation:attachment:memory:error:actions:)  init(assistantSaid: String? = nil, youSaid: String? = nil, systemSaid: String? = nil, assistant: String? = nil, finishNotice: (@Sendable (MonarchAiFinishReason) -> String?)? = nil, queued: String? = nil, cancelQueued: String? = nil, resume: String? = nil, plan: String? = nil, versions: String? = nil, previousVersion: String? = nil, nextVersion: String? = nil, versionOf: (@Sendable (Int, Int) -> String)? = nil, editLabel: String? = nil, save: String? = nil, cancel: String? = nil, streamingText: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(), toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(), citation: MonarchAiCitationLabels = MonarchAiCitationLabels(), attachment: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(), memory: MonarchAiMemoryChipLabels = MonarchAiMemoryChipLabels(), error: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels())
+init  MonarchAiMessage.init(_:agent:feedback:isReadingAloud:isEditing:showsTimestamp:showsActions:isCopyable:isShareable:announces:partsVariant:activityVariant:approvalsVariant:approvalOptions:toolGroupMinimum:errorOptions:toolLabels:labels:onCopy:onRegenerate:onEditSubmit:onBranch:onRetry:onResume:onCancelQueued:onApproveTool:onDenyTool:onAlwaysAllowTool:onApproveToolScoped:onExpireTool:describeTool:classifyTool:toolFileEdit:errorOptionsForPart:onApprovePlan:onRejectPlan:onAnswerQuestion:onSkipQuestion:onEditMemory:onForgetMemory:onOpenArtifact:onOpenSource:onOpenLink:)  @MainActor init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, activityVariant: MonarchAiMessageActivityVariant = .parts, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolGroupMinimum: Int = 3, errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(), toolLabels: [String : String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor @Sendable (String) -> Void)? = nil, onRegenerate: (@MainActor @Sendable () -> Void)? = nil, onEditSubmit: (@MainActor @Sendable (String) -> Void)? = nil, onBranch: (@MainActor @Sendable (Int) -> Void)? = nil, onRetry: (@MainActor @Sendable () -> Void)? = nil, onResume: (@MainActor @Sendable () -> Void)? = nil, onCancelQueued: (@MainActor @Sendable () -> Void)? = nil, onApproveTool: (@MainActor @Sendable (String, MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor @Sendable (String, String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor @Sendable (String) -> Void)? = nil, onApproveToolScoped: (@MainActor @Sendable (String, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)? = nil, onExpireTool: (@MainActor @Sendable (String) -> Void)? = nil, describeTool: (@MainActor @Sendable (MonarchAiToolCallPart) -> String?)? = nil, classifyTool: (@MainActor @Sendable (MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil, toolFileEdit: (@MainActor @Sendable (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil, errorOptionsForPart: (@MainActor @Sendable (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil, onApprovePlan: (@MainActor @Sendable ([MonarchAiPlanStep], MonarchAiPlanPart) -> Void)? = nil, onRejectPlan: (@MainActor @Sendable (MonarchAiPlanPart) -> Void)? = nil, onAnswerQuestion: (@MainActor @Sendable (String, [MonarchAiQuestionAnswer]) -> Void)? = nil, onSkipQuestion: (@MainActor @Sendable (String) -> Void)? = nil, onEditMemory: (@MainActor @Sendable (String, String) -> Void)? = nil, onForgetMemory: (@MainActor @Sendable (String) -> Void)? = nil, onOpenArtifact: (@MainActor @Sendable (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor @Sendable (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor @Sendable (URL) -> Void)? = nil)
+init  MonarchAiMessage.init(_:agent:feedback:isReadingAloud:isEditing:showsTimestamp:showsActions:isCopyable:isShareable:announces:partsVariant:activityVariant:approvalsVariant:approvalOptions:toolGroupMinimum:errorOptions:toolLabels:labels:onCopy:onRegenerate:onEditSubmit:onBranch:onRetry:onResume:onCancelQueued:onApproveTool:onDenyTool:onAlwaysAllowTool:onApproveToolScoped:onExpireTool:describeTool:classifyTool:toolFileEdit:errorOptionsForPart:onApprovePlan:onRejectPlan:onAnswerQuestion:onSkipQuestion:onEditMemory:onForgetMemory:onOpenArtifact:onOpenSource:onOpenLink:part:more:)  @MainActor init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, activityVariant: MonarchAiMessageActivityVariant = .parts, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolGroupMinimum: Int = 3, errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(), toolLabels: [String : String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor @Sendable (String) -> Void)? = nil, onRegenerate: (@MainActor @Sendable () -> Void)? = nil, onEditSubmit: (@MainActor @Sendable (String) -> Void)? = nil, onBranch: (@MainActor @Sendable (Int) -> Void)? = nil, onRetry: (@MainActor @Sendable () -> Void)? = nil, onResume: (@MainActor @Sendable () -> Void)? = nil, onCancelQueued: (@MainActor @Sendable () -> Void)? = nil, onApproveTool: (@MainActor @Sendable (String, MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor @Sendable (String, String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor @Sendable (String) -> Void)? = nil, onApproveToolScoped: (@MainActor @Sendable (String, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)? = nil, onExpireTool: (@MainActor @Sendable (String) -> Void)? = nil, describeTool: (@MainActor @Sendable (MonarchAiToolCallPart) -> String?)? = nil, classifyTool: (@MainActor @Sendable (MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil, toolFileEdit: (@MainActor @Sendable (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil, errorOptionsForPart: (@MainActor @Sendable (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil, onApprovePlan: (@MainActor @Sendable ([MonarchAiPlanStep], MonarchAiPlanPart) -> Void)? = nil, onRejectPlan: (@MainActor @Sendable (MonarchAiPlanPart) -> Void)? = nil, onAnswerQuestion: (@MainActor @Sendable (String, [MonarchAiQuestionAnswer]) -> Void)? = nil, onSkipQuestion: (@MainActor @Sendable (String) -> Void)? = nil, onEditMemory: (@MainActor @Sendable (String, String) -> Void)? = nil, onForgetMemory: (@MainActor @Sendable (String) -> Void)? = nil, onOpenArtifact: (@MainActor @Sendable (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor @Sendable (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor @Sendable (URL) -> Void)? = nil, @ViewBuilder part: @escaping (MonarchAiPart) -> Part, @ViewBuilder more: () -> More)
+init  MonarchAiMessageActivityVariant.init(rawValue:)  init?(rawValue: String)
+init  MonarchAiMessageApprovalsVariant.init(rawValue:)  init?(rawValue: String)
+init  MonarchAiMessageErrorOptions.init(detailsPlacement:title:message:announces:onEditPrompt:onSwitchModel:onNewConversation:onSummarize:)  init(detailsPlacement: MonarchAiErrorDetailsPlacement = .disclosure, title: String? = nil, message: String? = nil, announces: Bool = true, onEditPrompt: (@MainActor @Sendable () -> Void)? = nil, onSwitchModel: (@MainActor @Sendable () -> Void)? = nil, onNewConversation: (@MainActor @Sendable () -> Void)? = nil, onSummarize: (@MainActor @Sendable () -> Void)? = nil)
+init  MonarchAiMessageLabels.init(assistantSaid:youSaid:systemSaid:assistant:finishNotice:queued:cancelQueued:resume:plan:versions:previousVersion:nextVersion:versionOf:editLabel:save:cancel:streamingText:reasoning:toolCall:activityTrace:toolGroup:toolApproval:approvalQueue:planReview:question:sources:citation:attachment:memory:error:actions:)  init(assistantSaid: String? = nil, youSaid: String? = nil, systemSaid: String? = nil, assistant: String? = nil, finishNotice: (@Sendable (MonarchAiFinishReason) -> String?)? = nil, queued: String? = nil, cancelQueued: String? = nil, resume: String? = nil, plan: String? = nil, versions: String? = nil, previousVersion: String? = nil, nextVersion: String? = nil, versionOf: (@Sendable (Int, Int) -> String)? = nil, editLabel: String? = nil, save: String? = nil, cancel: String? = nil, streamingText: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(), toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), activityTrace: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels(), toolGroup: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(), toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), approvalQueue: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(), planReview: MonarchAiPlanLabels = MonarchAiPlanLabels(), question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(), sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(), citation: MonarchAiCitationLabels = MonarchAiCitationLabels(), attachment: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(), memory: MonarchAiMemoryChipLabels = MonarchAiMemoryChipLabels(), error: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels())
+init  MonarchAiMessagePartsVariant.init(rawValue:)  init?(rawValue: String)
 init  MonarchAiMultiAgentRoster.init(_:variant:maxVisible:showsSummary:announcesChanges:labels:)  @MainActor init(_ members: [MonarchAiMultiAgentRosterMember], variant: MonarchAiMultiAgentRosterVariant = .list, maxVisible: Int = 4, showsSummary: Bool = true, announcesChanges: Bool = true, labels: MonarchAiMultiAgentRosterLabels = MonarchAiMultiAgentRosterLabels())
 init  MonarchAiMultiAgentRosterLabels.init(label:agentKind:state:summary:changed:empty:)  init(label: String? = nil, agentKind: String? = nil, state: (@Sendable (MonarchAiAgentState) -> String)? = nil, summary: (@Sendable (Int, [MonarchAiAgentState : Int]) -> String)? = nil, changed: (@Sendable (String, String) -> String)? = nil, empty: String? = nil)
 init  MonarchAiMultiAgentRosterMember.init(_:state:task:)  init(_ agent: MonarchAiAgentRef, state: MonarchAiAgentState = .idle, task: String? = nil)
-init  MonarchAiPlan.init(_:decision:isEditable:labels:onChange:onReject:onApprove:)  @MainActor init(_ part: MonarchAiPlanPart, decision: MonarchAiPlanDecision? = nil, isEditable: Bool = true, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: (@MainActor @Sendable ([MonarchAiPlanStep]) -> Void)? = nil, onReject: (@MainActor @Sendable () -> Void)? = nil, onApprove: (@MainActor @Sendable ([MonarchAiPlanStep]) -> Void)? = nil)
-init  MonarchAiPlanDecision.init(rawValue:)  init?(rawValue: String)
-init  MonarchAiPlanLabels.init(title:description:editHint:approvedNotice:rejectedNotice:stepLabel:stepPlaceholder:untitledStep:reorder:moved:remove:removed:addStep:approve:reject:emptyPlan:)  init(title: String? = nil, description: String? = nil, editHint: String? = nil, approvedNotice: String? = nil, rejectedNotice: String? = nil, stepLabel: (@Sendable (Int) -> String)? = nil, stepPlaceholder: String? = nil, untitledStep: (@Sendable (Int) -> String)? = nil, reorder: (@Sendable (String) -> String)? = nil, moved: (@Sendable (String, Int, Int) -> String)? = nil, remove: (@Sendable (String) -> String)? = nil, removed: (@Sendable (String) -> String)? = nil, addStep: String? = nil, approve: String? = nil, reject: String? = nil, emptyPlan: String? = nil)
+init  MonarchAiPlan.init(_:decision:isEditable:runState:labels:onChange:onReject:onApprove:onPause:onResume:onStop:onApproveStep:onRejectStep:)  @MainActor init(_ part: MonarchAiPlanPart, decision: MonarchAiPlanDecision? = nil, isEditable: Bool = true, runState: MonarchAiPlanRunState? = nil, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: (@MainActor @Sendable ([MonarchAiPlanStep]) -> Void)? = nil, onReject: (@MainActor @Sendable () -> Void)? = nil, onApprove: (@MainActor @Sendable ([MonarchAiPlanStep]) -> Void)? = nil, onPause: (@MainActor @Sendable () -> Void)? = nil, onResume: (@MainActor @Sendable () -> Void)? = nil, onStop: (@MainActor @Sendable () -> Void)? = nil, onApproveStep: (@MainActor @Sendable (MonarchAiPlanStep) -> Void)? = nil, onRejectStep: (@MainActor @Sendable (MonarchAiPlanStep) -> Void)? = nil)
+init  MonarchAiPlanLabels.init(title:description:editHint:approvedNotice:rejectedNotice:stepLabel:stepPlaceholder:untitledStep:reorder:moved:remove:removed:addStep:approve:reject:emptyPlan:runState:progress:elapsed:pause:resume:stop:stepWaiting:approveStep:rejectStep:waitingFor:)  init(title: String? = nil, description: String? = nil, editHint: String? = nil, approvedNotice: String? = nil, rejectedNotice: String? = nil, stepLabel: (@Sendable (Int) -> String)? = nil, stepPlaceholder: String? = nil, untitledStep: (@Sendable (Int) -> String)? = nil, reorder: (@Sendable (String) -> String)? = nil, moved: (@Sendable (String, Int, Int) -> String)? = nil, remove: (@Sendable (String) -> String)? = nil, removed: (@Sendable (String) -> String)? = nil, addStep: String? = nil, approve: String? = nil, reject: String? = nil, emptyPlan: String? = nil, runState: (@Sendable (MonarchAiPlanRun) -> String)? = nil, progress: (@Sendable (Int, Int) -> String)? = nil, elapsed: (@Sendable (TimeInterval) -> String)? = nil, pause: String? = nil, resume: String? = nil, stop: String? = nil, stepWaiting: String? = nil, approveStep: String? = nil, rejectStep: String? = nil, waitingFor: (@Sendable (String) -> String)? = nil)
+init  MonarchAiPlanRun.init(_:runState:)  init(_ part: MonarchAiPlanPart, runState: MonarchAiPlanRunState? = nil)
+init  MonarchAiPlanRun.init(rawValue:)  init?(rawValue: String)
+init  MonarchAiQuestion.init(_:title:isReadOnly:focusesOnAppear:labels:onSkip:onAnswer:)  @MainActor init(_ part: MonarchAiQuestionPart, title: String? = nil, isReadOnly: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiQuestionLabels = MonarchAiQuestionLabels(), onSkip: (@MainActor @Sendable () -> Void)? = nil, onAnswer: @escaping @MainActor @Sendable ([MonarchAiQuestionAnswer]) -> Void)
+init  MonarchAiQuestionLabels.init(eyebrow:title:position:questionOf:back:next:submit:skip:other:answer:requiredChoice:requiredText:answered:skipped:cancelled:waiting:announce:)  init(eyebrow: String? = nil, title: String? = nil, position: (@Sendable (Int, Int) -> String)? = nil, questionOf: (@Sendable (Int, Int) -> String)? = nil, back: String? = nil, next: String? = nil, submit: (@Sendable (Int) -> String)? = nil, skip: String? = nil, other: String? = nil, answer: String? = nil, requiredChoice: String? = nil, requiredText: String? = nil, answered: String? = nil, skipped: String? = nil, cancelled: String? = nil, waiting: String? = nil, announce: (@Sendable (String) -> String)? = nil)
 init  MonarchAiSharedSession.init(_:answering:queue:maxVisible:following:isQueueExpanded:isAccessRequested:announcesChanges:labels:onWithdraw:onReorder:onRemove:onInvite:onRequestAccess:)  @MainActor init(_ participants: [MonarchAiSharedSessionParticipant], answering: MonarchAiSharedSessionAnswering? = nil, queue: [MonarchAiSharedSessionRequest] = [], maxVisible: Int = 4, following: Binding<Set<String>>? = nil, isQueueExpanded: Binding<Bool>? = nil, isAccessRequested: Bool = false, announcesChanges: Bool = true, labels: MonarchAiSharedSessionLabels = MonarchAiSharedSessionLabels(), onWithdraw: (@MainActor @Sendable (String) -> Void)? = nil, onReorder: (@MainActor @Sendable ([String], MonarchAiSharedSessionMove) -> Void)? = nil, onRemove: (@MainActor @Sendable (String) -> Void)? = nil, onInvite: (@MainActor @Sendable () -> Void)? = nil, onRequestAccess: (@MainActor @Sendable () -> Void)? = nil)
 init  MonarchAiSharedSessionActivity.init(rawValue:)  init?(rawValue: String)
 init  MonarchAiSharedSessionAnswering.init(participantID:forParticipantID:label:)  init(participantID: String, forParticipantID: String, label: String? = nil)
@@ -423,8 +456,12 @@ init  MonarchAiThread.init(_:status:error:isOffline:queuedCount:isSlow:hasEarlie
 init  MonarchAiThread.init(_:status:error:isOffline:queuedCount:isSlow:hasEarlier:isLoadingEarlier:showsDaySeparators:now:announces:announceInterval:labels:onStop:onLoadEarlier:message:)  @MainActor init(_ messages: [MonarchAiConversationMessage], status: MonarchAiConversationStatus = .idle, error: MonarchAiConversationError? = nil, isOffline: Bool = false, queuedCount: Int = 0, isSlow: Bool = false, hasEarlier: Bool = false, isLoadingEarlier: Bool = false, showsDaySeparators: Bool = true, now: Date? = nil, announces: Bool = true, announceInterval: Duration = .seconds(1), labels: MonarchAiThreadLabels = MonarchAiThreadLabels(), onStop: (@MainActor @Sendable () -> Void)? = nil, onLoadEarlier: (@MainActor @Sendable () -> Void)? = nil, @ViewBuilder message: @escaping (MonarchAiConversationMessage, MonarchAiThreadMessageContext) -> Message)
 init  MonarchAiThreadLabels.init(label:jumpToLatest:newMessages:loadEarlier:loadingEarlier:thinking:responseComplete:responseStopped:error:codeBlock:table:today:yesterday:offline:offlineQueued:sendingQueued:slow:stop:)  init(label: String? = nil, jumpToLatest: String? = nil, newMessages: (@Sendable (Int) -> String)? = nil, loadEarlier: String? = nil, loadingEarlier: String? = nil, thinking: String? = nil, responseComplete: String? = nil, responseStopped: String? = nil, error: (@Sendable (String) -> String)? = nil, codeBlock: String? = nil, table: String? = nil, today: String? = nil, yesterday: String? = nil, offline: String? = nil, offlineQueued: (@Sendable (Int) -> String)? = nil, sendingQueued: (@Sendable (Int) -> String)? = nil, slow: String? = nil, stop: String? = nil)
 init  MonarchAiThreadMessageContext.init(index:isLast:announces:)  init(index: Int, isLast: Bool, announces: Bool)
-init  MonarchAiToolApproval.init(_:summary:consequence:risk:toolLabels:argumentLabels:argumentOrder:isEditable:focusesOnAppear:labels:onAlwaysAllow:onDeny:onApprove:)  @MainActor init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String : String] = [:], argumentLabels: [String : String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor @Sendable (String) -> Void)? = nil, onDeny: @escaping @MainActor @Sendable (String?) -> Void, onApprove: @escaping @MainActor @Sendable (MonarchAiJSON?) -> Void)
-init  MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:)  init(eyebrow: String? = nil, risk: (@Sendable (MonarchAiToolCallRisk) -> String)? = nil, consequence: (@Sendable (MonarchAiToolCallRisk) -> String?)? = nil, arguments: String? = nil, noArguments: String? = nil, approve: String? = nil, deny: String? = nil, editArguments: String? = nil, discardEdits: String? = nil, argumentsJSON: String? = nil, invalidJSON: String? = nil, addReason: String? = nil, reason: String? = nil, alwaysAllow: String? = nil, approved: String? = nil, denied: String? = nil, cancelled: String? = nil, announce: (@Sendable (String) -> String)? = nil)
+init  MonarchAiToolApproval.init(_:scopes:summary:consequence:risk:toolLabels:argumentLabels:argumentOrder:isEditable:showsArguments:allowsReason:showsRisk:expiresAt:outcome:allowsApproveShortcut:focusesOnAppear:labels:onAlwaysAllow:onExpire:onDeny:onApprove:)  @MainActor init(_ part: MonarchAiToolCallPart, scopes: [MonarchAiToolApprovalScope], summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String : String] = [:], argumentLabels: [String : String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor @Sendable (String) -> Void)? = nil, onExpire: (@MainActor @Sendable () -> Void)? = nil, onDeny: @escaping @MainActor @Sendable (String?) -> Void, onApprove: @escaping @MainActor @Sendable (MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)
+init  MonarchAiToolApproval.init(_:summary:consequence:risk:toolLabels:argumentLabels:argumentOrder:isEditable:showsArguments:allowsReason:showsRisk:expiresAt:outcome:allowsApproveShortcut:focusesOnAppear:labels:onAlwaysAllow:onExpire:onDeny:onApprove:)  @MainActor init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String : String] = [:], argumentLabels: [String : String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor @Sendable (String) -> Void)? = nil, onExpire: (@MainActor @Sendable () -> Void)? = nil, onDeny: @escaping @MainActor @Sendable (String?) -> Void, onApprove: @escaping @MainActor @Sendable (MonarchAiJSON?) -> Void)
+init  MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:emptyValue:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:expired:timedOut:failed:outcomeDetail:expiresIn:timeLeft:expiresSoon:scope:scopeName:scopeDescription:)  init(eyebrow: String? = nil, risk: (@Sendable (MonarchAiToolCallRisk) -> String)? = nil, consequence: (@Sendable (MonarchAiToolCallRisk) -> String?)? = nil, arguments: String? = nil, noArguments: String? = nil, emptyValue: String? = nil, approve: String? = nil, deny: String? = nil, editArguments: String? = nil, discardEdits: String? = nil, argumentsJSON: String? = nil, invalidJSON: String? = nil, addReason: String? = nil, reason: String? = nil, alwaysAllow: String? = nil, approved: String? = nil, denied: String? = nil, cancelled: String? = nil, announce: (@Sendable (String) -> String)? = nil, expired: String? = nil, timedOut: String? = nil, failed: String? = nil, outcomeDetail: (@Sendable (MonarchAiToolApprovalOutcome) -> String)? = nil, expiresIn: (@Sendable (String) -> String)? = nil, timeLeft: (@Sendable (Int) -> String)? = nil, expiresSoon: (@Sendable (Int) -> String)? = nil, scope: String? = nil, scopeName: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil, scopeDescription: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil)
+init  MonarchAiToolApprovalOptions.init(argumentLabels:argumentOrder:isEditable:showsArguments:allowsReason:showsRisk:scopes:allowsApproveShortcut:)  init(argumentLabels: [String : String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, scopes: [MonarchAiToolApprovalScope] = [], allowsApproveShortcut: Bool = false)
+init  MonarchAiToolApprovalQueue.init(_:selection:options:toolLabels:cardLabels:labels:summary:onAlwaysAllow:onExpire:onDeny:onApprove:)  @MainActor init(_ parts: [MonarchAiToolCallPart], selection: Binding<Int>? = nil, options: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolLabels: [String : String] = [:], cardLabels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(), summary: (@MainActor @Sendable (MonarchAiToolCallPart) -> String?)? = nil, onAlwaysAllow: (@MainActor @Sendable (String) -> Void)? = nil, onExpire: (@MainActor @Sendable (MonarchAiToolCallPart) -> Void)? = nil, onDeny: @escaping @MainActor @Sendable (MonarchAiToolCallPart, String?) -> Void, onApprove: @escaping @MainActor @Sendable (MonarchAiToolCallPart, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)
+init  MonarchAiToolApprovalQueueLabels.init(label:waiting:position:previous:next:announcement:)  init(label: String? = nil, waiting: (@Sendable (Int) -> String)? = nil, position: (@Sendable (Int, Int) -> String)? = nil, previous: String? = nil, next: String? = nil, announcement: (@Sendable (Int, Int, String) -> String)? = nil)
 init  MonarchAiTraceFilter.init(rawValue:)  init?(rawValue: String)
 init  MonarchAiTraceSpan.init(id:parentId:kind:name:status:start:end:inputTokens:outputTokens:costMicros:currency:model:error:attributes:input:output:partId:messageId:)  init(id: String, parentId: String? = nil, kind: MonarchAiTraceSpanKind, name: String, status: MonarchAiTraceSpanStatus, start: TimeInterval, end: TimeInterval? = nil, inputTokens: Int? = nil, outputTokens: Int? = nil, costMicros: Int? = nil, currency: String? = nil, model: String? = nil, error: String? = nil, attributes: [String : String] = [:], input: String? = nil, output: String? = nil, partId: String? = nil, messageId: String? = nil)
 init  MonarchAiTraceSpanKind.init(rawValue:)  init?(rawValue: String)
@@ -638,6 +675,28 @@ property  MonarchAiActionLogLabels.undoFailed  var undoFailed: (@Sendable (Strin
 property  MonarchAiActionLogLabels.undoLabel  var undoLabel: (@Sendable (String) -> String)?
 property  MonarchAiActionLogLabels.undone  var undone: String?
 property  MonarchAiActionLogLabels.undoneAnnouncement  var undoneAnnouncement: (@Sendable (String) -> String)?
+property  MonarchAiActivityItem.durationMs  var durationMs: Int?
+property  MonarchAiActivityItem.id  var id: String
+property  MonarchAiActivityItem.kind  var kind: MonarchAiActivityItem.Kind
+property  MonarchAiActivityItem.state  var state: MonarchAiActivityState
+property  MonarchAiActivityTrace.body  @MainActor var body: some View { get }
+property  MonarchAiActivityTraceLabels.duration  var duration: (@Sendable (Int) -> String)?
+property  MonarchAiActivityTraceLabels.failedCount  var failedCount: (@Sendable (Int) -> String)?
+property  MonarchAiActivityTraceLabels.fileAction  var fileAction: (@Sendable (MonarchAiToolFileAction) -> String)?
+property  MonarchAiActivityTraceLabels.linesAdded  var linesAdded: (@Sendable (Int) -> String)?
+property  MonarchAiActivityTraceLabels.linesRemoved  var linesRemoved: (@Sendable (Int) -> String)?
+property  MonarchAiActivityTraceLabels.list  var list: String?
+property  MonarchAiActivityTraceLabels.prefix  var prefix: String?
+property  MonarchAiActivityTraceLabels.reasoningHidden  var reasoningHidden: String?
+property  MonarchAiActivityTraceLabels.searched  var searched: (@Sendable (String) -> String)?
+property  MonarchAiActivityTraceLabels.searching  var searching: (@Sendable (String) -> String)?
+property  MonarchAiActivityTraceLabels.sources  var sources: (@Sendable (Int) -> String)?
+property  MonarchAiActivityTraceLabels.state  var state: (@Sendable (MonarchAiActivityState) -> String)?
+property  MonarchAiActivityTraceLabels.thinking  var thinking: String?
+property  MonarchAiActivityTraceLabels.thought  var thought: String?
+property  MonarchAiActivityTraceLabels.worked  var worked: String?
+property  MonarchAiActivityTraceLabels.workedFor  var workedFor: (@Sendable (String) -> String)?
+property  MonarchAiActivityTraceLabels.working  var working: String?
 property  MonarchAiAgentCard.body  @MainActor var body: some View { get }
 property  MonarchAiAgentCardLabels.capabilities  var capabilities: String?
 property  MonarchAiAgentCardLabels.dataAccess  var dataAccess: String?
@@ -924,7 +983,17 @@ property  MonarchAiMemoryPanelLabels.select  var select: String
 property  MonarchAiMemoryPanelLabels.selectAll  var selectAll: @Sendable (Int) -> String
 property  MonarchAiMemoryPanelLabels.updated  var updated: @Sendable (String) -> String
 property  MonarchAiMessage.body  @MainActor var body: some View { get }
+property  MonarchAiMessageErrorOptions.announces  var announces: Bool
+property  MonarchAiMessageErrorOptions.detailsPlacement  var detailsPlacement: MonarchAiErrorDetailsPlacement
+property  MonarchAiMessageErrorOptions.message  var message: String?
+property  MonarchAiMessageErrorOptions.onEditPrompt  var onEditPrompt: (@MainActor @Sendable () -> Void)?
+property  MonarchAiMessageErrorOptions.onNewConversation  var onNewConversation: (@MainActor @Sendable () -> Void)?
+property  MonarchAiMessageErrorOptions.onSummarize  var onSummarize: (@MainActor @Sendable () -> Void)?
+property  MonarchAiMessageErrorOptions.onSwitchModel  var onSwitchModel: (@MainActor @Sendable () -> Void)?
+property  MonarchAiMessageErrorOptions.title  var title: String?
 property  MonarchAiMessageLabels.actions  var actions: MonarchAiMessageActionsLabels
+property  MonarchAiMessageLabels.activityTrace  var activityTrace: MonarchAiActivityTraceLabels
+property  MonarchAiMessageLabels.approvalQueue  var approvalQueue: MonarchAiToolApprovalQueueLabels
 property  MonarchAiMessageLabels.assistant  var assistant: String?
 property  MonarchAiMessageLabels.assistantSaid  var assistantSaid: String?
 property  MonarchAiMessageLabels.attachment  var attachment: MonarchAttachmentChipLabels
@@ -937,7 +1006,9 @@ property  MonarchAiMessageLabels.finishNotice  var finishNotice: (@Sendable (Mon
 property  MonarchAiMessageLabels.memory  var memory: MonarchAiMemoryChipLabels
 property  MonarchAiMessageLabels.nextVersion  var nextVersion: String?
 property  MonarchAiMessageLabels.plan  var plan: String?
+property  MonarchAiMessageLabels.planReview  var planReview: MonarchAiPlanLabels
 property  MonarchAiMessageLabels.previousVersion  var previousVersion: String?
+property  MonarchAiMessageLabels.question  var question: MonarchAiQuestionLabels
 property  MonarchAiMessageLabels.queued  var queued: String?
 property  MonarchAiMessageLabels.reasoning  var reasoning: MonarchAiReasoningLabels
 property  MonarchAiMessageLabels.resume  var resume: String?
@@ -947,6 +1018,7 @@ property  MonarchAiMessageLabels.streamingText  var streamingText: MonarchAiStre
 property  MonarchAiMessageLabels.systemSaid  var systemSaid: String?
 property  MonarchAiMessageLabels.toolApproval  var toolApproval: MonarchAiToolApprovalLabels
 property  MonarchAiMessageLabels.toolCall  var toolCall: MonarchAiToolCallLabels
+property  MonarchAiMessageLabels.toolGroup  var toolGroup: MonarchAiToolCallGroupLabels
 property  MonarchAiMessageLabels.versionOf  var versionOf: (@Sendable (Int, Int) -> String)?
 property  MonarchAiMessageLabels.versions  var versions: String?
 property  MonarchAiMessageLabels.youSaid  var youSaid: String?
@@ -964,20 +1036,49 @@ property  MonarchAiMultiAgentRosterMember.task  var task: String?
 property  MonarchAiPlan.body  @MainActor var body: some View { get }
 property  MonarchAiPlanLabels.addStep  var addStep: String?
 property  MonarchAiPlanLabels.approve  var approve: String?
+property  MonarchAiPlanLabels.approveStep  var approveStep: String?
 property  MonarchAiPlanLabels.approvedNotice  var approvedNotice: String?
 property  MonarchAiPlanLabels.description  var description: String?
 property  MonarchAiPlanLabels.editHint  var editHint: String?
+property  MonarchAiPlanLabels.elapsed  var elapsed: (@Sendable (TimeInterval) -> String)?
 property  MonarchAiPlanLabels.emptyPlan  var emptyPlan: String?
 property  MonarchAiPlanLabels.moved  var moved: (@Sendable (String, Int, Int) -> String)?
+property  MonarchAiPlanLabels.pause  var pause: String?
+property  MonarchAiPlanLabels.progress  var progress: (@Sendable (Int, Int) -> String)?
 property  MonarchAiPlanLabels.reject  var reject: String?
+property  MonarchAiPlanLabels.rejectStep  var rejectStep: String?
 property  MonarchAiPlanLabels.rejectedNotice  var rejectedNotice: String?
 property  MonarchAiPlanLabels.remove  var remove: (@Sendable (String) -> String)?
 property  MonarchAiPlanLabels.removed  var removed: (@Sendable (String) -> String)?
 property  MonarchAiPlanLabels.reorder  var reorder: (@Sendable (String) -> String)?
+property  MonarchAiPlanLabels.resume  var resume: String?
+property  MonarchAiPlanLabels.runState  var runState: (@Sendable (MonarchAiPlanRun) -> String)?
 property  MonarchAiPlanLabels.stepLabel  var stepLabel: (@Sendable (Int) -> String)?
 property  MonarchAiPlanLabels.stepPlaceholder  var stepPlaceholder: String?
+property  MonarchAiPlanLabels.stepWaiting  var stepWaiting: String?
+property  MonarchAiPlanLabels.stop  var stop: String?
 property  MonarchAiPlanLabels.title  var title: String?
 property  MonarchAiPlanLabels.untitledStep  var untitledStep: (@Sendable (Int) -> String)?
+property  MonarchAiPlanLabels.waitingFor  var waitingFor: (@Sendable (String) -> String)?
+property  MonarchAiPlanRun.hasEnded  var hasEnded: Bool { get }
+property  MonarchAiQuestion.body  @MainActor var body: some View { get }
+property  MonarchAiQuestionLabels.announce  var announce: (@Sendable (String) -> String)?
+property  MonarchAiQuestionLabels.answer  var answer: String?
+property  MonarchAiQuestionLabels.answered  var answered: String?
+property  MonarchAiQuestionLabels.back  var back: String?
+property  MonarchAiQuestionLabels.cancelled  var cancelled: String?
+property  MonarchAiQuestionLabels.eyebrow  var eyebrow: String?
+property  MonarchAiQuestionLabels.next  var next: String?
+property  MonarchAiQuestionLabels.other  var other: String?
+property  MonarchAiQuestionLabels.position  var position: (@Sendable (Int, Int) -> String)?
+property  MonarchAiQuestionLabels.questionOf  var questionOf: (@Sendable (Int, Int) -> String)?
+property  MonarchAiQuestionLabels.requiredChoice  var requiredChoice: String?
+property  MonarchAiQuestionLabels.requiredText  var requiredText: String?
+property  MonarchAiQuestionLabels.skip  var skip: String?
+property  MonarchAiQuestionLabels.skipped  var skipped: String?
+property  MonarchAiQuestionLabels.submit  var submit: (@Sendable (Int) -> String)?
+property  MonarchAiQuestionLabels.title  var title: String?
+property  MonarchAiQuestionLabels.waiting  var waiting: String?
 property  MonarchAiSharedSession.body  @MainActor var body: some View { get }
 property  MonarchAiSharedSessionAnswering.forParticipantID  var forParticipantID: String
 property  MonarchAiSharedSessionAnswering.label  var label: String?
@@ -1179,11 +1280,37 @@ property  MonarchAiToolApprovalLabels.denied  var denied: String?
 property  MonarchAiToolApprovalLabels.deny  var deny: String?
 property  MonarchAiToolApprovalLabels.discardEdits  var discardEdits: String?
 property  MonarchAiToolApprovalLabels.editArguments  var editArguments: String?
+property  MonarchAiToolApprovalLabels.emptyValue  var emptyValue: String?
+property  MonarchAiToolApprovalLabels.expired  var expired: String?
+property  MonarchAiToolApprovalLabels.expiresIn  var expiresIn: (@Sendable (String) -> String)?
+property  MonarchAiToolApprovalLabels.expiresSoon  var expiresSoon: (@Sendable (Int) -> String)?
 property  MonarchAiToolApprovalLabels.eyebrow  var eyebrow: String?
+property  MonarchAiToolApprovalLabels.failed  var failed: String?
 property  MonarchAiToolApprovalLabels.invalidJSON  var invalidJSON: String?
 property  MonarchAiToolApprovalLabels.noArguments  var noArguments: String?
+property  MonarchAiToolApprovalLabels.outcomeDetail  var outcomeDetail: (@Sendable (MonarchAiToolApprovalOutcome) -> String)?
 property  MonarchAiToolApprovalLabels.reason  var reason: String?
 property  MonarchAiToolApprovalLabels.risk  var risk: (@Sendable (MonarchAiToolCallRisk) -> String)?
+property  MonarchAiToolApprovalLabels.scope  var scope: String?
+property  MonarchAiToolApprovalLabels.scopeDescription  var scopeDescription: (@Sendable (MonarchAiToolApprovalScope) -> String)?
+property  MonarchAiToolApprovalLabels.scopeName  var scopeName: (@Sendable (MonarchAiToolApprovalScope) -> String)?
+property  MonarchAiToolApprovalLabels.timeLeft  var timeLeft: (@Sendable (Int) -> String)?
+property  MonarchAiToolApprovalLabels.timedOut  var timedOut: String?
+property  MonarchAiToolApprovalOptions.allowsApproveShortcut  var allowsApproveShortcut: Bool
+property  MonarchAiToolApprovalOptions.allowsReason  var allowsReason: Bool
+property  MonarchAiToolApprovalOptions.argumentLabels  var argumentLabels: [String : String]
+property  MonarchAiToolApprovalOptions.argumentOrder  var argumentOrder: [String]
+property  MonarchAiToolApprovalOptions.isEditable  var isEditable: Bool
+property  MonarchAiToolApprovalOptions.scopes  var scopes: [MonarchAiToolApprovalScope]
+property  MonarchAiToolApprovalOptions.showsArguments  var showsArguments: Bool
+property  MonarchAiToolApprovalOptions.showsRisk  var showsRisk: Bool
+property  MonarchAiToolApprovalQueue.body  @MainActor var body: some View { get }
+property  MonarchAiToolApprovalQueueLabels.announcement  var announcement: (@Sendable (Int, Int, String) -> String)?
+property  MonarchAiToolApprovalQueueLabels.label  var label: String?
+property  MonarchAiToolApprovalQueueLabels.next  var next: String?
+property  MonarchAiToolApprovalQueueLabels.position  var position: (@Sendable (Int, Int) -> String)?
+property  MonarchAiToolApprovalQueueLabels.previous  var previous: String?
+property  MonarchAiToolApprovalQueueLabels.waiting  var waiting: (@Sendable (Int) -> String)?
 property  MonarchAiTraceSpan.attributes  var attributes: [String : String]
 property  MonarchAiTraceSpan.costMicros  var costMicros: Int?
 property  MonarchAiTraceSpan.currency  var currency: String?
@@ -2124,6 +2251,9 @@ struct  MonarchAddressAutocompleteSuggestion  struct MonarchAddressAutocompleteS
 struct  MonarchAiActionLog  @MainActor struct MonarchAiActionLog
 struct  MonarchAiActionLogEntry  struct MonarchAiActionLogEntry
 struct  MonarchAiActionLogLabels  struct MonarchAiActionLogLabels
+struct  MonarchAiActivityItem  struct MonarchAiActivityItem
+struct  MonarchAiActivityTrace  @MainActor struct MonarchAiActivityTrace
+struct  MonarchAiActivityTraceLabels  struct MonarchAiActivityTraceLabels
 struct  MonarchAiAgentCard  @MainActor struct MonarchAiAgentCard<Actions> where Actions : View
 struct  MonarchAiAgentCardLabels  struct MonarchAiAgentCardLabels
 struct  MonarchAiAgentPicker  @MainActor struct MonarchAiAgentPicker
@@ -2169,12 +2299,15 @@ struct  MonarchAiMemoryItem  struct MonarchAiMemoryItem
 struct  MonarchAiMemoryPanel  @MainActor struct MonarchAiMemoryPanel
 struct  MonarchAiMemoryPanelLabels  struct MonarchAiMemoryPanelLabels
 struct  MonarchAiMessage  @MainActor struct MonarchAiMessage<Part, More> where Part : View, More : View
+struct  MonarchAiMessageErrorOptions  struct MonarchAiMessageErrorOptions
 struct  MonarchAiMessageLabels  struct MonarchAiMessageLabels
 struct  MonarchAiMultiAgentRoster  @MainActor struct MonarchAiMultiAgentRoster
 struct  MonarchAiMultiAgentRosterLabels  struct MonarchAiMultiAgentRosterLabels
 struct  MonarchAiMultiAgentRosterMember  struct MonarchAiMultiAgentRosterMember
 struct  MonarchAiPlan  @MainActor struct MonarchAiPlan
 struct  MonarchAiPlanLabels  struct MonarchAiPlanLabels
+struct  MonarchAiQuestion  @MainActor struct MonarchAiQuestion
+struct  MonarchAiQuestionLabels  struct MonarchAiQuestionLabels
 struct  MonarchAiSharedSession  @MainActor struct MonarchAiSharedSession
 struct  MonarchAiSharedSessionAnswering  struct MonarchAiSharedSessionAnswering
 struct  MonarchAiSharedSessionLabels  struct MonarchAiSharedSessionLabels
@@ -2198,6 +2331,9 @@ struct  MonarchAiThreadLabels  struct MonarchAiThreadLabels
 struct  MonarchAiThreadMessageContext  struct MonarchAiThreadMessageContext
 struct  MonarchAiToolApproval  @MainActor struct MonarchAiToolApproval
 struct  MonarchAiToolApprovalLabels  struct MonarchAiToolApprovalLabels
+struct  MonarchAiToolApprovalOptions  struct MonarchAiToolApprovalOptions
+struct  MonarchAiToolApprovalQueue  @MainActor struct MonarchAiToolApprovalQueue
+struct  MonarchAiToolApprovalQueueLabels  struct MonarchAiToolApprovalQueueLabels
 struct  MonarchAiTraceSpan  struct MonarchAiTraceSpan
 struct  MonarchAiTraceView  @MainActor struct MonarchAiTraceView
 struct  MonarchAiTraceViewLabels  struct MonarchAiTraceViewLabels
@@ -2318,6 +2454,12 @@ struct  MonarchWebhookDeliveries  @MainActor struct MonarchWebhookDeliveries
 struct  MonarchWebhookDeliveriesLabels  struct MonarchWebhookDeliveriesLabels
 struct  MonarchWebhookDelivery  struct MonarchWebhookDelivery
 struct  MonarchWebhookDeliveryFilters  struct MonarchWebhookDeliveryFilters
+type.method  MonarchAiActivityItem.edit(id:path:action:additions:deletions:state:durationMs:)  static func edit(id: String, path: String, action: MonarchAiToolFileAction = .edited, additions: Int? = nil, deletions: Int? = nil, state: MonarchAiActivityState = .done, durationMs: Int? = nil) -> MonarchAiActivityItem
+type.method  MonarchAiActivityItem.items(from:toolLabels:classifyTool:)  static func items(from parts: [MonarchAiPart], toolLabels: [String : String] = [:], classifyTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil) -> [MonarchAiActivityItem]
+type.method  MonarchAiActivityItem.reasoning(id:text:isRedacted:state:durationMs:)  static func reasoning(id: String, text: String, isRedacted: Bool = false, state: MonarchAiActivityState = .done, durationMs: Int? = nil) -> MonarchAiActivityItem
+type.method  MonarchAiActivityItem.search(id:query:sourceCount:state:durationMs:)  static func search(id: String, query: String, sourceCount: Int? = nil, state: MonarchAiActivityState = .done, durationMs: Int? = nil) -> MonarchAiActivityItem
+type.method  MonarchAiActivityItem.step(id:label:detail:state:durationMs:)  static func step(id: String, label: String, detail: String? = nil, state: MonarchAiActivityState = .done, durationMs: Int? = nil) -> MonarchAiActivityItem
+type.method  MonarchAiActivityItem.tool(id:name:label:state:durationMs:)  static func tool(id: String, name: String, label: String? = nil, state: MonarchAiActivityState = .done, durationMs: Int? = nil) -> MonarchAiActivityItem
 type.method  MonarchAiAgentPicker.key(for:)  nonisolated static func key(for agent: MonarchAiAgentRef) -> String
 type.method  MonarchAiClaimCounts.of(_:)  static func of(_ claims: [MonarchAiClaim]) -> MonarchAiClaimCounts
 type.method  MonarchAiDiffSegment.words(from:to:)  static func words(from before: String, to after: String) -> [MonarchAiDiffSegment]
