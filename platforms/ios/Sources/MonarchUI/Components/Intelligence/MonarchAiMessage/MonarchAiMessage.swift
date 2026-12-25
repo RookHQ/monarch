@@ -638,7 +638,7 @@ import SwiftUI
                 question,
                 isReadOnly: onAnswerQuestion == nil,
                 labels: labels.question,
-                onSkip: onSkipQuestion.map { skip in { skip(question.id) } },
+                onSkip: skipAction(question),
                 onAnswer: { answers in onAnswerQuestion?(question.id, answers) }
             )
         case .ui, .editProposal:
@@ -646,6 +646,11 @@ import SwiftUI
         case .source, .citation:
             EmptyView()
         }
+    }
+
+    private func skipAction(_ question: MonarchAiQuestionPart) -> (@MainActor () -> Void)? {
+        guard let onSkipQuestion else { return nil }
+        return { onSkipQuestion(question.id) }
     }
 
     private var queuedLine: some View {
