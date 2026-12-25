@@ -197,11 +197,14 @@ private data class BlockOptions(
 private fun Block(source: String, gap: Dp, streaming: Boolean, options: BlockOptions) {
     // A block that arrives while the reveal is smooth fades in softly; at once when animations are removed.
     val spec = MonarchTheme.motion.spec<Float>()
-    val alpha = remember { Animatable(if (options.fade && streaming) 0f else 1f) }
+    val fades = remember { options.fade && streaming }
+    val alpha = remember { Animatable(if (fades) 0f else 1f) }
     LaunchedEffect(Unit) { alpha.animateTo(1f, spec) }
+    // No layer unless the block fades, so text that does not fade is drawn exactly as before.
+    val fade = if (fades) Modifier.graphicsLayer { this.alpha = alpha.value } else Modifier
     MonarchAiMarkdown(
         text = source,
-        modifier = Modifier.padding(top = gap).graphicsLayer { this.alpha = alpha.value },
+        modifier = Modifier.padding(top = gap).then(fade),
         streaming = streaming,
         showLinkHosts = options.showLinkHosts,
         onOpenLink = options.onOpenLink,
