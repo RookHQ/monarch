@@ -73,7 +73,7 @@ export default {
         {
           name: 'Current change',
           attribute: 'data-current',
-          description: 'Accent bar on the change reached with Previous/Next.',
+          description: 'Highlighted line number on the change reached with Previous/Next.',
         },
         { name: 'No changes', description: '`messages.noChanges` instead of the table.' },
       ],
