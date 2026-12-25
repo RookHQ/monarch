@@ -1,5 +1,7 @@
 package dev.monarchui.components.intelligence.aiconversation
 
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanDecision
+
 /**
  * Reads and writes the message model as the web's JSON: camelCase fields,
  * kebab-case enumeration values, a `type` field per part, and optional
@@ -121,15 +123,7 @@ internal object MonarchAiMessageCodec {
                 this["diff"] = part.diff
                 put("state", wire(part.state))
             }
-            is MonarchAiPlanPart -> this["steps"] = MonarchAiJSON.Array(
-                part.steps.map { step ->
-                    obj {
-                        put("id", step.id)
-                        put("label", step.label)
-                        put("state", wire(step.state))
-                    }
-                },
-            )
+            is MonarchAiPlanPart -> encodePlan(part, out)
             is MonarchAiUiPart -> {
                 put("component", part.component)
                 this["props"] = part.props
@@ -154,6 +148,43 @@ internal object MonarchAiMessageCodec {
             else -> Unit
         }
     }
+
+    private fun encodePlan(part: MonarchAiPlanPart, out: MutableMap<String, MonarchAiJSON>) = with(out) {
+        put("id", part.id)
+        this["steps"] = MonarchAiJSON.Array(
+            part.steps.map { step ->
+                obj {
+                    put("id", step.id)
+                    put("label", step.label)
+                    put("state", wire(step.state))
+                    put("startedAt", step.startedAt)
+                    put("endedAt", step.endedAt)
+                    put("detail", step.detail)
+                    if (step.awaitingApproval) put("awaitingApproval", true)
+                }
+            },
+        )
+        part.runState?.let { put("runState", wire(it)) }
+        part.decision?.let { put("decision", wire(it)) }
+    }
+
+    private fun decodePlan(f: Fields): MonarchAiPlanPart = MonarchAiPlanPart(
+        steps = f.array("steps").map {
+            val step = Fields(it, "plan step")
+            MonarchAiPlanStep(
+                id = step.string("id"),
+                label = step.string("label"),
+                state = enumOf(step.string("state")),
+                startedAt = step.optionalString("startedAt"),
+                endedAt = step.optionalString("endedAt"),
+                detail = step.optionalString("detail"),
+                awaitingApproval = step.optionalBoolean("awaitingApproval") ?: false,
+            )
+        },
+        id = f.optionalString("id"),
+        decision = f.optionalString("decision")?.let { enumOf<MonarchAiPlanDecision>(it) },
+        runState = f.optionalString("runState")?.let { enumOf<MonarchAiPlanRunState>(it) },
+    )
 
     private fun encodeQuestion(part: MonarchAiQuestionPart, out: MutableMap<String, MonarchAiJSON>) = with(out) {
         put("id", part.id)
@@ -299,12 +330,7 @@ internal object MonarchAiMessageCodec {
                 diff = f.optional("diff") ?: MonarchAiJSON.Null,
                 state = enumOf(f.string("state")),
             )
-            "plan" -> MonarchAiPlanPart(
-                f.array("steps").map {
-                    val step = Fields(it, "plan step")
-                    MonarchAiPlanStep(step.string("id"), step.string("label"), enumOf(step.string("state")))
-                },
-            )
+            "plan" -> decodePlan(f)
             "ui" -> MonarchAiUiPart(
                 component = f.string("component"),
                 props = f.optional("props") ?: MonarchAiJSON.Null,

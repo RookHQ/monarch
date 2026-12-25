@@ -3,8 +3,10 @@ package dev.monarchui.components.intelligence.aiactivitytrace
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPartState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStepState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiReasoningPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiTimestamp
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallTokens
@@ -52,8 +54,10 @@ internal object MonarchAiActivityParts {
         .filter { it.state != MonarchAiPlanStepState.Todo && it.state != MonarchAiPlanStepState.Skipped }
         .map { step ->
             MonarchAiActivityItem.Step(
-                id = "plan-$index-${step.id}",
+                id = "plan-${part.id ?: index}-${step.id}",
                 label = step.label,
+                durationMs = duration(step),
+                detail = step.detail?.takeIf { it.isNotEmpty() },
                 state = when (step.state) {
                     MonarchAiPlanStepState.Failed -> MonarchAiActivityState.Failed
                     MonarchAiPlanStepState.Active -> MonarchAiActivityState.Running
@@ -61,6 +65,12 @@ internal object MonarchAiActivityParts {
                 },
             )
         }
+
+    private fun duration(step: MonarchAiPlanStep): Long? {
+        val start = step.startedAt?.let(MonarchAiTimestamp::millis)
+        val end = step.endedAt?.let(MonarchAiTimestamp::millis)
+        return if (start != null && end != null && end >= start) end - start else null
+    }
 
     /** The reasoning, tool calls and plan steps of a message as activity lines, in order. */
     fun fromParts(

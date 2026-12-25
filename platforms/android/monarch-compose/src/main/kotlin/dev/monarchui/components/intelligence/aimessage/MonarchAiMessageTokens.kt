@@ -80,8 +80,8 @@ internal object MonarchAiMessageTokens {
      * The decision of a plan shown from history: a plan whose steps already moved was approved before this
      * composition, as on the web. `null` leaves the decision to the card.
      */
-    fun planDecision(part: MonarchAiPlanPart): MonarchAiPlanDecision? =
-        MonarchAiPlanDecision.Approved.takeIf { part.steps.any { it.state != MonarchAiPlanStepState.Todo } }
+    fun planDecision(part: MonarchAiPlanPart): MonarchAiPlanDecision? = part.decision
+        ?: MonarchAiPlanDecision.Approved.takeIf { part.steps.any { it.state != MonarchAiPlanStepState.Todo } }
 
     /**
      * The runs of tool calls that fold into one group: for the index where a run starts, the index after its

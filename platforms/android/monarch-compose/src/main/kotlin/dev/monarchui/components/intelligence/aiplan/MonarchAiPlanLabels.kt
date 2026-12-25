@@ -23,6 +23,18 @@ import dev.monarchui.components.interaction.reorderablelist.MonarchReorderableLi
  * @property reject the button that rejects the plan, "Reject".
  * @property emptyPlan the note shown while every step is empty.
  * @property reorder the strings of the reorderable list: the handle's name and the move announcements.
+ * @property runState the state of the run in words: "Working", "Waiting for you", "Paused", "Stopped",
+ * "Finished", "Finished with a problem". Return `null` to keep the built-in words.
+ * @property progress where the run is, from the position and the number of steps: "Step 2 of 4".
+ * @property elapsed writes an elapsed time or a duration, from milliseconds. The built-in form is `m:ss`, or
+ * `h:mm:ss` from an hour up.
+ * @property pause the button that pauses the run, "Pause".
+ * @property resume the button that resumes a paused run, "Resume".
+ * @property stop the button that stops the run, "Stop".
+ * @property stepWaiting shown on a step that waits for the person, "Needs your go-ahead".
+ * @property approveStep the button that lets a waiting step run, "Continue".
+ * @property rejectStep the button that leaves a waiting step out, "Skip this step".
+ * @property waitingFor announced when a step starts waiting, from the step: "Waiting for you: Send the reminders".
  */
 @Immutable
 public class MonarchAiPlanLabels(
@@ -42,4 +54,14 @@ public class MonarchAiPlanLabels(
     public val reject: String? = null,
     public val emptyPlan: String? = null,
     public val reorder: MonarchReorderableListLabels = MonarchReorderableListLabels(),
+    public val runState: ((MonarchAiPlanRun) -> String?)? = null,
+    public val progress: ((position: Int, count: Int) -> String)? = null,
+    public val elapsed: ((millis: Long) -> String)? = null,
+    public val pause: String? = null,
+    public val resume: String? = null,
+    public val stop: String? = null,
+    public val stepWaiting: String? = null,
+    public val approveStep: String? = null,
+    public val rejectStep: String? = null,
+    public val waitingFor: ((step: String) -> String)? = null,
 )

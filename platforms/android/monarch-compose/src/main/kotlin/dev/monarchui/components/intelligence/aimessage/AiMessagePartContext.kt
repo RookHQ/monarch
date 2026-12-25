@@ -17,6 +17,7 @@ import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessageOptions
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanControls
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolFileEdit
 
@@ -55,6 +56,7 @@ internal class AiMessagePartContext(
     val toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
     val toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
     val errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
+    val planControls: ((MonarchAiPlanPart) -> MonarchAiPlanControls?)? = null,
     val activityVariant: MonarchAiMessageActivityVariant = MonarchAiMessageActivityVariant.Parts,
     val classifyActivityTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null,
 ) {

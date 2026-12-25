@@ -65,6 +65,7 @@ import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageAction
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageActions
 import dev.monarchui.components.intelligence.aimessagebranch.MonarchAiMessageBranch
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanControls
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolFileEdit
 import dev.monarchui.components.intelligence.aiusermessageedit.MonarchAiUserMessageEdit
@@ -167,6 +168,8 @@ private typealias Tokens = MonarchAiMessageTokens
  * `null` for other tools.
  * @param errorMessage the options of the error card of an error part: show the service's own message as the
  * description, or replace the title or the description. Called per error.
+ * @param planControls the controls of a running plan, per plan: Pause, Resume, Stop and the per-step gate.
+ * Only for a plan shown as a `MonarchAiPlan`.
  * @param activityVariant `Parts` shows reasoning and tool calls where they happened. `Trace` gathers all of a
  * reply's reasoning and tool calls into one `MonarchAiActivityTrace` line ("Worked for 42s") that opens, where the
  * first of them stood. Only in the rich variant; a call waiting for approval keeps its own card.
@@ -235,6 +238,7 @@ public fun MonarchAiMessage(
     toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
     toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
     errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
+    planControls: ((MonarchAiPlanPart) -> MonarchAiPlanControls?)? = null,
     activityVariant: MonarchAiMessageActivityVariant = MonarchAiMessageActivityVariant.Parts,
     classifyActivityTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
@@ -280,6 +284,7 @@ public fun MonarchAiMessage(
         toolGroupThreshold = toolGroupThreshold,
         toolFileEdit = toolFileEdit,
         errorMessage = errorMessage,
+        planControls = planControls,
         activityVariant = activityVariant,
         classifyActivityTool = classifyActivityTool,
     ).place(message.parts)

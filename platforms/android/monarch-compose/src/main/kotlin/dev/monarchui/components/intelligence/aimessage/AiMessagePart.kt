@@ -226,12 +226,19 @@ private fun AiMessagePlan(part: MonarchAiPlanPart, context: AiMessagePartContext
     val approve = context.onApprovePlan
     val reject = context.onRejectPlan
     if (context.rich && (approve != null || reject != null)) {
+        val controls = context.planControls?.invoke(part)
         MonarchAiPlan(
             part = part,
             decision = MonarchAiMessageTokens.planDecision(part),
             labels = context.labels.planCard,
             onReject = { reject?.invoke(part) },
             onApprove = { steps -> approve?.invoke(steps, part) },
+            runState = controls?.runState,
+            onPause = controls?.onPause,
+            onResume = controls?.onResume,
+            onStop = controls?.onStop,
+            onApproveStep = controls?.onApproveStep,
+            onRejectStep = controls?.onRejectStep,
         )
     } else {
         MonarchAiChainOfSteps(

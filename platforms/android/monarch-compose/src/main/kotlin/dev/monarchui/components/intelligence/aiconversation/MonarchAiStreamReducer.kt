@@ -128,9 +128,8 @@ internal object MonarchAiStreamReducer {
                 )
             }
         }
-        // A question sent again (more questions, or its answer echoed back) replaces the first.
-        val merged = (incoming as? MonarchAiQuestionPart)?.let { MonarchAiQuestionReducer.merge(message.parts, it) }
-        return merged ?: (closeLastText(message.parts) + incoming)
+        // A question or a plan sent again replaces the first.
+        return MonarchAiPartMerger.merge(message.parts, incoming) ?: (closeLastText(message.parts) + incoming)
     }
 
     private fun addMemory(parts: List<MonarchAiPart>, memory: MonarchAiMemoryPart): List<MonarchAiPart> {
