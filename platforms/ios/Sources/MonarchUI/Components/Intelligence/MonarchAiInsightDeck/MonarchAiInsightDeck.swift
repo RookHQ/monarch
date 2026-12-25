@@ -284,6 +284,7 @@ import SwiftUI
         )
         // The deck is the card; the chart sits flat inside it.
         .environment(\.monarchChartBare, true)
+        .environment(\.monarchChartTickFormat, format)
     }
 
     private func why(_ insight: MonarchAiInsight) -> some View {

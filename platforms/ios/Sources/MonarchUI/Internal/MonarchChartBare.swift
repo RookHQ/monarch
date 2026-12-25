@@ -11,3 +11,15 @@ extension EnvironmentValues {
         set { self[MonarchChartBareKey.self] = newValue }
     }
 }
+
+private struct MonarchChartTickFormatKey: EnvironmentKey {
+    static let defaultValue: (@Sendable (Double) -> String)? = nil
+}
+
+extension EnvironmentValues {
+    /// How the value axis writes its ticks, for a component whose values are not plain numbers.
+    var monarchChartTickFormat: (@Sendable (Double) -> String)? {
+        get { self[MonarchChartTickFormatKey.self] }
+        set { self[MonarchChartTickFormatKey.self] = newValue }
+    }
+}
