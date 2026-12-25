@@ -47,14 +47,39 @@ enum MonarchAiMessageTokens {
         case citations([Int])
         /// The list of every source, where the first source part stands.
         case sources
+        /// Every tool call that waits for approval, by part index, as one queue where the first one stands.
+        case approvalQueue([Int])
+        /// Tool calls in a row, by part index, folded into one line.
+        case toolGroup([Int])
+        /// All of the reply's reasoning and tool calls, by part index, as one activity trace where the
+        /// first of them stands.
+        case activity([Int])
     }
 
     /// The blocks of a message: every part in order, with the sources as one
     /// list where the first source stands, consecutive citations of known
     /// sources as one row, empty finished text left out, artifacts only when
     /// they can be opened, and generative UI and edit proposals only when
-    /// the app draws them.
-    static func blocks(_ parts: [MonarchAiPart], showsArtifacts: Bool, drawsCustomParts: Bool) -> [Block] {
+    /// the app draws them. With `queuesApprovals`, two or more tool calls
+    /// that wait for approval form one queue where the first one stands.
+    static func blocks(
+        _ parts: [MonarchAiPart],
+        showsArtifacts: Bool,
+        drawsCustomParts: Bool,
+        queuesApprovals: Bool = false,
+        handlesApproval: Bool = false,
+        toolGroupMinimum: Int = 0,
+        tracesActivity: Bool = false
+    ) -> [Block] {
+        let traced = tracesActivity ? tracedParts(parts) : []
+        // What is in the trace is not also folded into a group.
+        let folded = tracesActivity ? [] : toolRuns(parts, handlesApproval: handlesApproval, minimum: toolGroupMinimum)
+        // A queue is for several calls that wait; one call is its own card.
+        let waiting = parts.indices.filter { index in
+            if case .toolCall(let call) = parts[index] { return call.state == .pendingApproval }
+            return false
+        }
+        let queued = queuesApprovals && waiting.count > 1 ? waiting : []
         let sourceIds = Set(
             parts.compactMap { part -> String? in
                 if case .source(let source) = part { return source.id }
@@ -64,6 +89,10 @@ enum MonarchAiMessageTokens {
         var blocks: [Block] = []
         var sourcesShown = false
         for (index, part) in parts.enumerated() {
+            if traced.contains(index) {
+                if traced.first == index { blocks.append(.activity(traced)) }
+                continue
+            }
             switch part {
             case .text(let text):
                 if !text.text.isEmpty || text.state == .streaming { blocks.append(.part(index)) }
@@ -83,11 +112,52 @@ enum MonarchAiMessageTokens {
                 if showsArtifacts { blocks.append(.part(index)) }
             case .ui, .editProposal:
                 if drawsCustomParts { blocks.append(.part(index)) }
-            case .reasoning, .toolCall, .file, .plan, .memory, .error:
+            case .toolCall:
+                if let run = folded.first(where: { $0.contains(index) }) {
+                    if run.first == index { blocks.append(.toolGroup(run)) }
+                } else if queued.first == index {
+                    blocks.append(.approvalQueue(queued))
+                } else if !queued.contains(index) {
+                    blocks.append(.part(index))
+                }
+            case .reasoning, .file, .plan, .memory, .error, .question:
                 blocks.append(.part(index))
             }
         }
         return blocks
+    }
+
+    /// The parts an activity trace gathers: every reasoning part and every tool call that does not wait
+    /// for approval, which keeps its own card.
+    static func tracedParts(_ parts: [MonarchAiPart]) -> [Int] {
+        parts.indices.filter { index in
+            switch parts[index] {
+            case .reasoning: true
+            case .toolCall(let call): call.state != .pendingApproval
+            default: false
+            }
+        }
+    }
+
+    /// The runs of tool calls in a row that fold into one line: `minimum` or more (never fewer than two),
+    /// none when `minimum` is 0. A call that waits for a decision the app handles ends a run and stays out.
+    static func toolRuns(_ parts: [MonarchAiPart], handlesApproval: Bool, minimum: Int) -> [[Int]] {
+        guard minimum > 0 else { return [] }
+        var runs: [[Int]] = []
+        var run: [Int] = []
+        func close() {
+            if run.count >= max(2, minimum) { runs.append(run) }
+            run = []
+        }
+        for (index, part) in parts.enumerated() {
+            if case .toolCall(let call) = part, !(call.state == .pendingApproval && handlesApproval) {
+                run.append(index)
+            } else {
+                close()
+            }
+        }
+        close()
+        return runs
     }
 
     /// Whether the reply as a whole is finished: no text or reasoning
@@ -110,6 +180,18 @@ enum MonarchAiMessageTokens {
     /// Whether a tool call is drawn as an approval: it waits for approval and the app handles the decision.
     static func showsApproval(_ call: MonarchAiToolCallPart, handlesApproval: Bool) -> Bool {
         handlesApproval && call.state == .pendingApproval
+    }
+
+    /// Whether a plan is drawn as a plan to review: in the rich variant, when the app handles the decision.
+    static func reviewsPlan(variant: MonarchAiMessagePartsVariant, handlesPlan: Bool) -> Bool {
+        variant == .rich && handlesPlan
+    }
+
+    /// The decision a plan is shown with: the part's own, else approved once a
+    /// step has moved (history), else `nil`, which lets the plan keep its own.
+    static func planDecision(_ plan: MonarchAiPlanPart) -> MonarchAiPlanDecision? {
+        if let decision = plan.decision { return decision }
+        return plan.steps.contains { $0.state != .todo } ? .approved : nil
     }
 
     /// The finish notice of a finished assistant reply that was cut short, filtered or refused, or `nil`.

@@ -39,6 +39,16 @@ export type AiToolCallState =
 /** How much harm running a tool can do. Shown by AiToolApproval; `destructive` cannot be undone. */
 export type AiToolCallRisk = 'low' | 'medium' | 'high' | 'destructive';
 
+/** How long an approval holds: this call only, the rest of the session, or from now on. */
+export type AiToolApprovalScope = 'once' | 'session' | 'always';
+
+/**
+ * How an approval ended when nobody decided: `expired` (the deadline passed
+ * on screen), `timed-out` (the service stopped waiting) or `failed` (the
+ * decision could not be carried out). None of them can be approved any more.
+ */
+export type AiToolApprovalOutcome = 'expired' | 'timed-out' | 'failed';
+
 /**
  * Why the model stopped writing: `stop` (finished), `length` (hit the output
  * limit, so the answer is cut short), `content-filter` (a safety filter
@@ -74,6 +84,12 @@ export type AiToolCallPart = {
   inputText?: string;
   /** How much harm running it can do, when the service says. AiToolApproval shows it. */
   risk?: AiToolCallRisk;
+  /** ISO 8601 time until which a `pending-approval` call can be decided. AiToolApproval counts down to it. */
+  approvalExpiresAt?: string;
+  /** Set when the approval ended without a decision; the call is then `cancelled` or `failed`. */
+  approvalOutcome?: AiToolApprovalOutcome;
+  /** How long the person's approval holds, when they chose. */
+  approvalScope?: AiToolApprovalScope;
 };
 export type AiCitationPart = { type: 'citation'; id: string; sourceId: string; quote?: string };
 export type AiSourcePart = {
@@ -114,7 +130,31 @@ export type AiEditProposalPart = {
 export type AiPlanStepState = 'todo' | 'active' | 'done' | 'skipped' | 'failed';
 export type AiPlanPart = {
   type: 'plan';
-  steps: { id: string; label: string; state: AiPlanStepState }[];
+  /** Stable id, so a decision or an update can name the plan. A plan sent again with the same id replaces the first. */
+  id?: string;
+  steps: {
+    id: string;
+    label: string;
+    state: AiPlanStepState;
+    /** ISO 8601 times, for the elapsed time of a running step and the duration of a finished one. */
+    startedAt?: string;
+    endedAt?: string;
+    /** One more line under the step once it runs: a result, a count, why it failed. */
+    detail?: string;
+    /** The step does not start (or go on) until the person says so. AiPlan shows the gate. */
+    awaitingApproval?: boolean;
+  }[];
+  /**
+   * Whether the approved plan is running, paused or stopped by the person.
+   * Without it the plan counts as running until every step has ended.
+   */
+  runState?: 'running' | 'paused' | 'stopped';
+  /**
+   * Where the person is with the plan, when the service tracks it: `pending`
+   * waits for Approve or Reject. Without it AiMessageView treats a plan whose
+   * steps have started as approved.
+   */
+  decision?: 'pending' | 'approved' | 'rejected';
 };
 /** Generative UI: rendered only from an allow-listed registry of Monarch components. */
 export type AiUiPart = {
@@ -160,6 +200,59 @@ export type AiMemoryPart = {
   scope?: string;
 };
 
+/** How a question is answered: pick one option, pick several, or type. */
+export type AiQuestionKind = 'single' | 'multiple' | 'text';
+
+/** One choice of a `single` or `multiple` question. */
+export interface AiQuestionOption {
+  id: string;
+  label: string;
+  /** One more line under the label. */
+  description?: string;
+}
+
+/** One question the assistant asks the person. */
+export interface AiQuestionItem {
+  id: string;
+  /** The question, in plain words. */
+  prompt: string;
+  kind: AiQuestionKind;
+  /** The choices of a `single` or `multiple` question. */
+  options?: AiQuestionOption[];
+  /** Lets the person type their own answer besides the choices. */
+  allowOther?: boolean;
+  /** The question cannot be skipped. Default false. */
+  required?: boolean;
+  /** Placeholder of the text field. */
+  placeholder?: string;
+}
+
+/** The person's answer to one question. A skipped question has `skipped: true` and nothing else. */
+export interface AiQuestionAnswer {
+  questionId: string;
+  /** The chosen options of a `single` (one id) or `multiple` question. */
+  optionIds?: string[];
+  /** What the person typed: the answer of a `text` question, or their own answer (`allowOther`). */
+  text?: string;
+  skipped?: boolean;
+}
+
+/**
+ * The assistant asks the person something before it goes on: one question or
+ * several. `pending` waits for an answer; `answered` and `skipped` carry what
+ * the person did; `cancelled` means the reply ended before they answered.
+ */
+export type AiQuestionPart = {
+  type: 'question';
+  id: string;
+  /** A short heading above the questions. */
+  title?: string;
+  questions: AiQuestionItem[];
+  state: 'pending' | 'answered' | 'skipped' | 'cancelled';
+  /** One entry per question once answered or skipped. */
+  answers?: AiQuestionAnswer[];
+};
+
 /** One piece of a message. */
 export type AiPart =
   | AiTextPart
@@ -173,6 +266,7 @@ export type AiPart =
   | AiPlanPart
   | AiUiPart
   | AiMemoryPart
+  | AiQuestionPart
   | AiErrorPart;
 
 export type AiPartType = AiPart['type'];
@@ -231,4 +325,32 @@ export function isStreaming(message: Pick<AiMessage, 'parts'>): boolean {
   return message.parts.some(
     (p) => (p.type === 'text' || p.type === 'reasoning') && p.state === 'streaming',
   );
+}
+
+/** Questions of a message that still wait for the person's answer. */
+export function pendingQuestions(message: Pick<AiMessage, 'parts'>): AiQuestionPart[] {
+  return message.parts.filter(
+    (p): p is AiQuestionPart => p.type === 'question' && p.state === 'pending',
+  );
+}
+
+/**
+ * The person's answers as plain text, one "question: answer" line each, for a
+ * service that takes the answer as the next user message.
+ */
+export function questionAnswerText(
+  part: Pick<AiQuestionPart, 'questions'>,
+  answers: readonly AiQuestionAnswer[],
+  skipped = 'Skipped',
+): string {
+  return part.questions
+    .map((question) => {
+      const answer = answers.find((a) => a.questionId === question.id);
+      const chosen = (answer?.optionIds ?? [])
+        .map((id) => question.options?.find((o) => o.id === id)?.label ?? id)
+        .concat(answer?.text ? [answer.text] : []);
+      const value = !answer || answer.skipped || chosen.length === 0 ? skipped : chosen.join(', ');
+      return `${question.prompt} ${value}`;
+    })
+    .join('\n');
 }

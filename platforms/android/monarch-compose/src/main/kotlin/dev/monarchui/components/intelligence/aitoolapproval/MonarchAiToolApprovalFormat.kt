@@ -24,14 +24,21 @@ internal object MonarchAiToolApprovalFormat {
     }
 
     /** The arguments as labelled rows, or `null` when the input is not an object. */
-    fun rows(input: MonarchAiJSON, argumentLabels: Map<String, String>): List<Pair<String, String>>? =
+    fun rows(
+        input: MonarchAiJSON,
+        argumentLabels: Map<String, String>,
+        empty: String = EMPTY_VALUE,
+    ): List<Pair<String, String>>? =
         (input as? MonarchAiJSON.Object)?.members?.map { (key, value) ->
-            (argumentLabels[key] ?: MonarchAiToolCallTokens.humanize(key)) to readable(value)
+            (argumentLabels[key] ?: MonarchAiToolCallTokens.humanize(key)) to readable(value, empty)
         }
 
-    /** A value in words: text as it is, numbers and booleans as JSON, a list of plain values joined by commas. */
-    fun readable(value: MonarchAiJSON): String = when (value) {
-        MonarchAiJSON.Null -> "—"
+    /**
+     * A value in words: text as it is, numbers and booleans as JSON, a list of plain values joined by commas.
+     * [empty] stands in for a value that is missing.
+     */
+    fun readable(value: MonarchAiJSON, empty: String = EMPTY_VALUE): String = when (value) {
+        MonarchAiJSON.Null -> empty
         is MonarchAiJSON.Text -> value.value
         is MonarchAiJSON.Number, is MonarchAiJSON.Bool -> value.toJsonString()
         is MonarchAiJSON.Array ->
@@ -42,6 +49,9 @@ internal object MonarchAiToolApprovalFormat {
             }
         is MonarchAiJSON.Object -> MonarchAiToolCallFormat.format(value).text
     }
+
+    /** The built-in stand-in for an argument without a value, as on the web. */
+    const val EMPTY_VALUE: String = "—"
 
     /** The reason sent with a denial: the trimmed text, or `null` when empty. */
     fun reason(text: String): String? = text.trim().ifEmpty { null }

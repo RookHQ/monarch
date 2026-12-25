@@ -151,6 +151,8 @@ describe('AiReasoning', () => {
   it('renders on the server', () => {
     const html = renderToString(<AiReasoning part={streaming} />);
     expect(html).toContain('mn-ai-reasoning');
+    // Model text takes its own direction.
+    expect(html).toContain('dir="auto"');
     expect(html).toContain('Thinking…');
     expect(html).toContain('open=""');
   });

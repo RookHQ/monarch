@@ -14,9 +14,10 @@
   "whenToUse": "When an agent should not act until a person agrees: show the plan part (MonarchAiPlanPart) from the message model and run the approved steps.",
   "whenNotToUse": "Not to show steps the agent is already running with no approval (use MonarchAiChainOfSteps) and not for a single risky tool call (use MonarchAiToolResultCard or a confirmation dialog).",
   "api": [
-    "init(_ part: MonarchAiPlanPart, decision: MonarchAiPlanDecision? = nil, isEditable: Bool = true, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: (@MainActor ([MonarchAiPlanStep]) -> Void)? = nil, onReject: (@MainActor () -> Void)? = nil, onApprove: (@MainActor ([MonarchAiPlanStep]) -> Void)? = nil)",
-    "enum MonarchAiPlanDecision { case pending, approved, rejected }",
-    "struct MonarchAiPlanLabels { init(title: String? = nil, description: String? = nil, editHint: String? = nil, approvedNotice: String? = nil, rejectedNotice: String? = nil, stepLabel: ((Int) -> String)? = nil, stepPlaceholder: String? = nil, untitledStep: ((Int) -> String)? = nil, reorder: ((String) -> String)? = nil, moved: ((String, Int, Int) -> String)? = nil, remove: ((String) -> String)? = nil, removed: ((String) -> String)? = nil, addStep: String? = nil, approve: String? = nil, reject: String? = nil, emptyPlan: String? = nil) }"
+    "init(_ part: MonarchAiPlanPart, decision: MonarchAiPlanDecision? = nil, isEditable: Bool = true, runState: MonarchAiPlanRunState? = nil, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: (@MainActor ([MonarchAiPlanStep]) -> Void)? = nil, onReject: (@MainActor () -> Void)? = nil, onApprove: (@MainActor ([MonarchAiPlanStep]) -> Void)? = nil, onPause: (@MainActor () -> Void)? = nil, onResume: (@MainActor () -> Void)? = nil, onStop: (@MainActor () -> Void)? = nil, onApproveStep: (@MainActor (MonarchAiPlanStep) -> Void)? = nil, onRejectStep: (@MainActor (MonarchAiPlanStep) -> Void)? = nil)",
+    "struct MonarchAiPlanLabels { init(title: String? = nil, description: String? = nil, editHint: String? = nil, approvedNotice: String? = nil, rejectedNotice: String? = nil, stepLabel: ((Int) -> String)? = nil, stepPlaceholder: String? = nil, untitledStep: ((Int) -> String)? = nil, reorder: ((String) -> String)? = nil, moved: ((String, Int, Int) -> String)? = nil, remove: ((String) -> String)? = nil, removed: ((String) -> String)? = nil, addStep: String? = nil, approve: String? = nil, reject: String? = nil, emptyPlan: String? = nil, runState: ((MonarchAiPlanRun) -> String)? = nil, progress: ((Int, Int) -> String)? = nil, elapsed: ((TimeInterval) -> String)? = nil, pause: String? = nil, resume: String? = nil, stop: String? = nil, stepWaiting: String? = nil, approveStep: String? = nil, rejectStep: String? = nil, waitingFor: ((String) -> String)? = nil) }",
+    "enum MonarchAiPlanRun { case running, waiting, paused, stopped, done, failed; init(_ part: MonarchAiPlanPart, runState: MonarchAiPlanRunState? = nil); var hasEnded: Bool }",
+    "Model, declared with MonarchAiConversation and not experimental: MonarchAiPlanStep(id:label:state:startedAt:endedAt:detail:isAwaitingApproval:), MonarchAiPlanPart(id:steps:decision:runState:), enum MonarchAiPlanRunState { case running, paused, stopped }, enum MonarchAiPlanDecision { case pending, approved, rejected }"
   ],
   "options": [
     {
@@ -36,6 +37,12 @@
       "type": "Bool",
       "default": "true",
       "description": "Whether the person can change the steps before deciding. Once decided the plan is always read-only."
+    },
+    {
+      "name": "runState",
+      "type": "MonarchAiPlanRunState?",
+      "default": "nil",
+      "description": "Whether the approved plan is running, paused or stopped, when the app controls it. The part's runState by default. Waiting, finished and failed always come from the steps."
     },
     {
       "name": "labels",
@@ -60,6 +67,36 @@
       "type": "(@MainActor ([MonarchAiPlanStep]) -> Void)?",
       "default": "nil",
       "description": "Called with the approved steps, labels trimmed and empty steps left out."
+    },
+    {
+      "name": "onPause",
+      "type": "(@MainActor () -> Void)?",
+      "default": "nil",
+      "description": "Shows Pause while the approved plan runs."
+    },
+    {
+      "name": "onResume",
+      "type": "(@MainActor () -> Void)?",
+      "default": "nil",
+      "description": "Shows Resume while it is paused."
+    },
+    {
+      "name": "onStop",
+      "type": "(@MainActor () -> Void)?",
+      "default": "nil",
+      "description": "Shows Stop until the plan has ended."
+    },
+    {
+      "name": "onApproveStep",
+      "type": "(@MainActor (MonarchAiPlanStep) -> Void)?",
+      "default": "nil",
+      "description": "Shows Continue on a step that waits for the person (isAwaitingApproval): the per-step gate."
+    },
+    {
+      "name": "onRejectStep",
+      "type": "(@MainActor (MonarchAiPlanStep) -> Void)?",
+      "default": "nil",
+      "description": "Shows \"Skip this step\" on a step that waits for the person."
     }
   ],
   "states": [
@@ -86,10 +123,26 @@
     {
       "name": "drop target",
       "description": "While a dragged step is over a row, the row takes the AI subtle background."
+    },
+    {
+      "name": "running",
+      "description": "Once approved, a run bar under the header shows a clock, \"Working\", \"Step 2 of 4\" and the time since the first step started (m:ss, h:mm:ss from an hour). Each step shows how long it has run or took and its detail, as \"0:42 · 14 pages\"."
+    },
+    {
+      "name": "waiting for you",
+      "description": "A step with isAwaitingApproval that has not ended turns the run bar to a warning symbol and \"Waiting for you\", and a gate under the steps shows \"Needs your go-ahead\" with the step, \"Skip this step\" and \"Continue\"."
+    },
+    {
+      "name": "paused, stopped",
+      "description": "The run bar says \"Paused\" (Resume replaces Pause) or \"Stopped\" (no run buttons)."
+    },
+    {
+      "name": "finished",
+      "description": "When every step has ended the run bar says \"Finished\", or \"Finished with a problem\" when a step failed, with the total time and no position."
     }
   ],
   "appearance": "A Monarch card: the title in the subheading style and default text role, the description and step numbers in the muted text role, a drop target in the AI subtle role. Buttons are Monarch ghost, secondary and primary buttons. All colours are theme roles, so dark and high-contrast themes follow.",
-  "platformNotes": "Planned as a List with onMove; built as a VStack instead, because the plan sits inside a scrolling conversation where a List cannot size itself, and onMove only works inside a List. Steps move by dragging the handle onto another step, or with the handle's Move up and Move down actions; the web also shows visible move buttons and keyboard reordering. The web's text inputs are always open with Enter adding a step and Backspace removing an empty one; iOS uses MonarchInlineEditText, which opens on tap and saves on Return or when focus leaves. The web's title prop is labels.title. The web announces through a live region; iOS posts accessibility announcements.",
+  "platformNotes": "Planned as a List with onMove; built as a VStack instead, because the plan sits inside a scrolling conversation where a List cannot size itself, and onMove only works inside a List. Steps move by dragging the handle onto another step, or with the handle's Move up and Move down actions; the web also shows visible move buttons and keyboard reordering. The web's text inputs are always open with Enter adding a step and Backspace removing an empty one; iOS uses MonarchInlineEditText, which opens on tap and saves on Return or when focus leaves. The web's title prop is labels.title. The web announces through a live region; iOS posts accessibility announcements. MonarchAiPlanDecision is part of the conversation model (MonarchAiPlanPart.decision), so it is declared with MonarchAiConversation and is not experimental. The web draws the gate under the waiting step; on iOS MonarchAiChainOfSteps takes one line of text per step, so the time and detail are that line and the gate with its buttons stands under the list. The web's planRunState(part) is MonarchAiPlanRun(part).",
   "accessibility": [
     "The plan is a container named by its title; the title has the header trait.",
     "Each step's text is a button named \"Step 2\" whose value is the step text, with the Edit hint of MonarchInlineEditText.",
@@ -98,13 +151,21 @@
     "An empty step is named \"step 2\" in these names.",
     "Approving or rejecting announces the approved or rejected notice; once approved the chain of steps announces starts and failures.",
     "The step number is hidden from VoiceOver because the step label carries it.",
-    "Every control has a 44-point touch target; the footer buttons stack when they do not fit."
+    "Every control has a 44-point touch target; the footer buttons stack when they do not fit.",
+    "The run bar is one element read as the state, the position and the time, with the updates-frequently trait; the clocks are never announced.",
+    "\"Waiting for you: <step>\" is announced once when a step starts waiting; \"Paused\" and \"Stopped\" when the run changes to it. Step state changes are announced by MonarchAiChainOfSteps.",
+    "The gate is read as \"Needs your go-ahead\" and the step; Continue, Skip this step, Pause, Resume and Stop are buttons of at least 44 points.",
+    "A step's text field takes the direction of what is typed in it."
   ],
   "edgeCases": [
     "A step whose text is only spaces counts as empty and is left out of the approved steps.",
     "A new step opens its editor at once.",
     "When the app passes a decision and neither onApprove nor onReject, no buttons are shown.",
-    "Long steps wrap at every text size."
+    "Long steps wrap at every text size.",
+    "Without step times the run bar shows no clock, and a step shows only its detail.",
+    "With monarchNow pinned (screenshots, previews) the times are those of that moment and do not tick.",
+    "A step the person renamed before approving keeps the approved label while its progress follows the live part.",
+    "Stopped wins over every other state; waiting wins over paused."
   ],
   "tests": [
     "MonarchAiPlanTests",
@@ -120,8 +181,8 @@
       "code": "MonarchAiPlan(\n    MonarchAiPlanPart(steps: [\n        MonarchAiPlanStep(id: \"s1\", label: \"Collect last quarter’s figures\"),\n        MonarchAiPlanStep(id: \"s2\", label: \"Compare them with the forecast\"),\n        MonarchAiPlanStep(id: \"s3\", label: \"Draft a one-page summary\"),\n    ]),\n    onReject: {},\n    onApprove: { _ in }\n)"
     },
     {
-      "title": "An approved plan, running",
-      "code": "MonarchAiPlan(\n    MonarchAiPlanPart(steps: [\n        MonarchAiPlanStep(id: \"find\", label: \"Find the three open invoices\", state: .done),\n        MonarchAiPlanStep(id: \"send\", label: \"Send the reminders\", state: .active),\n    ]),\n    decision: .approved\n)"
+      "title": "Approved and running",
+      "code": "MonarchAiPlan(\n    MonarchAiPlanPart(steps: [\n        MonarchAiPlanStep(\n            id: \"find\",\n            label: \"Find the three open invoices\",\n            state: .done,\n            startedAt: \"2026-03-02T10:15:00.000Z\",\n            endedAt: \"2026-03-02T10:15:23.000Z\",\n            detail: \"3 invoices\"\n        ),\n        MonarchAiPlanStep(id: \"draft\", label: \"Draft a reminder for each customer\", state: .active, startedAt: \"2026-03-02T10:15:23.000Z\"),\n        MonarchAiPlanStep(id: \"send\", label: \"Send the reminders\", isAwaitingApproval: true),\n    ]),\n    decision: .approved,\n    onPause: {},\n    onStop: {},\n    onApproveStep: { _ in },\n    onRejectStep: { _ in }\n)\n.monarchNow(Date(timeIntervalSince1970: 1_772_446_565))"
     }
   ],
   "webEquivalent": "AiPlan",
@@ -136,6 +197,8 @@
   ],
   "icons": {
     "remove": "CloseGlyph",
-    "addStep": "PlusGlyph"
+    "addStep": "PlusGlyph",
+    "run": "ClockGlyph",
+    "waiting": "WarningGlyph"
   }
 }

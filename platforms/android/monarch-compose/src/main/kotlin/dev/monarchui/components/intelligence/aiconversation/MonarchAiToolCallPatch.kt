@@ -13,6 +13,9 @@ package dev.monarchui.components.intelligence.aiconversation
  * @property endedAt the ISO 8601 time the tool ended.
  * @property inputText the arguments as raw JSON text.
  * @property risk how much harm running the tool can do.
+ * @property approvalExpiresAt the ISO 8601 time until which the call can be decided.
+ * @property approvalOutcome how the approval ended when nobody decided.
+ * @property approvalScope how long the approval holds.
  */
 public data class MonarchAiToolCallPatch(
     public val name: String? = null,
@@ -24,6 +27,9 @@ public data class MonarchAiToolCallPatch(
     public val endedAt: String? = null,
     public val inputText: String? = null,
     public val risk: MonarchAiToolCallRisk? = null,
+    public val approvalExpiresAt: String? = null,
+    public val approvalOutcome: MonarchAiToolApprovalOutcome? = null,
+    public val approvalScope: MonarchAiToolApprovalScope? = null,
 ) {
     /** The tool call with the patch applied. */
     internal fun applyTo(call: MonarchAiToolCallPart): MonarchAiToolCallPart = call.copy(
@@ -36,5 +42,8 @@ public data class MonarchAiToolCallPatch(
         endedAt = endedAt ?: call.endedAt,
         inputText = inputText ?: call.inputText,
         risk = risk ?: call.risk,
+        approvalExpiresAt = approvalExpiresAt ?: call.approvalExpiresAt,
+        approvalOutcome = approvalOutcome ?: call.approvalOutcome,
+        approvalScope = approvalScope ?: call.approvalScope,
     )
 }

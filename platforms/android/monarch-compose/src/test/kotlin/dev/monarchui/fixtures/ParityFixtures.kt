@@ -4366,10 +4366,11 @@ internal object ParityFixtures {
         id = "ai-message",
         webExample = "Assistant answer with reasoning, tool, sources and file",
         exampleTitle = "Assistant answer with reasoning, tool, sources and file",
-        texts = listOf("Assistant", "Writing assistant", "Thought for 3s", "search_documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "Sources", "Weekly meeting notes", "1", "agenda.pdf", "46.9 kB", "2 / 2"),
+        texts = listOf("Assistant", "Writing assistant", "Thought for 3s", "Search documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "Sources", "Weekly meeting notes", "1", "agenda.pdf", "46.9 kB", "2 / 2"),
         tones = emptyList(),
-        glyphs = listOf("smart_toy", "keyboard_arrow_right", "check", "keyboard_arrow_right", "keyboard_arrow_right", "content_copy", "refresh"),
+        glyphs = listOf("smart_toy", "keyboard_arrow_right", "keyboard_arrow_right", "build", "check", "keyboard_arrow_right", "keyboard_arrow_right", "content_copy", "refresh"),
         actions = listOf(
+            ParityFixture.Action(label = "[1]", variant = "", size = ""),
             ParityFixture.Action(label = "", variant = "ghost", size = "sm"),
             ParityFixture.Action(label = "", variant = "ghost", size = "sm"),
             ParityFixture.Action(label = "", variant = "ghost", size = "sm"),

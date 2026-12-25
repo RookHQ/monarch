@@ -112,6 +112,8 @@ public struct MonarchAiUserMessageEdit: View {
             .lineLimit(lines)
             .textFieldStyle(.plain)
             .monarchTextStyle(.body)
+            // What the person types takes its own direction.
+            .monarchTextDirection(of: text)
             .foregroundStyle(theme.colors[role: MonarchAiUserMessageEditTokens.text(isEnabled: isEnabled)])
             .focused($isFocused)
             .accessibilityLabel(fieldLabel)

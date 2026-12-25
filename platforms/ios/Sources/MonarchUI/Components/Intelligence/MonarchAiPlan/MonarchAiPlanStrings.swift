@@ -26,6 +26,36 @@ enum MonarchAiPlanStrings {
     static var reject: String { string("reject") }
     /// Shown while every step is empty.
     static var emptyPlan: String { string("emptyPlan") }
+    /// The button that pauses the run.
+    static var pause: String { string("pause") }
+    /// The button that resumes a paused run.
+    static var resume: String { string("resume") }
+    /// The button that stops the run.
+    static var stop: String { string("stop") }
+    /// Shown on a step that waits for the person.
+    static var stepWaiting: String { string("stepWaiting") }
+    /// The button that lets a waiting step run.
+    static var approveStep: String { string("approveStep") }
+    /// The button that leaves a waiting step out.
+    static var rejectStep: String { string("rejectStep") }
+
+    /// The state of the run in words.
+    static func runState(_ run: MonarchAiPlanRun) -> String { string("run.\(run.rawValue)") }
+
+    /// Where the run is: "Step 2 of 4".
+    static func progress(_ position: Int, _ count: Int) -> String {
+        MonarchStrings.string("monarch.aiPlan.progress", table: table, position, count)
+    }
+
+    /// The line under a step: its time and its detail.
+    static func stepProgress(_ time: String, _ detail: String) -> String {
+        MonarchStrings.string("monarch.aiPlan.stepProgress", table: table, time, detail)
+    }
+
+    /// Announced when a step starts waiting for the person.
+    static func waitingFor(_ label: String) -> String {
+        MonarchStrings.string("monarch.aiPlan.waitingFor", table: table, label)
+    }
 
     /// The spoken name of a step's text.
     static func stepLabel(_ position: Int) -> String {

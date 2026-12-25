@@ -22,6 +22,7 @@ import { IconButton } from '../../actions/button/index.js';
 import { AiStopButton } from '../ai-stop-button/index.js';
 import type { AiConversationStatus } from '../ai-conversation/index.js';
 import { cx } from '../../../internal/cx.js';
+import { useKeyboardInset } from '../../../internal/keyboard-inset.js';
 import { fileMatchesAccept } from '../../files/file-upload/index.js';
 import { CloseGlyph } from '../../../internal/icons.js';
 import { PaperclipGlyph } from '../../../internal/editor-glyphs.js';
@@ -220,6 +221,13 @@ export interface AiPromptInputProps extends Omit<
   /** Under the input, e.g. a disclaimer. */
   footer?: ReactNode;
   /**
+   * For an input pinned to the bottom of a phone screen: keeps it above the
+   * on-screen keyboard (it moves up by what the keyboard covers, read from
+   * `visualViewport`) and clear of the home indicator (safe-area padding).
+   * AiAssistantPanel and AiChatPage do this for their own input. Default false.
+   */
+  avoidKeyboard?: boolean | undefined;
+  /**
    * Props for the `<textarea>`: `id`, `name`, `autoFocus`, and
    * `aria-autocomplete`, `aria-controls`, `aria-activedescendant` for a trigger
    * menu (a textarea keeps its textbox role, which has no `aria-expanded`).
@@ -356,6 +364,7 @@ export const AiPromptInput = forwardRef<HTMLDivElement, AiPromptInputProps>(func
     onStop,
     disabled = false,
     disabledReason,
+    avoidKeyboard = false,
     minRows = 1,
     maxRows = 8,
     maxLength,
@@ -383,6 +392,7 @@ export const AiPromptInput = forwardRef<HTMLDivElement, AiPromptInputProps>(func
   const inputId = textareaProps?.id ?? `${uid}-input`;
   const root = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => root.current as HTMLDivElement, []);
+  useKeyboardInset(root, { enabled: avoidKeyboard, mode: 'shift' });
   const area = useRef<HTMLTextAreaElement | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const chipList = useRef<HTMLUListElement>(null);
@@ -677,6 +687,7 @@ export const AiPromptInput = forwardRef<HTMLDivElement, AiPromptInputProps>(func
       {...rest}
       {...dropHandlers}
       className={cx('mn-ai-prompt-input', className)}
+      data-avoid-keyboard={avoidKeyboard || undefined}
       data-busy={busy || undefined}
       data-disabled={disabled || undefined}
       data-dragging={dragging || undefined}
@@ -720,6 +731,8 @@ export const AiPromptInput = forwardRef<HTMLDivElement, AiPromptInputProps>(func
           )
         ) : null}
         <textarea
+          // What a person types takes its own direction, whatever the interface's.
+          dir="auto"
           {...textareaProps}
           ref={(el) => {
             area.current = el;

@@ -73,6 +73,9 @@ import kotlinx.coroutines.delay
  * @param onSwitchModel shows "Switch model".
  * @param onNewConversation shows "New conversation"; the primary action for `ContextOverflow`.
  * @param onSummarize shows "Summarize and continue", for `ContextOverflow` only.
+ * @param detailsPlacement where [details] goes. `Disclosure` keeps it collapsed under "Technical details".
+ * `Description` shows it as the description, in place of the kind's built-in text, for a service that already
+ * writes messages people can read; a [message] still wins, and then the details stay in the disclosure.
  * @param actions extra actions after the built-in ones, for example a ghost `MonarchButton`.
  */
 @Composable
@@ -92,12 +95,15 @@ public fun MonarchAiErrorMessage(
     onSwitchModel: (() -> Unit)? = null,
     onNewConversation: (() -> Unit)? = null,
     onSummarize: (() -> Unit)? = null,
+    detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure,
     actions: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
     val themeColors = MonarchTheme.colors
     val colors = MonarchAiErrorMessageTokens.colors(kind, themeColors)
     val shownTitle = title ?: stringResource(titleResource(kind))
-    val shownMessage = message ?: stringResource(descriptionResource(kind))
+    // The service's own message stands in for the built-in description when asked to.
+    val detailsAsDescription = MonarchAiErrorMessageTokens.detailsAsDescription(detailsPlacement, message, details)
+    val shownMessage = details.takeIf { detailsAsDescription } ?: message ?: stringResource(descriptionResource(kind))
     val toneName = labels.tone ?: stringResource(
         if (MonarchAiErrorMessageTokens.tone(kind) == MonarchTone.Warning) {
             R.string.monarch_aierrormessage_tone_warning
@@ -144,7 +150,7 @@ public fun MonarchAiErrorMessage(
                 color = themeColors.textMuted,
             )
         }
-        if (!details.isNullOrEmpty()) Details(details, labels)
+        if (!details.isNullOrEmpty() && !detailsAsDescription) Details(details, labels)
         Announcements(announce, toneName, shownTitle, shownMessage, retryAfterMillis, secondsLeft, labels)
     }
 }

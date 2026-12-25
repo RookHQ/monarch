@@ -7,6 +7,7 @@
 export const ENTRY_COMPONENT_SHEETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ai: {
     AiActionLog: 'ai-action-log',
+    AiActivityTrace: 'ai-activity-trace',
     AiAgentAvatar: 'ai-agent-avatar',
     AiAgentBuilder: 'ai-agent-builder',
     AiAgentCard: 'ai-agent-card',
@@ -73,6 +74,7 @@ export const ENTRY_COMPONENT_SHEETS: Readonly<Record<string, Readonly<Record<str
     AiPromptToolbar: 'ai-prompt-toolbar',
     AiPromptToolbarButton: 'ai-prompt-toolbar',
     AiPromptToolbarToggle: 'ai-prompt-toolbar',
+    AiQuestion: 'ai-question',
     AiReasoning: 'ai-reasoning',
     AiRelatedEntities: 'ai-related-entities',
     AiResponseSkeleton: 'ai-response-skeleton',
@@ -99,7 +101,10 @@ export const ENTRY_COMPONENT_SHEETS: Readonly<Record<string, Readonly<Record<str
     AiThread: 'ai-thread',
     AiTonePicker: 'ai-tone-picker',
     AiToolApproval: 'ai-tool-approval',
+    AiToolApprovalQueue: 'ai-tool-approval',
+    AiFileEditChip: 'ai-tool-call',
     AiToolCall: 'ai-tool-call',
+    AiToolCallGroup: 'ai-tool-call',
     AiToolResultCard: 'ai-tool-result-card',
     AiTraceView: 'ai-trace-view',
     AiTypingDots: 'ai-typing-dots',

@@ -49,6 +49,15 @@ enum MonarchAiStreamingTextFixtures: ComponentFixtures {
                 labels: MonarchAiStreamingTextLabels(complete: "Done", codeBlock: "Code", table: "Grid")
             )
         },
+        Fixture("smoothed, with the block fade") {
+            MonarchAiStreamingText(
+                "## Summary\n\nThe team agreed on the launch date.",
+                isStreaming: true,
+                isSmooth: true,
+                smoothRate: 120,
+                smoothFade: true
+            )
+        },
         Fixture("empty") {
             MonarchAiStreamingText("", isStreaming: true)
         },
@@ -367,6 +376,103 @@ struct MonarchAiStreamingTextTests {
     func interval() {
         #expect(MonarchAiStreamingTextAnnouncer.interval(.milliseconds(200)) == 1)
         #expect(MonarchAiStreamingTextAnnouncer.interval(.milliseconds(2500)) == 2.5)
+    }
+
+    @Test("Smoothing: text on screen is never replayed, and text that never streamed is drawn at once")
+    func smoothHistory() {
+        var history = MonarchAiStreamingTextSmoother("A finished answer.")
+        #expect(history.sync(text: "A finished answer.", isStreaming: false, isEnabled: true) == 18)
+        #expect(!history.isTrailing)
+        // It grows without ever streaming: still drawn at once.
+        #expect(history.sync(text: "A finished answer. And more.", isStreaming: false, isEnabled: true) == 28)
+        #expect(!history.isTrailing)
+    }
+
+    @Test("Smoothing: a burst is revealed at a steady pace that catches up in about half a second")
+    func smoothBurst() {
+        var smoother = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        let burst = String(repeating: "word ", count: 60)
+        #expect(smoother.sync(text: burst, isStreaming: true, isEnabled: true) == 0)
+        #expect(smoother.isTrailing)
+        var frames = 0
+        var previous = 0
+        while smoother.isTrailing, frames < 1_000 {
+            let count = smoother.advance(by: 0.016, rate: 60)
+            #expect(count > previous)
+            #expect(count <= burst.count)
+            previous = count
+            frames += 1
+        }
+        #expect(smoother.shownCount == burst.count)
+        // 300 characters: the pace starts at 600 a second and slows to the floor of 60. Well under 3 seconds.
+        #expect(frames > 10)
+        #expect(frames < 190)
+        // The first frame takes a visible bite, not the whole burst.
+        var first = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        _ = first.sync(text: burst, isStreaming: true, isEnabled: true)
+        let bite = first.advance(by: 0.016, rate: 60)
+        #expect(bite >= 1)
+        #expect(bite < 20)
+    }
+
+    @Test("Smoothing: the floor rate, long frames and whole characters")
+    func smoothPace() {
+        var slow = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        _ = slow.sync(text: "abcdefghij", isStreaming: true, isEnabled: true)
+        // Ten characters waiting: the pace is the floor, 60 a second, so one character a frame.
+        #expect(slow.advance(by: 0.016, rate: 60) == 1)
+        // A long pause counts as a tenth of a second at most.
+        var paused = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        _ = paused.sync(text: String(repeating: "a", count: 1_000), isStreaming: true, isEnabled: true)
+        #expect(paused.advance(by: 30, rate: 60) == 200)
+        // Counts are characters, so an emoji or a flag is never cut in half.
+        var emoji = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        let family = "👨‍👩‍👧‍👦🇮🇳é"
+        _ = emoji.sync(text: family, isStreaming: true, isEnabled: true)
+        let count = emoji.advance(by: 0.016, rate: 60)
+        #expect(String(family.prefix(count)).unicodeScalars.count >= 1)
+        #expect(family.count == 3)
+        #expect(emoji.advance(by: 0, rate: 60) == 2)
+    }
+
+    @Test("Smoothing: off or Reduce Motion draws everything; the end of the stream still catches up")
+    func smoothOff() {
+        var off = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        #expect(off.sync(text: "All at once.", isStreaming: true, isEnabled: false) == 12)
+        #expect(!off.isTrailing)
+        // The stream ends with a backlog: the reveal goes on until it has caught up.
+        var ending = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        _ = ending.sync(text: "The last words arrive.", isStreaming: true, isEnabled: true)
+        #expect(ending.sync(text: "The last words arrive.", isStreaming: false, isEnabled: true) == 0)
+        #expect(ending.isTrailing)
+        while ending.isTrailing { _ = ending.advance(by: 0.016, rate: 60) }
+        #expect(ending.sync(text: "The last words arrive.", isStreaming: false, isEnabled: true) == 22)
+        // Caught up and no longer streaming: more text is history again, drawn at once.
+        #expect(ending.sync(text: "The last words arrive. Edited.", isStreaming: false, isEnabled: true) == 30)
+        // Turning smoothing off mid-way draws the rest at once.
+        var midway = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        _ = midway.sync(text: "Half of this is drawn.", isStreaming: true, isEnabled: true)
+        _ = midway.advance(by: 0.016, rate: 60)
+        #expect(midway.sync(text: "Half of this is drawn.", isStreaming: true, isEnabled: false) == 22)
+    }
+
+    @Test("Smoothing: a different answer starts again; only what is drawn changes")
+    func smoothNewAnswer() {
+        var smoother = MonarchAiStreamingTextSmoother("", isStreaming: true)
+        _ = smoother.sync(text: "First answer", isStreaming: true, isEnabled: true)
+        while smoother.isTrailing { _ = smoother.advance(by: 0.016, rate: 60) }
+        #expect(smoother.shownCount == 12)
+        // The same answer grows: the drawn part stays.
+        #expect(smoother.sync(text: "First answer, continued", isStreaming: true, isEnabled: true) == 12)
+        // Another answer: from the start.
+        #expect(smoother.sync(text: "Second answer", isStreaming: true, isEnabled: true) == 0)
+        // What is announced is the text as it arrived, whatever is drawn.
+        let model = MonarchAiStreamingTextModel()
+        let arrived = model.display("One. Two. Three.", isStreaming: true)
+        _ = model.drawn("One.")
+        #expect(model.display("One. Two. Three.", isStreaming: true) == arrived)
+        #expect(MonarchAiStreamingTextTokens.isTrailing(shownCount: 4, text: "One. Two.", frame: 0))
+        #expect(!MonarchAiStreamingTextTokens.isTrailing(shownCount: 9, text: "One. Two.", frame: 7))
     }
 
     @Test("The built-in strings resolve")

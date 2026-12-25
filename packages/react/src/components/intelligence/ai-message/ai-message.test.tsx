@@ -57,8 +57,160 @@ const RICH: AiPart[] = [
 ];
 
 describe('AiMessageView', () => {
-  it('renders parts in order with the assistant layout and an AI prefix', async () => {
+  it('renders parts in order with the full components by default', async () => {
     const { container } = render(<AiMessageView message={assistant(RICH)} />);
+    const article = screen.getByRole('article');
+    expect(article).toHaveAttribute('data-role', 'assistant');
+    expect(screen.getByText('Assistant said:')).toHaveClass('mn-visually-hidden');
+    const order = Array.from(
+      container.querySelectorAll(
+        '.mn-ai-message__thinking, .mn-ai-message__text, .mn-ai-message__tool-call, .mn-ai-message__source-list, .mn-ai-message__cite, .mn-ai-message__file',
+      ),
+    ).map((el) => el.className.split(' ').find((c) => c.startsWith('mn-ai-message__')));
+    expect(order).toEqual([
+      'mn-ai-message__thinking',
+      'mn-ai-message__text',
+      'mn-ai-message__tool-call',
+      'mn-ai-message__source-list',
+      'mn-ai-message__cite',
+      'mn-ai-message__file',
+    ]);
+    // None of the compact rows is left.
+    expect(container.querySelector('.mn-ai-message__tool, .mn-ai-message__sources')).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it('a tool call is an AiToolCall: plain-words name, state, duration, input and output on expand', async () => {
+    const call: AiPart = {
+      type: 'tool-call',
+      id: 't1',
+      name: 'search_documents',
+      input: { query: 'launch' },
+      output: { hits: 3 },
+      state: 'succeeded',
+      startedAt: '2026-03-02T10:15:00.000Z',
+      endedAt: '2026-03-02T10:15:02.400Z',
+    };
+    const { rerender } = render(<AiMessageView message={assistant([call])} />);
+    const card = document.querySelector('.mn-ai-tool-call.mn-ai-message__tool-call')!;
+    expect(card).toHaveAttribute('data-state', 'succeeded');
+    expect(within(card as HTMLElement).getByText('Search documents')).toBeInTheDocument();
+    expect(card).toHaveTextContent('Done');
+    expect(card).toHaveTextContent('2s');
+    await userEvent.setup().click(within(card as HTMLElement).getByText('Search documents'));
+    expect(card.querySelectorAll('.mn-ai-tool-call__section-label')).toHaveLength(2);
+    expect(card).toHaveTextContent('"hits": 3');
+
+    // toolCallProps and translated states reach the card; approval labels are shared.
+    rerender(
+      <AiMessageView
+        message={assistant([call])}
+        messages={{ toolStates: { succeeded: 'Terminé' } }}
+        toolApprovalProps={{ toolLabels: { search_documents: 'Find files' } }}
+      />,
+    );
+    expect(screen.getByText('Find files')).toBeInTheDocument();
+    expect(screen.getByText('Terminé')).toBeInTheDocument();
+    rerender(
+      <AiMessageView
+        message={assistant([call])}
+        toolCallProps={{
+          describeTool: (p) => `Searched for ${(p.input as { query: string }).query}`,
+        }}
+      />,
+    );
+    expect(screen.getByText('Searched for launch')).toBeInTheDocument();
+  });
+
+  it('sources are an AiSourceList and a citation is an AiCitation card', async () => {
+    const onOpenSource = vi.fn();
+    const message = assistant([
+      ...RICH.slice(0, 5),
+      { type: 'citation', id: 'c1', sourceId: 's1', quote: 'Launch moved to May.' },
+    ]);
+    const { rerender } = render(<AiMessageView message={message} />);
+    const group = screen.getByRole('group', { name: 'Sources' });
+    const link = within(group).getByRole('link', { name: /Quarterly notes/ });
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+    expect(within(group).queryByRole('link', { name: /Unsafe link/ })).toBeNull();
+    const marker = screen.getByRole('button', { name: 'Source 1: Quarterly notes' });
+    expect(marker).toHaveClass('mn-ai-citation');
+    await userEvent.setup().click(marker);
+    expect(await screen.findByText('Launch moved to May.')).toBeInTheDocument();
+
+    rerender(<AiMessageView message={message} onOpenSource={onOpenSource} />);
+    await userEvent.setup().click(
+      within(screen.getByRole('group', { name: 'Sources' })).getByRole('button', {
+        name: 'Quarterly notes',
+      }),
+    );
+    expect(onOpenSource).toHaveBeenCalledWith(RICH[3], message);
+  });
+
+  it('reasoning is an AiReasoning disclosure and keeps a translated "Thought for" line', async () => {
+    const { rerender } = render(<AiMessageView message={assistant(RICH)} />);
+    const details = document.querySelector(
+      '.mn-ai-message__thinking details',
+    ) as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    await userEvent.setup().click(screen.getByText('Thought for 4s'));
+    expect(details.open).toBe(true);
+    rerender(
+      <AiMessageView
+        message={assistant(RICH)}
+        messages={{ thoughtFor: (s) => `Réflexion : ${s} s` }}
+      />,
+    );
+    expect(screen.getByText('Réflexion : 4 s')).toBeInTheDocument();
+    rerender(
+      <AiMessageView
+        message={assistant([{ type: 'reasoning', text: '', state: 'done', redacted: true }])}
+      />,
+    );
+    expect(screen.getByText('Reasoning hidden')).toBeInTheDocument();
+    expect(document.querySelector('details')).toBeNull();
+  });
+
+  it('a plan is an AiPlan with Approve and Reject once handlers are given', async () => {
+    const onApprovePlan = vi.fn();
+    const onRejectPlan = vi.fn();
+    const plan: AiPart = {
+      type: 'plan',
+      id: 'plan-1',
+      steps: [
+        { id: 'p1', label: 'Read the brief', state: 'todo' },
+        { id: 'p2', label: 'Draft the summary', state: 'todo' },
+      ],
+    };
+    const message = assistant([plan]);
+    const { rerender } = render(
+      <AiMessageView
+        message={message}
+        onApprovePlan={onApprovePlan}
+        onRejectPlan={onRejectPlan}
+        planProps={{ editable: false }}
+      />,
+    );
+    expect(document.querySelector('.mn-ai-plan.mn-ai-message__plan-card')).not.toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Approve plan' }));
+    expect(onApprovePlan).toHaveBeenCalledWith(plan.steps, plan, message);
+
+    // A plan the service marks as decided, or whose steps already run, shows no buttons.
+    const running = assistant([
+      { ...plan, steps: [{ id: 'p1', label: 'Read the brief', state: 'active' }] },
+    ]);
+    rerender(
+      <AiMessageView message={running} onApprovePlan={onApprovePlan} onRejectPlan={onRejectPlan} />,
+    );
+    expect(screen.queryByRole('button', { name: 'Approve plan' })).toBeNull();
+    expect(document.querySelector('.mn-ai-plan')).toHaveAttribute('data-decision', 'approved');
+    await expectNoA11yViolations();
+  });
+
+  it('compact: renders parts in order with the assistant layout and an AI prefix', async () => {
+    const { container } = render(
+      <AiMessageView partsVariant="compact" message={assistant(RICH)} />,
+    );
     const article = screen.getByRole('article');
     expect(article).toHaveClass('mn-ai-message');
     expect(article).toHaveAttribute('data-role', 'assistant');
@@ -85,8 +237,8 @@ describe('AiMessageView', () => {
     await expectNoA11yViolations();
   });
 
-  it('shows the tool call name, state and duration', () => {
-    render(<AiMessageView message={assistant(RICH)} />);
+  it('compact: shows the tool call name, state and duration', () => {
+    render(<AiMessageView partsVariant="compact" message={assistant(RICH)} />);
     const row = document.querySelector('.mn-ai-message__tool')!;
     expect(row).toHaveAttribute('data-state', 'succeeded');
     expect(row).toHaveTextContent('search_documents');
@@ -94,8 +246,8 @@ describe('AiMessageView', () => {
     expect(row).toHaveTextContent('2s');
   });
 
-  it('lists sources with safe links only and links citations to them', () => {
-    render(<AiMessageView message={assistant(RICH)} />);
+  it('compact: lists sources with safe links only and links citations to them', () => {
+    render(<AiMessageView partsVariant="compact" message={assistant(RICH)} />);
     const list = screen.getByRole('list', { name: 'Sources' });
     const link = within(list).getByRole('link', { name: 'Quarterly notes' });
     expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
@@ -107,8 +259,8 @@ describe('AiMessageView', () => {
     expect(document.querySelector('.mn-ai-message__file-size')).toHaveTextContent('2');
   });
 
-  it('reasoning is a closed <details> "Thought for Ns"; live label while streaming; redacted is hidden', async () => {
-    const { rerender } = render(<AiMessageView message={assistant(RICH)} />);
+  it('compact: reasoning is a closed <details> "Thought for Ns"; live label while streaming; redacted is hidden', async () => {
+    const { rerender } = render(<AiMessageView partsVariant="compact" message={assistant(RICH)} />);
     const details = document.querySelector(
       'details.mn-ai-message__reasoning',
     ) as HTMLDetailsElement;
@@ -120,6 +272,7 @@ describe('AiMessageView', () => {
 
     rerender(
       <AiMessageView
+        partsVariant="compact"
         message={assistant([{ type: 'reasoning', text: 'Checking', state: 'streaming' }])}
       />,
     );
@@ -129,6 +282,7 @@ describe('AiMessageView', () => {
     expect(screen.getByRole('article')).not.toHaveAttribute('aria-busy');
     rerender(
       <AiMessageView
+        partsVariant="compact"
         announce={false}
         message={assistant([{ type: 'reasoning', text: 'Checking', state: 'streaming' }])}
       />,
@@ -137,6 +291,7 @@ describe('AiMessageView', () => {
 
     rerender(
       <AiMessageView
+        partsVariant="compact"
         message={assistant([{ type: 'reasoning', text: '', state: 'done', redacted: true }])}
       />,
     );
@@ -257,6 +412,40 @@ describe('AiMessageView', () => {
     render(<AiMessageView message={msg} onRetry={onRetry} />);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledWith(msg);
+  });
+
+  it('errorMessageProps reach the error card: own copy per kind and the service message as the description', () => {
+    const msg = assistant([
+      { type: 'error', code: 'network', message: 'The gateway timed out.', retryable: true },
+    ]);
+    const onEditPrompt = vi.fn();
+    const { rerender } = render(
+      <AiMessageView
+        message={msg}
+        errorMessageProps={{
+          detailsPlacement: 'description',
+          messages: { titles: { network: 'We lost the connection' } },
+          onEditPrompt,
+        }}
+      />,
+    );
+    expect(screen.getByText('We lost the connection')).toBeInTheDocument();
+    expect(document.querySelector('.mn-ai-error-message__description')).toHaveTextContent(
+      'The gateway timed out.',
+    );
+    expect(document.querySelector('.mn-ai-error-message details')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+    expect(onEditPrompt).toHaveBeenCalled();
+
+    // A function decides per error part.
+    const perPart = vi.fn(() => ({ title: 'Custom title' }));
+    rerender(<AiMessageView message={msg} errorMessageProps={perPart} />);
+    expect(perPart).toHaveBeenCalledWith(msg.parts[0], msg);
+    expect(screen.getByText('Custom title')).toBeInTheDocument();
+    // Default behaviour is unchanged: the service text sits under Technical details.
+    expect(document.querySelector('.mn-ai-error-message details')).toHaveTextContent(
+      'The gateway timed out.',
+    );
   });
 
   it('renderPart overrides a part, returns undefined for the default, null for nothing', () => {
@@ -393,6 +582,223 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
       undefined,
       expect.objectContaining({ id: 'a1' }),
     );
+  });
+
+  it('approvalsVariant="queue" shows several waiting calls one at a time; scope and expiry reach the handlers', async () => {
+    const user = userEvent.setup();
+    const onApproveTool = vi.fn();
+    const onExpireTool = vi.fn();
+    const second: AiPart = { ...pending, id: 'event', name: 'create_event', risk: 'low' };
+    const message = assistant([
+      pending,
+      { type: 'text', text: 'Two things.', state: 'done' },
+      second,
+    ]);
+    const { container } = render(
+      <AiMessageView
+        message={message}
+        approvalsVariant="queue"
+        onApproveTool={onApproveTool}
+        onExpireTool={onExpireTool}
+        toolApprovalProps={{ scopes: ['once', 'session'] }}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-tool-approval')).toHaveLength(1);
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next approval' }));
+    await user.click(screen.getByRole('radio', { name: 'For this session' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApproveTool).toHaveBeenCalledWith('event', undefined, message, { scope: 'session' });
+  });
+
+  it('folds three or more tool calls in a row into one group; fewer stay cards; a waiting call stays out', async () => {
+    const call = (id: string, name: string): AiPart => ({
+      type: 'tool-call',
+      id,
+      name,
+      input: {},
+      state: 'succeeded',
+    });
+    const three = [call('a', 'search_documents'), call('b', 'read_page'), call('c', 'write_file')];
+    const { container, rerender } = render(<AiMessageView message={assistant(three)} />);
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(1);
+    expect(container.querySelectorAll('.mn-ai-message__tool-call')).toHaveLength(0);
+    await userEvent.setup().click(screen.getByText('Ran 3 steps'));
+    expect(screen.getByText('Read page')).toBeInTheDocument();
+
+    // Two in a row stay as cards; text between calls starts a new run.
+    rerender(
+      <AiMessageView
+        message={assistant([
+          three[0]!,
+          three[1]!,
+          { type: 'text', text: 'Then', state: 'done' },
+          three[2]!,
+        ])}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(0);
+    expect(container.querySelectorAll('.mn-ai-message__tool-call')).toHaveLength(3);
+
+    // A call that needs a decision is never folded away.
+    rerender(
+      <AiMessageView
+        message={assistant([...three, { ...pending, id: 'p' }])}
+        onApproveTool={() => {}}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+
+    // Grouping can be turned off or tuned, and compact never groups.
+    rerender(<AiMessageView message={assistant(three)} toolGroupMin={0} />);
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(0);
+    rerender(<AiMessageView message={assistant(three.slice(0, 2))} toolGroupMin={2} />);
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(1);
+    rerender(<AiMessageView message={assistant(three)} partsVariant="compact" />);
+    expect(container.querySelectorAll('.mn-ai-message__tool')).toHaveLength(3);
+  });
+
+  it('a question part is an AiQuestion the person can answer; read-only without a handler', async () => {
+    const user = userEvent.setup();
+    const onAnswerQuestion = vi.fn();
+    const onSkipQuestion = vi.fn();
+    const question: AiPart = {
+      type: 'question',
+      id: 'q1',
+      state: 'pending',
+      questions: [
+        {
+          id: 'audience',
+          prompt: 'Who is it for?',
+          kind: 'single',
+          options: [
+            { id: 'team', label: 'The team' },
+            { id: 'client', label: 'The client' },
+          ],
+        },
+      ],
+    };
+    const message = assistant([question]);
+    const { rerender } = render(<AiMessageView message={message} />);
+    expect(document.querySelector('.mn-ai-question.mn-ai-message__question')).not.toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getAllByText('Waiting for an answer').length).toBeGreaterThan(0);
+
+    rerender(
+      <AiMessageView
+        message={message}
+        onAnswerQuestion={onAnswerQuestion}
+        onSkipQuestion={onSkipQuestion}
+      />,
+    );
+    await user.click(screen.getByRole('radio', { name: 'The client' }));
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(onAnswerQuestion).toHaveBeenCalledWith(
+      'q1',
+      [{ questionId: 'audience', optionIds: ['client'] }],
+      message,
+    );
+    rerender(
+      <AiMessageView
+        message={assistant([{ ...question, id: 'q2' }])}
+        onAnswerQuestion={onAnswerQuestion}
+        onSkipQuestion={onSkipQuestion}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(onSkipQuestion).toHaveBeenCalledWith('q2', expect.objectContaining({ id: 'a1' }));
+  });
+
+  it('planProps as a function reach the running plan with its part', async () => {
+    const onStop = vi.fn();
+    const plan: AiPart = {
+      type: 'plan',
+      id: 'plan-1',
+      decision: 'approved',
+      steps: [{ id: 'p1', label: 'Read the brief', state: 'active' }],
+    };
+    const message = assistant([plan]);
+    render(
+      <AiMessageView
+        message={message}
+        onApprovePlan={() => {}}
+        planProps={(part) => ({ onStop: () => onStop(part.id) })}
+      />,
+    );
+    expect(document.querySelector('.mn-ai-plan')).toHaveAttribute('data-run', 'running');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Stop' }));
+    expect(onStop).toHaveBeenCalledWith('plan-1');
+  });
+
+  it('activityVariant="trace" gathers reasoning and tool calls into one line; a waiting call keeps its card', async () => {
+    const parts: AiPart[] = [
+      { type: 'reasoning', text: 'Look it up first.', state: 'done', durationMs: 3000 },
+      {
+        type: 'tool-call',
+        id: 's',
+        name: 'search_documents',
+        input: { query: 'launch' },
+        state: 'succeeded',
+        startedAt: '2026-03-02T10:15:00.000Z',
+        endedAt: '2026-03-02T10:15:04.000Z',
+      },
+      { type: 'text', text: 'Here it is.', state: 'done' },
+      { type: 'tool-call', id: 'w', name: 'write_file', input: {}, state: 'succeeded' },
+      { ...pending, id: 'p' },
+    ];
+    const { container } = render(
+      <AiMessageView
+        message={assistant(parts)}
+        activityVariant="trace"
+        onApproveTool={() => {}}
+        activityOptions={{
+          classifyTool: (part) =>
+            part.name === 'search_documents'
+              ? { kind: 'search', id: part.id, query: 'launch', sourceCount: 2, durationMs: 4000 }
+              : undefined,
+        }}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-message__activity')).toHaveLength(1);
+    expect(container.querySelector('.mn-ai-message__thinking')).toBeNull();
+    expect(container.querySelector('.mn-ai-message__tool-call')).toBeNull();
+    // The trace stands where the first of them stood: before the text.
+    const order = Array.from(
+      container.querySelectorAll('.mn-ai-message__activity, .mn-ai-message__text'),
+    ).map((el) => el.className.includes('__activity'));
+    expect(order).toEqual([true, false]);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByText('Worked for 7s'));
+    const lines = within(screen.getByRole('list', { name: 'Activity' })).getAllByRole('listitem');
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toHaveTextContent('Searched for “launch”');
+    expect(lines[1]).toHaveTextContent('2 sources');
+    expect(lines[2]).toHaveTextContent('Write file');
+  });
+
+  it('streamingTextProps reach the answer text', () => {
+    render(
+      <AiMessageView
+        message={assistant([{ type: 'text', text: 'Answer.', state: 'done' }])}
+        streamingTextProps={{ smooth: true, smoothFade: true, className: 'mine' }}
+      />,
+    );
+    const text = document.querySelector('.mn-ai-message__text')!;
+    expect(text).toHaveClass('mine');
+    expect(text).toHaveAttribute('data-fade');
+    expect(text).toHaveAttribute('dir', 'auto');
+  });
+
+  it('a call whose approval expired says so in its row', () => {
+    render(
+      <AiMessageView
+        message={assistant([{ ...pending, state: 'cancelled', approvalOutcome: 'expired' }])}
+        onApproveTool={() => {}}
+      />,
+    );
+    expect(screen.getByText('Approval expired')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
   });
 
   it('without handlers a pending call stays a status row', () => {

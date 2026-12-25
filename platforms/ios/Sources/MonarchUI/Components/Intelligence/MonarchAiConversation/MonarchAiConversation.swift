@@ -65,6 +65,9 @@ public final class MonarchAiConversation {
     @ObservationIgnored public var onError: (@MainActor (MonarchAiConversationError) -> Void)?
     /// Called when a tool call is approved or denied, for transports that do not respond to tools.
     @ObservationIgnored public var onToolResponse: (@MainActor (MonarchAiToolResponse) -> Void)?
+    /// Called when the person answers or skips a question part, for transports that do not respond to
+    /// questions. With neither, the answer is sent as the next user message.
+    @ObservationIgnored public var onQuestionResponse: (@MainActor (MonarchAiQuestionResponse) -> Void)?
     /// Runs client-side tools: called for every call the model leaves in
     /// `awaitingResult`. Return the output, or throw to mark the call failed.
     /// Once every call has a result the reply continues. Without it, call
@@ -106,6 +109,8 @@ public final class MonarchAiConversation {
     @ObservationIgnored private var tree: MonarchAiMessageTree
     @ObservationIgnored private var current: Run?
     @ObservationIgnored private var toolTasks: [UUID: Task<Void, Never>] = [:]
+    /// Tool names approved for this session: later calls are not asked again.
+    @ObservationIgnored private var sessionAllowed: Set<String> = []
     @ObservationIgnored private var slowTask: Task<Void, Never>?
     /// A queued message failed to send: wait for the person, or a reconnect, before the next.
     @ObservationIgnored private var isFlushHeld = false
@@ -307,8 +312,27 @@ public final class MonarchAiConversation {
     /// - Parameters:
     ///   - toolCallId: The id of the tool call.
     ///   - input: The edited arguments, when the person changed them.
-    public func approveTool(_ toolCallId: String, input: MonarchAiJSON? = nil) {
-        respond(toolCallId, isApproved: true, input: input, reason: nil)
+    ///   - scope: How long the approval holds. `session` and `always` also approve later calls of the
+    ///     same tool in this conversation without asking, except destructive ones; the scope is in the
+    ///     response passed to `onToolResponse`, for the app to remember `always`.
+    public func approveTool(
+        _ toolCallId: String,
+        input: MonarchAiJSON? = nil,
+        scope: MonarchAiToolApprovalScope? = nil
+    ) {
+        respond(toolCallId, isApproved: true, input: input, reason: nil, scope: scope)
+        pump()
+    }
+
+    /// Ends an approval nobody decided, for example when its deadline passed: the call becomes
+    /// cancelled with its `approvalOutcome` set, the service is told it was not approved, and the
+    /// reply goes on. A late approval of the same call does nothing.
+    ///
+    /// - Parameters:
+    ///   - toolCallId: The id of the tool call.
+    ///   - outcome: How the approval ended.
+    public func expireTool(_ toolCallId: String, outcome: MonarchAiToolApprovalOutcome = .expired) {
+        respond(toolCallId, isApproved: false, input: nil, reason: nil, outcome: outcome)
         pump()
     }
 
@@ -320,6 +344,78 @@ public final class MonarchAiConversation {
     public func denyTool(_ toolCallId: String, reason: String? = nil) {
         respond(toolCallId, isApproved: false, input: nil, reason: reason)
         pump()
+    }
+
+    // MARK: Questions
+
+    /// Answers a question part the assistant asked, with one entry per question; a question without
+    /// an entry counts as skipped. The part becomes answered and the reply goes on through the
+    /// transport's `respondToQuestion(_:)`; without it the answer goes to `onQuestionResponse`, or is
+    /// sent as the next user message. A question is answered once the reply that asked it has ended.
+    ///
+    /// - Parameters:
+    ///   - questionId: The id of the question part.
+    ///   - answers: The answers.
+    public func answerQuestion(_ questionId: String, _ answers: [MonarchAiQuestionAnswer]) {
+        respondToQuestion(questionId, answers: answers, isSkipped: false)
+        pump()
+    }
+
+    /// Skips a question part: it becomes skipped and the service is told so.
+    ///
+    /// - Parameter questionId: The id of the question part.
+    public func skipQuestion(_ questionId: String) {
+        respondToQuestion(questionId, answers: [], isSkipped: true)
+        pump()
+    }
+
+    private func respondToQuestion(_ questionId: String, answers: [MonarchAiQuestionAnswer], isSkipped: Bool) {
+        func question(in message: MonarchAiConversationMessage) -> MonarchAiQuestionPart? {
+            for part in message.parts {
+                if case .question(let question) = part, question.id == questionId { return question }
+            }
+            return nil
+        }
+        // A question is answered once the reply that asked it has ended.
+        if let draft = current?.draft, question(in: draft) != nil { return }
+        guard let owner = tree.visiblePath.first(where: { question(in: $0) != nil }),
+            var stored = tree.nodes[owner.id],
+            let part = question(in: stored),
+            part.state == .pending
+        else { return }
+        let given = part.questions.map { item in
+            isSkipped
+                ? MonarchAiQuestionAnswer(questionId: item.id, isSkipped: true)
+                : answers.first { $0.questionId == item.id }
+                    ?? MonarchAiQuestionAnswer(questionId: item.id, isSkipped: true)
+        }
+        var answered = part
+        answered.state = isSkipped ? .skipped : .answered
+        answered.answers = given
+        stored.parts = stored.parts.map { existing in
+            if case .question(let other) = existing, other.id == questionId { return .question(answered) }
+            return existing
+        }
+        tree.replace(stored)
+        publish()
+        let response = MonarchAiQuestionResponse(
+            questionId: questionId,
+            answers: isSkipped ? [] : given,
+            isSkipped: isSkipped,
+            messages: tree.visiblePath,
+            conversationId: conversationId
+        )
+        if transport.respondsToQuestions {
+            let transport = transport
+            run(into: stored.id, status: .streaming) { transport.respondToQuestion(response) }
+            return
+        }
+        if let onQuestionResponse {
+            onQuestionResponse(response)
+            return
+        }
+        // A plain chat service: the answer is the person's next message.
+        if !isSkipped { send(part.answerText(given, skipped: MonarchAiConversationStrings.questionSkipped)) }
     }
 
     /// Sends a client-side tool's result. Once every call of the reply has
@@ -401,6 +497,7 @@ public final class MonarchAiConversation {
         queued = []
         isFlushing = false
         isFlushHeld = false
+        sessionAllowed = []
         tree = MonarchAiMessageTree(messages)
         status = .idle
         error = nil
@@ -695,14 +792,20 @@ public final class MonarchAiConversation {
         toolTasks = [:]
     }
 
-    /// Marks calls nobody will answer as cancelled, so the next request's history is consistent.
+    /// Marks calls nobody will answer as cancelled and open questions as skipped (the person wrote
+    /// something else instead), so the next request's history is consistent.
     private func dropAwaitingResults() {
-        for message in tree.visiblePath where message.toolCalls.contains(where: { $0.state == .awaitingResult }) {
+        for message in tree.visiblePath
+        where message.toolCalls.contains(where: { $0.state == .awaitingResult }) || !message.pendingQuestions.isEmpty {
             guard var stored = tree.nodes[message.id] else { continue }
             stored.parts = stored.parts.map { part in
                 if case .toolCall(var call) = part, call.state == .awaitingResult {
                     call.state = .cancelled
                     return .toolCall(call)
+                }
+                if case .question(var question) = part, question.state == .pending {
+                    question.state = .skipped
+                    return .question(question)
                 }
                 return part
             }
@@ -757,7 +860,9 @@ public final class MonarchAiConversation {
         _ toolCallId: String,
         isApproved: Bool,
         input: MonarchAiJSON?,
-        reason: String?
+        reason: String?,
+        scope: MonarchAiToolApprovalScope? = nil,
+        outcome: MonarchAiToolApprovalOutcome? = nil
     ) -> (owner: MonarchAiConversationMessage, response: MonarchAiToolResponse)? {
         guard let before = toolOwner(toolCallId),
             let call = before.toolCalls.first(where: { $0.id == toolCallId }),
@@ -771,6 +876,12 @@ public final class MonarchAiConversation {
                 call.state = isClientTool ? .awaitingResult : .running
                 if let input { call.input = input }
                 call.startedAt = startedAt
+                if let scope { call.approvalScope = scope }
+            } else if let outcome {
+                // Nobody decided: not a denial.
+                call.state = .cancelled
+                call.approvalOutcome = outcome
+                call.endedAt = startedAt
             } else {
                 call.state = .denied
                 if let reason, !reason.isEmpty { call.error = reason }
@@ -778,11 +889,15 @@ public final class MonarchAiConversation {
             return call
         }
         guard let owner = patched else { return nil }
+        // "This session" and "always" cover later calls of the same tool in this conversation.
+        if isApproved, scope == .session || scope == .always { sessionAllowed.insert(call.name) }
         let response = MonarchAiToolResponse(
             toolCallId: toolCallId,
             isApproved: isApproved,
             input: input,
-            reason: reason,
+            reason: outcome == nil ? reason : nil,
+            scope: isApproved ? scope : nil,
+            outcome: isApproved ? nil : outcome,
             messages: tree.visiblePath,
             conversationId: conversationId
         )
@@ -804,19 +919,44 @@ public final class MonarchAiConversation {
         run(into: owner.id, status: .streaming) { transport.respondToTool(response) }
     }
 
-    private func respond(_ toolCallId: String, isApproved: Bool, input: MonarchAiJSON?, reason: String?) {
-        guard let decision = decide(toolCallId, isApproved: isApproved, input: input, reason: reason) else { return }
+    private func respond(
+        _ toolCallId: String,
+        isApproved: Bool,
+        input: MonarchAiJSON?,
+        reason: String?,
+        scope: MonarchAiToolApprovalScope? = nil,
+        outcome: MonarchAiToolApprovalOutcome? = nil
+    ) {
+        guard
+            let decision = decide(
+                toolCallId,
+                isApproved: isApproved,
+                input: input,
+                reason: reason,
+                scope: scope,
+                outcome: outcome
+            )
+        else { return }
         proceed(after: decision.response, owner: decision.owner)
+    }
+
+    /// What is decided for a waiting call without asking: the policy's answer, else allowed when the
+    /// tool was approved for this session. A destructive call is always asked.
+    private func automaticDecision(_ call: MonarchAiToolCallPart) -> MonarchAiToolDecision {
+        let decision = toolPolicy?(call) ?? .ask
+        if decision == .ask, call.risk != .destructive, sessionAllowed.contains(call.name) { return .allow }
+        return decision
     }
 
     /// After a reply ends: wait for approvals, run client tools, or finish.
     private func settle(_ messageId: String, finished: Bool) {
         guard let message = tree.nodes[messageId] else { return }
-        if let toolPolicy {
-            // Every waiting call is put to the policy before anyone is asked.
+        if toolPolicy != nil || !sessionAllowed.isEmpty {
+            // Every waiting call is put to the policy, and to the tools approved for this session,
+            // before anyone is asked.
             var last: MonarchAiToolResponse?
             for call in message.toolCalls where call.state == .pendingApproval {
-                let decision = toolPolicy(call)
+                let decision = automaticDecision(call)
                 guard decision != .ask else { continue }
                 last = decide(call.id, isApproved: decision == .allow, input: nil, reason: nil)?.response ?? last
             }

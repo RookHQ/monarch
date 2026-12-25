@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -307,5 +309,56 @@ describe('AiChatPage: offline and slow replies', () => {
       expect(document.querySelector('.mn-ai-thread__notice')).toHaveTextContent('Still on it…'),
     );
     expect(document.querySelector('.mn-ai-thread__notice')).toHaveAttribute('data-kind', 'slow');
+  });
+});
+
+/** A stand-in for `window.visualViewport` with the keyboard up: 300px of the window covered. */
+function withKeyboard(run: () => void) {
+  const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+  const viewport = Object.assign(new EventTarget(), {
+    height: window.innerHeight - 300,
+    offsetTop: 0,
+    scale: 1,
+  });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+  try {
+    run();
+  } finally {
+    if (original) Object.defineProperty(window, 'visualViewport', original);
+    else delete (window as { visualViewport?: unknown }).visualViewport;
+  }
+}
+
+describe('AiChatPage on a phone', () => {
+  it('makes room for the on-screen keyboard under the composer', () => {
+    withKeyboard(() => {
+      const transport = mockTransport({ delayMs: 0, reply: [] });
+      function Page() {
+        const conversation = useAiConversation({ transport });
+        return (
+          <AiChatPage
+            conversation={conversation}
+            conversations={[]}
+            onSelectConversation={() => {}}
+          />
+        );
+      }
+      const rect = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ bottom: window.innerHeight } as DOMRect);
+      render(<Page />);
+      rect.mockRestore();
+      const page = document.querySelector<HTMLElement>('.mn-ai-chat-page')!;
+      expect(page.style.getPropertyValue('--mn-keyboard-inset')).toBe('300px');
+      expect(page).toHaveAttribute('data-keyboard');
+    });
+  });
+
+  it('the stylesheet uses the dynamic viewport height and the safe area', () => {
+    const css = readFileSync(join(__dirname, 'ai-chat-page.css'), 'utf8');
+    expect(css).toContain('100dvh');
+    for (const edge of ['top', 'bottom', 'left', 'right'])
+      expect(css).toContain(`env(safe-area-inset-${edge}`);
+    expect(css).toContain('padding-block-end: var(--mn-keyboard-inset');
   });
 });

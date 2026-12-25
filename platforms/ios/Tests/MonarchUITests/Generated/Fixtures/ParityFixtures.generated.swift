@@ -3820,10 +3820,11 @@ enum ParityFixtures {
         id: "ai-message",
         webExample: "Assistant answer with reasoning, tool, sources and file",
         exampleTitle: "Assistant answer with reasoning, tool, sources and file",
-        texts: ["Assistant", "Writing assistant", "Thought for 3s", "search_documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "Sources", "Weekly meeting notes", "1", "agenda.pdf", "46.9 kB", "2 / 2"],
+        texts: ["Assistant", "Writing assistant", "Thought for 3s", "Search documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "Sources", "Weekly meeting notes", "1", "agenda.pdf", "46.9 kB", "2 / 2"],
         tones: [],
-        symbols: ["cpu", "chevron.right", "checkmark", "chevron.right", "chevron.right", "doc.on.doc", "arrow.clockwise"],
+        symbols: ["cpu", "chevron.right", "chevron.right", "wrench", "checkmark", "chevron.right", "chevron.right", "doc.on.doc", "arrow.clockwise"],
         actions: [
+            ParityFixture.Action(label: "[1]", variant: "", size: ""),
             ParityFixture.Action(label: "", variant: "ghost", size: "sm"),
             ParityFixture.Action(label: "", variant: "ghost", size: "sm"),
             ParityFixture.Action(label: "", variant: "ghost", size: "sm"),

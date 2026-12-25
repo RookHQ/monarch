@@ -43,8 +43,18 @@ import Foundation
     public var reasoning: MonarchAiReasoningLabels
     /// The strings of the tool calls.
     public var toolCall: MonarchAiToolCallLabels
+    /// The strings of the activity trace.
+    public var activityTrace: MonarchAiActivityTraceLabels
+    /// The strings of a group of tool calls.
+    public var toolGroup: MonarchAiToolCallGroupLabels
     /// The strings of the tool approvals.
     public var toolApproval: MonarchAiToolApprovalLabels
+    /// The strings of the queue of approvals.
+    public var approvalQueue: MonarchAiToolApprovalQueueLabels
+    /// The strings of a plan that can be approved or rejected.
+    public var planReview: MonarchAiPlanLabels
+    /// The strings of a question the assistant asks.
+    public var question: MonarchAiQuestionLabels
     /// The strings of the source list.
     public var sources: MonarchAiSourceListLabels
     /// The strings of the citation markers.
@@ -80,7 +90,12 @@ import Foundation
     ///   - streamingText: The strings of the text parts.
     ///   - reasoning: The strings of the reasoning parts.
     ///   - toolCall: The strings of the tool calls.
+    ///   - activityTrace: The strings of the activity trace.
+    ///   - toolGroup: The strings of a group of tool calls.
     ///   - toolApproval: The strings of the tool approvals.
+    ///   - approvalQueue: The strings of the queue of approvals.
+    ///   - planReview: The strings of a plan that can be approved or rejected.
+    ///   - question: The strings of a question the assistant asks.
     ///   - sources: The strings of the source list.
     ///   - citation: The strings of the citation markers.
     ///   - attachment: The strings of the file chips.
@@ -107,7 +122,12 @@ import Foundation
         streamingText: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(),
         reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(),
         toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(),
+        activityTrace: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels(),
+        toolGroup: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(),
         toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
+        approvalQueue: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(),
+        planReview: MonarchAiPlanLabels = MonarchAiPlanLabels(),
+        question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(),
         sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(),
         citation: MonarchAiCitationLabels = MonarchAiCitationLabels(),
         attachment: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(),
@@ -134,7 +154,12 @@ import Foundation
         self.streamingText = streamingText
         self.reasoning = reasoning
         self.toolCall = toolCall
+        self.activityTrace = activityTrace
+        self.toolGroup = toolGroup
         self.toolApproval = toolApproval
+        self.approvalQueue = approvalQueue
+        self.planReview = planReview
+        self.question = question
         self.sources = sources
         self.citation = citation
         self.attachment = attachment

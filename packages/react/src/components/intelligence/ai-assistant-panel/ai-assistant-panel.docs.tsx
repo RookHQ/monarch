@@ -206,6 +206,7 @@ export default {
       items: [
         'Fixed: 24rem wide (`--mn-ai-assistant-panel-width`), never wider than the viewport minus 24px.',
         'Below 640px the fixed panel fills the screen as a modal sheet; minimized, it is a bar at the bottom.',
+        'Phones: the panel stays inside the safe area (notch, rounded corners, home indicator) with `env(safe-area-inset-*)`, and ends where the on-screen keyboard begins, so the input is never behind it. The space the keyboard covers is read from `visualViewport` and written to `--mn-keyboard-inset` (`data-keyboard` while it is up). An inline panel is never taller than the dynamic viewport (`100dvh`).',
         'Header buttons and starters are 44px on coarse pointers; nothing scrolls horizontally at 390px.',
       ],
     },
@@ -252,6 +253,7 @@ export default {
     testing: {
       unit: [
         'Labelled non-modal dialog, hidden while closed, with context chips and the log.',
+        'With the on-screen keyboard up (a stand-in `visualViewport`) the panel gets `--mn-keyboard-inset` and `data-keyboard`, and loses them when closed; the stylesheet uses all four safe-area insets and `100dvh`.',
         'Focuses the input on open and returns focus to the launcher on close.',
         'Launcher Ctrl+J opens it; Escape closes it when idle.',
         'Sends through the conversation and shows the streamed reply and agent.',

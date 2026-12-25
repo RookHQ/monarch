@@ -86,10 +86,17 @@ export const AiStarterPrompts = forwardRef<HTMLUListElement, AiStarterPromptsPro
                       {starter.icon}
                     </span>
                   ) : null}
-                  <span className="mn-ai-starter-prompts__title">{starter.title}</span>
+                  <span className="mn-ai-starter-prompts__title" dir="auto">
+                    {starter.title}
+                  </span>
                 </span>
                 {hidePrompt ? null : (
-                  <span id={promptId} className="mn-ai-starter-prompts__prompt" aria-hidden>
+                  <span
+                    id={promptId}
+                    className="mn-ai-starter-prompts__prompt"
+                    dir="auto"
+                    aria-hidden
+                  >
                     {starter.prompt}
                   </span>
                 )}

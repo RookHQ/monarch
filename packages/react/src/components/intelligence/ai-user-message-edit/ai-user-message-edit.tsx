@@ -132,6 +132,7 @@ export const AiUserMessageEdit = forwardRef<HTMLFormElement, AiUserMessageEditPr
       >
         <textarea
           ref={fieldRef}
+          dir="auto"
           className="mn-ai-user-message-edit__field"
           aria-label={m.label}
           aria-describedby={`${branchId} ${keysId}`}

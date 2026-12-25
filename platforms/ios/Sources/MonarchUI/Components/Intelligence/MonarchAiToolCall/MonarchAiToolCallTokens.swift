@@ -13,7 +13,19 @@ enum MonarchAiToolCallTokens {
     /// The width of the card's border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The default tool symbol.
-    static let toolSymbol = "wrench.and.screwdriver"
+    static let toolSymbol = "wrench"
+    /// The symbol of a call that changed a file.
+    static let fileEditSymbol = "pencil"
+    /// The tool name of a file-edit chip that stands for no tool call.
+    static let fileEditToolName = "edit_file"
+    /// Padding inside a chip, across.
+    static let chipPaddingHorizontal: CGFloat = MonarchTokens.Space.space2
+    /// Padding inside a chip, down.
+    static let chipPaddingVertical: CGFloat = MonarchTokens.Space.space1
+    /// The lines a file edit added.
+    static var addedText: MonarchColorRole { \.successStrong }
+    /// The lines a file edit removed.
+    static var removedText: MonarchColorRole { \.dangerStrong }
     /// The symbol before the error line.
     static let errorSymbol = "exclamationmark.octagon"
     /// The card fill.
@@ -35,7 +47,7 @@ enum MonarchAiToolCallTokens {
         case .pendingApproval: (.warning, "exclamationmark.triangle")
         case .awaitingResult: (.neutral, "clock")
         case .running: (.info, "arrow.triangle.2.circlepath")
-        case .succeeded: (.success, "checkmark.circle")
+        case .succeeded: (.success, "checkmark")
         case .failed: (.danger, "xmark.octagon")
         case .denied: (.neutral, "xmark.circle")
         case .cancelled: (.neutral, "minus.circle")
@@ -45,6 +57,26 @@ enum MonarchAiToolCallTokens {
     /// The name of a state.
     static func stateName(_ state: MonarchAiToolCallState, labels: MonarchAiToolCallLabels) -> String {
         labels.state?(state) ?? MonarchAiToolCallStrings.state(state)
+    }
+
+    /// The clock symbol of a call whose approval ended without a decision.
+    static let approvalEndedSymbol = "clock"
+
+    /// How the approval of a call ended without a decision, once the call no longer waits. `nil` otherwise.
+    static func approvalEnded(_ part: MonarchAiToolCallPart) -> MonarchAiToolApprovalOutcome? {
+        part.state == .pendingApproval ? nil : part.approvalOutcome
+    }
+
+    /// The tone and symbol of a call: a clock when its approval ended without a decision, else its state's.
+    static func stateLook(_ part: MonarchAiToolCallPart) -> (tone: MonarchTone, symbol: String) {
+        approvalEnded(part) == nil ? stateLook(part.state) : (.neutral, approvalEndedSymbol)
+    }
+
+    /// The state of a call in words: "Approval expired" for an approval nobody decided, instead of a
+    /// bare "Cancelled"; else the name of its state.
+    static func stateName(_ part: MonarchAiToolCallPart, labels: MonarchAiToolCallLabels) -> String {
+        guard let ended = approvalEnded(part) else { return stateName(part.state, labels: labels) }
+        return labels.approvalOutcome?(ended) ?? MonarchAiToolCallStrings.approvalOutcome(ended)
     }
 
     // MARK: Names
@@ -71,9 +103,174 @@ enum MonarchAiToolCallTokens {
         toolLabels[name] ?? humanizedName(name)
     }
 
-    /// The summary row's title: `summary`, then `describeTool`, then the tool's label.
-    static func title(summary: String?, described: String?, label: String) -> String {
-        [summary, described].compactMap { $0 }.first { !$0.isEmpty } ?? label
+    /// The summary row's title: `summary`, then `describeTool`, then the file edit ("Edited plan.md"),
+    /// then the tool's label.
+    static func title(summary: String?, described: String?, fileEdit: String? = nil, label: String) -> String {
+        [summary, described, fileEdit].compactMap { $0 }.first { !$0.isEmpty } ?? label
+    }
+
+    // MARK: File edits
+
+    /// The symbol before the title: a pencil for a file edit, else the wrench.
+    static func leadingSymbol(isFileEdit: Bool) -> String {
+        isFileEdit ? fileEditSymbol : toolSymbol
+    }
+
+    /// The last segment of a path: `docs/plan.md` gives `plan.md`.
+    static func fileBaseName(_ path: String) -> String {
+        var trimmed = Substring(path)
+        while let last = trimmed.last, last == "/" || last == "\\" { trimmed = trimmed.dropLast() }
+        guard let separator = trimmed.lastIndex(where: { $0 == "/" || $0 == "\\" }) else { return String(trimmed) }
+        return String(trimmed[trimmed.index(after: separator)...])
+    }
+
+    /// The verb before a file name.
+    static func fileAction(_ action: MonarchAiToolFileAction, labels: MonarchAiToolCallLabels) -> String {
+        labels.fileAction?(action) ?? MonarchAiToolCallStrings.fileAction(action)
+    }
+
+    /// The title of a file edit: "Edited plan.md". The name is isolated, so a right-to-left file name
+    /// does not reorder the verb.
+    static func fileEditTitle(_ edit: MonarchAiToolFileEdit, labels: MonarchAiToolCallLabels) -> String {
+        MonarchAiToolCallStrings.fileEditTitle(
+            fileAction(edit.action, labels: labels),
+            "\u{2068}\(fileBaseName(edit.path))\u{2069}"
+        )
+    }
+
+    /// The lines added as shown: "+12".
+    static func additionsText(_ count: Int, locale: Locale) -> String {
+        "+\(count.formatted(.number.locale(locale)))"
+    }
+
+    /// The lines removed as shown, with a real minus sign: "−3".
+    static func deletionsText(_ count: Int, locale: Locale) -> String {
+        "\u{2212}\(count.formatted(.number.locale(locale)))"
+    }
+
+    /// The lines of a file edit as VoiceOver reads them: "12 lines added", "3 lines removed".
+    static func spokenLines(
+        _ edit: MonarchAiToolFileEdit,
+        locale: Locale,
+        labels: MonarchAiToolCallLabels
+    ) -> [String] {
+        var lines: [String] = []
+        if let additions = edit.additions {
+            lines.append(
+                labels.linesAdded?(additions)
+                    ?? MonarchAiToolCallStrings.linesAdded(additions, additions.formatted(.number.locale(locale)))
+            )
+        }
+        if let deletions = edit.deletions {
+            lines.append(
+                labels.linesRemoved?(deletions)
+                    ?? MonarchAiToolCallStrings.linesRemoved(deletions, deletions.formatted(.number.locale(locale)))
+            )
+        }
+        return lines
+    }
+
+    /// Whether a chip shows its state as the symbol only: a finished call whose approval did not end oddly.
+    static func isQuiet(_ part: MonarchAiToolCallPart) -> Bool {
+        part.state == .succeeded && part.approvalOutcome == nil
+    }
+
+    // MARK: Group
+
+    /// Where a group of tool calls stands as a whole.
+    enum GroupState: Hashable { case running, waiting, failed, done }
+
+    /// The state of a run of tool calls as a whole.
+    static func groupState(_ parts: [MonarchAiToolCallPart]) -> GroupState {
+        if parts.contains(where: { $0.state == .pendingApproval }) { return .waiting }
+        if parts.contains(where: { $0.state == .running || $0.state == .awaitingResult }) { return .running }
+        if parts.contains(where: { $0.state == .failed }) { return .failed }
+        return .done
+    }
+
+    /// The tone and symbol of a group's state.
+    static func groupLook(_ state: GroupState) -> (tone: MonarchTone, symbol: String) {
+        switch state {
+        case .running: (.info, "arrow.triangle.2.circlepath")
+        case .waiting: (.warning, "exclamationmark.triangle")
+        case .failed: (.danger, "xmark.circle")
+        case .done: (.success, "checkmark")
+        }
+    }
+
+    /// How many calls of a group failed.
+    static func failedCount(_ parts: [MonarchAiToolCallPart]) -> Int {
+        parts.filter { $0.state == .failed }.count
+    }
+
+    /// The total time of the calls that have a duration, in seconds.
+    static func totalDuration(_ parts: [MonarchAiToolCallPart]) -> TimeInterval {
+        parts.reduce(0) { $0 + (duration($1) ?? 0) }
+    }
+
+    /// The summary of a group: "Waiting for you", "Running step 2 of 4: Search documents" or "Ran 4 steps".
+    static func groupSummary(
+        _ parts: [MonarchAiToolCallPart],
+        toolLabels: [String: String],
+        labels: MonarchAiToolCallGroupLabels
+    ) -> String {
+        let state = groupState(parts)
+        if state == .waiting { return labels.waiting ?? MonarchAiToolCallStrings.groupWaiting }
+        if state == .running,
+            let current = parts.firstIndex(where: { $0.state == .running || $0.state == .awaitingResult })
+        {
+            let name = toolLabel(parts[current].name, toolLabels: toolLabels)
+            return labels.running?(current + 1, parts.count, name)
+                ?? MonarchAiToolCallStrings.groupRunning(current + 1, parts.count, name)
+        }
+        return groupRan(parts.count, labels: labels)
+    }
+
+    /// "Ran 4 steps".
+    static func groupRan(_ count: Int, labels: MonarchAiToolCallGroupLabels) -> String {
+        labels.ran?(count) ?? MonarchAiToolCallStrings.groupRan(count)
+    }
+
+    /// "1 failed", or `nil` when nothing failed.
+    static func groupFailed(_ count: Int, labels: MonarchAiToolCallGroupLabels) -> String? {
+        guard count > 0 else { return nil }
+        return labels.failed?(count) ?? MonarchAiToolCallStrings.groupFailed(count)
+    }
+
+    /// What is announced when a group stops running: the outcome, once. `nil` for any other change.
+    static func groupAnnouncement(
+        from old: GroupState,
+        to new: GroupState,
+        parts: [MonarchAiToolCallPart],
+        labels: MonarchAiToolCallGroupLabels
+    ) -> String? {
+        guard old == .running else { return nil }
+        switch new {
+        case .done: return groupRan(parts.count, labels: labels)
+        case .failed:
+            return [groupRan(parts.count, labels: labels), groupFailed(failedCount(parts), labels: labels)]
+                .compactMap { $0 }
+                .joined(separator: ", ")
+        case .running, .waiting: return nil
+        }
+    }
+
+    /// The total time of a group as shown: hidden while it runs and when no call has a duration.
+    static func groupDuration(
+        _ parts: [MonarchAiToolCallPart],
+        locale: Locale,
+        labels: MonarchAiToolCallGroupLabels,
+        callLabels: MonarchAiToolCallLabels
+    ) -> String? {
+        let total = totalDuration(parts)
+        guard total > 0, groupState(parts) != .running else { return nil }
+        if let format = labels.formatDuration { return format(total) }
+        return durationText(total, locale: locale, labels: callLabels)
+    }
+
+    /// What VoiceOver reads for a group's summary row: the summary, the failures and the total time.
+    static func groupLabel(summary: String, failed: String?, duration: String?) -> String {
+        [summary, failed, duration].compactMap { $0 }.joined(separator: ", ")
     }
 
     // MARK: Values
@@ -230,9 +427,9 @@ enum MonarchAiToolCallTokens {
 
     // MARK: Accessibility
 
-    /// What VoiceOver reads for the summary row: the title, the state and the duration.
-    static func rowLabel(title: String, state: String, duration: String?) -> String {
-        [title, state, duration].compactMap { $0 }.joined(separator: ", ")
+    /// What VoiceOver reads for the summary row: the title, the lines of a file edit, the state and the duration.
+    static func rowLabel(title: String, lines: [String] = [], state: String?, duration: String?) -> String {
+        ([title] + lines + [state, duration].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// The announcement for a state change.

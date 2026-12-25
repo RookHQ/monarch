@@ -126,6 +126,8 @@ extension InventoryExamples {
         InventoryExample(id: "ai-tone-picker", title: "Compact, with your own tones") { AnyView(AiTonePickerExample2()) },
         InventoryExample(id: "ai-tool-call", title: "Humanized summary with details") { AnyView(AiToolCallExample0()) },
         InventoryExample(id: "ai-tool-call", title: "A failed call, open") { AnyView(AiToolCallExample1()) },
+        InventoryExample(id: "ai-tool-call", title: "Chips, with a file edit") { AnyView(AiToolCallExample2()) },
+        InventoryExample(id: "ai-tool-call", title: "Several steps in one line") { AnyView(AiToolCallExample3()) },
         InventoryExample(id: "ai-tool-result-card", title: "Every kind") { AnyView(AiToolResultCardExample0()) },
         InventoryExample(id: "ai-tool-result-card", title: "An event booked") { AnyView(AiToolResultCardExample1()) },
         InventoryExample(id: "ai-typing-dots", title: "Sizes") { AnyView(AiTypingDotsExample0()) },
@@ -2451,6 +2453,39 @@ private struct AiToolCallExample1: View {
             MonarchAiToolCallPart(id: "call-2", name: "send_email", input: ["to": "ada@example.com"], state: .failed, error: "The mail server refused the message."),
             toolLabels: ["send_email": "Send an email"],
             isExpanded: $isExpanded
+        )
+    }
+}
+
+/// ai-tool-call: Chips, with a file edit
+private struct AiToolCallExample2: View {
+    var body: some View {
+        VStack(alignment: .leading) {
+            MonarchAiToolCall(
+                MonarchAiToolCallPart(id: "c1", name: "search_documents", state: .running),
+                variant: .chip
+            )
+            MonarchAiToolCall(
+                MonarchAiToolCallPart(id: "c2", name: "edit_file", state: .succeeded),
+                variant: .chip,
+                fileEdit: MonarchAiToolFileEdit(path: "docs/plan.md", additions: 12, deletions: 3)
+            )
+            MonarchAiFileEditChip("notes/summary.md", action: .created, additions: 40)
+        }
+    }
+}
+
+/// ai-tool-call: Several steps in one line
+private struct AiToolCallExample3: View {
+    var body: some View {
+        MonarchAiToolCallGroup(
+            [
+                MonarchAiToolCallPart(id: "g1", name: "search_documents", state: .succeeded, startedAt: "2026-03-02T09:00:00Z", endedAt: "2026-03-02T09:00:02Z"),
+                MonarchAiToolCallPart(id: "g2", name: "read_file", state: .succeeded, startedAt: "2026-03-02T09:00:02Z", endedAt: "2026-03-02T09:00:05Z"),
+                MonarchAiToolCallPart(id: "g3", name: "edit_file", state: .succeeded),
+                MonarchAiToolCallPart(id: "g4", name: "send_email", state: .failed, error: "The mail server did not answer."),
+            ],
+            fileEdit: { $0.name == "edit_file" ? MonarchAiToolFileEdit(path: "docs/plan.md", additions: 12, deletions: 3) : nil }
         )
     }
 }

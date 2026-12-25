@@ -315,6 +315,7 @@ export default {
       role: 'textbox',
       name: '`label`, a real `<label>` that is visually hidden unless `showLabel`.',
       items: [
+        'The textarea has `dir="auto"`: a prompt typed in a right-to-left language reads correctly in a left-to-right interface, and the other way round. While it is empty the placeholder follows the interface.',
         'A visually hidden hint (“Enter to send, Shift+Enter for a new line.”, plus “Escape stops the response.” while busy) is the textarea’s description, with the counter and the disabled reason.',
         'The counter is read as “120 of 4000 characters”; reaching the warning threshold or going over is announced once, politely, never per keystroke.',
         'Attaching and removing files is announced politely; removing a chip moves focus to the next chip or back to the textarea.',
@@ -328,6 +329,7 @@ export default {
         'Fills its container; the bar wraps the toolbar above the counter and Send at narrow widths, with no horizontal scroll at 390px.',
         'On coarse pointers every bar control and chip remove button gets a 44px target, and the text is at least 16px so mobile browsers do not zoom on focus.',
         'File names truncate with an ellipsis; the full name is in the tooltip and the remove button’s label.',
+        '`avoidKeyboard` is for an input you pin to the bottom of a phone screen yourself: it adds the safe-area padding under the input and moves the input up by what the on-screen keyboard covers (`visualViewport`, written to `--mn-keyboard-inset`). Off by default; AiAssistantPanel and AiChatPage handle this for their own input.',
       ],
     },
     theme: {
@@ -414,7 +416,9 @@ export default {
     },
     testing: {
       unit: [
+        'The textarea has `dir="auto"`: typed text takes its own direction; empty, it follows the interface.',
         'Enter sends, Shift+Enter adds a line, and the box clears; whitespace-only prompts are not sent.',
+        '`avoidKeyboard`: off by default; on, the root gets `--mn-keyboard-inset` and `data-keyboard` from a stand-in `visualViewport`; the stylesheet uses the safe-area inset.',
         '`submitOn="mod-enter"`: Enter adds a line, Ctrl/⌘+Enter sends.',
         'IME: no submit while composing, including Safari’s keyCode 229.',
         'Send becomes Stop for `submitted`/`streaming`/`busy`; Stop and Escape call `onStop`; Enter does not send while busy; focus stays in the textarea.',

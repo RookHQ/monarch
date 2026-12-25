@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.R
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTimestamp
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalOutcome
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.foundation.MonarchTone

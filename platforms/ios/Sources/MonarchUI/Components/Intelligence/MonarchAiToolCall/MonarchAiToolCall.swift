@@ -19,15 +19,25 @@ import SwiftUI
 /// `maxValueLength` characters with a Show all button. A failed call shows
 /// its error under the card without opening it.
 ///
+/// The `chip` variant is one line for dense places: the icon, the summary,
+/// the state (in words unless it is done) and the duration, with nothing to
+/// open. `fileEdit` marks the call as a file edit: the summary becomes
+/// "Edited plan.md" with the lines added and removed, under a pencil.
+/// ``MonarchAiToolCallGroup`` folds several calls into one line.
+///
 /// Accessibility: the summary row is one button read as the title, the
 /// state and the duration, with the value "Expanded" or "Collapsed". Icons
 /// are decorative; the state is a word. When the state changes after the
 /// card appears, "<tool>: <state>" is announced; the first state is never
-/// announced. The error line is read as "Error: message".
+/// announced. The error line is read as "Error: message". A chip is one
+/// element read the same way, without the expanded value; the lines of a
+/// file edit are read as "12 lines added" and "3 lines removed".
 public struct MonarchAiToolCall: View {
     private let part: MonarchAiToolCallPart
     private let summary: String?
     private let systemImage: String?
+    private let variant: MonarchAiToolCallVariant
+    private let fileEdit: MonarchAiToolFileEdit?
     private let toolLabels: [String: String]
     private let isExpandedBinding: Binding<Bool>?
     private let announcesChanges: Bool
@@ -45,6 +55,9 @@ public struct MonarchAiToolCall: View {
     ///   - part: The tool call, straight from the conversation model.
     ///   - summary: The one-line summary in words, already localised. Wins over `describeTool`.
     ///   - systemImage: Replaces the wrench symbol before the title. Decorative.
+    ///   - variant: The card that opens, or a one-line chip with no details.
+    ///   - fileEdit: Marks the call as a file edit: the title becomes "Edited plan.md" with the lines
+    ///     added and removed, under a pencil.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - isExpanded: Whether the details are open. Kept inside, closed at first, when `nil`.
     ///   - announcesChanges: Whether a change of state is announced to VoiceOver.
@@ -58,6 +71,8 @@ public struct MonarchAiToolCall: View {
         _ part: MonarchAiToolCallPart,
         summary: String? = nil,
         systemImage: String? = nil,
+        variant: MonarchAiToolCallVariant = .card,
+        fileEdit: MonarchAiToolFileEdit? = nil,
         toolLabels: [String: String] = [:],
         isExpanded: Binding<Bool>? = nil,
         announcesChanges: Bool = true,
@@ -68,6 +83,8 @@ public struct MonarchAiToolCall: View {
         self.part = part
         self.summary = summary
         self.systemImage = systemImage
+        self.variant = variant
+        self.fileEdit = fileEdit
         self.toolLabels = toolLabels
         self.isExpandedBinding = isExpanded
         self.announcesChanges = announcesChanges
@@ -82,8 +99,115 @@ public struct MonarchAiToolCall: View {
 
     /// The content of the view.
     public var body: some View {
+        Group {
+            switch variant {
+            case .card: card
+            case .chip: chip
+            }
+        }
+        .onChange(of: part.state) { _, _ in
+            guard announcesChanges else { return }
+            AccessibilityNotification.Announcement(
+                MonarchAiToolCallTokens.announcement(
+                    label: label,
+                    state: MonarchAiToolCallTokens.stateName(part, labels: labels),
+                    labels: labels
+                )
+            )
+            .post()
+        }
+    }
+
+    private var title: String {
+        MonarchAiToolCallTokens.title(
+            summary: summary,
+            described: describeTool?(part),
+            fileEdit: fileEdit.map { MonarchAiToolCallTokens.fileEditTitle($0, labels: labels) },
+            label: label
+        )
+    }
+
+    private var durationText: String? {
+        MonarchAiToolCallTokens.duration(part).map {
+            MonarchAiToolCallTokens.durationText($0, locale: locale, labels: labels)
+        }
+    }
+
+    private var leadingSymbol: String {
+        systemImage ?? MonarchAiToolCallTokens.leadingSymbol(isFileEdit: fileEdit != nil)
+    }
+
+    /// The lines a file edit added and removed: "+12" and "−3", read in words.
+    @ViewBuilder private var lines: some View {
+        if let fileEdit {
+            if let additions = fileEdit.additions {
+                Text(MonarchAiToolCallTokens.additionsText(additions, locale: locale))
+                    .monarchTextStyle(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.addedText])
+            }
+            if let deletions = fileEdit.deletions {
+                Text(MonarchAiToolCallTokens.deletionsText(deletions, locale: locale))
+                    .monarchTextStyle(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.removedText])
+            }
+        }
+    }
+
+    private var spokenLabel: String {
+        let stateName = MonarchAiToolCallTokens.stateName(part, labels: labels)
+        return MonarchAiToolCallTokens.rowLabel(
+            title: title,
+            lines: fileEdit.map { MonarchAiToolCallTokens.spokenLines($0, locale: locale, labels: labels) } ?? [],
+            state: variant == .chip && MonarchAiToolCallTokens.isQuiet(part) ? nil : stateName,
+            duration: durationText
+        )
+    }
+
+    /// One line: the icon, the title, the lines of a file edit, the state and the duration.
+    private var chip: some View {
+        let look = MonarchAiToolCallTokens.stateLook(part)
+        let stateName = MonarchAiToolCallTokens.stateName(part, labels: labels)
+        return MonarchFlowLayout(spacing: MonarchAiToolCallTokens.headerSpacing) {
+            MonarchIcon(systemName: leadingSymbol, size: .sm)
+                .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.toolIcon])
+            Text(title)
+                .monarchTextStyle(.label)
+                .foregroundStyle(theme.colors.textDefault)
+                .monarchTextDirection(of: title)
+            lines
+            MonarchIcon(systemName: look.symbol, size: .sm)
+                .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
+            // A finished call shows its state as the symbol; anything else also says it in words.
+            if !MonarchAiToolCallTokens.isQuiet(part) {
+                Text(stateName)
+                    .monarchTextStyle(.caption)
+                    .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
+            }
+            if let durationText {
+                Text(durationText)
+                    .monarchTextStyle(.caption)
+                    .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
+                    .monospacedDigit()
+            }
+        }
+        .padding(.horizontal, MonarchAiToolCallTokens.chipPaddingHorizontal)
+        .padding(.vertical, MonarchAiToolCallTokens.chipPaddingVertical)
+        .background(MonarchShapes.control.fill(theme.colors[role: MonarchAiToolCallTokens.fill]))
+        .overlay(
+            MonarchShapes.control.strokeBorder(
+                theme.colors[role: MonarchAiToolCallTokens.border],
+                lineWidth: MonarchAiToolCallTokens.borderWidth
+            )
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenLabel)
+    }
+
+    private var card: some View {
         let shape = MonarchShapes.container
-        VStack(alignment: .leading, spacing: MonarchAiToolCallTokens.spacing) {
+        return VStack(alignment: .leading, spacing: MonarchAiToolCallTokens.spacing) {
             DisclosureGroup(isExpanded: isExpanded) {
                 details
             } label: {
@@ -104,33 +228,20 @@ public struct MonarchAiToolCall: View {
             )
         )
         .accessibilityElement(children: .contain)
-        .onChange(of: part.state) { _, newState in
-            guard announcesChanges else { return }
-            AccessibilityNotification.Announcement(
-                MonarchAiToolCallTokens.announcement(
-                    label: label,
-                    state: MonarchAiToolCallTokens.stateName(newState, labels: labels),
-                    labels: labels
-                )
-            )
-            .post()
-        }
     }
 
     private var header: some View {
-        let title = MonarchAiToolCallTokens.title(summary: summary, described: describeTool?(part), label: label)
-        let stateName = MonarchAiToolCallTokens.stateName(part.state, labels: labels)
-        let look = MonarchAiToolCallTokens.stateLook(part.state)
-        let duration = MonarchAiToolCallTokens.duration(part).map {
-            MonarchAiToolCallTokens.durationText($0, locale: locale, labels: labels)
-        }
+        let stateName = MonarchAiToolCallTokens.stateName(part, labels: labels)
+        let look = MonarchAiToolCallTokens.stateLook(part)
+        let duration = durationText
         return HStack(alignment: .firstTextBaseline, spacing: MonarchAiToolCallTokens.headerSpacing) {
-            MonarchIcon(systemName: systemImage ?? MonarchAiToolCallTokens.toolSymbol, size: .sm)
+            MonarchIcon(systemName: leadingSymbol, size: .sm)
                 .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.toolIcon])
             MonarchFlowLayout(spacing: MonarchAiToolCallTokens.headerSpacing) {
                 Text(title)
                     .monarchTextStyle(.label)
                     .foregroundStyle(theme.colors.textDefault)
+                lines
                 MonarchStatusBadge(
                     MonarchStatusDefinition(stateName, tone: look.tone, systemImage: look.symbol),
                     size: .sm
@@ -144,7 +255,7 @@ public struct MonarchAiToolCall: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(MonarchAiToolCallTokens.rowLabel(title: title, state: stateName, duration: duration))
+        .accessibilityLabel(spokenLabel)
     }
 
     @ViewBuilder private var details: some View {
@@ -185,6 +296,8 @@ public struct MonarchAiToolCall: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.errorText])
+        // The tool's own error text takes its own direction.
+        .monarchTextDirection(of: error)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MonarchAiToolCallStrings.errorLine(labels.error ?? MonarchAiToolCallStrings.error, error))
     }
@@ -251,6 +364,15 @@ private struct MonarchAiToolCallValue: View {
                         endedAt: "2026-01-01T10:00:02Z"
                     ),
                     isExpanded: .constant(true)
+                )
+                MonarchAiToolCall(
+                    MonarchAiToolCallPart(id: "chip", name: "search_documents", state: .running),
+                    variant: .chip
+                )
+                MonarchAiToolCall(
+                    MonarchAiToolCallPart(id: "edit", name: "edit_file", state: .succeeded),
+                    variant: .chip,
+                    fileEdit: MonarchAiToolFileEdit(path: "docs/plan.md", additions: 12, deletions: 3)
                 )
                 ForEach(MonarchAiToolCallState.allCases, id: \.self) { state in
                     MonarchAiToolCall(

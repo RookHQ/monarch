@@ -1333,6 +1333,150 @@
     }
   },
   {
+    "id": "ai-activity-trace",
+    "name": "MonarchAiActivityTrace",
+    "title": "AiActivityTrace",
+    "family": "intelligence",
+    "category": "C",
+    "coverage": "build",
+    "kind": "custom",
+    "wrapsNative": "androidx.compose.foundation.clickable summary with expand and collapse semantics, androidx.compose.animation.AnimatedVisibility and a Column of rows (icon, Text in a FlowRow)",
+    "status": "experimental",
+    "layer": "components",
+    "since": "0.14.14",
+    "summary": "Everything the assistant did for one answer in one disclosure: its reasoning, the steps it took, what it searched for and the files it changed; closed it is one line, the current step while it works and then \"Worked for 42s\".",
+    "whenToUse": "Under or above an assistant reply that took several steps, when one quiet line is enough and the details should be one tap away. MonarchAiMessage draws it with activityVariant = Trace.",
+    "whenNotToUse": "For a single tool call use MonarchAiToolCall, for a run of tool calls only use MonarchAiToolCallGroup, for only the reasoning use MonarchAiReasoning, for a plan a person approves use MonarchAiPlan, and for a debugging view with spans and timings use MonarchAiTraceView.",
+    "api": [
+      "@Composable fun MonarchAiActivityTrace(items: List<MonarchAiActivityItem>, modifier: Modifier = Modifier, durationMs: Long? = null, expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, initiallyExpanded: Boolean = false, announces: Boolean = true, toolLabels: Map<String, String> = emptyMap(), labels: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())",
+      "sealed interface MonarchAiActivityItem { val id: String; val state: MonarchAiActivityState; val durationMs: Long?; companion object { fun fromParts(parts: List<MonarchAiPart>, toolLabels: Map<String, String> = emptyMap(), classifyTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null): List<MonarchAiActivityItem> } }",
+      "data class MonarchAiActivityItem.Reasoning(id: String, text: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, redacted: Boolean = false)",
+      "data class MonarchAiActivityItem.Step(id: String, label: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, detail: String? = null)",
+      "data class MonarchAiActivityItem.Search(id: String, query: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, sourceCount: Int? = null)",
+      "data class MonarchAiActivityItem.Edit(id: String, path: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, action: MonarchAiToolFileAction = MonarchAiToolFileAction.Edited, additions: Int? = null, deletions: Int? = null)",
+      "data class MonarchAiActivityItem.Tool(id: String, name: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, label: String? = null)",
+      "enum class MonarchAiActivityState { Running, Done, Failed }",
+      "class MonarchAiActivityTraceLabels(prefix: String? = null, working: String? = null, workedFor: ((duration: String) -> String)? = null, worked: String? = null, failedCount: ((count: Int) -> String)? = null, formatDuration: ((millis: Long) -> String)? = null, list: String? = null, thinking: String? = null, thought: String? = null, reasoningHidden: String? = null, searching: ((query: String) -> String)? = null, searched: ((query: String) -> String)? = null, sources: ((count: Int) -> String)? = null, fileAction: ((MonarchAiToolFileAction) -> String?)? = null, linesAdded: ((count: Int) -> String)? = null, linesRemoved: ((count: Int) -> String)? = null, state: ((MonarchAiActivityState) -> String?)? = null, expanded: String? = null, collapsed: String? = null)"
+    ],
+    "options": [
+      {
+        "name": "items",
+        "type": "List<MonarchAiActivityItem>",
+        "default": "required",
+        "description": "What the assistant did, oldest first: Reasoning, Step, Search, Edit or Tool lines. MonarchAiActivityItem.fromParts builds them from the parts of a message."
+      },
+      {
+        "name": "durationMs",
+        "type": "Long?",
+        "default": "null",
+        "description": "How long the whole thing took, for the summary. null sums the durations of the lines."
+      },
+      {
+        "name": "expanded / onExpandedChange",
+        "type": "Boolean? / ((Boolean) -> Unit)?",
+        "default": "null",
+        "description": "Whether the list is shown, when the app controls it, and the callback for a change."
+      },
+      {
+        "name": "initiallyExpanded",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Whether the list starts open while the trace keeps the state."
+      },
+      {
+        "name": "announces",
+        "type": "Boolean",
+        "default": "true",
+        "description": "Announces the outcome politely once the work ends. Turn it off when the thread announces."
+      },
+      {
+        "name": "toolLabels",
+        "type": "Map<String, String>",
+        "default": "emptyMap()",
+        "description": "Display names per tool name, for Tool lines without a label; other tools get a humanized name."
+      },
+      {
+        "name": "labels",
+        "type": "MonarchAiActivityTraceLabels",
+        "default": "MonarchAiActivityTraceLabels()",
+        "description": "Replacements for every built-in string."
+      }
+    ],
+    "states": [
+      {
+        "name": "working",
+        "description": "The spinner and the current line, such as Searching for “Q3 revenue report”…."
+      },
+      {
+        "name": "done",
+        "description": "Worked for 42s, or Worked without a duration."
+      },
+      {
+        "name": "failed lines",
+        "description": "The summary adds 1 failed with the error mark; the line says Failed."
+      },
+      {
+        "name": "open",
+        "description": "The list: each line with the icon of its kind, its text, its numbers (8 sources, +12 −3), its duration, and under it the reasoning text or the detail of a step."
+      }
+    ],
+    "appearance": "No surface of its own. The summary is a muted label with the chevron and an icon in the tool colour; lines are body text with muted captions, icons in the tool colour (the thinking colour for reasoning), lines added in the success strong colour, lines removed and failures in the danger strong colour. The same roles apply in light, dark and both high-contrast themes.",
+    "platformNotes": "The web is a native details element with defaultOpen; here expanded and onExpandedChange control the list, or initiallyExpanded while the trace keeps the state. The web messages object is MonarchAiActivityTraceLabels. aiActivityFromParts is MonarchAiActivityItem.fromParts, with classifyTool as its last parameter. The web shows the full path of an edited file as a tooltip; touch has none, so only the file name is shown. Text takes its own direction, as the web dir=\"auto\".",
+    "accessibility": [
+      "The summary is one button named Assistant activity: and the summary, with expand and collapse actions and the state Expanded or Collapsed; it is at least 48dp tall.",
+      "The outcome is announced politely once, when the work ends (Worked for 42s, 1 failed), never line by line.",
+      "Each line is one TalkBack element with its state in words: shown for running and failed lines, read only for done ones. Icons are decorative.",
+      "Lines added and removed are read as 12 lines added and 3 lines removed; the sign, not the colour, carries the meaning.",
+      "Right to left the chevron mirrors and turns the other way. The only motion is the chevron and the list opening, both immediate under reduced motion."
+    ],
+    "edgeCases": [
+      "A trace that is finished when it first appears announces nothing.",
+      "Without any duration the summary is Worked.",
+      "Redacted reasoning shows Reasoning hidden and no text.",
+      "fromParts leaves out a tool call that waits for approval, and plan steps that are not started or were skipped."
+    ],
+    "tests": [
+      "MonarchAiActivityTraceTest",
+      "ComponentMatrixTest",
+      "InventoryExamplesTest",
+      "ComponentPreviewsTest"
+    ],
+    "examples": [
+      {
+        "title": "Finished",
+        "code": "MonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            durationMs = 6000,\n            sourceCount = 8,\n        ),\n        MonarchAiActivityItem.Step(\n            id = \"p1\",\n            label = \"Read the two newest reports\",\n            durationMs = 18000,\n            detail = \"14 pages\",\n        ),\n        MonarchAiActivityItem.Edit(\n            id = \"e1\",\n            path = \"docs/launch/summary.md\",\n            durationMs = 9000,\n            additions = 12,\n            deletions = 3,\n        ),\n        MonarchAiActivityItem.Tool(\n            id = \"t1\",\n            name = \"send_summary\",\n            durationMs = 5000,\n            label = \"Sent the summary to the team\",\n        ),\n    ),\n    initiallyExpanded = true,\n)"
+      },
+      {
+        "title": "Working",
+        "code": "MonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            state = MonarchAiActivityState.Running,\n        ),\n    ),\n)"
+      },
+      {
+        "title": "From a message’s parts",
+        "setup": "val parts = listOf(\n    MonarchAiReasoningPart(\"Find the newest report first.\", durationMs = 3000),\n    MonarchAiToolCallPart(\n        id = \"c1\",\n        name = \"search_documents\",\n        input = MonarchAiJSON.Object(mapOf(\"query\" to MonarchAiJSON.Text(\"newest report\"))),\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:04.000Z\",\n    ),\n    MonarchAiToolCallPart(\n        id = \"c2\",\n        name = \"write_file\",\n        state = MonarchAiToolCallState.Failed,\n        startedAt = \"2026-03-02T10:00:04.000Z\",\n        endedAt = \"2026-03-02T10:00:05.000Z\",\n    ),\n)",
+        "code": "MonarchAiActivityTrace(\n    items = MonarchAiActivityItem.fromParts(parts) { part ->\n        when (part.name) {\n            \"search_documents\" -> MonarchAiActivityItem.Search(\n                id = part.id,\n                query = part.input[\"query\"]?.stringValue.orEmpty(),\n                sourceCount = 5,\n            )\n            \"write_file\" -> MonarchAiActivityItem.Edit(\n                id = part.id,\n                path = \"notes/summary.md\",\n                state = MonarchAiActivityState.Failed,\n            )\n            else -> null\n        }\n    },\n    initiallyExpanded = true,\n)",
+        "imports": [
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
+      }
+    ],
+    "webEquivalent": "AiActivityTrace",
+    "dependsOn": [
+      "ai-conversation",
+      "ai-tool-call",
+      "ai-reasoning"
+    ],
+    "icons": {
+      "summary": "BotGlyph",
+      "reasoning": "BotGlyph",
+      "search": "SearchGlyph",
+      "step": "CheckGlyph",
+      "edit": "PencilGlyph",
+      "tool": "WrenchGlyph",
+      "failed": "ErrorGlyph",
+      "toggle": "ChevronRightGlyph"
+    }
+  },
+  {
     "id": "ai-agent-avatar",
     "name": "MonarchAiAgentAvatar",
     "title": "AiAgentAvatar",
@@ -6638,9 +6782,11 @@
     "whenToUse": "In place of, or at the end of, an assistant reply that failed: a rate limit, a conversation that is too long, a safety block, a lost connection or a failed tool.",
     "whenNotToUse": "For a failure outside an AI conversation use MonarchInlineErrorRetry or MonarchBanner. For a whole screen that failed to load use MonarchErrorState.",
     "api": [
-      "@Composable fun MonarchAiErrorMessage(modifier: Modifier = Modifier, kind: MonarchAiErrorKind = MonarchAiErrorKind.Unknown, title: String? = null, message: String? = null, details: String? = null, retryAfterMillis: Long? = null, retrying: Boolean = false, announce: Boolean = true, icon: (@Composable () -> Unit)? = null, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (() -> Unit)? = null, onEditPrompt: (() -> Unit)? = null, onSwitchModel: (() -> Unit)? = null, onNewConversation: (() -> Unit)? = null, onSummarize: (() -> Unit)? = null, actions: (@Composable FlowRowScope.() -> Unit)? = null)",
+      "@Composable fun MonarchAiErrorMessage(modifier: Modifier = Modifier, kind: MonarchAiErrorKind = MonarchAiErrorKind.Unknown, title: String? = null, message: String? = null, details: String? = null, retryAfterMillis: Long? = null, retrying: Boolean = false, announce: Boolean = true, icon: (@Composable () -> Unit)? = null, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (() -> Unit)? = null, onEditPrompt: (() -> Unit)? = null, onSwitchModel: (() -> Unit)? = null, onNewConversation: (() -> Unit)? = null, onSummarize: (() -> Unit)? = null, detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure, actions: (@Composable FlowRowScope.() -> Unit)? = null)",
       "enum class MonarchAiErrorKind { RateLimit, ContextOverflow, SafetyBlock, Network, ToolFailure, Unknown; companion object { fun fromCode(code: String?): MonarchAiErrorKind } }",
-      "class MonarchAiErrorMessageLabels(tone: String? = null, retry: String? = null, retryIn: ((seconds: Int) -> String)? = null, retryReady: String? = null, editPrompt: String? = null, switchModel: String? = null, newConversation: String? = null, summarize: String? = null, details: String? = null)"
+      "class MonarchAiErrorMessageLabels(tone: String? = null, retry: String? = null, retryIn: ((seconds: Int) -> String)? = null, retryReady: String? = null, editPrompt: String? = null, switchModel: String? = null, newConversation: String? = null, summarize: String? = null, details: String? = null)",
+      "enum class MonarchAiErrorDetailsPlacement { Disclosure, Description }",
+      "class MonarchAiErrorMessageOptions(detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure, title: String? = null, message: String? = null)"
     ],
     "options": [
       {
@@ -6738,6 +6884,12 @@
         "type": "(@Composable FlowRowScope.() -> Unit)?",
         "default": "null",
         "description": "Extra actions after the built-in ones."
+      },
+      {
+        "name": "detailsPlacement",
+        "type": "MonarchAiErrorDetailsPlacement",
+        "default": "MonarchAiErrorDetailsPlacement.Disclosure",
+        "description": "Where details goes. Disclosure keeps it collapsed under Technical details. Description shows it as the description in place of the kind's built-in text, for a service that already writes messages people can read; a message still wins, and then details stays in the disclosure."
       }
     ],
     "states": [
@@ -6756,6 +6908,10 @@
       {
         "name": "details expanded",
         "description": "The technical details are shown in code type in a bordered box."
+      },
+      {
+        "name": "service message as description",
+        "description": "With detailsPlacement = Description the details are the description and there is no disclosure."
       }
     ],
     "appearance": "The surface of MonarchBanner: the subtle fill and the border of the warning or danger tone, the strong role of the tone for the icon, default text for the title and muted text for the description. The first action is a primary button, the others secondary. The details box is the surface role with the default border.",
@@ -6773,7 +6929,8 @@
       "onSummarize is ignored unless the kind is ContextOverflow.",
       "A non-positive retryAfterMillis is no countdown.",
       "A code that matches several rules takes the first: rate limit, then context, safety, tool, network.",
-      "Long titles, messages and details wrap; details keep their line breaks."
+      "Long titles, messages and details wrap; details keep their line breaks.",
+      "Empty details with detailsPlacement = Description keep the built-in description."
     ],
     "tests": [
       "MonarchAiErrorMessageTest",
@@ -9606,7 +9763,7 @@
     "category": "C",
     "coverage": "build",
     "kind": "custom",
-    "wrapsNative": "androidx.compose.foundation.layout.Column and FlowRow composing MonarchAiStreamingText, MonarchAiReasoning, MonarchAiToolCall, MonarchAiToolApproval, MonarchAiSourceList, MonarchAiCitation, MonarchAttachmentChip, MonarchAiErrorMessage, MonarchAiMemoryChip, MonarchAiChainOfSteps, MonarchAiArtifactCard, MonarchAiGenerativeUi, MonarchAiEditProposal, MonarchAiMessageBranch, MonarchAiMessageActions, MonarchAiUserMessageEdit and MonarchAvatar",
+    "wrapsNative": "androidx.compose.foundation.layout.Column and FlowRow composing MonarchAiStreamingText, MonarchAiReasoning, MonarchAiToolCall, MonarchAiToolApproval, MonarchAiSourceList, MonarchAiCitation, MonarchAttachmentChip, MonarchAiErrorMessage, MonarchAiMemoryChip, MonarchAiChainOfSteps, MonarchAiPlan, MonarchAiQuestion, MonarchAiArtifactCard, MonarchAiGenerativeUi, MonarchAiEditProposal, MonarchAiMessageBranch, MonarchAiMessageActions, MonarchAiUserMessageEdit and MonarchAvatar",
     "status": "experimental",
     "layer": "patterns",
     "since": "0.1.0",
@@ -9614,8 +9771,10 @@
     "whenToUse": "For each message of a conversation driven by MonarchAiConversation, in the app's LazyColumn of messages, so every part type gets the matching Monarch component.",
     "whenNotToUse": "For a single answer outside a conversation use MonarchAiStreamingText or MonarchAiStructuredAnswer; for a whole thread with its input use the conversation components around a LazyColumn of these messages.",
     "api": [
-      "@ExperimentalMonarchApi @Composable fun MonarchAiMessage(message: MonarchAiConversationMessage, modifier: Modifier = Modifier, agent: MonarchAiAgentRef? = null, agentImage: Painter? = null, announces: Boolean = true, showTimestamp: Boolean = true, timeZone: String? = null, is24Hour: Boolean? = null, showActions: Boolean = true, copyable: Boolean = true, editing: Boolean = false, speaking: Boolean = false, onCopy: ((String) -> Unit)? = null, onRegenerate: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onFeedback: ((MonarchAiMessageFeedback?) -> Unit)? = null, onShare: (() -> Unit)? = null, onReadAloud: ((speaking: Boolean) -> Unit)? = null, onBranch: ((index: Int) -> Unit)? = null, onRetry: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onCancelQueued: (() -> Unit)? = null, onForgetMemory: ((id: String) -> Unit)? = null, onEditMemory: ((id: String, text: String) -> Unit)? = null, onApproveTool: ((toolCallId: String, input: MonarchAiJSON?) -> Unit)? = null, onDenyTool: ((toolCallId: String, reason: String?) -> Unit)? = null, onAlwaysAllowTool: ((toolName: String) -> Unit)? = null, onEditSubmit: ((String) -> Unit)? = null, onEditCancel: (() -> Unit)? = null, onOpenArtifact: ((MonarchAiArtifactPart) -> Unit)? = null, onOpenFile: ((MonarchAiFilePart) -> Unit)? = null, onOpenSource: ((MonarchAiSourcePart) -> Unit)? = null, onOpenLink: ((url: String) -> Unit)? = null, uiRegistry: MonarchAiUiRegistry? = null, onUiAction: ((MonarchAiUiAction) -> Unit)? = null, editHunks: ((MonarchAiEditProposalPart) -> List<MonarchAiEditHunk>?)? = null, renderPart: ((part: MonarchAiPart, index: Int) -> (@Composable () -> Unit)?)? = null, agentIcon: (@Composable () -> Unit)? = null, actionIcon: (@Composable (action: MonarchAiMessageAction, active: Boolean) -> Unit)? = null, moreIcon: (@Composable () -> Unit)? = null, previousVersionIcon: (@Composable () -> Unit)? = null, nextVersionIcon: (@Composable () -> Unit)? = null, labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null)",
-      "class MonarchAiMessageLabels(assistantSaid: String? = null, youSaid: String? = null, systemSaid: String? = null, assistant: String? = null, finishNotice: ((MonarchAiFinishReason) -> String?)? = null, queued: String? = null, cancelQueued: String? = null, resume: String? = null, editLabel: String? = null, editSave: String? = null, editCancel: String? = null, versions: String? = null, previousVersion: String? = null, nextVersion: String? = null, text: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(), toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(), citation: MonarchAiCitationLabels = MonarchAiCitationLabels(), error: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), memory: MonarchAiMemoryChipLabels = MonarchAiMemoryChipLabels(), file: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(), plan: MonarchAiChainOfStepsLabels = MonarchAiChainOfStepsLabels(), actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels())"
+      "@ExperimentalMonarchApi @Composable fun MonarchAiMessage(message: MonarchAiConversationMessage, modifier: Modifier = Modifier, agent: MonarchAiAgentRef? = null, agentImage: Painter? = null, announces: Boolean = true, showTimestamp: Boolean = true, timeZone: String? = null, is24Hour: Boolean? = null, showActions: Boolean = true, copyable: Boolean = true, editing: Boolean = false, speaking: Boolean = false, onCopy: ((String) -> Unit)? = null, onRegenerate: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onFeedback: ((MonarchAiMessageFeedback?) -> Unit)? = null, onShare: (() -> Unit)? = null, onReadAloud: ((speaking: Boolean) -> Unit)? = null, onBranch: ((index: Int) -> Unit)? = null, onRetry: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onCancelQueued: (() -> Unit)? = null, onForgetMemory: ((id: String) -> Unit)? = null, onEditMemory: ((id: String, text: String) -> Unit)? = null, onApproveTool: ((toolCallId: String, input: MonarchAiJSON?) -> Unit)? = null, onDenyTool: ((toolCallId: String, reason: String?) -> Unit)? = null, onAlwaysAllowTool: ((toolName: String) -> Unit)? = null, onEditSubmit: ((String) -> Unit)? = null, onEditCancel: (() -> Unit)? = null, onOpenArtifact: ((MonarchAiArtifactPart) -> Unit)? = null, onOpenFile: ((MonarchAiFilePart) -> Unit)? = null, onOpenSource: ((MonarchAiSourcePart) -> Unit)? = null, onOpenLink: ((url: String) -> Unit)? = null, uiRegistry: MonarchAiUiRegistry? = null, onUiAction: ((MonarchAiUiAction) -> Unit)? = null, editHunks: ((MonarchAiEditProposalPart) -> List<MonarchAiEditHunk>?)? = null, renderPart: ((part: MonarchAiPart, index: Int) -> (@Composable () -> Unit)?)? = null, agentIcon: (@Composable () -> Unit)? = null, actionIcon: (@Composable (action: MonarchAiMessageAction, active: Boolean) -> Unit)? = null, moreIcon: (@Composable () -> Unit)? = null, previousVersionIcon: (@Composable () -> Unit)? = null, nextVersionIcon: (@Composable () -> Unit)? = null, partsVariant: MonarchAiMessagePartsVariant = MonarchAiMessagePartsVariant.Rich, toolLabels: Map<String, String> = emptyMap(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null, onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null, toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null, onExpireTool: ((toolCallId: String) -> Unit)? = null, onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null, onSkipQuestion: ((questionId: String) -> Unit)? = null, toolGroupThreshold: Int = 3, toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null, errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null, planControls: ((MonarchAiPlanPart) -> MonarchAiPlanControls?)? = null, activityVariant: MonarchAiMessageActivityVariant = MonarchAiMessageActivityVariant.Parts, classifyActivityTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null, labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null)",
+      "class MonarchAiMessageLabels(assistantSaid: String? = null, youSaid: String? = null, systemSaid: String? = null, assistant: String? = null, finishNotice: ((MonarchAiFinishReason) -> String?)? = null, queued: String? = null, cancelQueued: String? = null, resume: String? = null, editLabel: String? = null, editSave: String? = null, editCancel: String? = null, versions: String? = null, previousVersion: String? = null, nextVersion: String? = null, text: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(), toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(), citation: MonarchAiCitationLabels = MonarchAiCitationLabels(), error: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), memory: MonarchAiMemoryChipLabels = MonarchAiMemoryChipLabels(), file: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(), plan: MonarchAiChainOfStepsLabels = MonarchAiChainOfStepsLabels(), actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels(), planCard: MonarchAiPlanLabels = MonarchAiPlanLabels(), question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(), toolGroup: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(), activityTrace: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())",
+      "enum class MonarchAiMessagePartsVariant { Rich, Compact }",
+      "enum class MonarchAiMessageActivityVariant { Parts, Trace }"
     ],
     "options": [
       {
@@ -9811,6 +9970,84 @@
         "description": "Icons of the version switcher, required for it to show."
       },
       {
+        "name": "partsVariant",
+        "type": "MonarchAiMessagePartsVariant",
+        "default": "MonarchAiMessagePartsVariant.Rich",
+        "description": "How tool calls and plans are drawn. Rich: a MonarchAiToolCall card with the tool in plain words, its state, its duration and the input and output on expand, and MonarchAiPlan when a plan handler is set. Compact: the one-line rows with the tool name as the model called it."
+      },
+      {
+        "name": "toolLabels",
+        "type": "Map<String, String>",
+        "default": "emptyMap()",
+        "description": "Display names by tool name for the tool calls of the rich variant; unlisted tools get a humanized name (search_documents reads Search documents)."
+      },
+      {
+        "name": "describeTool",
+        "type": "((MonarchAiToolCallPart) -> String?)?",
+        "default": "null",
+        "description": "Builds the one-line summary of a tool call of the rich variant, for example from its input; null from it keeps the tool's label."
+      },
+      {
+        "name": "onApprovePlan / onRejectPlan",
+        "type": "callbacks",
+        "default": "null",
+        "description": "With either, a plan part of the rich variant is a MonarchAiPlan with Approve plan and Reject. onApprovePlan receives the steps as the person left them and the plan part; onRejectPlan the plan part."
+      },
+      {
+        "name": "toolApproval",
+        "type": "MonarchAiToolApprovalOptions",
+        "default": "MonarchAiToolApprovalOptions()",
+        "description": "The options of the approval card of a tool call that waits for approval: editable, showArguments, allowReason, showRisk, toolLabels, argumentLabels and consequence."
+      },
+      {
+        "name": "onApproveToolScope / onExpireTool",
+        "type": "callbacks",
+        "default": "null",
+        "description": "onApproveToolScope reports the scope the person chose just before onApproveTool, when toolApproval.scopes are offered; onExpireTool is called once with the id of a call whose approval deadline passed."
+      },
+      {
+        "name": "onAnswerQuestion / onSkipQuestion",
+        "type": "callbacks",
+        "default": "null",
+        "description": "onAnswerQuestion lets the person answer a question part, given its id and one answer per question (conversation::answerQuestion); without it the question is read-only. onSkipQuestion is called with the id when every question was skipped."
+      },
+      {
+        "name": "toolGroupThreshold",
+        "type": "Int",
+        "default": "3",
+        "description": "From how many tool calls in a row they fold into one MonarchAiToolCallGroup line (Ran 4 steps) that opens. 0 never groups. Rich variant only; a call waiting for approval is never folded away."
+      },
+      {
+        "name": "toolFileEdit",
+        "type": "((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?",
+        "default": "null",
+        "description": "Marks a tool call of the rich variant as a file edit (Edited plan.md +12 −3); null from it for other tools."
+      },
+      {
+        "name": "errorMessage",
+        "type": "((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)?",
+        "default": "null",
+        "description": "The options of the error card, per error: detailsPlacement = Description shows the service's own message as the description; title and message replace the built-in text."
+      },
+      {
+        "name": "planControls",
+        "type": "((MonarchAiPlanPart) -> MonarchAiPlanControls?)?",
+        "default": "null",
+        "description": "The controls of a running plan, per plan: Pause, Resume, Stop and the per-step gate. Only for a plan shown as a MonarchAiPlan."
+      },
+      {
+        "name": "activityVariant",
+        "type": "MonarchAiMessageActivityVariant",
+        "default": "MonarchAiMessageActivityVariant.Parts",
+        "description": "Parts shows reasoning and tool calls where they happened. Trace gathers all of a reply's reasoning and tool calls into one MonarchAiActivityTrace line (Worked for 42s) that opens, where the first of them stood. Rich variant only; a call waiting for approval keeps its own card."
+      },
+      {
+        "name": "classifyActivityTool",
+        "type": "((MonarchAiToolCallPart) -> MonarchAiActivityItem?)?",
+        "default": "null",
+        "description": "For the trace: turns a tool call into a typed line, a search or a file edit; null from it for other tools."
+      },
+      {
         "name": "labels",
         "type": "MonarchAiMessageLabels",
         "default": "MonarchAiMessageLabels()",
@@ -9859,17 +10096,38 @@
       {
         "name": "error",
         "description": "An error part shows MonarchAiErrorMessage with Try again and Resume when allowed."
+      },
+      {
+        "name": "tool call",
+        "description": "In the rich variant a card with a chevron, the wrench, the tool in plain words, the state badge and the duration, which opens to the exact tool name, the input and the output. In the compact variant one line with the raw tool name."
+      },
+      {
+        "name": "plan",
+        "description": "Read-only steps; with onApprovePlan or onRejectPlan in the rich variant the plan card with Approve plan and Reject. A plan whose steps already moved shows as approved."
+      },
+      {
+        "name": "question",
+        "description": "A question part shows MonarchAiQuestion; read-only without onAnswerQuestion."
+      },
+      {
+        "name": "tool group",
+        "description": "Three or more tool calls in a row are one line, Ran 3 steps, that opens to the calls."
+      },
+      {
+        "name": "activity trace",
+        "description": "With activityVariant = Trace the reasoning and tool calls of the reply are one line that opens."
       }
     ],
     "appearance": "The person's bubble uses the muted background with the default text color and the extra-large radius; the agent's role, the time and the queued note use the muted text color; the finish notice uses the warning strong color. Each part takes the colors of its own component, so light, dark and both high-contrast themes follow the theme roles.",
-    "platformNotes": "The web's AiMessageView is memoised and hides the action row until hover; on Android the row is always visible under a finished message and Compose skips unchanged messages when the app keys its LazyColumn items by message id. Callbacks do not receive the message, because the caller has it in scope. The web's onCopy={false} is copyable = false; Monarch copies with MonarchCopyButton. The avatar picture is a Painter the app loads (no URL loading). The version switcher needs app-supplied icons because Monarch bundles none. The web announces an error part only the first time it mounts; here announces controls it, so a thread that re-shows old messages should pass false. The web renders a tool call as a compact row; Android uses MonarchAiToolCall, which can expand to show input and output. iOS has no MonarchAiMessage view yet; the name follows the iOS model note that reserves it for the message view.",
+    "platformNotes": "The web's AiMessageView is memoised and hides the action row until hover; on Android the row is always visible under a finished message and Compose skips unchanged messages when the app keys its LazyColumn items by message id. Callbacks do not receive the message, because the caller has it in scope. The web's onCopy={false} is copyable = false; Monarch copies with MonarchCopyButton. The avatar picture is a Painter the app loads (no URL loading). The version switcher needs app-supplied icons because Monarch bundles none. The web announces an error part only the first time it mounts; here announces controls it, so a thread that re-shows old messages should pass false. As on the web, partsVariant chooses between the full components and one-line rows; reasoning, sources and citations use MonarchAiReasoning, MonarchAiSourceList and MonarchAiCitation in both variants on Android. The web passes whole prop objects to the part components (toolCallProps, planProps and so on); Android takes toolLabels and describeTool as parameters and the strings through labels. iOS has no MonarchAiMessage view yet; the name follows the iOS model note that reserves it for the message view.",
     "accessibility": [
       "TalkBack reads You said:, Assistant said: or System message: on the message before its parts.",
       "The avatar is decorative; the agent's name is text in the header.",
       "Copy, Edit, the version buttons and Resume have 48dp touch targets.",
       "Citations are named Source n: title.",
       "The finish notice and the queued note are text, not only color.",
-      "Streamed text announces new sentences politely and the last text part announces Response complete once the reply, including its tool calls, is done; announces = false turns this off."
+      "Streamed text announces new sentences politely and the last text part announces Response complete once the reply, including its tool calls, is done; announces = false turns this off.",
+      "A tool call of the rich variant is one button that reads the tool in plain words, the state and the duration, with expand and collapse actions; a change of its state is announced politely unless announces is false."
     ],
     "edgeCases": [
       "Artifact, ui and edit-proposal parts show nothing until the app gives onOpenArtifact, uiRegistry or editHunks.",
@@ -9877,10 +10135,13 @@
       "A citation whose source is not in the message shows nothing.",
       "Without both version icons and onBranch the switcher is left out.",
       "Long text wraps inside the bubble; the bubble never grows beyond 85% of the width.",
-      "The message does not scroll; put it in the app's LazyColumn."
+      "The message does not scroll; put it in the app's LazyColumn.",
+      "A plan part without a plan handler, or in the compact variant, never shows Approve plan or Reject.",
+      "A part shown through renderPart, and a call waiting for approval, break a run of tool calls."
     ],
     "tests": [
       "MonarchAiMessageTest",
+      "MonarchAiMessagePartsTest",
       "ComponentMatrixTest",
       "InventoryExamplesTest",
       "ComponentPreviewsTest"
@@ -9922,7 +10183,10 @@
       "ai-source-list",
       "ai-error-message",
       "ai-message-actions",
-      "attachment-chip"
+      "attachment-chip",
+      "ai-plan",
+      "ai-question",
+      "ai-activity-trace"
     ],
     "icons": {
       "agent": "BotGlyph",
@@ -9930,7 +10194,9 @@
       "tool.succeeded": "CheckGlyph",
       "branch": "ChevronRightGlyph",
       "copy": "CopyGlyph",
-      "regenerate": "RetryGlyph"
+      "regenerate": "RetryGlyph",
+      "tool.toggle": "ChevronRightGlyph",
+      "tool": "WrenchGlyph"
     },
     "parityExceptions": [
       {
@@ -11016,9 +11282,12 @@
     "whenToUse": "When an agent asks for approval before it takes several steps that change things, so the person can correct the plan first.",
     "whenNotToUse": "For steps that run without approval, use MonarchAiChainOfSteps. For a single risky tool call, use MonarchAiPermissionScope or the tool call's own approval.",
     "api": [
-      "@ExperimentalMonarchApi @Composable fun MonarchAiPlan(part: MonarchAiPlanPart, modifier: Modifier = Modifier, decision: MonarchAiPlanDecision? = null, editable: Boolean = true, removeIcon: (@Composable () -> Unit)? = null, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: ((List<MonarchAiPlanStep>) -> Unit)? = null, onReject: (() -> Unit)? = null, onApprove: ((List<MonarchAiPlanStep>) -> Unit)? = null)",
+      "@ExperimentalMonarchApi @Composable fun MonarchAiPlan(part: MonarchAiPlanPart, modifier: Modifier = Modifier, decision: MonarchAiPlanDecision? = null, editable: Boolean = true, removeIcon: (@Composable () -> Unit)? = null, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: ((List<MonarchAiPlanStep>) -> Unit)? = null, onReject: (() -> Unit)? = null, onApprove: ((List<MonarchAiPlanStep>) -> Unit)? = null, runState: MonarchAiPlanRunState? = null, onPause: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onStop: (() -> Unit)? = null, onApproveStep: ((MonarchAiPlanStep) -> Unit)? = null, onRejectStep: ((MonarchAiPlanStep) -> Unit)? = null)",
       "enum class MonarchAiPlanDecision { Pending, Approved, Rejected }",
-      "class MonarchAiPlanLabels(title: String? = null, description: String? = null, editHint: String? = null, approvedNotice: String? = null, rejectedNotice: String? = null, stepLabel: ((position: Int) -> String)? = null, stepPlaceholder: String? = null, untitledStep: ((position: Int) -> String)? = null, remove: ((step: String) -> String)? = null, removeText: String? = null, removed: ((step: String) -> String)? = null, addStep: String? = null, approve: String? = null, reject: String? = null, emptyPlan: String? = null, reorder: MonarchReorderableListLabels = MonarchReorderableListLabels())"
+      "class MonarchAiPlanLabels(title: String? = null, description: String? = null, editHint: String? = null, approvedNotice: String? = null, rejectedNotice: String? = null, stepLabel: ((position: Int) -> String)? = null, stepPlaceholder: String? = null, untitledStep: ((position: Int) -> String)? = null, remove: ((step: String) -> String)? = null, removeText: String? = null, removed: ((step: String) -> String)? = null, addStep: String? = null, approve: String? = null, reject: String? = null, emptyPlan: String? = null, reorder: MonarchReorderableListLabels = MonarchReorderableListLabels(), runState: ((MonarchAiPlanRun) -> String?)? = null, progress: ((position: Int, count: Int) -> String)? = null, elapsed: ((millis: Long) -> String)? = null, pause: String? = null, resume: String? = null, stop: String? = null, stepWaiting: String? = null, approveStep: String? = null, rejectStep: String? = null, waitingFor: ((step: String) -> String)? = null)",
+      "enum class MonarchAiPlanRun { Running, Waiting, Paused, Stopped, Done, Failed; val hasEnded: Boolean; companion object { fun of(part: MonarchAiPlanPart, runState: MonarchAiPlanRunState? = null): MonarchAiPlanRun } }",
+      "class MonarchAiPlanControls(runState: MonarchAiPlanRunState? = null, onPause: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onStop: (() -> Unit)? = null, onApproveStep: ((MonarchAiPlanStep) -> Unit)? = null, onRejectStep: ((MonarchAiPlanStep) -> Unit)? = null)",
+      "Model, declared with MonarchAiConversation: data class MonarchAiPlanStep(id: String, label: String, state: MonarchAiPlanStepState = MonarchAiPlanStepState.Todo, startedAt: String? = null, endedAt: String? = null, detail: String? = null, awaitingApproval: Boolean = false); data class MonarchAiPlanPart(steps: List<MonarchAiPlanStep>, id: String? = null, decision: MonarchAiPlanDecision? = null, runState: MonarchAiPlanRunState? = null); enum class MonarchAiPlanRunState { Running, Paused, Stopped }"
     ],
     "options": [
       {
@@ -11074,6 +11343,24 @@
         "type": "((List<MonarchAiPlanStep>) -> Unit)?",
         "default": "null",
         "description": "Called with the approved steps, labels trimmed and empty steps left out."
+      },
+      {
+        "name": "runState",
+        "type": "MonarchAiPlanRunState?",
+        "default": "the part's runState",
+        "description": "Whether the approved plan is running, paused or stopped, when the app keeps it. Waiting, finished and failed always come from the steps."
+      },
+      {
+        "name": "onPause / onResume / onStop",
+        "type": "(() -> Unit)?",
+        "default": "null",
+        "description": "Show Pause while the approved plan runs, Resume while it is paused, and Stop until it has ended."
+      },
+      {
+        "name": "onApproveStep / onRejectStep",
+        "type": "((MonarchAiPlanStep) -> Unit)?",
+        "default": "null",
+        "description": "Show Continue and Skip this step on a step that waits for the person (awaitingApproval): the per-step gate."
       }
     ],
     "states": [
@@ -11100,10 +11387,26 @@
       {
         "name": "dragging",
         "description": "A step held after a long press follows the finger and the others slide out of its way, as in MonarchReorderableList."
+      },
+      {
+        "name": "running",
+        "description": "Approved and working: the run line says Working with the clock, the position (Step 2 of 4) and the time so far; each step shows its own time and detail."
+      },
+      {
+        "name": "waiting for you",
+        "description": "A step has awaitingApproval: the run line turns to the warning colour with the warning sign and says Waiting for you; the step shows Needs your go-ahead with Skip this step and Continue."
+      },
+      {
+        "name": "paused / stopped",
+        "description": "From runState or the part. Paused offers Resume; a stopped plan has no controls."
+      },
+      {
+        "name": "finished",
+        "description": "Every step ended: Finished, or Finished with a problem when a step failed, with the total time."
       }
     ],
     "appearance": "A MonarchCard with the title in the subheading style, a muted caption, step numbers in the label style in the muted color, bordered step fields, ghost Add step and Remove buttons, a secondary Reject and a primary Approve plan. All are theme roles, so light, dark and both high-contrast themes follow.",
-    "platformNotes": "Same names as iOS, with Kotlin names: isEditable is editable and the callbacks follow the labels. The parity map names an editable ordered list; Android builds it on MonarchReorderableList, a LazyColumn, so a long press anywhere on a step drags it and the handle offers Move up and Move down to TalkBack, Switch Access and the arrow keys. Because the plan sits inside a scrolling conversation, the list of steps is limited to four rows of the spacing scale (384dp) and scrolls inside the card past that. iOS builds a VStack with drag and drop onto another step. Like the web, each step's text is an always-open compact bordered field, followed by Remove, Move up and Move down; a new step takes focus at once. Monarch bundles no icons, so the remove button is text unless the app gives an icon. The web's title prop is labels.title. Android announces removals and the decision through a polite live region; iOS posts announcements. The composable is experimental: an AI panel that waits for a Rook app to adopt it.",
+    "platformNotes": "Same names as iOS, with Kotlin names: isEditable is editable and the callbacks follow the labels. The parity map names an editable ordered list; Android builds it on MonarchReorderableList, a LazyColumn, so a long press anywhere on a step drags it and the handle offers Move up and Move down to TalkBack, Switch Access and the arrow keys. Because the plan sits inside a scrolling conversation, the list of steps is limited to four rows of the spacing scale (384dp) and scrolls inside the card past that. iOS builds a VStack with drag and drop onto another step. Like the web, each step's text is an always-open compact bordered field, followed by Remove, Move up and Move down; a new step takes focus at once. Monarch bundles no icons, so the remove button is text unless the app gives an icon. The web's title prop is labels.title. Android announces removals and the decision through a polite live region; iOS posts announcements. The composable is experimental: an AI panel that waits for a Rook app to adopt it. The web shows the time and the detail of a step as two pieces; here they are one caption, 0:42 · 3 reports, because MonarchAiChainOfSteps takes one detail text per step. The web planRunState function is MonarchAiPlanRun.of. In a MonarchAiMessage the web planProps function is planControls, which returns MonarchAiPlanControls per plan.",
     "accessibility": [
       "The title is a heading; the card is a traversal group.",
       "Each step's text is a text field named \"Step 2\"; the visible number is hidden from TalkBack because that name carries it.",
@@ -11111,16 +11414,22 @@
       "Each remove button is named \"Remove <step>\" and has a 48dp touch target; a removal is announced as \"Removed <step>\".",
       "An empty step is named \"step 2\" in these names.",
       "Approving or rejecting announces the notice through a polite live region; once approved the chain of steps announces starts and failures.",
-      "Approve plan is disabled while every step is empty and a visible note says why; the footer buttons wrap when they do not fit."
+      "Approve plan is disabled while every step is empty and a visible note says why; the footer buttons wrap when they do not fit.",
+      "The run state is always an icon and words, never colour alone. The clocks are not live regions: they are read on focus, never every second.",
+      "A step that starts waiting is announced politely once (Waiting for you: Send the summary); so are Paused and Stopped. Step starts and failures are announced by the step list."
     ],
     "edgeCases": [
       "A step whose text is only spaces counts as empty and is left out of the approved steps.",
       "A new step gets the id new-1, new-2… skipping ids in use, and opens its editor at once.",
       "When the app passes a decision and neither onApprove nor onReject, no buttons are shown.",
-      "Long steps wrap at every text size; more than about four steps scroll inside the card."
+      "Long steps wrap at every text size; more than about four steps scroll inside the card.",
+      "Send the plan again with the same id as its steps move on: the conversation replaces it in place and keeps the decision and the run state the update leaves out.",
+      "Without start times no clock is shown; the time so far is shown only after the clock was read once.",
+      "Waiting for the person wins over a pause; a stop wins over everything."
     ],
     "tests": [
       "MonarchAiPlanTest",
+      "MonarchAiPlanRunTest",
       "ComponentMatrixTest",
       "InventoryExamplesTest",
       "ComponentPreviewsTest"
@@ -11138,6 +11447,14 @@
           "dev.monarchui.sampleicons.SampleIcons"
         ],
         "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiPlan(\n    part = MonarchAiPlanPart(\n        listOf(\n            MonarchAiPlanStep(id = \"s1\", label = \"Collect last quarter’s figures\"),\n            MonarchAiPlanStep(id = \"s2\", label = \"Compare them with the forecast\"),\n            MonarchAiPlanStep(id = \"s3\", label = \"Draft a one-page summary\"),\n        ),\n    ),\n    removeIcon = { MonarchIcon(SampleIcons.Close, contentDescription = null) },\n    onReject = {},\n    onApprove = {},\n)"
+      },
+      {
+        "title": "Approved and running",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiPlan(\n    part = MonarchAiPlanPart(\n        listOf(\n            MonarchAiPlanStep(\n                id = \"s1\",\n                label = \"Collect last quarter’s figures\",\n                state = MonarchAiPlanStepState.Done,\n            ),\n            MonarchAiPlanStep(\n                id = \"s2\",\n                label = \"Compare them with the forecast\",\n                state = MonarchAiPlanStepState.Active,\n            ),\n            MonarchAiPlanStep(id = \"s3\", label = \"Draft a one-page summary\"),\n        ),\n    ),\n    decision = MonarchAiPlanDecision.Approved,\n    onPause = {},\n    onStop = {},\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
       }
     ],
     "webEquivalent": "AiPlan",
@@ -11150,7 +11467,9 @@
     ],
     "icons": {
       "remove": "CloseGlyph",
-      "addStep": "PlusGlyph"
+      "addStep": "PlusGlyph",
+      "run": "ClockGlyph",
+      "waiting": "WarningGlyph"
     }
   },
   {
@@ -11752,6 +12071,161 @@
       "toggle-button",
       "button"
     ]
+  },
+  {
+    "id": "ai-question",
+    "name": "MonarchAiQuestion",
+    "title": "AiQuestion",
+    "family": "intelligence",
+    "category": "C",
+    "coverage": "build",
+    "kind": "custom",
+    "wrapsNative": "MonarchCard with MonarchRadioGroup and MonarchRadio (androidx.compose.foundation.selection.selectable), MonarchCheckboxRow (androidx.compose.material3.Checkbox), MonarchTextField (androidx.compose.material3.OutlinedTextField) and MonarchButton, laid out with androidx.compose.foundation.layout.Column, Row and FlowRow",
+    "status": "experimental",
+    "layer": "components",
+    "since": "0.14.14",
+    "summary": "A question the assistant asks before it goes on: pick one option, pick several or type an answer, one question at a time, then a read-only record of what the person said.",
+    "whenToUse": "For a question part of a conversation, when the assistant needs a choice or a detail from the person before it continues. MonarchAiMessage shows it for you when the message has a question part.",
+    "whenNotToUse": "To approve something the assistant wants to do, use MonarchAiToolApproval or MonarchAiPlan. For suggestions the person may ignore, use MonarchAiFollowUpSuggestions.",
+    "api": [
+      "@ExperimentalMonarchApi @Composable fun MonarchAiQuestion(part: MonarchAiQuestionPart, onAnswer: (answers: List<MonarchAiQuestionAnswer>) -> Unit, modifier: Modifier = Modifier, onSkip: (() -> Unit)? = null, readOnly: Boolean = false, title: String? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiQuestionLabels = MonarchAiQuestionLabels())",
+      "class MonarchAiQuestionLabels(eyebrow: String? = null, title: String? = null, position: ((position: Int, count: Int) -> String)? = null, questionOf: ((position: Int, count: Int) -> String)? = null, back: String? = null, next: String? = null, submit: ((count: Int) -> String)? = null, skip: String? = null, other: String? = null, answer: String? = null, requiredChoice: String? = null, requiredText: String? = null, answered: String? = null, skipped: String? = null, cancelled: String? = null, waiting: String? = null, announce: ((question: String) -> String)? = null)",
+      "data class MonarchAiQuestionPart(id: String, questions: List<MonarchAiQuestionItem>, state: MonarchAiQuestionState = MonarchAiQuestionState.Pending, title: String? = null, answers: List<MonarchAiQuestionAnswer>? = null) : MonarchAiPart { fun answerText(answers: List<MonarchAiQuestionAnswer>, skipped: String = \"Skipped\"): String }",
+      "data class MonarchAiQuestionItem(id: String, prompt: String, kind: MonarchAiQuestionKind, options: List<MonarchAiQuestionOption> = emptyList(), allowOther: Boolean = false, required: Boolean = false, placeholder: String? = null)",
+      "data class MonarchAiQuestionOption(id: String, label: String, description: String? = null)",
+      "data class MonarchAiQuestionAnswer(questionId: String, optionIds: List<String> = emptyList(), text: String? = null, skipped: Boolean = false)",
+      "enum class MonarchAiQuestionKind { Single, Multiple, Text }",
+      "enum class MonarchAiQuestionState { Pending, Answered, Skipped, Cancelled }"
+    ],
+    "options": [
+      {
+        "name": "part",
+        "type": "MonarchAiQuestionPart",
+        "default": "required",
+        "description": "The question part from the message model: its id, title, questions, state and answers."
+      },
+      {
+        "name": "onAnswer",
+        "type": "(answers: List<MonarchAiQuestionAnswer>) -> Unit",
+        "default": "required",
+        "description": "Called with one answer per question when the person sends them; a question they skipped has skipped = true. For example { conversation.answerQuestion(part.id, it) }."
+      },
+      {
+        "name": "onSkip",
+        "type": "(() -> Unit)?",
+        "default": "null",
+        "description": "Called when the person skipped every question, for example { conversation.skipQuestion(part.id) }. Without it onAnswer gets the skipped answers."
+      },
+      {
+        "name": "readOnly",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Shows the questions without any way to answer; an open question reads Waiting for an answer."
+      },
+      {
+        "name": "title",
+        "type": "String?",
+        "default": "null",
+        "description": "Replaces the title: the part's, else A question for you."
+      },
+      {
+        "name": "icon",
+        "type": "(@Composable () -> Unit)?",
+        "default": "the question mark",
+        "description": "The mark before the heading, in the strong assistant colour, decorative. null draws none."
+      },
+      {
+        "name": "labels",
+        "type": "MonarchAiQuestionLabels",
+        "default": "MonarchAiQuestionLabels()",
+        "description": "Replacements for every built-in string. An empty eyebrow shows nothing."
+      }
+    ],
+    "states": [
+      {
+        "name": "pending, one choice",
+        "description": "The prompt, one radio row per option with nothing selected, Skip and Send answer."
+      },
+      {
+        "name": "pending, several choices",
+        "description": "One checkbox row per option; with allowOther a Something else row that opens a field named Your answer."
+      },
+      {
+        "name": "pending, text",
+        "description": "A multi-line field named Your answer with the placeholder of the question."
+      },
+      {
+        "name": "several questions",
+        "description": "One question at a time with the position 1 of 3, Back from the second on, Next, and Send answers on the last."
+      },
+      {
+        "name": "required",
+        "description": "No Skip; sending without an answer shows Choose an option to continue. or Write an answer to continue."
+      },
+      {
+        "name": "answered, skipped, cancelled",
+        "description": "Each question with what the person said, then Answered with a check, or Skipped or No longer needed with a dash."
+      },
+      {
+        "name": "read-only",
+        "description": "An open question shows Waiting for an answer and no controls."
+      }
+    ],
+    "appearance": "MonarchCard's surface with the subtle border. The question mark uses the strong assistant colour, the eyebrow, the position and the asked questions of the record are muted captions, the title is strong body text, the required error uses the danger strong colour and the Answered outcome the success strong colour. The same roles apply in light, dark and both high-contrast themes.",
+    "platformNotes": "The web moves focus to the question that comes into view after Back, Next or Skip so it is read; Android never moves focus and announces the question with its position through a polite live region instead. The web shows the options in a RadioGroup or CheckboxGroup labelled by the prompt; here they are 48dp radio and checkbox rows under the prompt. The web focusOnMount has no equivalent. Text takes its own direction, as the web dir=\"auto\": Compose resolves the direction of a paragraph from its first strong character.",
+    "accessibility": [
+      "The card is announced once through a polite live region when it appears: The assistant has a question: and the first prompt.",
+      "With several questions TalkBack reads the prompt as Question 2 of 3: and the prompt, and the question that comes into view is announced the same way; focus is never moved.",
+      "Each option is one radio or checkbox row of at least 48dp with its label and description merged.",
+      "The required error has the error semantics and is an assertive live region, because it blocks sending.",
+      "The outcome is a mark and a word, never colour alone.",
+      "Nothing is selected for the person: every question starts empty."
+    ],
+    "edgeCases": [
+      "An empty draft counts as skipped; when every question is skipped the card shows Skipped and calls onSkip, or onAnswer without it.",
+      "Something else without text is not an answer; its text is sent only while the row is chosen.",
+      "A new part id starts over: the page, the drafts and the error are reset.",
+      "After sending, the card shows the record at once, until the part itself carries the state and the answers.",
+      "An answer whose option id is not among the options shows the id."
+    ],
+    "tests": [
+      "MonarchAiQuestionTest",
+      "ComponentMatrixTest",
+      "InventoryExamplesTest",
+      "ComponentPreviewsTest"
+    ],
+    "examples": [
+      {
+        "title": "Pick one",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ],
+        "setup": "val part = MonarchAiQuestionPart(\n    id = \"q1\",\n    title = \"Before I draft the update\",\n    questions = listOf(\n        MonarchAiQuestionItem(\n            id = \"audience\",\n            prompt = \"Who is the update for?\",\n            kind = MonarchAiQuestionKind.Single,\n            options = listOf(\n                MonarchAiQuestionOption(\"team\", \"The whole team\"),\n                MonarchAiQuestionOption(\"leads\", \"Team leads only\"),\n                MonarchAiQuestionOption(\"client\", \"The client\"),\n            ),\n        ),\n    ),\n)",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiQuestion(\n    part = part,\n    onAnswer = { /* conversation.answerQuestion(part.id, it) */ },\n    onSkip = { /* conversation.skipQuestion(part.id) */ },\n)"
+      },
+      {
+        "title": "Answered",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiQuestion(\n    part = MonarchAiQuestionPart(\n        id = \"q2\",\n        title = \"Before I draft the update\",\n        questions = listOf(\n            MonarchAiQuestionItem(\n                id = \"audience\",\n                prompt = \"Who is the update for?\",\n                kind = MonarchAiQuestionKind.Single,\n                options = listOf(MonarchAiQuestionOption(\"leads\", \"Team leads only\")),\n            ),\n        ),\n        state = MonarchAiQuestionState.Answered,\n        answers = listOf(MonarchAiQuestionAnswer(\"audience\", optionIds = listOf(\"leads\"))),\n    ),\n    onAnswer = {},\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
+      }
+    ],
+    "webEquivalent": "AiQuestion",
+    "dependsOn": [
+      "card",
+      "button",
+      "radio-group",
+      "checkbox",
+      "text-field"
+    ],
+    "icons": {
+      "header": "HelpGlyph",
+      "outcome.answered": "CheckGlyph",
+      "outcome.other": "DashGlyph"
+    }
   },
   {
     "id": "ai-reasoning",
@@ -13834,7 +14308,7 @@
     "whenToUse": "For the text of an assistant message while it streams and after it finishes, or any growing Markdown string such as a live summary.",
     "whenNotToUse": "When the text is complete and will not change, MonarchAiMarkdown is enough. For text people type use MonarchRichTextEditor or MonarchMessageComposer.",
     "api": [
-      "@Composable fun MonarchAiStreamingText(text: String, streaming: Boolean, modifier: Modifier = Modifier, announces: Boolean = true, announceComplete: Boolean = true, showCaret: Boolean = true, showLinkHosts: Boolean = true, onOpenLink: ((url: String) -> Unit)? = null, image: (@Composable (url: String, alt: String) -> Unit)? = null, codeBlock: (@Composable (language: String, code: String, complete: Boolean) -> Unit)? = null, labels: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), markdownLabels: MonarchAiMarkdownLabels = MonarchAiMarkdownLabels())",
+      "@Composable fun MonarchAiStreamingText(text: String, streaming: Boolean, modifier: Modifier = Modifier, announces: Boolean = true, announceComplete: Boolean = true, showCaret: Boolean = true, showLinkHosts: Boolean = true, onOpenLink: ((url: String) -> Unit)? = null, image: (@Composable (url: String, alt: String) -> Unit)? = null, codeBlock: (@Composable (language: String, code: String, complete: Boolean) -> Unit)? = null, labels: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), markdownLabels: MonarchAiMarkdownLabels = MonarchAiMarkdownLabels(), smooth: Boolean = false, smoothRate: Int = 60, smoothFade: Boolean = false)",
       "class MonarchAiStreamingTextLabels(complete: String? = null, codeBlock: String? = null, table: String? = null)"
     ],
     "options": [
@@ -13909,6 +14383,24 @@
         "type": "MonarchAiMarkdownLabels",
         "default": "MonarchAiMarkdownLabels()",
         "description": "Passed to MonarchAiMarkdown as its labels."
+      },
+      {
+        "name": "smooth",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Evens out bursty chunks into a steady reveal that catches up with a burst in about half a second. Only what is drawn changes: the final text and what is announced are the same. Instant when the person has removed animations, and for text that was never streaming."
+      },
+      {
+        "name": "smoothRate",
+        "type": "Int",
+        "default": "60",
+        "description": "The least characters a second the smooth reveal shows."
+      },
+      {
+        "name": "smoothFade",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Fades a new block in softly while the reveal is smooth."
       }
     ],
     "states": [
@@ -13927,6 +14419,10 @@
       {
         "name": "footnotes",
         "description": "An answer with footnote syntax is drawn as one MonarchAiMarkdown, so footnote numbers run across the whole answer."
+      },
+      {
+        "name": "smooth",
+        "description": "The text is revealed at a steady rate instead of in bursts; the caret stays until the reveal has caught up."
       }
     ],
     "appearance": "The text is MonarchAiMarkdown's: default text role, headings, code blocks and tables as there. The caret is a 2dp bar in the solid AI role. All colors are theme roles, so light, dark and both high-contrast themes follow.",
@@ -13937,17 +14433,20 @@
       "When streaming stops, the rest of the text and \"Response complete\" are announced; with announceComplete false the end is held until it is true.",
       "Text that was never streamed here is not announced, and announces false turns announcements off.",
       "The caret is hidden from TalkBack.",
-      "Each block keeps MonarchAiMarkdown's semantics: headings, task states and table positions; text wraps at font scale 2.0."
+      "Each block keeps MonarchAiMarkdown's semantics: headings, task states and table positions; text wraps at font scale 2.0.",
+      "With smooth the announcer still reads complete sentences of the whole text received, not of the part drawn so far; under reduced motion the reveal and the fade are immediate."
     ],
     "edgeCases": [
       "A table header that has no delimiter row yet is not shown, so it never flashes as a paragraph of pipes.",
       "An unfinished link shows its text until the closing bracket of its target arrives.",
       "A regenerated answer that does not start with the previous text starts the announcements over.",
       "Text that changes in the middle rather than growing is parsed again from the start; finished blocks then get new identities.",
-      "Empty text while streaming shows only the caret."
+      "Empty text while streaming shows only the caret.",
+      "A text that is replaced by a shorter one while smooth is shown at once."
     ],
     "tests": [
       "MonarchAiStreamingTextTest",
+      "MonarchAiStreamingTextSmoothTest",
       "ComponentMatrixTest",
       "InventoryExamplesTest",
       "ComponentPreviewsTest"
@@ -15617,8 +16116,13 @@
     "whenToUse": "In an AI conversation, for a tool call in the PendingApproval state that a person must approve before it runs (MonarchAiConversation's approveTool and denyTool).",
     "whenNotToUse": "To show a tool call that runs or ran without approval use MonarchAiToolCall; for a destructive action the person started themselves use a confirmation dialog.",
     "api": [
-      "@ExperimentalMonarchApi @Composable fun MonarchAiToolApproval(part: MonarchAiToolCallPart, onApprove: (input: MonarchAiJSON?) -> Unit, onDeny: (reason: String?) -> Unit, modifier: Modifier = Modifier, risk: MonarchAiToolCallRisk = part.risk ?: MonarchAiToolCallRisk.Medium, consequence: String? = null, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), editable: Boolean = true, onAlwaysAllow: ((toolName: String) -> Unit)? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null)",
-      "class MonarchAiToolApprovalLabels(eyebrow: String? = null, risk: ((MonarchAiToolCallRisk) -> String)? = null, consequence: ((MonarchAiToolCallRisk) -> String?)? = null, details: String? = null, noArguments: String? = null, approve: String? = null, deny: String? = null, editArguments: String? = null, discardEdits: String? = null, argumentsJson: String? = null, invalidJson: String? = null, addReason: String? = null, reason: String? = null, alwaysAllow: String? = null, approved: String? = null, denied: String? = null, cancelled: String? = null, announce: ((title: String) -> String)? = null)"
+      "@ExperimentalMonarchApi @Composable fun MonarchAiToolApproval(part: MonarchAiToolCallPart, onApprove: (input: MonarchAiJSON?) -> Unit, onDeny: (reason: String?) -> Unit, modifier: Modifier = Modifier, risk: MonarchAiToolCallRisk = part.risk ?: MonarchAiToolCallRisk.Medium, consequence: String? = null, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), editable: Boolean = true, onAlwaysAllow: ((toolName: String) -> Unit)? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, showArguments: Boolean = true, allowReason: Boolean = true, showRisk: Boolean = true, expiresAtMillis: Long? = null, onExpire: (() -> Unit)? = null, outcome: MonarchAiToolApprovalOutcome? = part.approvalOutcome, scopes: List<MonarchAiToolApprovalScope> = emptyList(), onApproveScope: ((MonarchAiToolApprovalScope) -> Unit)? = null, approveShortcut: Boolean = false)",
+      "class MonarchAiToolApprovalLabels(eyebrow: String? = null, risk: ((MonarchAiToolCallRisk) -> String)? = null, consequence: ((MonarchAiToolCallRisk) -> String?)? = null, details: String? = null, noArguments: String? = null, approve: String? = null, deny: String? = null, editArguments: String? = null, discardEdits: String? = null, argumentsJson: String? = null, invalidJson: String? = null, addReason: String? = null, reason: String? = null, alwaysAllow: String? = null, approved: String? = null, denied: String? = null, cancelled: String? = null, announce: ((title: String) -> String)? = null, emptyValue: String? = null, expired: String? = null, timedOut: String? = null, failed: String? = null, outcomeDetail: ((MonarchAiToolApprovalOutcome) -> String?)? = null, expiresIn: ((time: String) -> String)? = null, timeLeft: ((seconds: Long) -> String)? = null, expiresSoon: ((seconds: Int) -> String)? = null, scope: String? = null, scopeName: ((MonarchAiToolApprovalScope) -> String?)? = null, scopeDescription: ((MonarchAiToolApprovalScope) -> String?)? = null, shortcutHint: ((keys: String) -> String)? = null)",
+      "class MonarchAiToolApprovalOptions(editable: Boolean = true, showArguments: Boolean = true, allowReason: Boolean = true, showRisk: Boolean = true, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), consequence: String? = null, scopes: List<MonarchAiToolApprovalScope> = emptyList(), approveShortcut: Boolean = false)",
+      "@ExperimentalMonarchApi @Composable fun MonarchAiToolApprovalQueue(parts: List<MonarchAiToolCallPart>, onApprove: (part: MonarchAiToolCallPart, input: MonarchAiJSON?) -> Unit, onDeny: (part: MonarchAiToolCallPart, reason: String?) -> Unit, modifier: Modifier = Modifier, index: Int? = null, onIndexChange: ((Int) -> Unit)? = null, onExpire: ((MonarchAiToolCallPart) -> Unit)? = null, onApproveScope: ((part: MonarchAiToolCallPart, scope: MonarchAiToolApprovalScope) -> Unit)? = null, onAlwaysAllow: ((toolName: String) -> Unit)? = null, options: (MonarchAiToolCallPart) -> MonarchAiToolApprovalOptions = { MonarchAiToolApprovalOptions() }, describeTool: ((MonarchAiToolCallPart) -> String?)? = null, previousIcon: @Composable () -> Unit, nextIcon: @Composable () -> Unit, labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels())",
+      "class MonarchAiToolApprovalQueueLabels(label: String? = null, waiting: ((count: Int) -> String)? = null, position: ((position: Int, count: Int) -> String)? = null, previous: String? = null, next: String? = null, announcement: ((position: Int, count: Int, title: String) -> String)? = null, approval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels())",
+      "enum class MonarchAiToolApprovalOutcome { Expired, TimedOut, Failed }",
+      "enum class MonarchAiToolApprovalScope { Once, Session, Always }"
     ],
     "options": [
       {
@@ -15673,7 +16177,7 @@
         "name": "editable",
         "type": "Boolean",
         "default": "true",
-        "description": "Offers Edit arguments, a JSON editor that must parse before Approve."
+        "description": "Offers Edit arguments. Not offered while showArguments is false."
       },
       {
         "name": "onAlwaysAllow",
@@ -15684,20 +16188,74 @@
       {
         "name": "icon",
         "type": "(@Composable () -> Unit)?",
-        "default": "null",
-        "description": "A decorative icon before the eyebrow. Monarch bundles no icons."
+        "default": "the warning sign",
+        "description": "The icon before the eyebrow, decorative. null draws none."
       },
       {
         "name": "labels",
         "type": "MonarchAiToolApprovalLabels",
         "default": "MonarchAiToolApprovalLabels()",
-        "description": "Replacements for every built-in string."
+        "description": "Replacements for every built-in string, including emptyValue, the stand-in for an argument without a value (—). An empty eyebrow shows nothing."
       },
       {
         "name": "describeTool",
         "type": "((MonarchAiToolCallPart) -> String?)?",
         "default": "null",
         "description": "The title in plain words, such as \"Send email to 3 people\"; null uses the tool's display name."
+      },
+      {
+        "name": "showArguments",
+        "type": "Boolean",
+        "default": "true",
+        "description": "Shows the arguments section. false makes a plain confirmation that only asks the question in describeTool; Edit arguments goes with it."
+      },
+      {
+        "name": "allowReason",
+        "type": "Boolean",
+        "default": "true",
+        "description": "Offers Add a reason for a denial. false hides it; Deny then sends no reason."
+      },
+      {
+        "name": "showRisk",
+        "type": "Boolean",
+        "default": "true",
+        "description": "Shows the risk badge. An empty string from labels.risk hides it too."
+      },
+      {
+        "name": "expiresAtMillis",
+        "type": "Long?",
+        "default": "the part's approvalExpiresAt",
+        "description": "Until when the person can decide, in epoch milliseconds (UTC). The card shows the countdown Expires in 0:42 (m:ss, h:mm:ss from an hour), then Expired, and can no longer be approved."
+      },
+      {
+        "name": "onExpire",
+        "type": "(() -> Unit)?",
+        "default": "null",
+        "description": "Called once when the countdown reaches zero, for example conversation.expireTool(part.id)."
+      },
+      {
+        "name": "outcome",
+        "type": "MonarchAiToolApprovalOutcome?",
+        "default": "part.approvalOutcome",
+        "description": "How the approval ended when nobody decided: Expired, TimedOut or Failed. The card shows it with its explanation and no buttons."
+      },
+      {
+        "name": "scopes",
+        "type": "List<MonarchAiToolApprovalScope>",
+        "default": "emptyList()",
+        "description": "The choices of how long the approval holds (Just this once, For this session, Always), in this order; the first is selected and they replace the Always allow checkbox. Never offered for a destructive call."
+      },
+      {
+        "name": "onApproveScope",
+        "type": "((MonarchAiToolApprovalScope) -> Unit)?",
+        "default": "null",
+        "description": "Called with the chosen scope just before onApprove, when scopes are offered."
+      },
+      {
+        "name": "approveShortcut",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Lets Ctrl+Enter on a hardware keyboard approve while focus is in the card, for a low or medium risk only; the hint shows when a keyboard is attached."
       }
     ],
     "states": [
@@ -15720,26 +16278,59 @@
       {
         "name": "destructive",
         "description": "The danger badge \"Can’t be undone\", the consequence line and a danger Approve button; Always allow is not offered."
+      },
+      {
+        "name": "plain confirmation",
+        "description": "With showArguments, allowReason and showRisk off and an empty eyebrow, the card is the title and two buttons."
+      },
+      {
+        "name": "with a deadline",
+        "description": "A line with the clock and Expires in 0:42, in the warning colour in the last ten seconds."
+      },
+      {
+        "name": "expired, timed out, failed",
+        "description": "Expired, Timed out or Couldn’t be completed with its mark and a line that says nothing ran; a failed decision also shows the service’s error. No buttons."
+      },
+      {
+        "name": "scope choice",
+        "description": "A radio group named Allow with Just this once, For this session and Always above the buttons."
+      },
+      {
+        "name": "queue",
+        "description": "MonarchAiToolApprovalQueue shows one card at a time under 3 approvals waiting and a 1 of 3 switcher with Previous approval and Next approval."
       }
     ],
     "appearance": "MonarchCard's surface with the subtle border. The eyebrow and argument keys are muted captions, the title is strong body text, the risk is a subtle MonarchBadge in its tone, the consequence uses the strong color of the risk's tone, and the outcome uses the success strong, danger strong or muted text color. The same roles apply in light, dark and both high-contrast themes.",
-    "platformNotes": "The web AiToolApproval is announced with an assertive alert and can move focus to Deny or Approve (focusOnMount). On Android the card is announced through a polite live region on an always-present node, because an assertive announcement is reserved for blocking errors and no announce API exists in Compose; focus is never moved. Arguments are stacked label-over-value rows instead of a two-column list, for narrow screens. onApprove receives MonarchAiJSON? and onDeny String?, instead of optional arguments. The web's describe returns a node; here describeTool returns a String, as in MonarchAiToolCall. Experimental until a Rook app adopts it. No iOS entry exists yet.",
+    "platformNotes": "The web AiToolApproval is announced with an assertive alert and can move focus to Deny or Approve (focusOnMount). On Android the card is announced through a polite live region on an always-present node, because an assertive announcement is reserved for blocking errors and no announce API exists in Compose; focus is never moved. Arguments are stacked label-over-value rows instead of a two-column list, for narrow screens. onApprove receives MonarchAiJSON? and onDeny String?, instead of optional arguments. The web's describe returns a node; here describeTool returns a String, as in MonarchAiToolCall. Experimental until a Rook app adopts it. No iOS entry exists yet. The options that hide parts of the card are parameters, as the web props of the same name; MonarchAiToolApprovalOptions carries them where another component shows the card (MonarchAiMessage toolApproval). The web onApprove also receives { scope }; here onApproveScope reports the scope just before onApprove so the existing callback keeps its shape. The web shortcut is Ctrl or ⌘ with Enter; on Android it is Ctrl+Enter (or Meta+Enter) from a hardware keyboard through onPreviewKeyEvent, and the hint is shown only when the device reports a QWERTY keyboard. The web queue passes approvalProps per call; here options returns MonarchAiToolApprovalOptions per call. The deadline is epoch milliseconds, as every time in the Android API.",
     "accessibility": [
       "The card is a traversal group; the title and the Details label are headings.",
       "When the card appears, \"Approval needed: title\" is announced through a polite live region.",
       "The risk is written in words in a badge, and a destructive call also states its consequence in words.",
       "Each argument is read as its label and value together.",
       "The outcome (Approved, Denied, Cancelled) is a polite live region, so the decision is announced.",
-      "Every button and the Always allow row have a 48dp touch target."
+      "Every button and the Always allow row have a 48dp touch target.",
+      "The countdown is not a live region; it is announced politely at one minute, 30 and 10 seconds left only, then once as Expired with its explanation.",
+      "The scope choice is a selectable group named Allow; each choice is one radio row of at least 48dp.",
+      "The queue announces Approval 2 of 3: title when another call comes into view; focus is never moved, so it never lands on Approve.",
+      "The outcome is a mark and a word, never colour alone.",
+      "The approve shortcut exists only for low and medium risk."
     ],
     "edgeCases": [
       "Arguments that are not an object are shown as text; no arguments show \"No arguments.\".",
       "Edited arguments equal to the original (ignoring surrounding spaces) are sent as null.",
       "A new part id resets the decision, the editor, the reason and Always allow.",
-      "A list of plain values is joined with commas; nested values are shown as indented JSON."
+      "A list of plain values is joined with commas; nested values are shown as indented JSON.",
+      "showArguments = false also hides Edit arguments, so the arguments are approved as the model sent them.",
+      "An empty eyebrow without an icon leaves no empty row above the title.",
+      "A deadline already in the past shows Expired at once and calls onExpire once.",
+      "An outcome nobody decided wins over the call state and over a decision made in the card.",
+      "A queue with an empty list shows nothing; a controlled index outside the list shows the nearest call.",
+      "Deciding a call in the queue shows the next one only after the app removes the decided call from parts."
     ],
     "tests": [
       "MonarchAiToolApprovalTest",
+      "MonarchAiToolApprovalOptionsTest",
+      "MonarchAiToolApprovalLifecycleTest",
       "ComponentMatrixTest",
       "InventoryExamplesTest",
       "ComponentPreviewsTest"
@@ -15766,6 +16357,32 @@
           "dev.monarchui.ExperimentalMonarchApi",
           "dev.monarchui.components.intelligence.aiconversation.*"
         ]
+      },
+      {
+        "title": "A plain Yes or No",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApproval(\n    part = MonarchAiToolCallPart(\n        id = \"send-1\",\n        name = \"send_email\",\n        input = MonarchAiJSON.Object(mapOf(\"subject\" to MonarchAiJSON.Text(\"Weekly update\"))),\n        state = MonarchAiToolCallState.PendingApproval,\n    ),\n    onApprove = {},\n    onDeny = {},\n    labels = MonarchAiToolApprovalLabels(eyebrow = \"\", approve = \"Yes\", deny = \"No\"),\n    describeTool = { \"Send the weekly update to 3 people?\" },\n    showArguments = false,\n    allowReason = false,\n    showRisk = false,\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
+      },
+      {
+        "title": "With a deadline and a scope choice",
+        "setup": "val expiresAt = remember { System.currentTimeMillis() + 90_000L }\nvar scope by remember { mutableStateOf(MonarchAiToolApprovalScope.Once) }",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApproval(\n    part = MonarchAiToolCallPart(\n        id = \"send-1\",\n        name = \"send_email\",\n        input = MonarchAiJSON.Object(mapOf(\"subject\" to MonarchAiJSON.Text(\"Weekly update\"))),\n        state = MonarchAiToolCallState.PendingApproval,\n    ),\n    onApprove = { /* conversation.approveTool(\"send-1\", it, scope) */ },\n    onDeny = {},\n    describeTool = { \"Send email to 3 people\" },\n    expiresAtMillis = expiresAt,\n    onExpire = { /* conversation.expireTool(\"send-1\") */ },\n    scopes = listOf(\n        MonarchAiToolApprovalScope.Once,\n        MonarchAiToolApprovalScope.Session,\n        MonarchAiToolApprovalScope.Always,\n    ),\n    onApproveScope = { scope = it },\n    approveShortcut = true,\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
+      },
+      {
+        "title": "Several approvals, one at a time",
+        "setup": "var pending by remember {\n    mutableStateOf(\n        listOf(\n            MonarchAiToolCallPart(\"send-1\", \"send_email\", state = MonarchAiToolCallState.PendingApproval),\n            MonarchAiToolCallPart(\n                id = \"event-1\",\n                name = \"create_event\",\n                state = MonarchAiToolCallState.PendingApproval,\n                risk = MonarchAiToolCallRisk.Low,\n            ),\n            MonarchAiToolCallPart(\n                id = \"delete-1\",\n                name = \"delete_records\",\n                state = MonarchAiToolCallState.PendingApproval,\n                risk = MonarchAiToolCallRisk.Destructive,\n            ),\n        ),\n    )\n}",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApprovalQueue(\n    parts = pending,\n    onApprove = { part, _ -> pending = pending - part },\n    onDeny = { part, _ -> pending = pending - part },\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
       }
     ],
     "webEquivalent": "AiToolApproval",
@@ -15784,7 +16401,12 @@
       }
     },
     "icons": {
-      "header": "WarningGlyph"
+      "header": "WarningGlyph",
+      "expiry": "ClockGlyph",
+      "outcome.approved": "CheckGlyph",
+      "outcome.denied": "CloseGlyph",
+      "outcome.failed": "ErrorGlyph",
+      "outcome.cancelled": "DashGlyph"
     }
   },
   {
@@ -15803,8 +16425,14 @@
     "whenToUse": "For each tool-call part of an assistant message, when people should see what the assistant did; and in audit or debugging views where the raw arguments and results must be inspectable.",
     "whenNotToUse": "Not while the call waits for a decision: show an approval with MonarchAiPermissionScope instead. Not to show the result as a thing, such as a created record, which is MonarchAiToolResultCard.",
     "api": [
-      "@Composable public fun MonarchAiToolCall(part: MonarchAiToolCallPart, modifier: Modifier = Modifier, summary: String? = null, toolLabels: Map<String, String> = emptyMap(), expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, announcesChanges: Boolean = true, maxValueLength: Int = MonarchAiToolCallTokens.DEFAULT_MAX_VALUE_LENGTH, icon: (@Composable () -> Unit)? = null, stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = null, toggleIcon: (@Composable () -> Unit)? = null, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null)",
-      "public class MonarchAiToolCallLabels(state: ((MonarchAiToolCallState) -> String?)? = null, formatDuration: ((millis: Long) -> String)? = null, input: String? = null, output: String? = null, error: String? = null, tool: String? = null, empty: String? = null, stateChanged: ((label: String, state: String) -> String)? = null, showMore: String? = null, truncated: ((shown: Int, total: Int) -> String)? = null, expanded: String? = null, collapsed: String? = null)"
+      "@Composable public fun MonarchAiToolCall(part: MonarchAiToolCallPart, modifier: Modifier = Modifier, summary: String? = null, toolLabels: Map<String, String> = emptyMap(), expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, announcesChanges: Boolean = true, maxValueLength: Int = MonarchAiToolCallTokens.DEFAULT_MAX_VALUE_LENGTH, icon: (@Composable () -> Unit)? = null, stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = null, toggleIcon: (@Composable () -> Unit)? = null, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, compact: Boolean = false, variant: MonarchAiToolCallVariant = MonarchAiToolCallVariant.Card, fileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null)",
+      "public class MonarchAiToolCallLabels(state: ((MonarchAiToolCallState) -> String?)? = null, formatDuration: ((millis: Long) -> String)? = null, input: String? = null, output: String? = null, error: String? = null, tool: String? = null, empty: String? = null, stateChanged: ((label: String, state: String) -> String)? = null, showMore: String? = null, truncated: ((shown: Int, total: Int) -> String)? = null, expanded: String? = null, collapsed: String? = null, approvalOutcome: ((MonarchAiToolApprovalOutcome) -> String?)? = null, fileAction: ((MonarchAiToolFileAction) -> String?)? = null, linesAdded: ((count: Int) -> String)? = null, linesRemoved: ((count: Int) -> String)? = null)",
+      "@Composable fun MonarchAiFileEditChip(path: String, modifier: Modifier = Modifier, action: MonarchAiToolFileAction = MonarchAiToolFileAction.Edited, additions: Int? = null, deletions: Int? = null, state: MonarchAiToolCallState = MonarchAiToolCallState.Succeeded, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels())",
+      "@Composable fun MonarchAiToolCallGroup(parts: List<MonarchAiToolCallPart>, modifier: Modifier = Modifier, summary: String? = null, expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, itemVariant: MonarchAiToolCallVariant = MonarchAiToolCallVariant.Card, toolLabels: Map<String, String> = emptyMap(), announces: Boolean = true, labels: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(), toolCallLabels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, fileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null)",
+      "class MonarchAiToolCallGroupLabels(ran: ((count: Int) -> String)? = null, running: ((position: Int, count: Int, current: String) -> String)? = null, waiting: String? = null, failed: ((count: Int) -> String)? = null, steps: String? = null, formatDuration: ((millis: Long) -> String)? = null, expanded: String? = null, collapsed: String? = null)",
+      "class MonarchAiToolFileEdit(path: String, action: MonarchAiToolFileAction = MonarchAiToolFileAction.Edited, additions: Int? = null, deletions: Int? = null)",
+      "enum class MonarchAiToolCallVariant { Card, Chip }",
+      "enum class MonarchAiToolFileAction { Created, Edited, Deleted, Renamed }"
     ],
     "options": [
       {
@@ -15858,20 +16486,20 @@
       {
         "name": "icon",
         "type": "(@Composable () -> Unit)?",
-        "default": "null",
-        "description": "A decorative icon before the title in the AI tool color, such as a wrench. Monarch bundles no icons."
+        "default": "the wrench",
+        "description": "The icon before the title, in the AI tool colour, decorative. null draws none."
       },
       {
         "name": "stateIcon",
         "type": "(@Composable (MonarchAiToolCallState) -> Unit)?",
-        "default": "null",
-        "description": "A decorative icon inside the state badge for each state. The state is always a word too."
+        "default": "the state marks",
+        "description": "The icon inside the state badge, as on the web: warning, clock, spinner, check, error, close and dash. Decorative: the state is always a word too. null draws none."
       },
       {
         "name": "toggleIcon",
         "type": "(@Composable () -> Unit)?",
-        "default": "null",
-        "description": "An icon at the start of the header, such as a chevron pointing to the end; it turns a quarter turn while open."
+        "default": "a chevron",
+        "description": "The icon at the start of the header; it points to the end, mirrors right to left and turns a quarter turn while expanded. null draws none."
       },
       {
         "name": "labels",
@@ -15884,6 +16512,18 @@
         "type": "((MonarchAiToolCallPart) -> String?)?",
         "default": "null",
         "description": "Builds the summary from the call. Return null to fall back to the tool's label."
+      },
+      {
+        "name": "variant",
+        "type": "MonarchAiToolCallVariant",
+        "default": "MonarchAiToolCallVariant.Card",
+        "description": "Card is the card that opens. Chip is one line for dense places: icon, summary, state and duration, with no details to open; the state is a word unless the call is done."
+      },
+      {
+        "name": "fileEdit",
+        "type": "((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?",
+        "default": "null",
+        "description": "Marks the call as a file edit: the summary becomes Edited plan.md with +12 and −3 under a pencil; the verbs are Created, Edited, Deleted and Renamed. null from it for other tools."
       }
     ],
     "states": [
@@ -15922,6 +16562,22 @@
       {
         "name": "truncated",
         "description": "A value longer than maxValueLength is cut at a line end when one is near, with \"Showing 4,000 of 52,113 characters\" and a Show all button."
+      },
+      {
+        "name": "approval ended",
+        "description": "A call whose approval ended without a decision reads Approval expired, Approval timed out or Approval failed with the clock, instead of Cancelled."
+      },
+      {
+        "name": "chip",
+        "description": "One line on the subtle surface, read as one element; nothing to open."
+      },
+      {
+        "name": "file edit",
+        "description": "The pencil, the verb and the file name, the lines added in the success colour and removed in the danger colour."
+      },
+      {
+        "name": "group",
+        "description": "MonarchAiToolCallGroup folds several calls into one line: Ran 4 steps with a check and the total time, Running step 2 of 4: tool with the spinner, 1 failed with the error mark, Waiting for you with the warning; it opens to the steps."
       }
     ],
     "appearance": "A card on the subtle background with the subtle border and the medium radius; the icon uses the AI tool role, the state is a small MonarchStatusBadge in its tone, the duration and notes are muted caption text and the error is the strong danger role. Every color is a theme role, so it follows light, dark and both high-contrast themes.",
@@ -15933,17 +16589,25 @@
       "A change of state after the card appears is announced through a polite live region as \"<tool>: <state>\"; the first state is not announced, and announcesChanges turns announcements off.",
       "The error line under a failed call is read as \"Error: message\".",
       "The input and output are MonarchAiCodeBlocks named Input and Output, with a Copy button.",
-      "The title wraps and the state line moves under it at large font sizes."
+      "The title wraps and the state line moves under it at large font sizes.",
+      "A chip is one TalkBack element: the summary, the lines as 12 lines added and 3 lines removed, the state and the duration.",
+      "The group header is one button with expand and collapse actions; its steps do not announce themselves and the outcome is announced once, politely, when the last step ends.",
+      "The list of steps is named Steps.",
+      "Right to left the toggle chevron mirrors and turns the other way, so it points to the start while closed and down while open; the summary and the error take the direction of their own text."
     ],
     "edgeCases": [
       "A call without input and output shows \"No details yet.\" when open.",
       "While arguments stream, inputText stands in for a null or empty input.",
       "A string that holds JSON is re-indented; text that only starts with a brace is shown as it is.",
       "Times that cannot be read, or an end before the start, show no duration.",
-      "Show all is kept per block while the card is on screen; a new maxValueLength cuts again."
+      "Show all is kept per block while the card is on screen; a new maxValueLength cuts again.",
+      "A group never shows the total time while a step still runs.",
+      "A group that is finished when it first appears announces nothing.",
+      "A path that ends in a separator shows its last folder; a Windows path is cut at the last backslash."
     ],
     "tests": [
       "MonarchAiToolCallTest",
+      "MonarchAiToolCallGroupTest",
       "ComponentMatrixTest",
       "InventoryExamplesTest",
       "ComponentPreviewsTest"
@@ -15970,6 +16634,21 @@
         "imports": [
           "dev.monarchui.components.intelligence.aiconversation.*"
         ]
+      },
+      {
+        "title": "Chips, with a file edit",
+        "code": "MonarchAiToolCall(\n    part = MonarchAiToolCallPart(\n        id = \"call-1\",\n        name = \"search_documents\",\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:01.400Z\",\n    ),\n    summary = \"Searched documents for “Q3 plan”\",\n    variant = MonarchAiToolCallVariant.Chip,\n)\nMonarchAiFileEditChip(path = \"docs/launch/plan.md\", additions = 12, deletions = 3)\nMonarchAiFileEditChip(path = \"docs/launch/old-notes.md\", action = MonarchAiToolFileAction.Deleted)",
+        "imports": [
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
+      },
+      {
+        "title": "Several steps in one line",
+        "setup": "val steps = listOf(\"search_documents\", \"read_file\", \"write_file\", \"send_email\").mapIndexed { index, name ->\n    MonarchAiToolCallPart(\n        id = \"step-$index\",\n        name = name,\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:02.000Z\",\n    )\n}",
+        "code": "MonarchAiToolCallGroup(\n    parts = steps,\n    fileEdit = { part ->\n        if (part.name == \"write_file\") {\n            MonarchAiToolFileEdit(\"docs/launch/plan.md\", additions = 12, deletions = 3)\n        } else {\n            null\n        }\n    },\n)",
+        "imports": [
+          "dev.monarchui.components.intelligence.aiconversation.*"
+        ]
       }
     ],
     "webEquivalent": "AiToolCall",
@@ -15982,7 +16661,9 @@
       "toggle": "ChevronRightGlyph",
       "tool": "WrenchGlyph",
       "state.succeeded": "CheckGlyph",
-      "copy": "CopyGlyph"
+      "copy": "CopyGlyph",
+      "state.approvalEnded": "ClockGlyph",
+      "fileEdit": "PencilGlyph"
     }
   },
   {

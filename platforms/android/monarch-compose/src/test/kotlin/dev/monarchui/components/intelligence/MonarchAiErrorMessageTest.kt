@@ -14,6 +14,7 @@ import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorAction
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorDetailsPlacement
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorKind
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessage
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessageLabels
@@ -172,6 +173,41 @@ class MonarchAiErrorMessageTest {
         rule.onNodeWithText("request_id: req_1").assertDoesNotExist()
         rule.onNodeWithText("Technical details").performClick()
         rule.onNodeWithText("request_id: req_1").assertExists()
+    }
+
+    @Test
+    fun theServicesMessageCanBeTheDescription() {
+        rule.setMonarchContent {
+            MonarchAiErrorMessage(
+                kind = MonarchAiErrorKind.RateLimit,
+                details = "You sent 40 requests in a minute. Try again at 10:15.",
+                detailsPlacement = MonarchAiErrorDetailsPlacement.Description,
+            )
+        }
+        rule.onNodeWithText("You sent 40 requests in a minute. Try again at 10:15.", useUnmergedTree = true)
+            .assertExists()
+        rule.onNodeWithText("Technical details").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMessageOfTheAppWinsAndKeepsTheDetailsInTheDisclosure() {
+        val tokens = MonarchAiErrorMessageTokens
+        val description = MonarchAiErrorDetailsPlacement.Description
+        assertTrue(tokens.detailsAsDescription(description, message = null, details = "From the service"))
+        assertFalse(tokens.detailsAsDescription(description, message = "Ours", details = "From the service"))
+        assertFalse(tokens.detailsAsDescription(description, message = null, details = ""))
+        assertFalse(
+            tokens.detailsAsDescription(MonarchAiErrorDetailsPlacement.Disclosure, message = null, details = "x"),
+        )
+        rule.setMonarchContent {
+            MonarchAiErrorMessage(
+                message = "Please wait a moment.",
+                details = "request 4f2a",
+                detailsPlacement = description,
+            )
+        }
+        rule.onNodeWithText("Please wait a moment.", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Technical details").assertExists()
     }
 
     @Test

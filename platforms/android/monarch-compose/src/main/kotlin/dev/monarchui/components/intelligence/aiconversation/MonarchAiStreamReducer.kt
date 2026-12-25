@@ -36,6 +36,9 @@ internal object MonarchAiStreamReducer {
                     MonarchAiToolCallState.Cancelled
                 },
             )
+            // A question nobody can answer any more: the reply was stopped or failed.
+            part is MonarchAiQuestionPart && part.state == MonarchAiQuestionState.Pending &&
+                end != MonarchAiReplyEnd.Done -> part.copy(state = MonarchAiQuestionState.Cancelled)
             else -> part
         }
     }
@@ -119,10 +122,14 @@ internal object MonarchAiStreamReducer {
                     endedAt = incoming.endedAt ?: existing.endedAt,
                     inputText = incoming.inputText ?: existing.inputText,
                     risk = incoming.risk ?: existing.risk,
+                    approvalExpiresAt = incoming.approvalExpiresAt ?: existing.approvalExpiresAt,
+                    approvalOutcome = incoming.approvalOutcome ?: existing.approvalOutcome,
+                    approvalScope = incoming.approvalScope ?: existing.approvalScope,
                 )
             }
         }
-        return closeLastText(message.parts) + incoming
+        // A question or a plan sent again replaces the first.
+        return MonarchAiPartMerger.merge(message.parts, incoming) ?: (closeLastText(message.parts) + incoming)
     }
 
     private fun addMemory(parts: List<MonarchAiPart>, memory: MonarchAiMemoryPart): List<MonarchAiPart> {

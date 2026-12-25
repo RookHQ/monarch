@@ -29,6 +29,8 @@ public enum MonarchAiPart: Sendable, Hashable, Codable {
     case memory(MonarchAiMemoryPart)
     /// A failure of the turn.
     case error(MonarchAiErrorPart)
+    /// A question the assistant asks the person.
+    case question(MonarchAiQuestionPart)
 
     /// The name of the part in the web model: `text`, `tool-call`, `edit-proposal` and so on.
     public var type: String {
@@ -45,6 +47,7 @@ public enum MonarchAiPart: Sendable, Hashable, Codable {
         case .ui: "ui"
         case .memory: "memory"
         case .error: "error"
+        case .question: "question"
         }
     }
 
@@ -69,6 +72,7 @@ public enum MonarchAiPart: Sendable, Hashable, Codable {
         case "ui": self = .ui(try MonarchAiUiPart(from: decoder))
         case "memory": self = .memory(try MonarchAiMemoryPart(from: decoder))
         case "error": self = .error(try MonarchAiErrorPart(from: decoder))
+        case "question": self = .question(try MonarchAiQuestionPart(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: .type,
@@ -95,6 +99,7 @@ public enum MonarchAiPart: Sendable, Hashable, Codable {
         case .ui(let part): try part.encode(to: encoder)
         case .memory(let part): try part.encode(to: encoder)
         case .error(let part): try part.encode(to: encoder)
+        case .question(let part): try part.encode(to: encoder)
         }
     }
 }
