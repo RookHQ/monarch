@@ -26,6 +26,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiMemoryPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPartState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiQuestionPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiReasoningPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTextPart
@@ -38,6 +39,7 @@ import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessag
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiGenerativeUi
 import dev.monarchui.components.intelligence.aimemorychip.MonarchAiMemoryChip
 import dev.monarchui.components.intelligence.aiplan.MonarchAiPlan
+import dev.monarchui.components.intelligence.aiquestion.MonarchAiQuestion
 import dev.monarchui.components.intelligence.aireasoning.LocalMonarchAiReasoningQuiet
 import dev.monarchui.components.intelligence.aireasoning.MonarchAiReasoning
 import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceList
@@ -77,6 +79,7 @@ internal fun AiMessagePart(part: MonarchAiPart, index: Int, context: AiMessagePa
             labels = labels.file,
         )
         is MonarchAiErrorPart -> AiMessageError(part, context)
+        is MonarchAiQuestionPart -> AiMessageQuestion(part, context)
         else -> AiMessageWorkPart(part, context)
     }
 }
@@ -108,6 +111,20 @@ private fun AiMessageWorkPart(part: MonarchAiPart, context: AiMessagePartContext
         }
         else -> Unit
     }
+}
+
+/** A question the assistant asks: answered through the message's handler, read-only without one. */
+@OptIn(ExperimentalMonarchApi::class)
+@Composable
+private fun AiMessageQuestion(part: MonarchAiQuestionPart, context: AiMessagePartContext) {
+    val answer = context.onAnswerQuestion
+    MonarchAiQuestion(
+        part = part,
+        onAnswer = { answers -> answer?.invoke(part.id, answers) },
+        onSkip = context.onSkipQuestion?.let { skip -> { skip(part.id) } },
+        readOnly = answer == null,
+        labels = context.labels.question,
+    )
 }
 
 @Composable

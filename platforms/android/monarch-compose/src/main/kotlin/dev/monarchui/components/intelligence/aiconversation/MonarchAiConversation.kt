@@ -135,6 +135,12 @@ public class MonarchAiConversation(
      */
     public var onToolCall: (suspend (MonarchAiToolCallPart) -> MonarchAiJSON)? = null
 
+    /**
+     * Called when the person answers or skips a question part. Without it an answer is sent as the person's next
+     * message, as text.
+     */
+    public var onQuestionResponse: ((MonarchAiQuestionResponse) -> Unit)? = null
+
     /** Approves or denies tool calls before anyone is asked. Return `Ask` to wait for the person. */
     public var toolPolicy: ((MonarchAiToolCallPart) -> MonarchAiToolDecision)? = null
 
@@ -327,6 +333,53 @@ public class MonarchAiConversation(
     public fun denyTool(toolCallId: String, reason: String? = null) {
         respond(toolCallId, approved = false, input = null, reason = reason)
         pump()
+    }
+
+    /**
+     * Answers a question part the assistant asked: one entry per question; a question without one counts as
+     * skipped. The part becomes `Answered` and the answer goes to [onQuestionResponse], or without it is sent as
+     * the person's next message.
+     *
+     * @param questionId the id of the question part.
+     * @param answers the person's answers.
+     */
+    public fun answerQuestion(questionId: String, answers: List<MonarchAiQuestionAnswer>) {
+        respondToQuestion(questionId, answers, skipped = false)
+    }
+
+    /**
+     * Skips a question part: it becomes `Skipped` and [onQuestionResponse] is told so.
+     *
+     * @param questionId the id of the question part.
+     */
+    public fun skipQuestion(questionId: String) {
+        respondToQuestion(questionId, emptyList(), skipped = true)
+    }
+
+    private fun respondToQuestion(questionId: String, answers: List<MonarchAiQuestionAnswer>, skipped: Boolean) {
+        val asks: (MonarchAiPart) -> Boolean = { it is MonarchAiQuestionPart && it.id == questionId }
+        // A question is answered once the reply that asked it has ended.
+        if (current?.draft?.parts?.any(asks) == true) return
+        val stored = tree.visiblePath.firstOrNull { it.parts.any(asks) }?.let { tree[it.id] } ?: return
+        val (patched, part) = MonarchAiQuestionReducer.respond(stored, questionId, answers, skipped) ?: return
+        val given = part.answers.orEmpty()
+        tree.replace(patched)
+        publish()
+        val report = onQuestionResponse
+        if (report != null) {
+            report(
+                MonarchAiQuestionResponse(
+                    questionId = questionId,
+                    answers = if (skipped) emptyList() else given,
+                    skipped = skipped,
+                    messages = tree.visiblePath,
+                    conversationId = conversationIdState.value,
+                ),
+            )
+        } else if (!skipped) {
+            // A plain chat service: the answer is the person's next message.
+            send(part.answerText(given))
+        }
     }
 
     /**
@@ -644,24 +697,14 @@ public class MonarchAiConversation(
         toolJobs.clear()
     }
 
-    /** Marks calls nobody will answer as cancelled, so the next request's history is consistent. */
+    /**
+     * Marks calls nobody will answer as cancelled and open questions as skipped (the person wrote something else
+     * instead), so the next request's history is consistent.
+     */
     private fun dropAwaitingResults() {
-        tree.visiblePath
-            .filter { message -> message.toolCalls.any { it.state == MonarchAiToolCallState.AwaitingResult } }
-            .forEach { message ->
-                val stored = tree[message.id] ?: return@forEach
-                tree.replace(
-                    stored.copy(
-                        parts = stored.parts.map {
-                            if (it is MonarchAiToolCallPart && it.state == MonarchAiToolCallState.AwaitingResult) {
-                                it.copy(state = MonarchAiToolCallState.Cancelled)
-                            } else {
-                                it
-                            }
-                        },
-                    ),
-                )
-            }
+        tree.visiblePath.forEach { message ->
+            tree[message.id]?.let(MonarchAiQuestionReducer::closeOpen)?.let(tree::replace)
+        }
     }
 
     /** The message holding a tool call: the reply still streaming, or one on the visible path. */

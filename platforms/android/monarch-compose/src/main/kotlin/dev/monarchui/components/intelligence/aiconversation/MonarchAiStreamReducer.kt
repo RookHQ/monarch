@@ -36,6 +36,9 @@ internal object MonarchAiStreamReducer {
                     MonarchAiToolCallState.Cancelled
                 },
             )
+            // A question nobody can answer any more: the reply was stopped or failed.
+            part is MonarchAiQuestionPart && part.state == MonarchAiQuestionState.Pending &&
+                end != MonarchAiReplyEnd.Done -> part.copy(state = MonarchAiQuestionState.Cancelled)
             else -> part
         }
     }
@@ -125,7 +128,9 @@ internal object MonarchAiStreamReducer {
                 )
             }
         }
-        return closeLastText(message.parts) + incoming
+        // A question sent again (more questions, or its answer echoed back) replaces the first.
+        val merged = (incoming as? MonarchAiQuestionPart)?.let { MonarchAiQuestionReducer.merge(message.parts, it) }
+        return merged ?: (closeLastText(message.parts) + incoming)
     }
 
     private fun addMemory(parts: List<MonarchAiPart>, memory: MonarchAiMemoryPart): List<MonarchAiPart> {

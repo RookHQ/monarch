@@ -1,0 +1,155 @@
+{
+  "id": "ai-question",
+  "name": "MonarchAiQuestion",
+  "title": "AiQuestion",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard with MonarchRadioGroup and MonarchRadio (androidx.compose.foundation.selection.selectable), MonarchCheckboxRow (androidx.compose.material3.Checkbox), MonarchTextField (androidx.compose.material3.OutlinedTextField) and MonarchButton, laid out with androidx.compose.foundation.layout.Column, Row and FlowRow",
+  "status": "experimental",
+  "layer": "components",
+  "since": "0.14.14",
+  "summary": "A question the assistant asks before it goes on: pick one option, pick several or type an answer, one question at a time, then a read-only record of what the person said.",
+  "whenToUse": "For a question part of a conversation, when the assistant needs a choice or a detail from the person before it continues. MonarchAiMessage shows it for you when the message has a question part.",
+  "whenNotToUse": "To approve something the assistant wants to do, use MonarchAiToolApproval or MonarchAiPlan. For suggestions the person may ignore, use MonarchAiFollowUpSuggestions.",
+  "api": [
+    "@ExperimentalMonarchApi @Composable fun MonarchAiQuestion(part: MonarchAiQuestionPart, onAnswer: (answers: List<MonarchAiQuestionAnswer>) -> Unit, modifier: Modifier = Modifier, onSkip: (() -> Unit)? = null, readOnly: Boolean = false, title: String? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiQuestionLabels = MonarchAiQuestionLabels())",
+    "class MonarchAiQuestionLabels(eyebrow: String? = null, title: String? = null, position: ((position: Int, count: Int) -> String)? = null, questionOf: ((position: Int, count: Int) -> String)? = null, back: String? = null, next: String? = null, submit: ((count: Int) -> String)? = null, skip: String? = null, other: String? = null, answer: String? = null, requiredChoice: String? = null, requiredText: String? = null, answered: String? = null, skipped: String? = null, cancelled: String? = null, waiting: String? = null, announce: ((question: String) -> String)? = null)",
+    "data class MonarchAiQuestionPart(id: String, questions: List<MonarchAiQuestionItem>, state: MonarchAiQuestionState = MonarchAiQuestionState.Pending, title: String? = null, answers: List<MonarchAiQuestionAnswer>? = null) : MonarchAiPart { fun answerText(answers: List<MonarchAiQuestionAnswer>, skipped: String = \"Skipped\"): String }",
+    "data class MonarchAiQuestionItem(id: String, prompt: String, kind: MonarchAiQuestionKind, options: List<MonarchAiQuestionOption> = emptyList(), allowOther: Boolean = false, required: Boolean = false, placeholder: String? = null)",
+    "data class MonarchAiQuestionOption(id: String, label: String, description: String? = null)",
+    "data class MonarchAiQuestionAnswer(questionId: String, optionIds: List<String> = emptyList(), text: String? = null, skipped: Boolean = false)",
+    "enum class MonarchAiQuestionKind { Single, Multiple, Text }",
+    "enum class MonarchAiQuestionState { Pending, Answered, Skipped, Cancelled }"
+  ],
+  "options": [
+    {
+      "name": "part",
+      "type": "MonarchAiQuestionPart",
+      "default": "required",
+      "description": "The question part from the message model: its id, title, questions, state and answers."
+    },
+    {
+      "name": "onAnswer",
+      "type": "(answers: List<MonarchAiQuestionAnswer>) -> Unit",
+      "default": "required",
+      "description": "Called with one answer per question when the person sends them; a question they skipped has skipped = true. For example { conversation.answerQuestion(part.id, it) }."
+    },
+    {
+      "name": "onSkip",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Called when the person skipped every question, for example { conversation.skipQuestion(part.id) }. Without it onAnswer gets the skipped answers."
+    },
+    {
+      "name": "readOnly",
+      "type": "Boolean",
+      "default": "false",
+      "description": "Shows the questions without any way to answer; an open question reads Waiting for an answer."
+    },
+    {
+      "name": "title",
+      "type": "String?",
+      "default": "null",
+      "description": "Replaces the title: the part's, else A question for you."
+    },
+    {
+      "name": "icon",
+      "type": "(@Composable () -> Unit)?",
+      "default": "the question mark",
+      "description": "The mark before the heading, in the strong assistant colour, decorative. null draws none."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiQuestionLabels",
+      "default": "MonarchAiQuestionLabels()",
+      "description": "Replacements for every built-in string. An empty eyebrow shows nothing."
+    }
+  ],
+  "states": [
+    {
+      "name": "pending, one choice",
+      "description": "The prompt, one radio row per option with nothing selected, Skip and Send answer."
+    },
+    {
+      "name": "pending, several choices",
+      "description": "One checkbox row per option; with allowOther a Something else row that opens a field named Your answer."
+    },
+    {
+      "name": "pending, text",
+      "description": "A multi-line field named Your answer with the placeholder of the question."
+    },
+    {
+      "name": "several questions",
+      "description": "One question at a time with the position 1 of 3, Back from the second on, Next, and Send answers on the last."
+    },
+    {
+      "name": "required",
+      "description": "No Skip; sending without an answer shows Choose an option to continue. or Write an answer to continue."
+    },
+    {
+      "name": "answered, skipped, cancelled",
+      "description": "Each question with what the person said, then Answered with a check, or Skipped or No longer needed with a dash."
+    },
+    {
+      "name": "read-only",
+      "description": "An open question shows Waiting for an answer and no controls."
+    }
+  ],
+  "appearance": "MonarchCard's surface with the subtle border. The question mark uses the strong assistant colour, the eyebrow, the position and the asked questions of the record are muted captions, the title is strong body text, the required error uses the danger strong colour and the Answered outcome the success strong colour. The same roles apply in light, dark and both high-contrast themes.",
+  "platformNotes": "The web moves focus to the question that comes into view after Back, Next or Skip so it is read; Android never moves focus and announces the question with its position through a polite live region instead. The web shows the options in a RadioGroup or CheckboxGroup labelled by the prompt; here they are 48dp radio and checkbox rows under the prompt. The web focusOnMount has no equivalent. Text takes its own direction, as the web dir=\"auto\": Compose resolves the direction of a paragraph from its first strong character.",
+  "accessibility": [
+    "The card is announced once through a polite live region when it appears: The assistant has a question: and the first prompt.",
+    "With several questions TalkBack reads the prompt as Question 2 of 3: and the prompt, and the question that comes into view is announced the same way; focus is never moved.",
+    "Each option is one radio or checkbox row of at least 48dp with its label and description merged.",
+    "The required error has the error semantics and is an assertive live region, because it blocks sending.",
+    "The outcome is a mark and a word, never colour alone.",
+    "Nothing is selected for the person: every question starts empty."
+  ],
+  "edgeCases": [
+    "An empty draft counts as skipped; when every question is skipped the card shows Skipped and calls onSkip, or onAnswer without it.",
+    "Something else without text is not an answer; its text is sent only while the row is chosen.",
+    "A new part id starts over: the page, the drafts and the error are reset.",
+    "After sending, the card shows the record at once, until the part itself carries the state and the answers.",
+    "An answer whose option id is not among the options shows the id."
+  ],
+  "tests": [
+    "MonarchAiQuestionTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Pick one",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ],
+      "setup": "val part = MonarchAiQuestionPart(\n    id = \"q1\",\n    title = \"Before I draft the update\",\n    questions = listOf(\n        MonarchAiQuestionItem(\n            id = \"audience\",\n            prompt = \"Who is the update for?\",\n            kind = MonarchAiQuestionKind.Single,\n            options = listOf(\n                MonarchAiQuestionOption(\"team\", \"The whole team\"),\n                MonarchAiQuestionOption(\"leads\", \"Team leads only\"),\n                MonarchAiQuestionOption(\"client\", \"The client\"),\n            ),\n        ),\n    ),\n)",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiQuestion(\n    part = part,\n    onAnswer = { /* conversation.answerQuestion(part.id, it) */ },\n    onSkip = { /* conversation.skipQuestion(part.id) */ },\n)"
+    },
+    {
+      "title": "Answered",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiQuestion(\n    part = MonarchAiQuestionPart(\n        id = \"q2\",\n        title = \"Before I draft the update\",\n        questions = listOf(\n            MonarchAiQuestionItem(\n                id = \"audience\",\n                prompt = \"Who is the update for?\",\n                kind = MonarchAiQuestionKind.Single,\n                options = listOf(MonarchAiQuestionOption(\"leads\", \"Team leads only\")),\n            ),\n        ),\n        state = MonarchAiQuestionState.Answered,\n        answers = listOf(MonarchAiQuestionAnswer(\"audience\", optionIds = listOf(\"leads\"))),\n    ),\n    onAnswer = {},\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
+    }
+  ],
+  "webEquivalent": "AiQuestion",
+  "dependsOn": [
+    "card",
+    "button",
+    "radio-group",
+    "checkbox",
+    "text-field"
+  ],
+  "icons": {
+    "header": "HelpGlyph",
+    "outcome.answered": "CheckGlyph",
+    "outcome.other": "DashGlyph"
+  }
+}

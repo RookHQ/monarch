@@ -7,6 +7,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiQuestionAnswer
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
@@ -45,6 +46,8 @@ internal class AiMessagePartContext(
     val toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
     val onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null,
     val onExpireTool: ((toolCallId: String) -> Unit)? = null,
+    val onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null,
+    val onSkipQuestion: ((questionId: String) -> Unit)? = null,
 ) {
     /** Whether tool calls and plans use the full components. */
     val rich: Boolean get() = partsVariant == MonarchAiMessagePartsVariant.Rich

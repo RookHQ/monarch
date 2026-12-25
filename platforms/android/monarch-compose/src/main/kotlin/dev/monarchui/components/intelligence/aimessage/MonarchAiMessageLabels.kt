@@ -9,6 +9,7 @@ import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessag
 import dev.monarchui.components.intelligence.aimemorychip.MonarchAiMemoryChipLabels
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageActionsLabels
 import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanLabels
+import dev.monarchui.components.intelligence.aiquestion.MonarchAiQuestionLabels
 import dev.monarchui.components.intelligence.aireasoning.MonarchAiReasoningLabels
 import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceListLabels
 import dev.monarchui.components.intelligence.aistreamingtext.MonarchAiStreamingTextLabels
@@ -46,6 +47,7 @@ import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallLabels
  * @property plan the labels of each plan part's `MonarchAiChainOfSteps`.
  * @property actions the labels of the `MonarchAiMessageActions` under the message.
  * @property planCard the labels of a plan shown as a `MonarchAiPlan`, when the message has a plan handler.
+ * @property question the labels of each question part's `MonarchAiQuestion`.
  */
 @Immutable
 public class MonarchAiMessageLabels(
@@ -75,4 +77,5 @@ public class MonarchAiMessageLabels(
     public val plan: MonarchAiChainOfStepsLabels = MonarchAiChainOfStepsLabels(),
     public val actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels(),
     public val planCard: MonarchAiPlanLabels = MonarchAiPlanLabels(),
+    public val question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(),
 )

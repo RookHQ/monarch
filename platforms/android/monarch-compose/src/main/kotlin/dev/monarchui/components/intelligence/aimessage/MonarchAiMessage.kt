@@ -49,6 +49,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiMessageFeed
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiQuestionAnswer
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
@@ -148,6 +149,11 @@ private typealias Tokens = MonarchAiMessageTokens
  * [onApproveTool], when `toolApproval.scopes` are offered.
  * @param onExpireTool called once with the id of a tool call whose approval deadline passed, for example
  * `conversation.expireTool(id)`.
+ * @param onAnswerQuestion lets the person answer a question part the assistant asked, given the id of the part
+ * and one answer per question, for example `conversation::answerQuestion`. Without it a question is shown
+ * read-only.
+ * @param onSkipQuestion called with the id of a question part when the person skipped every question of it, for
+ * example `conversation::skipQuestion`. Without it [onAnswerQuestion] gets the skipped answers.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -206,6 +212,8 @@ public fun MonarchAiMessage(
     toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
     onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null,
     onExpireTool: ((toolCallId: String) -> Unit)? = null,
+    onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null,
+    onSkipQuestion: ((questionId: String) -> Unit)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -244,6 +252,8 @@ public fun MonarchAiMessage(
         toolApproval = toolApproval,
         onApproveToolScope = onApproveToolScope,
         onExpireTool = onExpireTool,
+        onAnswerQuestion = onAnswerQuestion,
+        onSkipQuestion = onSkipQuestion,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued
