@@ -210,6 +210,7 @@ export const BUNDLED_COMPONENTS: readonly { readonly name: string; readonly stem
   { name: 'AiThread', stem: 'ai-thread' },
   { name: 'AiTonePicker', stem: 'ai-tone-picker' },
   { name: 'AiToolApproval', stem: 'ai-tool-approval' },
+  { name: 'AiToolApprovalQueue', stem: 'ai-tool-approval-queue' },
   { name: 'AiToolCall', stem: 'ai-tool-call' },
   { name: 'AiToolResultCard', stem: 'ai-tool-result-card' },
   { name: 'AiTraceView', stem: 'ai-trace-view' },

@@ -39,6 +39,16 @@ export type AiToolCallState =
 /** How much harm running a tool can do. Shown by AiToolApproval; `destructive` cannot be undone. */
 export type AiToolCallRisk = 'low' | 'medium' | 'high' | 'destructive';
 
+/** How long an approval holds: this call only, the rest of the session, or from now on. */
+export type AiToolApprovalScope = 'once' | 'session' | 'always';
+
+/**
+ * How an approval ended when nobody decided: `expired` (the deadline passed
+ * on screen), `timed-out` (the service stopped waiting) or `failed` (the
+ * decision could not be carried out). None of them can be approved any more.
+ */
+export type AiToolApprovalOutcome = 'expired' | 'timed-out' | 'failed';
+
 /**
  * Why the model stopped writing: `stop` (finished), `length` (hit the output
  * limit, so the answer is cut short), `content-filter` (a safety filter
@@ -74,6 +84,12 @@ export type AiToolCallPart = {
   inputText?: string;
   /** How much harm running it can do, when the service says. AiToolApproval shows it. */
   risk?: AiToolCallRisk;
+  /** ISO 8601 time until which a `pending-approval` call can be decided. AiToolApproval counts down to it. */
+  approvalExpiresAt?: string;
+  /** Set when the approval ended without a decision; the call is then `cancelled` or `failed`. */
+  approvalOutcome?: AiToolApprovalOutcome;
+  /** How long the person's approval holds, when they chose. */
+  approvalScope?: AiToolApprovalScope;
 };
 export type AiCitationPart = { type: 'citation'; id: string; sourceId: string; quote?: string };
 export type AiSourcePart = {

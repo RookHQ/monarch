@@ -199,7 +199,7 @@ export default {
         'Streamed text announces itself unless `announce={false}` (AiThread owns announcements). “Response complete” follows the whole reply, not the end of one text part.',
         'Model-written text has `dir="auto"`, so a right-to-left answer reads correctly in a left-to-right interface.',
         'An error part is announced once; scrolling it back into a virtualised thread does not announce it again.',
-        'A tool call waiting for approval is an AiToolApproval card (Approve, Deny, optional “Always allow”) when `onApproveTool` or `onDenyTool` is set.',
+        'A tool call waiting for approval is an AiToolApproval card (Approve, Deny, optional “Always allow” or a scope choice) when `onApproveTool` or `onDenyTool` is set. Several at once stack by default; `approvalsVariant="queue"` shows one at a time with its position. `onExpireTool` is called when a call’s deadline passes.',
       ],
     },
     responsive: {
@@ -280,6 +280,7 @@ export default {
         'Edit mode keyboard: Enter, Shift+Enter, Escape without propagation.',
         'Error part retry; `errorMessageProps` (object or function) reach the error card; renderPart override.',
         'A pending tool call renders AiToolApproval when `onApproveTool` or `onDenyTool` is set; `awaiting-result` is labelled.',
+        '`approvalsVariant="queue"` shows several waiting calls one at a time; the chosen scope reaches `onApproveTool`; a call whose approval expired says so.',
         'Finish notices for `length`, `content-filter` and `refusal`; the retry countdown comes from `retryAfterMs`.',
         'Error parts are announced once, not again when the message remounts; model text has `dir="auto"`.',
         'Memory parts render as chips with the action in words, the scope, translated strings and a `renderPart` override; Forget shows only on a saved memory.',

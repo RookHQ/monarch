@@ -233,6 +233,7 @@ export default {
         'Expands to show pretty-printed input and output; shows a failed call’s error without expanding.',
         'Every state has a text label; state changes are announced, the initial one is not.',
         'Message overrides, prop and ref forwarding.',
+        'A call whose approval expired or timed out says so instead of “Cancelled”.',
         'Streams raw argument text (`inputText`) before the input is parsed; `awaiting-result` has its own label.',
         'Truncates long values with “Show all” and formats a value only when it changes.',
       ],

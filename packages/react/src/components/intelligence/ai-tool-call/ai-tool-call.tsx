@@ -24,7 +24,11 @@ import {
 import { Button } from '../../actions/button/index.js';
 import { Spinner } from '../../feedback/spinner/index.js';
 import { AiCodeBlock } from '../ai-code-block/index.js';
-import type { AiToolCallPart, AiToolCallState } from '../ai-conversation/index.js';
+import type {
+  AiToolApprovalOutcome,
+  AiToolCallPart,
+  AiToolCallState,
+} from '../ai-conversation/index.js';
 
 /**
  * Turns a tool name as the model called it into words: `search_documents`,
@@ -118,6 +122,8 @@ export interface AiToolCallMessages {
   showMore: string;
   /** Tells how much is hidden, e.g. "Showing 4,000 of 52,113 characters". */
   truncated: (shown: number, total: number) => string;
+  /** The state text of a call whose approval ended without a decision (`part.approvalOutcome`). */
+  approvalOutcomes: Record<AiToolApprovalOutcome, string>;
 }
 
 export const AI_TOOL_CALL_MESSAGES: AiToolCallMessages = {
@@ -145,6 +151,11 @@ export const AI_TOOL_CALL_MESSAGES: AiToolCallMessages = {
   showMore: 'Show all',
   truncated: (shown, total) =>
     `Showing ${shown.toLocaleString()} of ${total.toLocaleString()} characters`,
+  approvalOutcomes: {
+    expired: 'Approval expired',
+    'timed-out': 'Approval timed out',
+    failed: 'Approval failed',
+  },
 };
 
 const STATE_ICON: Record<AiToolCallState, ReactNode> = {
@@ -187,8 +198,9 @@ export interface AiToolCallProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
    */
   maxValueLength?: number;
   /** Replaces any of the English strings. */
-  messages?: Partial<Omit<AiToolCallMessages, 'states'>> & {
+  messages?: Partial<Omit<AiToolCallMessages, 'states' | 'approvalOutcomes'>> & {
     states?: Partial<Record<AiToolCallState, string>>;
+    approvalOutcomes?: Partial<Record<AiToolApprovalOutcome, string>>;
   };
 }
 
@@ -264,12 +276,20 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
     ...AI_TOOL_CALL_MESSAGES,
     ...messagesProp,
     states: { ...AI_TOOL_CALL_MESSAGES.states, ...messagesProp?.states },
+    approvalOutcomes: {
+      ...AI_TOOL_CALL_MESSAGES.approvalOutcomes,
+      ...messagesProp?.approvalOutcomes,
+    },
   };
   const [open, setOpen] = useState(defaultOpen);
   const label = toolLabel(part.name, toolLabels);
   const title = summary ?? describeTool?.(part) ?? label;
   const ms = toolCallDuration(part);
-  const stateText = messages.states[part.state];
+  // An approval nobody decided says so, instead of a bare "Cancelled".
+  const stateText =
+    part.approvalOutcome && part.state !== 'pending-approval'
+      ? messages.approvalOutcomes[part.approvalOutcome]
+      : messages.states[part.state];
   // While arguments stream, their raw text stands in for the parsed input.
   const streamingInput =
     part.inputText && (part.input === undefined || isEmptyObject(part.input))
@@ -295,6 +315,7 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
       {...rest}
       className={cx('mn-ai-tool-call', className)}
       data-state={part.state}
+      data-approval-outcome={part.approvalOutcome}
       data-open={open || undefined}
     >
       <details
@@ -311,7 +332,11 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
           <span className="mn-ai-tool-call__meta">
             <span className="mn-ai-tool-call__state" data-state={part.state}>
               <span className="mn-ai-tool-call__state-icon" aria-hidden>
-                {STATE_ICON[part.state]}
+                {part.approvalOutcome && part.state !== 'pending-approval' ? (
+                  <ClockGlyph />
+                ) : (
+                  STATE_ICON[part.state]
+                )}
               </span>
               {stateText}
             </span>

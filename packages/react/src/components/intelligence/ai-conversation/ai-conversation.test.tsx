@@ -52,6 +52,7 @@ import {
   type AiMemoryEvent,
   type AiMessage,
   type AiStreamEvent,
+  type AiToolCallPart,
   type AiStreamMapper,
   type AiTransport,
   type AiTransportRequest,
@@ -1182,6 +1183,89 @@ describe('useAiConversation: client tools, retry, attachments, resume', () => {
       expect(result.current.messages[1]!.parts[0]).toMatchObject({ state: 'succeeded' }),
     );
     expect(transport.toolResponses[0]).toMatchObject({ toolCallId: 't', approved: true });
+  });
+
+  it('approving "for this session" covers later calls of the same tool, never a destructive one', async () => {
+    const call = (id: string, extra: Partial<AiToolCallPart> = {}): AiStreamEvent => ({
+      type: 'part',
+      part: { type: 'tool-call', id, name: 'read', input: {}, state: 'pending-approval', ...extra },
+    });
+    const turn = (id: string, extra: Partial<AiToolCallPart> = {}) => ({
+      events: [call(id, extra), { type: 'done' } as AiStreamEvent],
+      toolEvents: [
+        { type: 'tool-update', id, patch: { state: 'succeeded' } } as AiStreamEvent,
+        { type: 'done' } as AiStreamEvent,
+      ],
+    });
+    const transport = replayTransport([
+      turn('t1'),
+      turn('t2'),
+      turn('t3', { risk: 'destructive' }),
+    ]);
+    const onToolResponse = vi.fn();
+    const { result } = renderHook(() => useAiConversation({ transport, onToolResponse }));
+    act(() => result.current.send('Read'));
+    await waitFor(() => expect(result.current.status).toBe('awaiting-approval'));
+    act(() => result.current.approveTool('t1', undefined, { scope: 'session' }));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(onToolResponse).toHaveBeenLastCalledWith({
+      toolCallId: 't1',
+      approved: true,
+      scope: 'session',
+    });
+    expect(transport.toolResponses[0]).toMatchObject({ approved: true, scope: 'session' });
+    expect(result.current.messages[1]!.parts[0]).toMatchObject({ approvalScope: 'session' });
+
+    // The same tool again: approved without asking.
+    act(() => result.current.send('Read again'));
+    await waitFor(() =>
+      expect(result.current.messages[3]?.parts[0]).toMatchObject({ state: 'succeeded' }),
+    );
+    expect(transport.toolResponses[1]).toMatchObject({ toolCallId: 't2', approved: true });
+
+    // A destructive call is always asked.
+    act(() => result.current.send('Now delete'));
+    await waitFor(() => expect(result.current.status).toBe('awaiting-approval'));
+    expect(result.current.messages[5]!.parts[0]).toMatchObject({ state: 'pending-approval' });
+  });
+
+  it('expireTool ends an approval nobody decided and tells the service', async () => {
+    const transport = replayTransport([
+      {
+        events: [
+          {
+            type: 'part',
+            part: {
+              type: 'tool-call',
+              id: 't',
+              name: 'send',
+              input: {},
+              state: 'pending-approval',
+              approvalExpiresAt: '2026-03-02T10:20:00.000Z',
+            },
+          },
+          { type: 'done' },
+        ],
+        toolEvents: [{ type: 'text-delta', text: 'Nothing was sent.' }, { type: 'done' }],
+      },
+    ]);
+    const { result } = renderHook(() => useAiConversation({ transport }));
+    act(() => result.current.send('Send it'));
+    await waitFor(() => expect(result.current.status).toBe('awaiting-approval'));
+    act(() => result.current.expireTool('t'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(result.current.messages[1]!.parts[0]).toMatchObject({
+      state: 'cancelled',
+      approvalOutcome: 'expired',
+    });
+    expect(transport.toolResponses[0]).toMatchObject({
+      toolCallId: 't',
+      approved: false,
+      outcome: 'expired',
+    });
+    // Too late to approve.
+    act(() => result.current.approveTool('t'));
+    expect(transport.toolResponses).toHaveLength(1);
   });
 
   it('retry asks again in place, without adding a branch', async () => {

@@ -67,7 +67,13 @@ import {
 } from '../ai-message-actions/index.js';
 import { AiMemoryChip } from '../ai-memory-chip/index.js';
 import { AiMessageBranch } from '../ai-message-branch/index.js';
-import { AiToolApproval, type AiToolApprovalProps } from '../ai-tool-approval/index.js';
+import {
+  AiToolApproval,
+  AiToolApprovalQueue,
+  type AiToolApprovalDetail,
+  type AiToolApprovalProps,
+  type AiToolApprovalQueueMessages,
+} from '../ai-tool-approval/index.js';
 
 import { AiStreamingText } from '../ai-streaming-text/index.js';
 
@@ -306,9 +312,17 @@ export interface AiMessageViewProps extends Omit<
   /**
    * With this or `onDenyTool`, a tool call waiting for approval renders as
    * AiToolApproval with Approve and Deny (e.g. `conversation.approveTool`).
-   * `input` is set when the person edited the arguments.
+   * `input` is set when the person edited the arguments; `detail.scope` when
+   * `toolApprovalProps.scopes` offers a choice of how long the approval holds.
    */
-  onApproveTool?: ((toolCallId: string, input: unknown, message: AiMessage) => void) | undefined;
+  onApproveTool?:
+    | ((
+        toolCallId: string,
+        input: unknown,
+        message: AiMessage,
+        detail?: AiToolApprovalDetail,
+      ) => void)
+    | undefined;
   /** Called by Deny on a tool call waiting for approval, with the reason typed, if any. */
   onDenyTool?:
     ((toolCallId: string, reason: string | undefined, message: AiMessage) => void) | undefined;
@@ -318,9 +332,24 @@ export interface AiMessageViewProps extends Omit<
    * `useAiConversation({ toolPolicy })`.
    */
   onAlwaysAllowTool?: ((toolName: string) => void) | undefined;
-  /** Extra AiToolApproval props: `describe`, `toolLabels`, `argumentLabels`, `messages`… */
+  /**
+   * Called when the deadline of a tool call waiting for approval passes
+   * (`part.approvalExpiresAt`), e.g. `conversation.expireTool`.
+   */
+  onExpireTool?: ((toolCallId: string, message: AiMessage) => void) | undefined;
+  /**
+   * How several tool calls waiting for approval in one reply are shown:
+   * `stacked` (default) one card each, or `queue` one at a time with its
+   * position ("1 of 3") in an AiToolApprovalQueue.
+   */
+  approvalsVariant?: AiMessageApprovalsVariant | undefined;
+  /** Strings of the approval queue. */
+  approvalQueueMessages?: Partial<AiToolApprovalQueueMessages> | undefined;
+  /** Extra AiToolApproval props: `describe`, `toolLabels`, `argumentLabels`, `scopes`, `messages`… */
   toolApprovalProps?:
-    | Partial<Omit<AiToolApprovalProps, 'part' | 'onApprove' | 'onDeny' | 'onAlwaysAllow'>>
+    | Partial<
+        Omit<AiToolApprovalProps, 'part' | 'onApprove' | 'onDeny' | 'onAlwaysAllow' | 'onExpire'>
+      >
     | undefined;
   /**
    * Extra AiErrorMessage props for error parts: `detailsPlacement="description"`
@@ -381,6 +410,9 @@ export interface AiMessageViewProps extends Omit<
 
 /** The AiErrorMessage props AiMessageView passes through; it sets `code` and `details` from the part. */
 export type AiMessageErrorProps = Partial<Omit<AiErrorMessageProps, 'code' | 'details'>>;
+
+/** How AiMessageView shows several tool calls waiting for approval. */
+export type AiMessageApprovalsVariant = 'stacked' | 'queue';
 
 /** How AiMessageView draws reasoning, tool calls, sources, citations and plans. */
 export type AiMessagePartsVariant = 'rich' | 'compact';
@@ -662,6 +694,9 @@ export const AiMessageView = memo(
       onApproveTool,
       onDenyTool,
       onAlwaysAllowTool,
+      onExpireTool,
+      approvalsVariant = 'stacked',
+      approvalQueueMessages,
       toolApprovalProps,
       errorMessageProps,
       partsVariant = 'rich',
@@ -717,6 +752,10 @@ export const AiMessageView = memo(
       if (p.type === 'text') lastText = i;
     });
     const approvals = Boolean(onApproveTool || onDenyTool);
+    const pendingCalls = message.parts.filter(
+      (p): p is AiToolCallPart => p.type === 'tool-call' && p.state === 'pending-approval',
+    );
+    const queueApprovals = approvals && approvalsVariant === 'queue' && pendingCalls.length > 1;
 
     const sources = message.parts.filter((p): p is AiSourcePart => p.type === 'source');
     const sourceIndex = new Map(sources.map((s, i) => [s.id, i + 1]));
@@ -767,6 +806,28 @@ export const AiMessageView = memo(
             );
           return <Reasoning key={index} part={part} m={m} />;
         case 'tool-call':
+          if (part.state === 'pending-approval' && queueApprovals) {
+            // One queue stands where the first waiting call is; the rest are inside it.
+            if (pendingCalls[0] !== part) return null;
+            return (
+              <AiToolApprovalQueue
+                key="approval-queue"
+                className="mn-ai-message__approval-queue"
+                parts={pendingCalls}
+                approvalProps={{
+                  ...toolApprovalProps,
+                  className: cx('mn-ai-message__approval', toolApprovalProps?.className),
+                  onAlwaysAllow: onAlwaysAllowTool,
+                }}
+                onApprove={(call, input, detail) =>
+                  onApproveTool?.(call.id, input, message, detail)
+                }
+                onDeny={(call, reason) => onDenyTool?.(call.id, reason, message)}
+                onExpire={(call) => onExpireTool?.(call.id, message)}
+                messages={approvalQueueMessages}
+              />
+            );
+          }
           if (part.state === 'pending-approval' && approvals)
             return (
               <AiToolApproval
@@ -775,8 +836,13 @@ export const AiMessageView = memo(
                 className={cx('mn-ai-message__approval', toolApprovalProps?.className)}
                 part={part}
                 {...(part.risk ? { risk: part.risk } : {})}
-                onApprove={(input) => onApproveTool?.(part.id, input, message)}
+                onApprove={(input, detail) =>
+                  detail
+                    ? onApproveTool?.(part.id, input, message, detail)
+                    : onApproveTool?.(part.id, input, message)
+                }
                 onDeny={(reason) => onDenyTool?.(part.id, reason, message)}
+                onExpire={() => onExpireTool?.(part.id, message)}
                 onAlwaysAllow={onAlwaysAllowTool}
               />
             );

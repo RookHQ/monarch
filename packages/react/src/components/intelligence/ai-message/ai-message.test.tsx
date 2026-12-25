@@ -584,6 +584,44 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
     );
   });
 
+  it('approvalsVariant="queue" shows several waiting calls one at a time; scope and expiry reach the handlers', async () => {
+    const user = userEvent.setup();
+    const onApproveTool = vi.fn();
+    const onExpireTool = vi.fn();
+    const second: AiPart = { ...pending, id: 'event', name: 'create_event', risk: 'low' };
+    const message = assistant([
+      pending,
+      { type: 'text', text: 'Two things.', state: 'done' },
+      second,
+    ]);
+    const { container } = render(
+      <AiMessageView
+        message={message}
+        approvalsVariant="queue"
+        onApproveTool={onApproveTool}
+        onExpireTool={onExpireTool}
+        toolApprovalProps={{ scopes: ['once', 'session'] }}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-tool-approval')).toHaveLength(1);
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next approval' }));
+    await user.click(screen.getByRole('radio', { name: 'For this session' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApproveTool).toHaveBeenCalledWith('event', undefined, message, { scope: 'session' });
+  });
+
+  it('a call whose approval expired says so in its row', () => {
+    render(
+      <AiMessageView
+        message={assistant([{ ...pending, state: 'cancelled', approvalOutcome: 'expired' }])}
+        onApproveTool={() => {}}
+      />,
+    );
+    expect(screen.getByText('Approval expired')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
   it('without handlers a pending call stays a status row', () => {
     render(<AiMessageView message={assistant([pending])} />);
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();

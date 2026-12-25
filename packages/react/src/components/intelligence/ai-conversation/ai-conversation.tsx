@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AiAgentRef, AiFilePart, AiMessage, AiToolCallPart } from './ai-conversation.types.js';
+import type {
+  AiAgentRef,
+  AiFilePart,
+  AiMessage,
+  AiToolApprovalOutcome,
+  AiToolApprovalScope,
+  AiToolCallPart,
+} from './ai-conversation.types.js';
 import type {
   AiMemoryEvent,
   AiStreamEvent,
@@ -140,6 +147,10 @@ export interface UseAiConversationOptions {
     approved: boolean;
     input?: unknown;
     reason?: string;
+    /** How long the approval holds, when the person chose a scope. Store `always` yourself. */
+    scope?: AiToolApprovalScope;
+    /** Set when nobody decided: the approval expired or timed out. */
+    outcome?: AiToolApprovalOutcome;
   }) => void;
   /**
    * Runs client-side tools: called for every call the model leaves in
@@ -235,8 +246,24 @@ export interface UseAiConversationResult {
   retry: (messageId?: string, options?: Pick<SendOptions, 'body'>) => void;
   /** Replaces a user message with new text as a new branch and asks again. */
   editAndResend: (messageId: string, text: string, options?: SendOptions) => void;
-  approveTool: (toolCallId: string, input?: unknown) => void;
+  /**
+   * Approves a tool call. `options.scope` says how long the approval holds:
+   * `session` (and `always`) also approve later calls of the same tool in this
+   * conversation without asking, except `destructive` ones; `always` is
+   * reported through `onToolResponse` for the product to remember.
+   */
+  approveTool: (
+    toolCallId: string,
+    input?: unknown,
+    options?: { scope?: AiToolApprovalScope },
+  ) => void;
   denyTool: (toolCallId: string, reason?: string) => void;
+  /**
+   * Ends an approval nobody decided (its deadline passed): the call becomes
+   * `cancelled` with `approvalOutcome` set (default `expired`), the service is
+   * told it was not approved, and the reply goes on.
+   */
+  expireTool: (toolCallId: string, outcome?: AiToolApprovalOutcome) => void;
   /**
    * Sends a client-side tool's result. Once every call of the reply has one,
    * the reply continues (trigger `tool-result`).
@@ -357,6 +384,8 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   );
   const [live, setLive] = useState<Live>(null);
   const [status, setStatusState] = useState<AiConversationStatus>('idle');
+  /** Tool names approved "for this session": later calls are not asked again. */
+  const sessionAllowed = useRef(new Set<string>());
   const [error, setError] = useState<AiConversationError | null>(null);
   const [conversationId, setConversationId] = useState(options.conversationId);
   const [agent, setAgent] = useState<AiAgentRef | undefined>();
@@ -947,24 +976,46 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   );
 
   const respond = useCallback(
-    (toolCallId: string, approved: boolean, input?: unknown, reason?: string) => {
+    (
+      toolCallId: string,
+      approved: boolean,
+      input?: unknown,
+      reason?: string,
+      extra: { scope?: AiToolApprovalScope; outcome?: AiToolApprovalOutcome } = {},
+    ) => {
+      const { scope, outcome } = extra;
       const before = findToolOwner(toolCallId);
       const part = before?.parts.find(isTool(toolCallId));
       if (!before || !part || part.state !== 'pending-approval') return;
       const clientTool = Boolean(opts.current.onToolCall) && !transportRef.current.respondToTool;
       const owner = patchToolCall(toolCallId, (p) => ({
         ...p,
-        state: approved ? (clientTool ? 'awaiting-result' : 'running') : 'denied',
+        state: approved
+          ? clientTool
+            ? 'awaiting-result'
+            : 'running'
+          : outcome
+            ? 'cancelled'
+            : 'denied',
         ...(approved && input !== undefined ? { input } : {}),
         ...(approved ? { startedAt: new Date().toISOString() } : {}),
-        ...(!approved && reason ? { error: reason } : {}),
+        ...(approved && scope ? { approvalScope: scope } : {}),
+        ...(!approved && reason && !outcome ? { error: reason } : {}),
+        ...(!approved && outcome
+          ? { approvalOutcome: outcome, endedAt: new Date().toISOString() }
+          : {}),
       }));
       if (!owner) return;
+      // "This session" and "always" cover later calls of the same tool in this conversation.
+      if (approved && (scope === 'session' || scope === 'always'))
+        sessionAllowed.current.add(part.name);
       const response = {
         toolCallId,
         approved,
         ...(input !== undefined ? { input } : {}),
         ...(reason !== undefined ? { reason } : {}),
+        ...(approved && scope ? { scope } : {}),
+        ...(!approved && outcome ? { outcome } : {}),
       };
       opts.current.onToolResponse?.(response);
       // Still streaming: the run settles the reply when it ends.
@@ -998,15 +1049,20 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     if (!message) return;
     const calls = message.parts.filter((p): p is AiToolCallPart => p.type === 'tool-call');
     const policy = opts.current.toolPolicy;
-    if (policy) {
-      for (const call of calls) {
-        if (call.state !== 'pending-approval') continue;
-        const decision = policy(call);
-        if (decision === 'allow' || decision === 'deny') {
-          // Decided without asking: patch, then settle again from the new state.
-          respond(call.id, decision === 'allow');
-          return;
-        }
+    for (const call of calls) {
+      if (call.state !== 'pending-approval') continue;
+      let decision = policy ? policy(call) : 'ask';
+      // Approved "for this session" earlier; a destructive call is always asked.
+      if (
+        decision === 'ask' &&
+        call.risk !== 'destructive' &&
+        sessionAllowed.current.has(call.name)
+      )
+        decision = 'allow';
+      if (decision === 'allow' || decision === 'deny') {
+        // Decided without asking: patch, then settle again from the new state.
+        respond(call.id, decision === 'allow');
+        return;
       }
     }
     if (calls.some((p) => p.state === 'pending-approval')) {
@@ -1042,7 +1098,13 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   };
 
   const approveTool = useCallback(
-    (id: string, input?: unknown) => respond(id, true, input),
+    (id: string, input?: unknown, options?: { scope?: AiToolApprovalScope }) =>
+      respond(id, true, input, undefined, options?.scope ? { scope: options.scope } : {}),
+    [respond],
+  );
+  const expireTool = useCallback(
+    (id: string, outcome: AiToolApprovalOutcome = 'expired') =>
+      respond(id, false, undefined, outcome, { outcome }),
     [respond],
   );
   const denyTool = useCallback(
@@ -1107,6 +1169,7 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     (messages: readonly AiMessage[] = []) => {
       toolRuns.current?.abort();
       toolRuns.current = null;
+      sessionAllowed.current.clear();
       const run = current.current;
       current.current = null;
       run?.controller.abort();
@@ -1164,6 +1227,7 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     editAndResend,
     approveTool,
     denyTool,
+    expireTool,
     submitToolResult,
     resumeRun,
     branchTo,

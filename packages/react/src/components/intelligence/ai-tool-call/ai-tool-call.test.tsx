@@ -146,6 +146,21 @@ describe('AiToolCall', () => {
     expect(screen.getByText('zwölf')).toBeInTheDocument();
   });
 
+  it('says when the approval expired or timed out, instead of a bare "Cancelled"', () => {
+    const { rerender } = render(
+      <AiToolCall part={part({ state: 'cancelled', approvalOutcome: 'expired' })} />,
+    );
+    expect(screen.getByText('Approval expired')).toBeInTheDocument();
+    expect(screen.queryByText('Cancelled')).toBeNull();
+    rerender(
+      <AiToolCall
+        part={part({ state: 'cancelled', approvalOutcome: 'timed-out' })}
+        messages={{ approvalOutcomes: { 'timed-out': 'Nobody answered' } }}
+      />,
+    );
+    expect(screen.getByText('Nobody answered')).toBeInTheDocument();
+  });
+
   it('renders on the server', () => {
     const html = renderToString(<AiToolCall part={part()} defaultOpen />);
     expect(html).toContain('mn-ai-tool-call');

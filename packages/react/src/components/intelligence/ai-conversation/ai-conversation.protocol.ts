@@ -9,6 +9,8 @@ import type {
   AiMemoryPart,
   AiMessage,
   AiPart,
+  AiToolApprovalOutcome,
+  AiToolApprovalScope,
   AiToolCallPart,
   AiUsage,
 } from './ai-conversation.types.js';
@@ -78,6 +80,10 @@ export interface AiToolResponse {
   /** Edited arguments, when the person changed them before approving. */
   input?: unknown;
   reason?: string;
+  /** How long the approval holds, when the person chose: this call, the session, or always. */
+  scope?: AiToolApprovalScope;
+  /** Set (with `approved: false`) when nobody decided: the approval expired or timed out. */
+  outcome?: AiToolApprovalOutcome;
   messages: readonly AiMessage[];
   conversationId?: string;
   signal: AbortSignal;

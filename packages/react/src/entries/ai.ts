@@ -97,6 +97,8 @@ export {
   simulateConversation,
   type AiFinishReason,
   type AiToolCallRisk,
+  type AiToolApprovalScope,
+  type AiToolApprovalOutcome,
   type AiResumeRequest,
   type AiErrorCode,
   type AiConversationMessages,
@@ -161,6 +163,9 @@ export {
   type AiMessageViewProps,
   useAiMessageWiring,
   type AiFinishNoticeReason,
+  type AiMessagePartsVariant,
+  type AiMessageApprovalsVariant,
+  type AiMessageErrorProps,
   type AiMessagePropsInput,
   type AiMessageWiringOptions,
 } from '../components/intelligence/ai-message/index.js';
@@ -245,6 +250,7 @@ export {
   aiErrorKind,
   AiErrorMessage,
   type AiErrorKind,
+  type AiErrorDetailsPlacement,
   type AiErrorMessageMessages,
   type AiErrorMessageProps,
 } from '../components/intelligence/ai-error-message/index.js';
@@ -288,6 +294,11 @@ export {
   type AiToolRisk,
   type AiToolApprovalMessages,
   type AiToolApprovalProps,
+  type AiToolApprovalDetail,
+  AI_TOOL_APPROVAL_QUEUE_MESSAGES,
+  AiToolApprovalQueue,
+  type AiToolApprovalQueueMessages,
+  type AiToolApprovalQueueProps,
 } from '../components/intelligence/ai-tool-approval/index.js';
 export {
   AI_TOOL_RESULT_CARD_MESSAGES,
