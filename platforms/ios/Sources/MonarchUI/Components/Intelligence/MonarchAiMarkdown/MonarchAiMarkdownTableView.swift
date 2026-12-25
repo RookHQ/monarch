@@ -21,7 +21,7 @@ struct MonarchAiMarkdownTableView: View {
         let shape = RoundedRectangle(cornerRadius: Tokens.tableRadius, style: .continuous)
         // A table that fits fills the width, so its header reaches the border; a wider one scrolls.
         ViewThatFits(in: .horizontal) {
-            grid(rows, columns: columns).fixedSize(horizontal: false, vertical: true)
+            grid(rows, columns: columns)
             ScrollView(.horizontal) { grid(rows, columns: columns) }
         }
         .clipShape(shape)
@@ -35,19 +35,19 @@ struct MonarchAiMarkdownTableView: View {
     }
 
     private func grid(_ rows: [[[MonarchAiMarkdownInline]]], columns: Int) -> some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+        MonarchAiMarkdownTableLayout(columns: columns) {
             ForEach(rows.indices, id: \.self) { row in
-                GridRow {
-                    ForEach(0..<columns, id: \.self) { column in
-                        cell(column < rows[row].count ? rows[row][column] : [], row: row, column: column)
-                    }
-                }
-                if row < rows.count - 1 {
-                    Rectangle()
-                        .fill(theme.colors[role: Tokens.Role.tableBorder])
-                        .frame(height: Tokens.borderWidth)
-                        .gridCellUnsizedAxes(.horizontal)
-                        .accessibilityHidden(true)
+                ForEach(0..<columns, id: \.self) { column in
+                    cell(column < rows[row].count ? rows[row][column] : [], row: row, column: column)
+                        .padding(.top, row > 0 ? Tokens.borderWidth : 0)
+                        .overlay(alignment: .top) {
+                            if row > 0 {
+                                Rectangle()
+                                    .fill(theme.colors[role: Tokens.Role.tableBorder])
+                                    .frame(height: Tokens.borderWidth)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                 }
             }
         }
@@ -91,5 +91,58 @@ struct MonarchAiMarkdownCellLayout: Layout {
             anchor: .topLeading,
             proposal: ProposedViewSize(width: bounds.width, height: nil)
         )
+    }
+}
+
+/// Places cells row by row. Every column is as wide as its widest cell, and
+/// the columns share any width left over, so the table never exceeds the
+/// width it is offered unless its content does.
+struct MonarchAiMarkdownTableLayout: Layout {
+    let columns: Int
+
+    private func columnWidths(_ subviews: Subviews, available: CGFloat?) -> [CGFloat] {
+        var widths = [CGFloat](repeating: 0, count: columns)
+        for index in subviews.indices {
+            widths[index % columns] = max(widths[index % columns], subviews[index].sizeThatFits(.unspecified).width)
+        }
+        if let available, available.isFinite {
+            let extra = max(0, available - widths.reduce(0, +)) / CGFloat(columns)
+            widths = widths.map { $0 + extra }
+        }
+        return widths
+    }
+
+    private func rowHeights(_ subviews: Subviews, widths: [CGFloat]) -> [CGFloat] {
+        stride(from: 0, to: subviews.count, by: columns).map { start in
+            (start..<min(start + columns, subviews.count)).reduce(0) { height, index in
+                let proposal = ProposedViewSize(width: widths[index - start], height: nil)
+                return max(height, subviews[index].sizeThatFits(proposal).height)
+            }
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard columns > 0 else { return .zero }
+        let widths = columnWidths(subviews, available: proposal.width)
+        return CGSize(width: widths.reduce(0, +), height: rowHeights(subviews, widths: widths).reduce(0, +))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard columns > 0 else { return }
+        let widths = columnWidths(subviews, available: bounds.width)
+        let heights = rowHeights(subviews, widths: widths)
+        var y = bounds.minY
+        for (row, height) in heights.enumerated() {
+            var x = bounds.minX
+            for column in 0..<columns where row * columns + column < subviews.count {
+                subviews[row * columns + column].place(
+                    at: CGPoint(x: x, y: y),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: widths[column], height: height)
+                )
+                x += widths[column]
+            }
+            y += height
+        }
     }
 }
