@@ -51,6 +51,8 @@ import Foundation
     public var approvalQueue: MonarchAiToolApprovalQueueLabels
     /// The strings of a plan that can be approved or rejected.
     public var planReview: MonarchAiPlanLabels
+    /// The strings of a question the assistant asks.
+    public var question: MonarchAiQuestionLabels
     /// The strings of the source list.
     public var sources: MonarchAiSourceListLabels
     /// The strings of the citation markers.
@@ -90,6 +92,7 @@ import Foundation
     ///   - toolApproval: The strings of the tool approvals.
     ///   - approvalQueue: The strings of the queue of approvals.
     ///   - planReview: The strings of a plan that can be approved or rejected.
+    ///   - question: The strings of a question the assistant asks.
     ///   - sources: The strings of the source list.
     ///   - citation: The strings of the citation markers.
     ///   - attachment: The strings of the file chips.
@@ -120,6 +123,7 @@ import Foundation
         toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
         approvalQueue: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(),
         planReview: MonarchAiPlanLabels = MonarchAiPlanLabels(),
+        question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(),
         sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(),
         citation: MonarchAiCitationLabels = MonarchAiCitationLabels(),
         attachment: MonarchAttachmentChipLabels = MonarchAttachmentChipLabels(),
@@ -150,6 +154,7 @@ import Foundation
         self.toolApproval = toolApproval
         self.approvalQueue = approvalQueue
         self.planReview = planReview
+        self.question = question
         self.sources = sources
         self.citation = citation
         self.attachment = attachment

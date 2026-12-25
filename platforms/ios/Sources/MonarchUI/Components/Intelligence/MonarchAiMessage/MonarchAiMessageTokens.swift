@@ -110,7 +110,7 @@ enum MonarchAiMessageTokens {
                 } else if !queued.contains(index) {
                     blocks.append(.part(index))
                 }
-            case .reasoning, .file, .plan, .memory, .error:
+            case .reasoning, .file, .plan, .memory, .error, .question:
                 blocks.append(.part(index))
             }
         }

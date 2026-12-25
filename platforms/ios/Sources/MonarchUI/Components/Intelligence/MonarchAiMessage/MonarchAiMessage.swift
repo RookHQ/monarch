@@ -27,7 +27,8 @@ import SwiftUI
 /// ``MonarchAiCitation`` marker for each citation, ``MonarchAttachmentChip``
 /// for files, ``MonarchAiChainOfSteps`` for a plan (or ``MonarchAiPlan`` with
 /// Approve and Reject when `onApprovePlan` or `onRejectPlan` is set),
-/// ``MonarchAiMemoryChip``,
+/// ``MonarchAiMemoryChip``, ``MonarchAiQuestion`` for a question the assistant asks
+/// (read-only without `onAnswerQuestion`),
 /// ``MonarchAiArtifactCard`` when `onOpenArtifact` is set, and
 /// ``MonarchAiErrorMessage`` with Retry and Resume. Generative UI and edit
 /// proposals need the app's own views, so they are drawn by `part` and left
@@ -84,6 +85,8 @@ import SwiftUI
     private let toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?
     private let onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)?
     private let onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)?
+    private let onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)?
+    private let onSkipQuestion: (@MainActor (_ questionID: String) -> Void)?
     private let onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)?
     private let onForgetMemory: (@MainActor (_ id: String) -> Void)?
     private let onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)?
@@ -139,6 +142,9 @@ import SwiftUI
     ///     `nil` for other tools.
     ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
     ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
+    ///   - onAnswerQuestion: Answers a question the assistant asked, with one answer per question.
+    ///     Without it a question is shown read-only.
+    ///   - onSkipQuestion: Called when the person skipped every question of a part.
     ///   - onEditMemory: Edits a memory by id.
     ///   - onForgetMemory: Forgets a memory by id.
     ///   - onOpenArtifact: Opens an artifact. Shows artifact cards.
@@ -181,6 +187,8 @@ import SwiftUI
         toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
         onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
+        onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)? = nil,
+        onSkipQuestion: (@MainActor (_ questionID: String) -> Void)? = nil,
         onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil,
         onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil,
         onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil,
@@ -221,6 +229,8 @@ import SwiftUI
         self.toolFileEdit = toolFileEdit
         self.onApprovePlan = onApprovePlan
         self.onRejectPlan = onRejectPlan
+        self.onAnswerQuestion = onAnswerQuestion
+        self.onSkipQuestion = onSkipQuestion
         self.onEditMemory = onEditMemory
         self.onForgetMemory = onForgetMemory
         self.onOpenArtifact = onOpenArtifact
@@ -450,7 +460,8 @@ import SwiftUI
         let duration = MonarchAiToolCallTokens.duration(call).map {
             MonarchAiToolCallTokens.durationText($0, locale: locale, labels: labels.toolCall)
         }
-        let symbol = look.symbol
+        // The compact row marks a finished call with the plain check mark, as the web row does.
+        let symbol = MonarchAiToolCallTokens.isQuiet(call) ? "checkmark" : look.symbol
         return MonarchFlowLayout(spacing: MonarchAiToolCallTokens.headerSpacing) {
             MonarchIcon(systemName: symbol, size: .sm)
                 .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
@@ -584,6 +595,14 @@ import SwiftUI
                     onOpenArtifact(artifact)
                 }
             }
+        case .question(let question):
+            MonarchAiQuestion(
+                question,
+                isReadOnly: onAnswerQuestion == nil,
+                labels: labels.question,
+                onSkip: onSkipQuestion.map { skip in { skip(question.id) } },
+                onAnswer: { answers in onAnswerQuestion?(question.id, answers) }
+            )
         case .ui, .editProposal:
             part(value)
         case .source, .citation:
@@ -720,6 +739,9 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///     `nil` for other tools.
     ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
     ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
+    ///   - onAnswerQuestion: Answers a question the assistant asked, with one answer per question.
+    ///     Without it a question is shown read-only.
+    ///   - onSkipQuestion: Called when the person skipped every question of a part.
     ///   - onEditMemory: Edits a memory by id.
     ///   - onForgetMemory: Forgets a memory by id.
     ///   - onOpenArtifact: Opens an artifact. Shows artifact cards.
@@ -760,6 +782,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
         onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
+        onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)? = nil,
+        onSkipQuestion: (@MainActor (_ questionID: String) -> Void)? = nil,
         onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil,
         onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil,
         onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil,
@@ -799,6 +823,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             toolFileEdit: toolFileEdit,
             onApprovePlan: onApprovePlan,
             onRejectPlan: onRejectPlan,
+            onAnswerQuestion: onAnswerQuestion,
+            onSkipQuestion: onSkipQuestion,
             onEditMemory: onEditMemory,
             onForgetMemory: onForgetMemory,
             onOpenArtifact: onOpenArtifact,

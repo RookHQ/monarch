@@ -71,6 +71,7 @@ enum FixtureRegistry {
         FixtureSet(MonarchAiPromptInputFixtures.self),
         FixtureSet(MonarchAiPromptTemplatePickerFixtures.self),
         FixtureSet(MonarchAiPromptToolbarFixtures.self),
+        FixtureSet(MonarchAiQuestionFixtures.self),
         FixtureSet(MonarchAiReasoningFixtures.self),
         FixtureSet(MonarchAiRelatedEntitiesFixtures.self),
         FixtureSet(MonarchAiResponseSkeletonFixtures.self),

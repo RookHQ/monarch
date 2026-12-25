@@ -220,6 +220,21 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 toolGroupMinimum: 0
             )
         },
+        Fixture("a question to answer, and one read-only") {
+            VStack {
+                MonarchAiMessage(
+                    message(
+                        .assistant,
+                        [.question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.audience]))]
+                    ),
+                    onAnswerQuestion: { _, _ in },
+                    onSkipQuestion: { _ in }
+                )
+                MonarchAiMessage(
+                    message(.assistant, [.question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.tone]))])
+                )
+            }
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(
@@ -402,6 +417,15 @@ struct MonarchAiMessageTests {
                 toolGroupMinimum: 3
             ) == [.part(0), .part(1), .part(2), .toolGroup([3, 4, 5])]
         )
+    }
+
+    @Test("A question part is drawn where it stands")
+    func questionBlock() {
+        let parts: [MonarchAiPart] = [
+            .text(MonarchAiTextPart(text: "One thing first.")),
+            .question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.audience])),
+        ]
+        #expect(Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false) == [.part(0), .part(1)])
     }
 
     @Test("A finish notice follows a finished assistant reply cut short, filtered or refused")

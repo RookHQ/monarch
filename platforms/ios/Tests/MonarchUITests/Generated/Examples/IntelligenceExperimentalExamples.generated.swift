@@ -46,6 +46,9 @@ extension InventoryExamples {
         InventoryExample(id: "ai-multi-agent-roster", title: "A stack for a header") { AnyView(AiMultiAgentRosterExample1()) },
         InventoryExample(id: "ai-plan", title: "Editable proposal") { AnyView(AiPlanExample0()) },
         InventoryExample(id: "ai-plan", title: "An approved plan, running") { AnyView(AiPlanExample1()) },
+        InventoryExample(id: "ai-question", title: "Pick one") { AnyView(AiQuestionExample0()) },
+        InventoryExample(id: "ai-question", title: "Several questions, one at a time") { AnyView(AiQuestionExample1()) },
+        InventoryExample(id: "ai-question", title: "Answered") { AnyView(AiQuestionExample2()) },
         InventoryExample(id: "ai-settings-section", title: "Workspace AI settings") { AnyView(AiSettingsSectionExample0()) },
         InventoryExample(id: "ai-settings-section", title: "Read only, on a scrolling page") { AnyView(AiSettingsSectionExample1()) },
         InventoryExample(id: "ai-shared-session", title: "Owner: answering, typing and a queue to manage") { AnyView(AiSharedSessionExample0()) },
@@ -1431,6 +1434,80 @@ private struct AiPlanExample1: View {
                 MonarchAiPlanStep(id: "send", label: "Send the reminders", state: .active),
             ]),
             decision: .approved
+        )
+    }
+}
+
+/// ai-question: Pick one
+private struct AiQuestionExample0: View {
+    var body: some View {
+        MonarchAiQuestion(
+            MonarchAiQuestionPart(
+                id: "q1",
+                title: "Before I draft the update",
+                questions: [
+                    MonarchAiQuestionItem(
+                        id: "audience",
+                        prompt: "Who is the update for?",
+                        kind: .single,
+                        options: [
+                            MonarchAiQuestionOption(id: "team", label: "The whole team"),
+                            MonarchAiQuestionOption(id: "leads", label: "Team leads only"),
+                            MonarchAiQuestionOption(id: "client", label: "The client"),
+                        ]
+                    )
+                ]
+            ),
+            onSkip: {},
+            onAnswer: { _ in }
+        )
+    }
+}
+
+/// ai-question: Several questions, one at a time
+private struct AiQuestionExample1: View {
+    var body: some View {
+        MonarchAiQuestion(
+            MonarchAiQuestionPart(
+                id: "q2",
+                title: "A few details for the launch plan",
+                questions: [
+                    MonarchAiQuestionItem(
+                        id: "channels",
+                        prompt: "Where should it be announced?",
+                        kind: .multiple,
+                        options: [
+                            MonarchAiQuestionOption(id: "email", label: "Email"),
+                            MonarchAiQuestionOption(id: "chat", label: "Team chat"),
+                        ],
+                        allowsOther: true
+                    ),
+                    MonarchAiQuestionItem(id: "date", prompt: "When is the launch?", kind: .text, isRequired: true),
+                ]
+            ),
+            onAnswer: { _ in }
+        )
+    }
+}
+
+/// ai-question: Answered
+private struct AiQuestionExample2: View {
+    var body: some View {
+        MonarchAiQuestion(
+            MonarchAiQuestionPart(
+                id: "q3",
+                questions: [
+                    MonarchAiQuestionItem(
+                        id: "audience",
+                        prompt: "Who is the update for?",
+                        kind: .single,
+                        options: [MonarchAiQuestionOption(id: "team", label: "The whole team")]
+                    )
+                ],
+                state: .answered,
+                answers: [MonarchAiQuestionAnswer(questionId: "audience", optionIds: ["team"])]
+            ),
+            onAnswer: { _ in }
         )
     }
 }

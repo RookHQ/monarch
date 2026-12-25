@@ -23,6 +23,7 @@ final class MonarchAiScriptedTransport: MonarchAiTransport {
         var replies: [Reply] = []
         var requests: [MonarchAiTransportRequest] = []
         var toolResponses: [MonarchAiToolResponse] = []
+        var questionResponses: [MonarchAiQuestionResponse] = []
         var resumes: [MonarchAiResumeRequest] = []
         var open: [MonarchAiEventStream.Continuation] = []
         var terminated = 0
@@ -31,15 +32,23 @@ final class MonarchAiScriptedTransport: MonarchAiTransport {
     let state: OSAllocatedUnfairLock<State>
     let respondsToTools: Bool
     let resumesRuns: Bool
+    let respondsToQuestions: Bool
 
-    init(_ replies: [Reply] = [], respondsToTools: Bool = false, resumesRuns: Bool = false) {
+    init(
+        _ replies: [Reply] = [],
+        respondsToTools: Bool = false,
+        resumesRuns: Bool = false,
+        respondsToQuestions: Bool = false
+    ) {
         state = OSAllocatedUnfairLock(initialState: State(replies: replies))
         self.respondsToTools = respondsToTools
         self.resumesRuns = resumesRuns
+        self.respondsToQuestions = respondsToQuestions
     }
 
     var requests: [MonarchAiTransportRequest] { state.withLock { $0.requests } }
     var toolResponses: [MonarchAiToolResponse] { state.withLock { $0.toolResponses } }
+    var questionResponses: [MonarchAiQuestionResponse] { state.withLock { $0.questionResponses } }
     var resumes: [MonarchAiResumeRequest] { state.withLock { $0.resumes } }
     var terminated: Int { state.withLock { $0.terminated } }
 
@@ -81,6 +90,11 @@ final class MonarchAiScriptedTransport: MonarchAiTransport {
 
     func respondToTool(_ response: MonarchAiToolResponse) -> MonarchAiEventStream {
         state.withLock { $0.toolResponses.append(response) }
+        return next()
+    }
+
+    func respondToQuestion(_ response: MonarchAiQuestionResponse) -> MonarchAiEventStream {
+        state.withLock { $0.questionResponses.append(response) }
         return next()
     }
 
@@ -772,6 +786,138 @@ struct MonarchAiConversationTests {
         #expect(decoded.approvalExpiresAt == "2026-03-02T10:20:00.000Z")
         #expect(MonarchAiToolApprovalOutcome.allCases.map(\.rawValue) == ["expired", "timed-out", "failed"])
         #expect(MonarchAiToolApprovalScope.allCases.map(\.rawValue) == ["once", "session", "always"])
+    }
+
+    // MARK: Questions
+
+    private static let audience = MonarchAiQuestionItem(
+        id: "audience",
+        prompt: "Who is it for?",
+        kind: .single,
+        options: [MonarchAiQuestionOption(id: "team", label: "The team")]
+    )
+    private static let tone = MonarchAiQuestionItem(id: "tone", prompt: "Which tone?", kind: .text)
+
+    private func question(_ questions: [MonarchAiQuestionItem] = [audience, tone]) -> MonarchAiStreamEvent {
+        .part(.question(MonarchAiQuestionPart(id: "q1", questions: questions)))
+    }
+
+    private func questionPart(_ message: MonarchAiConversationMessage) -> MonarchAiQuestionPart? {
+        for part in message.parts {
+            if case .question(let question) = part { return question }
+        }
+        return nil
+    }
+
+    @Test("A question sent again replaces the first one; a stopped or failed reply cancels a pending question")
+    func questionReducer() {
+        let empty = MonarchAiConversationMessage(id: "a", role: .assistant, parts: [], createdAt: Self.noonText)
+        var message = MonarchAiStreamReducer.apply([.textDelta("One thing."), question([Self.audience])], to: empty)
+        #expect(message.parts.count == 2)
+        #expect(message.pendingQuestions.count == 1)
+        // The same id again: merged, not added.
+        var echoed = MonarchAiQuestionPart(id: "q1", questions: [Self.audience, Self.tone], state: .answered)
+        echoed.answers = [MonarchAiQuestionAnswer(questionId: "audience", optionIds: ["team"])]
+        message = MonarchAiStreamReducer.apply(.part(.question(echoed)), to: message)
+        #expect(message.parts.count == 2)
+        #expect(questionPart(message)?.questions.count == 2)
+        #expect(questionPart(message)?.state == .answered)
+        #expect(message.pendingQuestions.isEmpty)
+
+        let pending: [MonarchAiPart] = [.question(MonarchAiQuestionPart(id: "q1", questions: [Self.audience]))]
+        func state(_ end: MonarchAiStreamReducer.End) -> MonarchAiQuestionState? {
+            if case .question(let part)? = MonarchAiStreamReducer.finishParts(pending, end: end).first {
+                return part.state
+            }
+            return nil
+        }
+        #expect(state(.done) == .pending)
+        #expect(state(.aborted) == .cancelled)
+        #expect(state(.error) == .cancelled)
+    }
+
+    @Test("answerQuestion records the answers and continues the same reply through the transport")
+    func answerQuestion() async {
+        let transport = MonarchAiScriptedTransport(
+            [.events([question(), .done()]), .events([.textDelta("Drafting for the team."), .done()])],
+            respondsToQuestions: true
+        )
+        let conversation = make(transport, conversationId: "c1")
+        conversation.send("Draft the update")
+        await conversation.settled()
+        #expect(conversation.status == .idle)
+        #expect(conversation.messages[1].pendingQuestions.count == 1)
+
+        conversation.answerQuestion("q1", [MonarchAiQuestionAnswer(questionId: "audience", optionIds: ["team"])])
+        await conversation.settled()
+        let part = questionPart(conversation.messages[1])
+        #expect(part?.state == .answered)
+        // A question without an entry counts as skipped.
+        #expect(part?.answers?.map(\.isSkipped) == [false, true])
+        #expect(conversation.messages.count == 2)
+        #expect(conversation.messages[1].text == "Drafting for the team.")
+        #expect(transport.questionResponses.count == 1)
+        #expect(transport.questionResponses[0].questionId == "q1")
+        #expect(transport.questionResponses[0].isSkipped == false)
+        #expect(transport.questionResponses[0].answers.count == 2)
+        #expect(transport.questionResponses[0].conversationId == "c1")
+        // Answering again does nothing.
+        conversation.answerQuestion("q1", [])
+        conversation.skipQuestion("missing")
+        #expect(transport.questionResponses.count == 1)
+    }
+
+    @Test("skipQuestion marks every question skipped and tells the product")
+    func skipQuestion() async {
+        let conversation = make(MonarchAiScriptedTransport([.events([question(), .done()])]))
+        var responses: [MonarchAiQuestionResponse] = []
+        conversation.onQuestionResponse = { responses.append($0) }
+        conversation.send("Draft the update")
+        await conversation.settled()
+        conversation.skipQuestion("q1")
+        let part = questionPart(conversation.messages[1])
+        #expect(part?.state == .skipped)
+        #expect(part?.answers?.allSatisfy(\.isSkipped) == true)
+        #expect(responses.count == 1)
+        #expect(responses[0].isSkipped)
+        #expect(responses[0].answers.isEmpty)
+        #expect(conversation.messages.count == 2)
+    }
+
+    @Test("Without a transport or a handler for it, the answer is the person's next message")
+    func answerAsMessage() async {
+        let transport = MonarchAiScriptedTransport([
+            .events([question(), .done()]), .events([.textDelta("Thanks."), .done()]),
+        ])
+        let conversation = make(transport)
+        conversation.send("Draft the update")
+        await conversation.settled()
+        conversation.answerQuestion(
+            "q1",
+            [
+                MonarchAiQuestionAnswer(questionId: "audience", optionIds: ["team"]),
+                MonarchAiQuestionAnswer(questionId: "tone", text: "Friendly"),
+            ]
+        )
+        await conversation.settled()
+        #expect(conversation.messages.count == 4)
+        #expect(conversation.messages[2].role == .user)
+        #expect(conversation.messages[2].text == "Who is it for? The team\nWhich tone? Friendly")
+        #expect(questionPart(conversation.messages[1])?.state == .answered)
+    }
+
+    @Test("Writing something else instead of answering skips the open question")
+    func questionLeftOpen() async {
+        let transport = MonarchAiScriptedTransport([
+            .events([question(), .done()]), .events([.textDelta("Sure."), .done()]),
+        ])
+        let conversation = make(transport)
+        conversation.send("Draft the update")
+        await conversation.settled()
+        conversation.send("Never mind, write it for everyone")
+        await conversation.settled()
+        #expect(questionPart(conversation.messages[1])?.state == .skipped)
+        #expect(transport.requests.count == 2)
     }
 
     // MARK: Client-side tools

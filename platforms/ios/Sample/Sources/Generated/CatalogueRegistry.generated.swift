@@ -386,6 +386,7 @@ enum CatalogueRegistry {
                 CatalogueEntry(MonarchAiPromptInputSection.self),
                 CatalogueEntry(MonarchAiPromptTemplatePickerSection.self),
                 CatalogueEntry(MonarchAiPromptToolbarSection.self),
+                CatalogueEntry(MonarchAiQuestionSection.self),
                 CatalogueEntry(MonarchAiReasoningSection.self),
                 CatalogueEntry(MonarchAiRelatedEntitiesSection.self),
                 CatalogueEntry(MonarchAiResponseSkeletonSection.self),

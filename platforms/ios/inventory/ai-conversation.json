@@ -42,13 +42,16 @@
     "func editAndResend(_ messageId: String, text: String, files: [MonarchAiFilePart]? = nil, body: [String: MonarchAiJSON] = [:])",
     "func approveTool(_ toolCallId: String, input: MonarchAiJSON? = nil, scope: MonarchAiToolApprovalScope? = nil)",
     "func expireTool(_ toolCallId: String, outcome: MonarchAiToolApprovalOutcome = .expired)",
+    "func answerQuestion(_ questionId: String, _ answers: [MonarchAiQuestionAnswer])",
+    "func skipQuestion(_ questionId: String)",
+    "var onQuestionResponse: (@MainActor (MonarchAiQuestionResponse) -> Void)?",
     "func denyTool(_ toolCallId: String, reason: String? = nil)",
     "func submitToolResult(_ toolCallId: String, _ result: MonarchAiToolResult)",
     "func resumeRun(_ messageId: String? = nil)",
     "func branchTo(_ messageId: String, index: Int)",
     "func setFeedback(_ messageId: String, _ feedback: MonarchAiMessageFeedback?)",
     "func reset(_ messages: [MonarchAiConversationMessage] = [])",
-    "protocol MonarchAiTransport: Sendable { func stream(_ request: MonarchAiTransportRequest) -> MonarchAiEventStream; var respondsToTools: Bool { get }; func respondToTool(_ response: MonarchAiToolResponse) -> MonarchAiEventStream; var resumesRuns: Bool { get }; func resume(_ request: MonarchAiResumeRequest) -> MonarchAiEventStream }",
+    "protocol MonarchAiTransport: Sendable { func stream(_ request: MonarchAiTransportRequest) -> MonarchAiEventStream; var respondsToTools: Bool { get }; func respondToTool(_ response: MonarchAiToolResponse) -> MonarchAiEventStream; var respondsToQuestions: Bool { get }; func respondToQuestion(_ response: MonarchAiQuestionResponse) -> MonarchAiEventStream; var resumesRuns: Bool { get }; func resume(_ request: MonarchAiResumeRequest) -> MonarchAiEventStream }",
     "typealias MonarchAiEventStream = AsyncThrowingStream<MonarchAiStreamEvent, any Error>",
     "enum MonarchAiStreamEvent { case agent, textDelta, reasoningDelta, reasoningEnd, part, toolUpdate, toolInputDelta, finish, run, usage, memory, done, error }",
     "struct MonarchAiConversationMessage: Identifiable, Sendable, Hashable, Codable { id, role, parts, agent, createdAt, model, usage, feedback, branch, finishReason, runId, isQueued; var text: String; var isStreaming: Bool; var toolCalls: [MonarchAiToolCallPart]; var memories: [MonarchAiMemoryPart]; var createdDate: Date?; static func timestamp(_ date: Date) -> String }",
@@ -56,7 +59,8 @@
     "Part and value types: MonarchAiTextPart, MonarchAiReasoningPart, MonarchAiToolCallPart, MonarchAiCitationPart, MonarchAiSourcePart, MonarchAiFilePart, MonarchAiArtifactPart, MonarchAiEditProposalPart, MonarchAiPlanPart, MonarchAiPlanStep, MonarchAiUiPart, MonarchAiMemoryPart, MonarchAiErrorPart, MonarchAiUsage, MonarchAiAgentRef, MonarchAiBranchPosition, MonarchAiJSON",
     "Enumerations: MonarchAiRole, MonarchAiPartState, MonarchAiToolCallState, MonarchAiToolCallRisk, MonarchAiFinishReason, MonarchAiSourceKind, MonarchAiArtifactKind, MonarchAiEditProposalState, MonarchAiPlanStepState, MonarchAiMemoryAction, MonarchAiMessageFeedback, MonarchAiTrigger, MonarchAiConversationStatus, MonarchAiToolDecision, MonarchAiToolResult",
     "Requests and results: MonarchAiTransportRequest, MonarchAiToolResponse, MonarchAiResumeRequest, MonarchAiToolCallPatch, MonarchAiQueuedMessage, MonarchAiConversationError (static func isRetryable(code: String?) -> Bool)",
-    "Approval lifecycle: enum MonarchAiToolApprovalOutcome { case expired, timedOut, failed }, enum MonarchAiToolApprovalScope { case once, session, always }, enum MonarchAiPlanDecision { case pending, approved, rejected }; MonarchAiToolCallPart.approvalExpiresAt: String?, .approvalOutcome: MonarchAiToolApprovalOutcome?, .approvalScope: MonarchAiToolApprovalScope?; MonarchAiToolCallPatch.approvalExpiresAt, .approvalOutcome; MonarchAiToolResponse.scope, .outcome; MonarchAiPlanPart.id: String?, .decision: MonarchAiPlanDecision?"
+    "Approval lifecycle: enum MonarchAiToolApprovalOutcome { case expired, timedOut, failed }, enum MonarchAiToolApprovalScope { case once, session, always }, enum MonarchAiPlanDecision { case pending, approved, rejected }; MonarchAiToolCallPart.approvalExpiresAt: String?, .approvalOutcome: MonarchAiToolApprovalOutcome?, .approvalScope: MonarchAiToolApprovalScope?; MonarchAiToolCallPatch.approvalExpiresAt, .approvalOutcome; MonarchAiToolResponse.scope, .outcome; MonarchAiPlanPart.id: String?, .decision: MonarchAiPlanDecision?",
+    "Questions: MonarchAiPart.question(MonarchAiQuestionPart); MonarchAiQuestionPart { id, title, questions, state, answers; func answerText(_ answers: [MonarchAiQuestionAnswer], skipped: String = \"Skipped\") -> String; func answerText(for question: MonarchAiQuestionItem, in answers: [MonarchAiQuestionAnswer]) -> String? }, MonarchAiQuestionItem { id, prompt, kind, options, allowsOther, isRequired, placeholder }, MonarchAiQuestionOption { id, label, description }, MonarchAiQuestionAnswer { questionId, optionIds, text, isSkipped }, MonarchAiQuestionKind, MonarchAiQuestionState, MonarchAiQuestionResponse { questionId, answers, isSkipped, messages, conversationId }; MonarchAiConversationMessage.pendingQuestions"
   ],
   "options": [
     {
@@ -168,7 +172,9 @@
     "Releasing the conversation cancels the task that reads the stream.",
     "Decoding a part with an unknown type throws.",
     "approveTool with the scope session or always also approves later calls of the same tool in this conversation without asking, never a destructive one; reset forgets them. The scope is in the MonarchAiToolResponse, for the app to store always.",
-    "expireTool ends an approval nobody decided: the call becomes cancelled with its approvalOutcome, the response has isApproved false and the outcome, the reply goes on, and a late approveTool does nothing."
+    "expireTool ends an approval nobody decided: the call becomes cancelled with its approvalOutcome, the response has isApproved false and the outcome, the reply goes on, and a late approveTool does nothing.",
+    "A question part sent again with the same id replaces the first; a reply that is stopped or fails cancels a question that still waits.",
+    "answerQuestion and skipQuestion work once the reply that asked has ended. The answer continues the same reply through respondToQuestion when the transport has it, else goes to onQuestionResponse, else is sent as the next user message (\"question answer\" lines). Sending another message instead marks the open question skipped."
   ],
   "tests": [
     "MonarchAiConversationTests",

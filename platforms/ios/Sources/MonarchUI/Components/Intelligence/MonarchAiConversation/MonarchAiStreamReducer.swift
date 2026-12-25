@@ -30,6 +30,10 @@ enum MonarchAiStreamReducer {
             case .toolCall(var call) where call.state == .running:
                 call.state = end == .done && finishReason == .toolUse ? .awaitingResult : .cancelled
                 return .toolCall(call)
+            case .question(var question) where question.state == .pending && end != .done:
+                // A question nobody can answer any more: the reply was stopped or failed.
+                question.state = .cancelled
+                return .question(question)
             default:
                 return part
             }
@@ -86,6 +90,19 @@ enum MonarchAiStreamReducer {
                     merged.approvalScope = call.approvalScope ?? existing.approvalScope
                     return merged
                 }
+            } else if case .question(let question) = incoming,
+                let existing = message.parts.firstIndex(where: { part in
+                    if case .question(let other) = part { return other.id == question.id }
+                    return false
+                })
+            {
+                // A question sent again (more questions, or its answer echoed back) replaces the first.
+                var merged = question
+                if case .question(let old) = message.parts[existing] {
+                    merged.title = question.title ?? old.title
+                    merged.answers = question.answers ?? old.answers
+                }
+                message.parts[existing] = .question(merged)
             } else {
                 closeLastText(&message.parts)
                 message.parts.append(incoming)

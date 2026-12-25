@@ -65,6 +65,9 @@ public final class MonarchAiConversation {
     @ObservationIgnored public var onError: (@MainActor (MonarchAiConversationError) -> Void)?
     /// Called when a tool call is approved or denied, for transports that do not respond to tools.
     @ObservationIgnored public var onToolResponse: (@MainActor (MonarchAiToolResponse) -> Void)?
+    /// Called when the person answers or skips a question part, for transports that do not respond to
+    /// questions. With neither, the answer is sent as the next user message.
+    @ObservationIgnored public var onQuestionResponse: (@MainActor (MonarchAiQuestionResponse) -> Void)?
     /// Runs client-side tools: called for every call the model leaves in
     /// `awaitingResult`. Return the output, or throw to mark the call failed.
     /// Once every call has a result the reply continues. Without it, call
@@ -341,6 +344,78 @@ public final class MonarchAiConversation {
     public func denyTool(_ toolCallId: String, reason: String? = nil) {
         respond(toolCallId, isApproved: false, input: nil, reason: reason)
         pump()
+    }
+
+    // MARK: Questions
+
+    /// Answers a question part the assistant asked, with one entry per question; a question without
+    /// an entry counts as skipped. The part becomes answered and the reply goes on through the
+    /// transport's `respondToQuestion(_:)`; without it the answer goes to `onQuestionResponse`, or is
+    /// sent as the next user message. A question is answered once the reply that asked it has ended.
+    ///
+    /// - Parameters:
+    ///   - questionId: The id of the question part.
+    ///   - answers: The answers.
+    public func answerQuestion(_ questionId: String, _ answers: [MonarchAiQuestionAnswer]) {
+        respondToQuestion(questionId, answers: answers, isSkipped: false)
+        pump()
+    }
+
+    /// Skips a question part: it becomes skipped and the service is told so.
+    ///
+    /// - Parameter questionId: The id of the question part.
+    public func skipQuestion(_ questionId: String) {
+        respondToQuestion(questionId, answers: [], isSkipped: true)
+        pump()
+    }
+
+    private func respondToQuestion(_ questionId: String, answers: [MonarchAiQuestionAnswer], isSkipped: Bool) {
+        func question(in message: MonarchAiConversationMessage) -> MonarchAiQuestionPart? {
+            for part in message.parts {
+                if case .question(let question) = part, question.id == questionId { return question }
+            }
+            return nil
+        }
+        // A question is answered once the reply that asked it has ended.
+        if let draft = current?.draft, question(in: draft) != nil { return }
+        guard let owner = tree.visiblePath.first(where: { question(in: $0) != nil }),
+            var stored = tree.nodes[owner.id],
+            let part = question(in: stored),
+            part.state == .pending
+        else { return }
+        let given = part.questions.map { item in
+            isSkipped
+                ? MonarchAiQuestionAnswer(questionId: item.id, isSkipped: true)
+                : answers.first { $0.questionId == item.id }
+                    ?? MonarchAiQuestionAnswer(questionId: item.id, isSkipped: true)
+        }
+        var answered = part
+        answered.state = isSkipped ? .skipped : .answered
+        answered.answers = given
+        stored.parts = stored.parts.map { existing in
+            if case .question(let other) = existing, other.id == questionId { return .question(answered) }
+            return existing
+        }
+        tree.replace(stored)
+        publish()
+        let response = MonarchAiQuestionResponse(
+            questionId: questionId,
+            answers: isSkipped ? [] : given,
+            isSkipped: isSkipped,
+            messages: tree.visiblePath,
+            conversationId: conversationId
+        )
+        if transport.respondsToQuestions {
+            let transport = transport
+            run(into: stored.id, status: .streaming) { transport.respondToQuestion(response) }
+            return
+        }
+        if let onQuestionResponse {
+            onQuestionResponse(response)
+            return
+        }
+        // A plain chat service: the answer is the person's next message.
+        if !isSkipped { send(part.answerText(given, skipped: MonarchAiConversationStrings.questionSkipped)) }
     }
 
     /// Sends a client-side tool's result. Once every call of the reply has
@@ -717,14 +792,20 @@ public final class MonarchAiConversation {
         toolTasks = [:]
     }
 
-    /// Marks calls nobody will answer as cancelled, so the next request's history is consistent.
+    /// Marks calls nobody will answer as cancelled and open questions as skipped (the person wrote
+    /// something else instead), so the next request's history is consistent.
     private func dropAwaitingResults() {
-        for message in tree.visiblePath where message.toolCalls.contains(where: { $0.state == .awaitingResult }) {
+        for message in tree.visiblePath
+        where message.toolCalls.contains(where: { $0.state == .awaitingResult }) || !message.pendingQuestions.isEmpty {
             guard var stored = tree.nodes[message.id] else { continue }
             stored.parts = stored.parts.map { part in
                 if case .toolCall(var call) = part, call.state == .awaitingResult {
                     call.state = .cancelled
                     return .toolCall(call)
+                }
+                if case .question(var question) = part, question.state == .pending {
+                    question.state = .skipped
+                    return .question(question)
                 }
                 return part
             }
