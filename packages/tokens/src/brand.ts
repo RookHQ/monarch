@@ -66,7 +66,7 @@ export interface BrandAiCheck {
   readonly input: string;
   /** The AI colour used, as lowercase `#rrggbb`, or null when `input` was invalid. */
   readonly color: string | null;
-  /** False when `input` was not a hex colour; the Monarch purple is kept. */
+  /** False when `input` was not a hex colour; the Monarch AI ink is kept. */
   readonly valid: boolean;
   /**
    * The smallest perceptual distance (OKLab ΔE ×100) between the AI fill and
@@ -115,14 +115,14 @@ export interface DeriveThemeOptions {
    * outside Rook. Derived for all four themes with the accent's contrast
    * guarantees, and checked for distance from the accent and status colours:
    * `theme.ai.warnings` says when it is too close. An invalid value is
-   * ignored and the Monarch purple is kept. Default: none (Monarch purple).
+   * ignored and the Monarch AI ink is kept. Default: none (Monarch AI ink).
    */
   readonly ai?: string;
 }
 
 /**
  * The smallest OKLab distance (×100) the AI fill should keep from the accent
- * and status fills. The Monarch purple is held to the same floor against
+ * and status fills. The Monarch AI ink is held to the same floor against
  * every Rook product accent (ADR 0013).
  */
 export const AI_MIN_DISTANCE = 10;

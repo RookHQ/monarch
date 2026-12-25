@@ -140,7 +140,7 @@ export default {
           prop: 'badge',
           values: ['unread', 'working', 'number'],
           description:
-            'A dot, a moving ring (static under reduced motion), or a count (99+ above 99).',
+            'A dot, a small spinner (static under reduced motion), or a count (99+ above 99).',
         },
         {
           prop: 'showLabel',
@@ -203,7 +203,7 @@ export default {
     },
     theme: {
       items: [
-        'AI intent tokens: `--mn-color-ai-solid` (floating), `--mn-color-ai-subtle` and `--mn-color-ai-strong` (inline), `--mn-color-ai-thinking` for the working ring; the count uses danger tokens.',
+        'AI intent tokens: `--mn-color-ai-solid` (floating), `--mn-color-ai-subtle` and `--mn-color-ai-strong` (inline), `--mn-color-ai-strong` for the working spinner; the count uses danger tokens.',
         'Forced colours use ButtonFace / ButtonText and Highlight for badges.',
       ],
     },
