@@ -241,11 +241,57 @@ export default {
               part={{
                 type: 'plan',
                 steps: [
-                  { id: 's1', label: 'Collect last quarter’s figures', state: 'done' },
+                  {
+                    id: 's1',
+                    label: 'Collect last quarter’s figures',
+                    state: 'done',
+                    startedAt: '2026-03-02T10:00:00.000Z',
+                    endedAt: '2026-03-02T10:00:12.000Z',
+                    detail: '14 rows from the finance sheet',
+                  },
                   { id: 's2', label: 'Compare them with the forecast', state: 'active' },
                   { id: 's3', label: 'Draft a one-page summary', state: 'todo' },
                 ],
               }}
+              onPause={() => {}}
+              onStop={() => {}}
+            />
+          ),
+        },
+        {
+          title: 'Waiting for a go-ahead',
+          stack: true,
+          render: () => (
+            <AiPlan
+              decision="approved"
+              part={{
+                type: 'plan',
+                steps: [
+                  {
+                    id: 's1',
+                    label: 'Collect last quarter’s figures',
+                    state: 'done',
+                    startedAt: '2026-03-02T10:00:00.000Z',
+                    endedAt: '2026-03-02T10:00:12.000Z',
+                  },
+                  {
+                    id: 's2',
+                    label: 'Compare them with the forecast',
+                    state: 'done',
+                    startedAt: '2026-03-02T10:00:12.000Z',
+                    endedAt: '2026-03-02T10:00:41.000Z',
+                  },
+                  {
+                    id: 's3',
+                    label: 'Send the summary to the team',
+                    state: 'todo',
+                    awaitingApproval: true,
+                  },
+                ],
+              }}
+              onApproveStep={() => {}}
+              onRejectStep={() => {}}
+              onStop={() => {}}
             />
           ),
         },
