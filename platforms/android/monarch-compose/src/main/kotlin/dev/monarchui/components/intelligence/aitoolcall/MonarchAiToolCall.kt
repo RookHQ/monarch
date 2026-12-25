@@ -81,11 +81,12 @@ import java.text.NumberFormat
  * @param onExpandedChange called with the new state when the header is activated.
  * @param announcesChanges whether a change of state is announced. Turn it off when the thread already announces it.
  * @param maxValueLength the longest input or output shown before Show all, in characters. `0` shows everything.
- * @param icon an icon before the title, for example a wrench as a `MonarchIcon` with a `null` content description.
- * It takes the AI tool colour and is decorative. Monarch bundles no icons, so there is no default.
- * @param stateIcon an icon inside the state badge for a state. Decorative: the state is always a word too.
- * @param toggleIcon an icon at the start of the header, for example a chevron that points to the end. It turns a
- * quarter turn while expanded.
+ * @param icon the icon before the title: the wrench, as on the web. It takes the AI tool colour and is decorative;
+ * `null` draws none.
+ * @param stateIcon the icon inside the state badge for a state, as on the web: warning, clock, spinner, check,
+ * error, close and dash. Decorative: the state is always a word too. `null` draws none.
+ * @param toggleIcon the icon at the start of the header: a chevron that points to the end and turns a quarter turn
+ * while expanded. `null` draws none.
  * @param labels replacements for every built-in string.
  * @param compact shows the call on one line, as a chat message does: a check for a finished call, the tool's name in
  * a monospace face, then the state word and the duration.
@@ -102,9 +103,9 @@ public fun MonarchAiToolCall(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     announcesChanges: Boolean = true,
     maxValueLength: Int = MonarchAiToolCallTokens.DEFAULT_MAX_VALUE_LENGTH,
-    icon: (@Composable () -> Unit)? = null,
-    stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = null,
-    toggleIcon: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = MonarchDefaultIcons.Wrench,
+    stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = MonarchDefaultIcons.toolCallState,
+    toggleIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronRight,
     labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(),
     describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
     compact: Boolean = false,

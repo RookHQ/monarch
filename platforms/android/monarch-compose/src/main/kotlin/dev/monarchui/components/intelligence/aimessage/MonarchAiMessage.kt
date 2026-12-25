@@ -47,8 +47,11 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiFinishReaso
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiMessageFeedback
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
@@ -127,6 +130,16 @@ private typealias Tokens = MonarchAiMessageTokens
  * @param moreIcon the glyph of the button that opens [moreActions].
  * @param previousVersionIcon the icon of the previous-version button, mirrored for right to left.
  * @param nextVersionIcon the icon of the next-version button, mirrored for right to left.
+ * @param partsVariant how tool calls and plans are drawn. `Rich` uses the full components: a `MonarchAiToolCall`
+ * card with the tool in plain words, its state, its duration and the input and output on expand, and, with
+ * [onApprovePlan] or [onRejectPlan], a `MonarchAiPlan`. `Compact` keeps the one-line rows.
+ * @param toolLabels display names by tool name for the tool calls of the rich variant, such as
+ * `"search_documents" to "Search documents"`. Unlisted tools get a humanized name.
+ * @param describeTool builds the one-line summary of a tool call of the rich variant, for example from its input.
+ * Return `null` to keep the tool's label.
+ * @param onApprovePlan with this or [onRejectPlan], a plan part of the rich variant is a `MonarchAiPlan` with
+ * Approve and Reject. Called with the steps as the person left them and the plan part.
+ * @param onRejectPlan called by Reject on a plan, with the plan part.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -177,6 +190,11 @@ public fun MonarchAiMessage(
     moreIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.More,
     previousVersionIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronLeft,
     nextVersionIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronRight,
+    partsVariant: MonarchAiMessagePartsVariant = MonarchAiMessagePartsVariant.Rich,
+    toolLabels: Map<String, String> = emptyMap(),
+    describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
+    onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null,
+    onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -207,6 +225,11 @@ public fun MonarchAiMessage(
         uiRegistry = uiRegistry,
         onUiAction = onUiAction,
         editHunks = editHunks,
+        partsVariant = partsVariant,
+        toolLabels = toolLabels,
+        describeTool = describeTool,
+        onApprovePlan = onApprovePlan,
+        onRejectPlan = onRejectPlan,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued

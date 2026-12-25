@@ -5,7 +5,10 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposa
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFilePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
@@ -32,7 +35,15 @@ internal class AiMessagePartContext(
     val uiRegistry: MonarchAiUiRegistry? = null,
     val onUiAction: ((MonarchAiUiAction) -> Unit)? = null,
     val editHunks: ((MonarchAiEditProposalPart) -> List<MonarchAiEditHunk>?)? = null,
+    val partsVariant: MonarchAiMessagePartsVariant = MonarchAiMessagePartsVariant.Rich,
+    val toolLabels: Map<String, String> = emptyMap(),
+    val describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
+    val onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null,
+    val onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null,
 ) {
+    /** Whether tool calls and plans use the full components. */
+    val rich: Boolean get() = partsVariant == MonarchAiMessagePartsVariant.Rich
+
     /** The index of the first source part: the source list is shown there, once. */
     var firstSource: Int = -1
         private set

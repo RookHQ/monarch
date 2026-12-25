@@ -16,6 +16,7 @@ import dev.monarchui.components.intelligence.aiconfidencemeter.MonarchAiConfiden
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiMessageFeedback
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStepState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourceKind
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aidisclaimer.MonarchAiDisclaimerRisk
 import dev.monarchui.components.intelligence.aimentioncontext.MonarchAiMentionKind
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageAction
@@ -124,6 +125,20 @@ internal object MonarchDefaultIcons {
     val Monitor: @Composable () -> Unit = slot(MonarchGlyphs.Monitor)
     val Pointer: @Composable () -> Unit = slot(MonarchGlyphs.NearMe)
     val Keyboard: @Composable () -> Unit = slot(MonarchGlyphs.Keyboard)
+    val Wrench: @Composable () -> Unit = slot(MonarchGlyphs.Build)
+
+    /** The mark of a tool call state, as the web: warning, clock, spinner, check, error, close, dash. */
+    val toolCallState: @Composable (MonarchAiToolCallState) -> Unit = { state ->
+        when (state) {
+            MonarchAiToolCallState.PendingApproval -> Warning()
+            MonarchAiToolCallState.AwaitingResult -> Clock()
+            MonarchAiToolCallState.Running -> Spinner()
+            MonarchAiToolCallState.Succeeded -> Check()
+            MonarchAiToolCallState.Failed -> Error()
+            MonarchAiToolCallState.Denied -> Close()
+            MonarchAiToolCallState.Cancelled -> Dash()
+        }
+    }
     val Scroll: @Composable () -> Unit = slot(MonarchGlyphs.SwapVert)
     val KeyPress: @Composable () -> Unit = slot(MonarchGlyphs.KeyboardCommandKey)
     val Waveform: @Composable () -> Unit = slot(MonarchGlyphs.GraphicEq)

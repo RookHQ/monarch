@@ -8,9 +8,12 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiConversationMessage
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFinishReason
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStepState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTextPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanDecision
 import dev.monarchui.internal.MonarchSurfaceColors
 import dev.monarchui.internal.currentIcuTimeZone
 import dev.monarchui.theme.MonarchColors
@@ -72,6 +75,13 @@ internal object MonarchAiMessageTokens {
         message.finishReason?.takeIf {
             message.role == MonarchAiRole.Assistant && it in Notices && replyDone(message)
         }
+
+    /**
+     * The decision of a plan shown from history: a plan whose steps already moved was approved before this
+     * composition, as on the web. `null` leaves the decision to the card.
+     */
+    fun planDecision(part: MonarchAiPlanPart): MonarchAiPlanDecision? =
+        MonarchAiPlanDecision.Approved.takeIf { part.steps.any { it.state != MonarchAiPlanStepState.Todo } }
 
     /** Whether the person's message is still waiting to be sent. */
     fun queued(message: MonarchAiConversationMessage): Boolean =

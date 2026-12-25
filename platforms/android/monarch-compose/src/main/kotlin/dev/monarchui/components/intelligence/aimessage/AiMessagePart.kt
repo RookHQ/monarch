@@ -37,6 +37,7 @@ import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorKind
 import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessage
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiGenerativeUi
 import dev.monarchui.components.intelligence.aimemorychip.MonarchAiMemoryChip
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlan
 import dev.monarchui.components.intelligence.aireasoning.LocalMonarchAiReasoningQuiet
 import dev.monarchui.components.intelligence.aireasoning.MonarchAiReasoning
 import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceList
@@ -95,12 +96,7 @@ private fun AiMessageWorkPart(part: MonarchAiPart, context: AiMessagePartContext
                 onForget = context.onForgetMemory.takeIf { saved },
             )
         }
-        is MonarchAiPlanPart -> MonarchAiChainOfSteps(
-            steps = part.steps,
-            collapsible = false,
-            announces = false,
-            labels = context.labels.plan,
-        )
+        is MonarchAiPlanPart -> AiMessagePlan(part, context)
         is MonarchAiArtifactPart -> context.onOpenArtifact?.let { open ->
             MonarchAiArtifactCard(part = part, onOpen = open)
         }
@@ -137,12 +133,51 @@ private fun AiMessageToolCall(part: MonarchAiToolCallPart, context: AiMessagePar
             onAlwaysAllow = context.onAlwaysAllowTool,
             labels = context.labels.toolApproval,
         )
+    } else if (context.rich) {
+        // As the web: the name in plain words, the state as an icon and a word, the duration, the details on expand.
+        MonarchAiToolCall(
+            part = part,
+            toolLabels = context.toolLabels,
+            announcesChanges = context.announces,
+            labels = context.labels.toolCall,
+            describeTool = context.describeTool,
+        )
     } else {
         MonarchAiToolCall(
             part = part,
             toolLabels = mapOf(part.name to part.name),
+            icon = null,
+            stateIcon = null,
+            toggleIcon = null,
             labels = context.labels.toolCall,
             compact = true,
+        )
+    }
+}
+
+/**
+ * A plan: with a plan handler in the rich variant it is the plan card with Approve and Reject; otherwise its steps
+ * are read-only progress.
+ */
+@OptIn(ExperimentalMonarchApi::class)
+@Composable
+private fun AiMessagePlan(part: MonarchAiPlanPart, context: AiMessagePartContext) {
+    val approve = context.onApprovePlan
+    val reject = context.onRejectPlan
+    if (context.rich && (approve != null || reject != null)) {
+        MonarchAiPlan(
+            part = part,
+            decision = MonarchAiMessageTokens.planDecision(part),
+            labels = context.labels.planCard,
+            onReject = { reject?.invoke(part) },
+            onApprove = { steps -> approve?.invoke(steps, part) },
+        )
+    } else {
+        MonarchAiChainOfSteps(
+            steps = part.steps,
+            collapsible = false,
+            announces = false,
+            labels = context.labels.plan,
         )
     }
 }
