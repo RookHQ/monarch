@@ -3297,7 +3297,7 @@ enum ParityFixtures {
         webExample: "Trigger and popover",
         exampleTitle: "Trigger and popover",
         texts: ["Background tasks", "2 running", "1 needs you"],
-        tones: ["accent", "warning"],
+        tones: ["neutral", "warning"],
         symbols: ["cpu"],
         actions: [
             ParityFixture.Action(label: "Background tasks2 running1 needs you", variant: "secondary", size: "sm")
@@ -3567,8 +3567,8 @@ enum ParityFixtures {
         tones: ["warning"],
         symbols: ["clock", "arrow.clockwise", "plus"],
         actions: [
-            ParityFixture.Action(label: "Try again", variant: "primary", size: "sm"),
-            ParityFixture.Action(label: "New conversation", variant: "secondary", size: "sm")
+            ParityFixture.Action(label: "Try again", variant: "secondary", size: "sm"),
+            ParityFixture.Action(label: "New conversation", variant: "ghost", size: "sm")
         ]
     )
 
@@ -3831,7 +3831,7 @@ enum ParityFixtures {
         id: "ai-message",
         webExample: "Assistant answer with reasoning, tool, sources and file",
         exampleTitle: "Assistant answer with reasoning, tool, sources and file",
-        texts: ["Assistant", "Writing assistant", "Thought for 3s", "Search documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "Sources", "Weekly meeting notes", "1", "agenda.pdf", "46.9 kB", "2 / 2"],
+        texts: ["Assistant", "Writing assistant", "Thought for 3s", "Search documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "1", "Sources", "Weekly meeting notes", "agenda.pdf", "46.9 kB", "2 / 2"],
         tones: [],
         symbols: ["cpu", "chevron.right", "chevron.right", "wrench", "checkmark", "chevron.right", "chevron.right", "doc.on.doc", "arrow.clockwise"],
         actions: [

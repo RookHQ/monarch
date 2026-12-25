@@ -129,7 +129,7 @@ describe('AiErrorMessage', () => {
     expect(buttons).toEqual(['Try again', 'Edit message', 'Switch model', 'New conversation']);
     expect(screen.getByRole('button', { name: 'Try again' })).toHaveAttribute(
       'data-variant',
-      'primary',
+      'secondary',
     );
     await user.tab();
     expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus();
@@ -164,7 +164,7 @@ describe('AiErrorMessage', () => {
       'Summarize and continue',
       'Try again',
     ]);
-    expect(buttons[0]).toHaveAttribute('data-variant', 'primary');
+    expect(buttons[0]).toHaveAttribute('data-variant', 'secondary');
   });
 
   it('offers Summarize only for context-overflow', () => {

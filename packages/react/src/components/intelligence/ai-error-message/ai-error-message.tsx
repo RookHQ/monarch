@@ -333,7 +333,7 @@ export const AiErrorMessage = forwardRef<HTMLDivElement, AiErrorMessageProps>(
                   <Button
                     key={id}
                     size="sm"
-                    variant={i === 0 ? 'primary' : 'secondary'}
+                    variant={i === 0 ? 'secondary' : 'ghost'}
                     leadingIcon={icons[id]}
                     disabled={isRetry && waiting}
                     loading={isRetry && retrying}

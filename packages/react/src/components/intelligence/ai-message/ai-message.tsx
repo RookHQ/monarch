@@ -1175,6 +1175,30 @@ export const AiMessageView = memo(
       return renderDefault(part, index);
     });
 
+    // A citation belongs to the last text before it, even with other parts in
+    // between: the markers join that text's last line.
+    const cites = new Map<number, ReactNode[]>();
+    const moved = new Set<number>();
+    let citedText = -1;
+    message.parts.forEach((part, i) => {
+      if (part.type === 'text' && customs[i] === undefined) citedText = i;
+      else if (part.type === 'citation' && content[i] !== null && citedText >= 0) {
+        cites.set(citedText, [...(cites.get(citedText) ?? []), content[i]]);
+        moved.add(i);
+      }
+    });
+    const flow = content.flatMap((node, i) => {
+      if (moved.has(i)) return [];
+      const markers = cites.get(i);
+      if (!markers) return [node];
+      return [
+        <div key={`cited-${i}`} className="mn-ai-message__cited">
+          {node}
+          {markers}
+        </div>,
+      ];
+    });
+
     const branch = message.branch && message.branch.count > 1 ? message.branch : undefined;
 
     const copyHandler =
@@ -1246,11 +1270,6 @@ export const AiMessageView = memo(
                 fallback="icon"
                 icon={<BotGlyph />}
               />
-              {agent?.avatar ? (
-                <span className="mn-ai-message__badge" aria-hidden>
-                  <BotGlyph />
-                </span>
-              ) : null}
             </span>
             <span className="mn-ai-message__name">{name}</span>
             {agent?.role ? <span className="mn-ai-message__agent-role">{agent.role}</span> : null}
@@ -1267,7 +1286,7 @@ export const AiMessageView = memo(
         ) : (
           <div className="mn-ai-message__body">
             <span className="mn-visually-hidden">{prefix} </span>
-            {content}
+            {flow}
             {isAssistant && replyDone && isAiFinishNoticeReason(message.finishReason) ? (
               <p className="mn-ai-message__finish" data-reason={message.finishReason}>
                 <WarningGlyph className="mn-ai-message__finish-icon" aria-hidden />

@@ -26,7 +26,7 @@ from WCAG but must reach 2.5:1 and is never the only state cue.
 | `success` | 4.52             | 4.94            | 5.07             | 4.79            | 4.41                |
 | `warning` | 10.38            | 4.91            | 5.04             | 4.82            | 1.80                |
 | `info`    | 4.60             | 5.08            | 5.21             | 4.87            | 4.49                |
-| `ai`      | 4.54             | 5.38            | 5.51             | 4.96            | 4.42                |
+| `ai`      | 16.71            | 16.29           | 16.71            | 15.05           | 16.29               |
 
 ## dark (text 4.5:1, UI 3:1)
 
@@ -44,7 +44,7 @@ from WCAG but must reach 2.5:1 and is never the only state cue.
 | `success` | 4.52             | 6.98            | 6.48             | 5.30            | 4.24                |
 | `warning` | 10.38            | 10.38           | 9.63             | 7.62            | 10.38               |
 | `info`    | 4.60             | 6.90            | 6.40             | 5.36            | 4.16                |
-| `ai`      | 4.54             | 6.11            | 5.67             | 5.22            | 4.23                |
+| `ai`      | 16.69            | 11.70           | 10.85            | 8.64            | 16.69               |
 
 Elevation: relative luminance canvas 0.48 < surface 0.91 < raised 1.45.
 
@@ -64,7 +64,7 @@ Elevation: relative luminance canvas 0.48 < surface 0.91 < raised 1.45.
 | `success` | 7.25             | 7.87            | 7.87             | 7.52            | 7.25                |
 | `warning` | 7.04             | 8.01            | 8.01             | 7.69            | 7.04                |
 | `info`    | 7.14             | 7.93            | 7.93             | 7.49            | 7.14                |
-| `ai`      | 7.02             | 8.48            | 8.48             | 7.74            | 7.02                |
+| `ai`      | 16.71            | 16.71           | 16.71            | 15.05           | 16.71               |
 
 ## hc-dark (text 7:1, UI 4.5:1)
 
@@ -82,7 +82,7 @@ Elevation: relative luminance canvas 0.48 < surface 0.91 < raised 1.45.
 | `success` | 7.14             | 10.30           | 10.30            | 8.26            | 7.82                |
 | `warning` | 10.38            | 11.38           | 11.38            | 8.97            | 11.38               |
 | `info`    | 7.05             | 9.87            | 9.87             | 8.01            | 7.73                |
-| `ai`      | 7.04             | 9.06            | 9.06             | 7.79            | 7.71                |
+| `ai`      | 16.69            | 12.81           | 12.81            | 10.85           | 18.29               |
 
 ## Product accents
 

@@ -95,6 +95,22 @@ describe('useKeyboardInset', () => {
     expect(box.style.getPropertyValue(KEYBOARD_INSET_VAR)).toBe('120px');
   });
 
+  it('never reads an element further down the page as a covered one', async () => {
+    const viewport = fakeViewport(window.innerHeight);
+    install(viewport);
+    const { getByTestId, rerender } = render(<Box mode="box" enabled={false} />);
+    const box = getByTestId('box');
+    vi.spyOn(box, 'getBoundingClientRect').mockImplementation(() => ({ bottom: 8800 }) as DOMRect);
+    // No keyboard: the element is only below the fold.
+    rerender(<Box mode="box" />);
+    expect(box.style.getPropertyValue(KEYBOARD_INSET_VAR)).toBe('');
+    // A 300px keyboard covers 300px of it, however far it runs.
+    viewport.height = window.innerHeight - 300;
+    viewport.dispatchEvent(new Event('resize'));
+    await frame();
+    expect(box.style.getPropertyValue(KEYBOARD_INSET_VAR)).toBe('300px');
+  });
+
   it('does nothing without visualViewport', () => {
     install(null);
     const { getByTestId } = render(<Box mode="viewport" />);

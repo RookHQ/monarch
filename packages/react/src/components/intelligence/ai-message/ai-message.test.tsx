@@ -70,9 +70,9 @@ describe('AiMessageView', () => {
     expect(order).toEqual([
       'mn-ai-message__thinking',
       'mn-ai-message__text',
+      'mn-ai-message__cite',
       'mn-ai-message__tool-call',
       'mn-ai-message__source-list',
-      'mn-ai-message__cite',
       'mn-ai-message__file',
     ]);
     // None of the compact rows is left.
@@ -224,9 +224,9 @@ describe('AiMessageView', () => {
     expect(order).toEqual([
       'mn-ai-message__reasoning',
       'mn-ai-message__text',
+      'mn-ai-message__citation',
       'mn-ai-message__tool',
       'mn-ai-message__sources',
-      'mn-ai-message__citation',
       'mn-ai-message__file',
     ]);
     expect(screen.getByText('Here is the summary.')).toBeInTheDocument();
@@ -524,7 +524,7 @@ describe('AiMessageView', () => {
     expect(renderPart.mock.calls.length).toBeGreaterThan(calls);
   });
 
-  it('uses the avatar image with a bot badge, and takes translated strings', () => {
+  it('uses the avatar image without a badge over it, and takes translated strings', () => {
     render(
       <AiMessageView
         message={assistant([{ type: 'text', text: 'Hola', state: 'done' }], {
@@ -533,7 +533,7 @@ describe('AiMessageView', () => {
         messages={{ assistantSaid: 'El asistente dijo:' }}
       />,
     );
-    expect(document.querySelector('.mn-ai-message__badge')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('.mn-ai-message__badge')).toBeNull();
     expect(screen.getByText('El asistente dijo:')).toBeInTheDocument();
     expect(document.querySelector('time')).toHaveAttribute('datetime', T);
   });

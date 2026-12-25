@@ -263,7 +263,7 @@ export function themeDecls(resolved: ResolvedTheme): Decls {
     ...NEUTRAL_ROLES.map((r) => [`--mn-color-${r}`, toCss(n[r])] as const),
     ...INTENT_IDS.flatMap((id) => intentDecls(id, resolved.intents[id])),
     ['--mn-color-text-link', 'var(--mn-color-accent-strong)'],
-    ...aiDecls(theme),
+    ...aiDecls(),
     [
       '--mn-color-focus-ring',
       theme.contrast === 'more' ? 'var(--mn-color-text-default)' : 'var(--mn-color-accent-strong)',
@@ -286,7 +286,7 @@ export function themeDecls(resolved: ResolvedTheme): Decls {
 function aiDecls(): Decls {
   return [
     ['--mn-color-ai-thinking', 'var(--mn-color-ai-subtle)'],
-    ['--mn-color-ai-tool', 'var(--mn-color-info-strong)'],
+    ['--mn-color-ai-tool', 'var(--mn-color-text-muted)'],
     ['--mn-color-ai-citation', 'var(--mn-color-ai-strong)'],
     ['--mn-color-ai-diff-add', 'var(--mn-color-success-subtle)'],
     ['--mn-color-ai-diff-add-strong', 'var(--mn-color-success-strong)'],

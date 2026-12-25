@@ -3773,7 +3773,7 @@ internal object ParityFixtures {
         webExample = "Trigger and popover",
         exampleTitle = "Trigger and popover",
         texts = listOf("Background tasks", "2 running", "1 needs you"),
-        tones = listOf("accent", "warning"),
+        tones = listOf("neutral", "warning"),
         glyphs = listOf("smart_toy"),
         actions = listOf(
             ParityFixture.Action(label = "Background tasks2 running1 needs you", variant = "secondary", size = "sm"),
@@ -4077,8 +4077,8 @@ internal object ParityFixtures {
         tones = listOf("warning"),
         glyphs = listOf("schedule", "refresh", "add"),
         actions = listOf(
-            ParityFixture.Action(label = "Try again", variant = "primary", size = "sm"),
-            ParityFixture.Action(label = "New conversation", variant = "secondary", size = "sm"),
+            ParityFixture.Action(label = "Try again", variant = "secondary", size = "sm"),
+            ParityFixture.Action(label = "New conversation", variant = "ghost", size = "sm"),
         ),
     )
     }
@@ -4379,7 +4379,7 @@ internal object ParityFixtures {
         id = "ai-message",
         webExample = "Assistant answer with reasoning, tool, sources and file",
         exampleTitle = "Assistant answer with reasoning, tool, sources and file",
-        texts = listOf("Assistant", "Writing assistant", "Thought for 3s", "Search documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "Sources", "Weekly meeting notes", "1", "agenda.pdf", "46.9 kB", "2 / 2"),
+        texts = listOf("Assistant", "Writing assistant", "Thought for 3s", "Search documents", "Done", "2s", "The team agreed on the launch date.", "Confirm the venue", "Share the agenda", "Book a review", "1", "Sources", "Weekly meeting notes", "agenda.pdf", "46.9 kB", "2 / 2"),
         tones = emptyList(),
         glyphs = listOf("smart_toy", "keyboard_arrow_right", "keyboard_arrow_right", "build", "check", "keyboard_arrow_right", "keyboard_arrow_right", "content_copy", "refresh"),
         actions = listOf(
