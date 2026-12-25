@@ -1,22 +1,20 @@
 import { useState } from 'react';
 import { AiQuestion, type AiQuestionAnswer, type AiQuestionPart } from '@rookcom/monarch-react/ai';
 import type { ComponentDocs } from '../../../internal/component-docs.js';
+// The scenario of the primary example, shared with iOS and Android (CROSS-PLATFORM.md section 8).
+import fixture from './ai-question.fixture.json';
 
 const ONE: AiQuestionPart = {
   type: 'question',
-  id: 'q1',
-  title: 'Before I draft the update',
+  id: fixture.data.id,
+  title: fixture.data.title,
   state: 'pending',
   questions: [
     {
-      id: 'audience',
-      prompt: 'Who is the update for?',
+      id: fixture.data.question.id,
+      prompt: fixture.data.question.prompt,
       kind: 'single',
-      options: [
-        { id: 'team', label: 'The whole team' },
-        { id: 'leads', label: 'Team leads only' },
-        { id: 'client', label: 'The client' },
-      ],
+      options: fixture.data.question.options,
     },
   ],
 };

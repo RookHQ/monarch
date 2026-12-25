@@ -5,38 +5,10 @@ import {
   type AiPart,
 } from '@rookcom/monarch-react/ai';
 import type { ComponentDocs } from '../../../internal/component-docs.js';
+// The scenario of the primary example, shared with iOS and Android (CROSS-PLATFORM.md section 8).
+import fixture from './ai-activity-trace.fixture.json';
 
-const DONE: AiActivityItem[] = [
-  {
-    kind: 'reasoning',
-    id: 'r1',
-    text: 'The question is about last quarter, so start with the report and the forecast.',
-    durationMs: 4000,
-  },
-  { kind: 'search', id: 's1', query: 'Q3 revenue report', sourceCount: 8, durationMs: 6000 },
-  {
-    kind: 'step',
-    id: 'p1',
-    label: 'Read the two newest reports',
-    detail: '14 pages',
-    durationMs: 18000,
-  },
-  {
-    kind: 'edit',
-    id: 'e1',
-    path: 'docs/launch/summary.md',
-    additions: 12,
-    deletions: 3,
-    durationMs: 9000,
-  },
-  {
-    kind: 'tool',
-    id: 't1',
-    name: 'send_summary',
-    label: 'Sent the summary to the team',
-    durationMs: 5000,
-  },
-];
+const DONE = fixture.data.items as AiActivityItem[];
 
 const WORKING: AiActivityItem[] = [
   DONE[0] as AiActivityItem,
@@ -173,7 +145,12 @@ export default {
           stack: true,
           render: () => <AiActivityTrace items={DONE} defaultOpen />,
         },
-        { title: 'Working', stack: true, render: () => <AiActivityTrace items={WORKING} /> },
+        {
+          title: 'Working',
+          stack: true,
+          // Closed: the summary line names the step in progress.
+          render: () => <AiActivityTrace items={WORKING} />,
+        },
         {
           title: 'From a message’s parts',
           stack: true,
