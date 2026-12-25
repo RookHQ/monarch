@@ -112,6 +112,18 @@ enum MonarchAiMessageTokens {
         handlesApproval && call.state == .pendingApproval
     }
 
+    /// Whether a plan is drawn as a plan to review: in the rich variant, when the app handles the decision.
+    static func reviewsPlan(variant: MonarchAiMessagePartsVariant, handlesPlan: Bool) -> Bool {
+        variant == .rich && handlesPlan
+    }
+
+    /// The decision a plan is shown with: the part's own, else approved once a
+    /// step has moved (history), else `nil`, which lets the plan keep its own.
+    static func planDecision(_ plan: MonarchAiPlanPart) -> MonarchAiPlanDecision? {
+        if let decision = plan.decision { return decision }
+        return plan.steps.contains { $0.state != .todo } ? .approved : nil
+    }
+
     /// The finish notice of a finished assistant reply that was cut short, filtered or refused, or `nil`.
     static func finishNotice(_ message: MonarchAiConversationMessage, labels: MonarchAiMessageLabels) -> String? {
         guard message.role == .assistant, isReplyDone(message), let reason = message.finishReason else { return nil }

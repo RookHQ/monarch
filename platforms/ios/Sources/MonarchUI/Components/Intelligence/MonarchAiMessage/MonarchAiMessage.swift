@@ -20,15 +20,19 @@ import SwiftUI
 ///
 /// It renders ``MonarchAiConversationMessage`` with the Monarch AI
 /// components: ``MonarchAiStreamingText`` for text, ``MonarchAiReasoning``,
-/// ``MonarchAiToolCall`` (or ``MonarchAiToolApproval`` for a call that waits
-/// for approval when `onApproveTool` or `onDenyTool` is set),
+/// ``MonarchAiToolCall`` with the tool in plain words ("Search documents",
+/// never the raw tool id as the title), or ``MonarchAiToolApproval`` for a
+/// call that waits for approval when `onApproveTool` or `onDenyTool` is set,
 /// ``MonarchAiSourceList`` where the first source stands, a
 /// ``MonarchAiCitation`` marker for each citation, ``MonarchAttachmentChip``
-/// for files, ``MonarchAiChainOfSteps`` for a plan, ``MonarchAiMemoryChip``,
+/// for files, ``MonarchAiChainOfSteps`` for a plan (or ``MonarchAiPlan`` with
+/// Approve and Reject when `onApprovePlan` or `onRejectPlan` is set),
+/// ``MonarchAiMemoryChip``,
 /// ``MonarchAiArtifactCard`` when `onOpenArtifact` is set, and
 /// ``MonarchAiErrorMessage`` with Retry and Resume. Generative UI and edit
 /// proposals need the app's own views, so they are drawn by `part` and left
-/// out without it.
+/// out without it. `partsVariant: .compact` keeps a tool call to one line and
+/// a plan to its read-only steps, for dense places.
 ///
 /// An assistant message has a header with the agent's avatar, name, role and
 /// time. The person's message is a bubble at the trailing edge; a system
@@ -55,6 +59,8 @@ import SwiftUI
     private let isCopyable: Bool
     private let isShareable: Bool
     private let announces: Bool
+    private let partsVariant: MonarchAiMessagePartsVariant
+    private let toolLabels: [String: String]
     private let labels: MonarchAiMessageLabels
     private let onCopy: (@MainActor (String) -> Void)?
     private let onRegenerate: (@MainActor () -> Void)?
@@ -66,6 +72,9 @@ import SwiftUI
     private let onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)?
     private let onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)?
     private let onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)?
+    private let describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)?
+    private let onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)?
+    private let onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)?
     private let onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)?
     private let onForgetMemory: (@MainActor (_ id: String) -> Void)?
     private let onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)?
@@ -96,6 +105,8 @@ import SwiftUI
     ///   - isCopyable: Shows Copy when the message has text.
     ///   - isShareable: Shows Share.
     ///   - announces: Whether streaming text and errors are announced. Turn off when the conversation announces.
+    ///   - partsVariant: Draws tool calls and plans with the full components, or as one-line rows.
+    ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied text after each copy.
     ///   - onRegenerate: Shows Regenerate on an assistant message.
@@ -107,6 +118,9 @@ import SwiftUI
     ///   - onApproveTool: Approves a tool call, with the edited input or `nil`. Shows approvals.
     ///   - onDenyTool: Denies a tool call, with the reason or `nil`. Shows approvals.
     ///   - onAlwaysAllowTool: Always allows the tool by name, from the approval.
+    ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
+    ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
+    ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
     ///   - onEditMemory: Edits a memory by id.
     ///   - onForgetMemory: Forgets a memory by id.
     ///   - onOpenArtifact: Opens an artifact. Shows artifact cards.
@@ -125,6 +139,8 @@ import SwiftUI
         isCopyable: Bool = true,
         isShareable: Bool = false,
         announces: Bool = true,
+        partsVariant: MonarchAiMessagePartsVariant = .rich,
+        toolLabels: [String: String] = [:],
         labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
         onRegenerate: (@MainActor () -> Void)? = nil,
@@ -136,6 +152,9 @@ import SwiftUI
         onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)? = nil,
         onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)? = nil,
         onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)? = nil,
+        describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
+        onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
+        onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
         onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil,
         onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil,
         onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil,
@@ -154,6 +173,8 @@ import SwiftUI
         self.isCopyable = isCopyable
         self.isShareable = isShareable
         self.announces = announces
+        self.partsVariant = partsVariant
+        self.toolLabels = toolLabels
         self.labels = labels
         self.onCopy = onCopy
         self.onRegenerate = onRegenerate
@@ -165,6 +186,9 @@ import SwiftUI
         self.onApproveTool = onApproveTool
         self.onDenyTool = onDenyTool
         self.onAlwaysAllowTool = onAlwaysAllowTool
+        self.describeTool = describeTool
+        self.onApprovePlan = onApprovePlan
+        self.onRejectPlan = onRejectPlan
         self.onEditMemory = onEditMemory
         self.onForgetMemory = onForgetMemory
         self.onOpenArtifact = onOpenArtifact
@@ -341,8 +365,8 @@ import SwiftUI
         return { source in onOpenSource(MonarchAiSourceListItem(source)) }
     }
 
-    /// A tool call inside a message, as the web writes it: one quiet row with the state mark, the tool's own name
-    /// in code type, the state and the time it took. The full card with the input and output is MonarchAiToolCall.
+    /// A tool call in the compact variant, as the web writes it: one quiet row with the state mark, the tool's own
+    /// name in code type, the state and the time it took. The rich variant draws the full MonarchAiToolCall card.
     private func toolRow(_ call: MonarchAiToolCallPart) -> some View {
         let look = MonarchAiToolCallTokens.stateLook(call.state)
         let stateName = MonarchAiToolCallTokens.stateName(call.state, labels: labels.toolCall)
@@ -412,6 +436,14 @@ import SwiftUI
                     onDeny: { reason in onDenyTool?(call.id, reason) },
                     onApprove: { input in onApproveTool?(call.id, input) }
                 )
+            } else if partsVariant == .rich {
+                MonarchAiToolCall(
+                    call,
+                    toolLabels: toolLabels,
+                    announcesChanges: announces,
+                    labels: labels.toolCall,
+                    describeTool: describeTool
+                )
             } else {
                 toolRow(call)
             }
@@ -449,12 +481,23 @@ import SwiftUI
                 onForget: onForgetMemory
             )
         case .plan(let plan):
-            MonarchAiChainOfSteps(
-                plan.steps,
-                isCollapsible: false,
-                announces: false,
-                labels: MonarchAiChainOfStepsLabels(label: labels.plan ?? MonarchAiMessageStrings.plan)
-            )
+            if Tokens.reviewsPlan(variant: partsVariant, handlesPlan: onApprovePlan != nil || onRejectPlan != nil) {
+                MonarchAiPlan(
+                    plan,
+                    decision: Tokens.planDecision(plan),
+                    labels: labels.planReview,
+                    onReject: { onRejectPlan?(plan) },
+                    onApprove: { steps in onApprovePlan?(steps, plan) }
+                )
+            } else {
+                // Progress, not a request: without plan handlers the steps are read-only.
+                MonarchAiChainOfSteps(
+                    plan.steps,
+                    isCollapsible: false,
+                    announces: false,
+                    labels: MonarchAiChainOfStepsLabels(label: labels.plan ?? MonarchAiMessageStrings.plan)
+                )
+            }
         case .artifact(let artifact):
             if let onOpenArtifact {
                 MonarchAiArtifactCard(artifact.title, kind: artifact.kind, version: artifact.version) {
@@ -572,6 +615,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///   - isCopyable: Shows Copy when the message has text.
     ///   - isShareable: Shows Share.
     ///   - announces: Whether streaming text and errors are announced. Turn off when the conversation announces.
+    ///   - partsVariant: Draws tool calls and plans with the full components, or as one-line rows.
+    ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied text after each copy.
     ///   - onRegenerate: Shows Regenerate on an assistant message.
@@ -583,6 +628,9 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///   - onApproveTool: Approves a tool call, with the edited input or `nil`. Shows approvals.
     ///   - onDenyTool: Denies a tool call, with the reason or `nil`. Shows approvals.
     ///   - onAlwaysAllowTool: Always allows the tool by name, from the approval.
+    ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
+    ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
+    ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
     ///   - onEditMemory: Edits a memory by id.
     ///   - onForgetMemory: Forgets a memory by id.
     ///   - onOpenArtifact: Opens an artifact. Shows artifact cards.
@@ -599,6 +647,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         isCopyable: Bool = true,
         isShareable: Bool = false,
         announces: Bool = true,
+        partsVariant: MonarchAiMessagePartsVariant = .rich,
+        toolLabels: [String: String] = [:],
         labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
         onRegenerate: (@MainActor () -> Void)? = nil,
@@ -610,6 +660,9 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)? = nil,
         onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)? = nil,
         onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)? = nil,
+        describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
+        onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
+        onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
         onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil,
         onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil,
         onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil,
@@ -627,6 +680,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             isCopyable: isCopyable,
             isShareable: isShareable,
             announces: announces,
+            partsVariant: partsVariant,
+            toolLabels: toolLabels,
             labels: labels,
             onCopy: onCopy,
             onRegenerate: onRegenerate,
@@ -638,6 +693,9 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             onApproveTool: onApproveTool,
             onDenyTool: onDenyTool,
             onAlwaysAllowTool: onAlwaysAllowTool,
+            describeTool: describeTool,
+            onApprovePlan: onApprovePlan,
+            onRejectPlan: onRejectPlan,
             onEditMemory: onEditMemory,
             onForgetMemory: onForgetMemory,
             onOpenArtifact: onOpenArtifact,
@@ -668,7 +726,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
                         role: .assistant,
                         parts: [
                             .reasoning(MonarchAiReasoningPart(text: "Check the ledger.", durationMs: 2_000)),
-                            .toolCall(MonarchAiToolCallPart(id: "t1", name: "searchInvoices", state: .succeeded)),
+                            .toolCall(MonarchAiToolCallPart(id: "t1", name: "search_invoices", state: .succeeded)),
                             .text(MonarchAiTextPart(text: "Two invoices are overdue.")),
                             .source(MonarchAiSourcePart(id: "s1", title: "Ledger", kind: .record)),
                             .citation(MonarchAiCitationPart(id: "c1", sourceId: "s1")),

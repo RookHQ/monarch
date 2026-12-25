@@ -13,7 +13,7 @@ enum MonarchAiToolCallTokens {
     /// The width of the card's border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The default tool symbol.
-    static let toolSymbol = "wrench.and.screwdriver"
+    static let toolSymbol = "wrench"
     /// The symbol before the error line.
     static let errorSymbol = "exclamationmark.octagon"
     /// The card fill.
@@ -35,7 +35,7 @@ enum MonarchAiToolCallTokens {
         case .pendingApproval: (.warning, "exclamationmark.triangle")
         case .awaitingResult: (.neutral, "clock")
         case .running: (.info, "arrow.triangle.2.circlepath")
-        case .succeeded: (.success, "checkmark.circle")
+        case .succeeded: (.success, "checkmark")
         case .failed: (.danger, "xmark.octagon")
         case .denied: (.neutral, "xmark.circle")
         case .cancelled: (.neutral, "minus.circle")

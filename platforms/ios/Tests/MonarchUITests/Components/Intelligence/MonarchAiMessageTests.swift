@@ -144,6 +144,44 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 onResume: {}
             )
         },
+        Fixture("compact: a one-line tool row and read-only steps") {
+            utcTime(
+                MonarchAiMessage(
+                    message(
+                        .assistant,
+                        [
+                            answer.parts[1],
+                            .plan(MonarchAiPlanPart(steps: [MonarchAiPlanStep(id: "1", label: "Find invoices")])),
+                        ]
+                    ),
+                    partsVariant: .compact,
+                    onApprovePlan: { _, _ in }
+                )
+            )
+        },
+        Fixture("a plan to approve or reject, tool labels") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        answer.parts[1],
+                        .plan(
+                            MonarchAiPlanPart(
+                                id: "p1",
+                                steps: [
+                                    MonarchAiPlanStep(id: "1", label: "Find invoices"),
+                                    MonarchAiPlanStep(id: "2", label: "Draft reminders"),
+                                ]
+                            )
+                        ),
+                    ]
+                ),
+                toolLabels: ["searchInvoices": "Look up invoices"],
+                describeTool: { _ in nil },
+                onApprovePlan: { _, _ in },
+                onRejectPlan: { _ in }
+            )
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(
@@ -228,6 +266,44 @@ struct MonarchAiMessageTests {
         #expect(Tokens.showsApproval(waiting, handlesApproval: true))
         #expect(!Tokens.showsApproval(waiting, handlesApproval: false))
         #expect(!Tokens.showsApproval(running, handlesApproval: true))
+    }
+
+    @Test("A plan is reviewed only in the rich variant with a handler; a started plan counts as approved")
+    func plan() {
+        #expect(Tokens.reviewsPlan(variant: .rich, handlesPlan: true))
+        #expect(!Tokens.reviewsPlan(variant: .rich, handlesPlan: false))
+        #expect(!Tokens.reviewsPlan(variant: .compact, handlesPlan: true))
+        let todo = MonarchAiPlanStep(id: "1", label: "Find invoices")
+        let done = MonarchAiPlanStep(id: "2", label: "Draft reminders", state: .done)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo])) == nil)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo, done])) == .approved)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo, done], decision: .rejected)) == .rejected)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo], decision: .pending)) == .pending)
+    }
+
+    @Test("A plan part keeps its id and decision through the web JSON")
+    func planJSON() throws {
+        let json = #"{"type":"plan","id":"p1","steps":[{"id":"1","label":"Find","state":"todo"}],"decision":"pending"}"#
+        let part = try JSONDecoder().decode(MonarchAiPart.self, from: Data(json.utf8))
+        guard case .plan(let plan) = part else {
+            Issue.record("not a plan")
+            return
+        }
+        #expect(plan.id == "p1")
+        #expect(plan.decision == .pending)
+        let old = try JSONDecoder().decode(MonarchAiPart.self, from: Data(#"{"type":"plan","steps":[]}"#.utf8))
+        #expect(old == .plan(MonarchAiPlanPart(steps: [])))
+    }
+
+    @Test("A tool call in a message is named in plain words, never by its raw id")
+    func toolTitle() {
+        let label = MonarchAiToolCallTokens.toolLabel("search_documents", toolLabels: [:])
+        #expect(label == "Search documents")
+        #expect(
+            MonarchAiToolCallTokens.toolLabel("search_documents", toolLabels: ["search_documents": "Find"]) == "Find"
+        )
+        #expect(MonarchAiToolCallTokens.toolSymbol == "wrench")
+        #expect(MonarchAiToolCallTokens.stateLook(.succeeded).symbol == "checkmark")
     }
 
     @Test("A finish notice follows a finished assistant reply cut short, filtered or refused")
