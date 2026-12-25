@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
  * @property announcement announced when another call comes into view, from the position, the count and the title.
  * Default "Approval 2 of 3: Send email".
  * @property approval the strings of each `MonarchAiToolApproval`.
+ * @property show the name of a request waiting behind. Default "Show approval 2 of 3: Send email".
  */
 @Immutable
 public class MonarchAiToolApprovalQueueLabels(
@@ -23,4 +24,5 @@ public class MonarchAiToolApprovalQueueLabels(
     public val next: String? = null,
     public val announcement: ((position: Int, count: Int, title: String) -> String)? = null,
     public val approval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
+    public val show: ((position: Int, count: Int, title: String) -> String)? = null,
 )

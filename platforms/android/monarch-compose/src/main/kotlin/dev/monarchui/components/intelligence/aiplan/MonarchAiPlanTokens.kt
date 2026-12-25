@@ -18,6 +18,9 @@ internal object MonarchAiPlanTokens {
     val FieldMinHeight: Dp = MonarchTokens.Space.space8.dp
 
     /** The border of a step's field. */
+    /** The spinner of a running plan. */
+    val Spinner: Dp = MonarchTokens.Space.space4.dp
+
     val FieldBorder: Dp = MonarchTokens.Space.px.dp
 
     /** The padding inside a step's field. */

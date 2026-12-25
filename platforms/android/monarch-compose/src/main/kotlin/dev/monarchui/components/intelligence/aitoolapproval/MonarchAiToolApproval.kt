@@ -29,7 +29,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.R
-import dev.monarchui.components.datadisplay.badge.MonarchBadge
+import dev.monarchui.components.actions.button.MonarchButton
+import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.datadisplay.card.MonarchCard
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTimestamp
@@ -38,8 +39,10 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprova
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRisk
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallTokens
-import dev.monarchui.internal.MonarchCalmPill
+import dev.monarchui.foundation.icon.MonarchIcon
+import dev.monarchui.foundation.icon.MonarchIconSize
 import dev.monarchui.internal.MonarchDefaultIcons
+import dev.monarchui.internal.MonarchGlyphs
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -96,6 +99,10 @@ import kotlinx.coroutines.delay
  * @param approveShortcut lets Ctrl+Enter on a hardware keyboard approve while focus is in the card, and shows the
  * hint when a keyboard is attached. Only for a low or medium risk: a high or destructive call never has an approve
  * shortcut.
+ * @param description why the assistant asks, in a sentence under the title.
+ * @param evidence what the reason rests on; keep it to two or three.
+ * @param onAskAgain shows "Ask again" once the request expired, timed out or failed. Send a new request (a new
+ * `part.id`) from it.
  */
 @ExperimentalMonarchApi
 @Composable
@@ -123,6 +130,9 @@ public fun MonarchAiToolApproval(
     scopes: List<MonarchAiToolApprovalScope> = emptyList(),
     onApproveScope: ((MonarchAiToolApprovalScope) -> Unit)? = null,
     approveShortcut: Boolean = false,
+    description: String? = null,
+    evidence: List<MonarchAiToolApprovalEvidence> = emptyList(),
+    onAskAgain: ((MonarchAiToolCallPart) -> Unit)? = null,
 ) {
     val tokens = MonarchAiToolApprovalTokens
     val title = describeTool?.invoke(part) ?: MonarchAiToolCallTokens.label(part.name, toolLabels)
@@ -135,11 +145,18 @@ public fun MonarchAiToolApproval(
     val left = aiToolApprovalDeadline(expiresAtMillis, pending = shown == null, state = state, onExpire = onExpire)
     MonarchCard(modifier = modifier.semantics { isTraversalGroup = true }) {
         Column(verticalArrangement = Arrangement.spacedBy(tokens.Gap)) {
-            AiToolApprovalHeader(title, risk.takeIf { showRisk }, icon, labels)
-            AiToolApprovalConsequence(consequence, risk, labels)
+            // Once it is over, how it ended takes the place of "Approval needed".
+            if (shown == null) {
+                AiToolApprovalHeader(title, risk, showRisk, icon, labels)
+            } else {
+                AiToolApprovalOutcomeLine(shown, labels)
+                AiToolApprovalTitle(title)
+            }
+            AiToolApprovalReason(description, evidence)
+            if (shown == null) AiToolApprovalConsequence(consequence, risk, labels)
             if (showArguments) AiToolApprovalArguments(part.input, argumentLabels, labels)
             if (shown != null) {
-                AiToolApprovalOutcomeLine(shown, labels, part.error)
+                AiToolApprovalUnanswered(shown, labels, part.error, onAskAgain?.let { again -> { again(part) } })
             } else {
                 if (left != null) AiToolApprovalExpiry(left, labels)
                 AiToolApprovalControls(
@@ -219,7 +236,8 @@ private fun aiToolApprovalAnnouncement(
 @Composable
 private fun AiToolApprovalHeader(
     title: String,
-    risk: MonarchAiToolCallRisk?,
+    risk: MonarchAiToolCallRisk,
+    showRisk: Boolean,
     icon: (@Composable () -> Unit)?,
     labels: MonarchAiToolApprovalLabels,
 ) {
@@ -233,21 +251,46 @@ private fun AiToolApprovalHeader(
                 horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                icon?.invoke()
+                // A low risk is a question, not a warning.
+                if (risk == MonarchAiToolCallRisk.Low && icon === MonarchDefaultIcons.Warning) {
+                    MonarchIcon(MonarchGlyphs.Help, contentDescription = null, size = MonarchIconSize.Sm)
+                } else {
+                    icon?.invoke()
+                }
                 if (eyebrow.isNotEmpty()) {
                     Text(text = eyebrow, style = MonarchTheme.typography.caption, color = colors.textMuted)
                 }
             }
         }
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = MonarchTheme.typography.bodyStrong,
-            color = colors.textDefault,
-        )
-        val riskText = risk?.let { labels.risk?.invoke(it) ?: stringResource(tokens.riskText(it)) }
-        if (risk != null && !riskText.isNullOrEmpty()) MonarchCalmPill {
-            MonarchBadge(text = riskText, tone = tokens.tone(risk))
+        AiToolApprovalTitle(title)
+        val riskText = if (showRisk) labels.risk?.invoke(risk) ?: stringResource(tokens.riskText(risk)) else ""
+        if (riskText.isNotEmpty()) {
+            Text(text = riskText, style = MonarchTheme.typography.caption, color = colors.textMuted)
+        }
+    }
+}
+
+@Composable
+private fun AiToolApprovalTitle(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.semantics { heading() },
+        style = MonarchTheme.typography.bodyStrong,
+        color = MonarchTheme.colors.textDefault,
+    )
+}
+
+/** Why the assistant asks, and what that rests on. */
+@Composable
+private fun AiToolApprovalReason(description: String?, evidence: List<MonarchAiToolApprovalEvidence>) {
+    val colors = MonarchTheme.colors
+    if (description != null) {
+        Text(text = description, style = MonarchTheme.typography.body, color = colors.textDefault)
+    }
+    evidence.forEach { item ->
+        Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+            Text(text = item.text, style = MonarchTheme.typography.body, color = colors.textDefault)
+            item.source?.let { Text(text = it, style = MonarchTheme.typography.caption, color = colors.textMuted) }
         }
     }
 }
@@ -425,43 +468,58 @@ private fun AiToolApprovalExpiry(left: Long, labels: MonarchAiToolApprovalLabels
     }
 }
 
-/** The outcome with its mark, and for an approval nobody decided the line that explains it. */
+/** The outcome with its mark. */
 @Composable
-private fun AiToolApprovalOutcomeLine(
+private fun AiToolApprovalOutcomeLine(outcome: AiToolApprovalOutcome, labels: MonarchAiToolApprovalLabels) {
+    val tokens = MonarchAiToolApprovalTokens
+    val color = tokens.outcomeColor(outcome, MonarchTheme.colors)
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides color) {
+            when (outcome) {
+                AiToolApprovalOutcome.Approved -> MonarchDefaultIcons.Check()
+                AiToolApprovalOutcome.Denied -> MonarchDefaultIcons.Close()
+                AiToolApprovalOutcome.Expired, AiToolApprovalOutcome.TimedOut -> MonarchDefaultIcons.Clock()
+                AiToolApprovalOutcome.Failed -> MonarchDefaultIcons.Error()
+                AiToolApprovalOutcome.Cancelled -> MonarchDefaultIcons.Dash()
+            }
+        }
+        Text(
+            text = aiToolApprovalOutcomeText(outcome, labels),
+            style = MonarchTheme.typography.label,
+            color = color,
+        )
+    }
+}
+
+/** For an approval nobody decided: the line that explains it, and Ask again. */
+@Composable
+private fun AiToolApprovalUnanswered(
     outcome: AiToolApprovalOutcome,
     labels: MonarchAiToolApprovalLabels,
     error: String?,
+    onAskAgain: (() -> Unit)?,
 ) {
-    val tokens = MonarchAiToolApprovalTokens
     val colors = MonarchTheme.colors
-    val color = tokens.outcomeColor(outcome, colors)
-    Column(verticalArrangement = Arrangement.spacedBy(tokens.InnerGap)) {
-        Row(
-            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CompositionLocalProvider(LocalContentColor provides color) {
-                when (outcome) {
-                    AiToolApprovalOutcome.Approved -> MonarchDefaultIcons.Check()
-                    AiToolApprovalOutcome.Denied -> MonarchDefaultIcons.Close()
-                    AiToolApprovalOutcome.Expired, AiToolApprovalOutcome.TimedOut -> MonarchDefaultIcons.Clock()
-                    AiToolApprovalOutcome.Failed -> MonarchDefaultIcons.Error()
-                    AiToolApprovalOutcome.Cancelled -> MonarchDefaultIcons.Dash()
-                }
-            }
-            Text(
-                text = aiToolApprovalOutcomeText(outcome, labels),
-                style = MonarchTheme.typography.bodyStrong,
-                color = color,
-            )
-        }
-        aiToolApprovalOutcomeDetail(outcome, labels)?.let { detail ->
-            Text(text = detail, style = MonarchTheme.typography.caption, color = colors.textMuted)
-        }
-        // What the service said about a decision that could not be carried out.
-        if (outcome == AiToolApprovalOutcome.Failed && !error.isNullOrBlank()) {
-            Text(text = error, style = MonarchTheme.typography.caption, color = colors.textMuted)
-        }
+    val unanswered = outcome == AiToolApprovalOutcome.Expired ||
+        outcome == AiToolApprovalOutcome.TimedOut ||
+        outcome == AiToolApprovalOutcome.Failed
+    if (!unanswered) return
+    aiToolApprovalOutcomeDetail(outcome, labels)?.let { detail ->
+        Text(text = detail, style = MonarchTheme.typography.caption, color = colors.textMuted)
+    }
+    // What the service said about a decision that could not be carried out.
+    if (outcome == AiToolApprovalOutcome.Failed && !error.isNullOrBlank()) {
+        Text(text = error, style = MonarchTheme.typography.caption, color = colors.textMuted)
+    }
+    if (onAskAgain != null) {
+        MonarchButton(
+            text = monarchString(labels.askAgain, R.string.monarch_aitoolapproval_ask_again),
+            onClick = onAskAgain,
+            size = MonarchButtonSize.Sm,
+        )
     }
 }

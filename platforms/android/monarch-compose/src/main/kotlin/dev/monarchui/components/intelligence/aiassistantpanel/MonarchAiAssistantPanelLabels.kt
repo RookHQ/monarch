@@ -14,6 +14,9 @@ import androidx.compose.runtime.Immutable
  * @property welcome the greeting while the conversation is empty. Default "How can I help?".
  * @property starters the TalkBack name of the suggested prompts. Default "Suggested prompts".
  * @property assistant the name of the avatar when there is no agent. Default "Assistant".
+ * @property conversations the name of the conversation tabs, "Conversations".
+ * @property newConversation the button that starts another conversation.
+ * @property tabState the state of a tab in words.
  */
 @Immutable
 public class MonarchAiAssistantPanelLabels(
@@ -25,9 +28,13 @@ public class MonarchAiAssistantPanelLabels(
     public val welcome: String? = null,
     public val starters: String? = null,
     public val assistant: String? = null,
+    public val conversations: String? = null,
+    public val newConversation: String? = null,
+    public val tabState: ((MonarchAiAssistantTab.State) -> String)? = null,
 ) {
     private val parts: List<String?>
-        get() = listOf(close, minimize, expand, inputLabel, context, welcome, starters, assistant)
+        get() = listOf(close, minimize, expand, inputLabel, context, welcome, starters, assistant) +
+            listOf(conversations, newConversation)
 
     override fun equals(other: Any?): Boolean = other is MonarchAiAssistantPanelLabels && other.parts == parts
 

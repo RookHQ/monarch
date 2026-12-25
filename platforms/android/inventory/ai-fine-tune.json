@@ -1,0 +1,161 @@
+{
+  "id": "ai-fine-tune",
+  "name": "MonarchAiFineTune",
+  "title": "AiFineTune",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard with MonarchNumberInput, MonarchSegmentedControl, MonarchSelect, MonarchSwitch, MonarchTextField and MonarchIconButton",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "A compact inspector whose properties the person adjusts directly or by asking the assistant, accepting what it suggests one by one or together.",
+  "whenToUse": "Beside something with a few visual or content properties that the person and the assistant both change.",
+  "whenNotToUse": "For a form that is submitted use MonarchFormField components; for proposed text use MonarchAiEditProposal.",
+  "api": [
+    "fun MonarchAiFineTune(sections: List<MonarchAiFineTuneSection>, values: Map<String, MonarchAiFineTuneValue>, onValuesChange: (values: Map<String, MonarchAiFineTuneValue>, changed: List<String>) -> Unit, modifier: Modifier = Modifier, title: String? = null, resetValues: Map<String, MonarchAiFineTuneValue>? = null, proposal: MonarchAiFineTuneProposal? = null, onDecide: ((MonarchAiFineTuneDecision, List<String>) -> Unit)? = null, onAsk: ((String) -> Unit)? = null, asking: Boolean = false, onPreview: ((Map<String, MonarchAiFineTuneValue>) -> Unit)? = null, labels: MonarchAiFineTuneLabels = MonarchAiFineTuneLabels())",
+    "enum class MonarchAiFineTuneDecision { Accepted, Reverted, Replaced }",
+    "sealed interface MonarchAiFineTuneField",
+    "@ExperimentalMonarchApi class MonarchAiFineTuneLabels(title: String? = null, undo: String? = null, reset: String? = null, on: String? = null, off: String? = null, empty: String? = null, was: ((value: String) -> String)? = null, accept: ((label: String, value: String) -> String)? = null, revert: ((label: String, value: String) -> String)? = null, count: ((count: Int) -> String)? = null, acceptAll: String? = null, revertAll: String? = null, change: ((label: String, now: String, before: String) -> String)? = null, accepted: ((count: Int) -> String)? = null, reverted: ((count: Int) -> String)? = null, undone: String? = null, resetDone: String? = null, ask: String? = null, send: String? = null, working: String? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiFineTuneOption(value: String, label: String, swatch: Color? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiFineTuneProposal(id: String, values: Map<String, MonarchAiFineTuneValue>, note: String? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiFineTuneSection(id: String, fields: List<MonarchAiFineTuneField>, title: String? = null)",
+    "sealed interface MonarchAiFineTuneValue"
+  ],
+  "options": [
+    {
+      "name": "sections",
+      "type": "List<MonarchAiFineTuneSection>",
+      "default": "required",
+      "description": "The properties, grouped."
+    },
+    {
+      "name": "values",
+      "type": "Map<String, MonarchAiFineTuneValue>",
+      "default": "required",
+      "description": "The accepted values by field id."
+    },
+    {
+      "name": "onValuesChange",
+      "type": "(values: Map<String, MonarchAiFineTuneValue>, changed: List<String>) -> Unit",
+      "default": "required",
+      "description": "Called with all values and the ids that changed."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the card."
+    },
+    {
+      "name": "title",
+      "type": "String?",
+      "default": "null",
+      "description": "Replaces \"Adjust\"."
+    },
+    {
+      "name": "resetValues",
+      "type": "Map<String, MonarchAiFineTuneValue>?",
+      "default": "null",
+      "description": "What Reset goes back to; `null` uses the first values."
+    },
+    {
+      "name": "proposal",
+      "type": "MonarchAiFineTuneProposal?",
+      "default": "null",
+      "description": "What the assistant suggests."
+    },
+    {
+      "name": "onDecide",
+      "type": "((MonarchAiFineTuneDecision, List<String>) -> Unit)?",
+      "default": "null",
+      "description": "Called when suggestions are accepted, turned down or replaced."
+    },
+    {
+      "name": "onAsk",
+      "type": "((String) -> Unit)?",
+      "default": "null",
+      "description": "Shows the field to ask for a change."
+    },
+    {
+      "name": "asking",
+      "type": "Boolean",
+      "default": "false",
+      "description": "The assistant is working on a request."
+    },
+    {
+      "name": "onPreview",
+      "type": "((Map<String, MonarchAiFineTuneValue>) -> Unit)?",
+      "default": "null",
+      "description": "Called with the values including open suggestions, to draw a live preview."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiFineTuneLabels",
+      "default": "MonarchAiFineTuneLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "idle",
+      "description": "The fields with Undo and Reset, disabled until there is something to take back."
+    },
+    {
+      "name": "suggested",
+      "description": "The suggested value in the field with \"Was …\", go back and accept under it, and the count with Go back and Accept all."
+    },
+    {
+      "name": "asking",
+      "description": "Ask is loading and reads Working."
+    }
+  ],
+  "appearance": "One MonarchCard with hairlines between sections; the assistant is marked with the neutral robot glyph.",
+  "platformNotes": "values is hoisted: the app holds it and applies onValuesChange. Numbers use MonarchNumberInput steppers in place of dragging the label. Choices show their labels (no option icons); a colour is a menu with its swatch beside it. Undo history lives in the card. iOS draws the same card in SwiftUI.",
+  "accessibility": [
+    "The title and section titles are headings.",
+    "A new proposal is announced once with each change and what it was.",
+    "Accept and go back are named with the field and value, and are at least 48dp.",
+    "Accepting, turning down, undo and reset are announced."
+  ],
+  "edgeCases": [
+    "Changing a suggested field yourself replaces the suggestion.",
+    "A suggestion equal to the current value is not shown.",
+    "Typing in one field is one undo step."
+  ],
+  "tests": [
+    "MonarchAiFineTuneTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Accept a suggestion",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aifinetune.*"
+      ],
+      "setup": "@OptIn(ExperimentalMonarchApi::class)\nvar values by remember {\n    mutableStateOf<Map<String, MonarchAiFineTuneValue>>(mapOf(\"padding\" to MonarchAiFineTuneValue.Number(16.0)))\n}",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiFineTune(\n    sections = listOf(\n        MonarchAiFineTuneSection(\n            id = \"layout\",\n            title = \"Layout\",\n            fields = listOf(MonarchAiFineTuneField.Number(\"padding\", \"Padding\", unit = \"px\")),\n        ),\n    ),\n    values = values,\n    onValuesChange = { next, _ -> values = next },\n    proposal = MonarchAiFineTuneProposal(\"p1\", mapOf(\"padding\" to MonarchAiFineTuneValue.Number(24.0))),\n    onAsk = {},\n)"
+    }
+  ],
+  "webEquivalent": "AiFineTune",
+  "dependsOn": [
+    "card",
+    "number-input",
+    "segmented-control",
+    "select",
+    "switch",
+    "text-field"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "no-fixture",
+      "platform": "android",
+      "reason": "The web component has no .fixture.json scenario to bind.",
+      "convention": "The native example keeps its own sample data."
+    }
+  ]
+}

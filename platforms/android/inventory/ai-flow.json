@@ -1,0 +1,206 @@
+{
+  "id": "ai-flow",
+  "name": "MonarchAiFlow",
+  "title": "AiFlow",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard, MonarchSelect, MonarchTextField, MonarchConditionEditor and androidx.compose.material3.DropdownMenu",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "An automation drawn as a flow: a trigger, then actions and conditions with two branches, in the order they run.",
+  "whenToUse": "To show, edit and follow a run of an automation the person or the assistant built.",
+  "whenNotToUse": "For a plan the assistant works through use MonarchAiPlan; to write an automation in words use MonarchAiAutomationSentence.",
+  "api": [
+    "fun MonarchAiFlow(value: MonarchAiAutomation, catalog: MonarchAiAutomationCatalog, onValueChange: ((MonarchAiAutomation) -> Unit)?, modifier: Modifier = Modifier, run: Map<String, MonarchAiAutomationStepRun>? = null, readOnly: Boolean = false, initiallySelectedId: String? = null, onSelectedChange: ((String?) -> Unit)? = null, detail: (@Composable (stepId: String) -> Unit)? = null, loading: Boolean = false, error: String? = null, onRetry: (() -> Unit)? = null, createId: (() -> String)? = null, labels: MonarchAiFlowLabels = MonarchAiFlowLabels())",
+    "@ExperimentalMonarchApi data class MonarchAiAutomation(trigger: MonarchAiAutomationTrigger? = null, steps: List<MonarchAiAutomationStep> = emptyList(), enabled: Boolean = false)",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationBlock(type: String, label: String, phrase: String? = null, description: String? = null, group: String? = null, keywords: String? = null, icon: ImageVector? = null, params: List<MonarchAiAutomationParam> = emptyList())",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationCatalog(triggers: List<MonarchAiAutomationBlock>, actions: List<MonarchAiAutomationBlock>, fields: List<MonarchConditionField> = emptyList())",
+    "@ExperimentalMonarchApi fun monarchAiAutomationProblems(automation: MonarchAiAutomation, catalog: MonarchAiAutomationCatalog): List<MonarchAiAutomationProblem>",
+    "@ExperimentalMonarchApi fun describeMonarchAiAutomation(automation: MonarchAiAutomation, catalog: MonarchAiAutomationCatalog, words: MonarchAiAutomationWords = MonarchAiAutomationWords()): String",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationParam(id: String, label: String, placeholder: String, before: String? = null, options: List<MonarchSelectOption<String>> = emptyList(), number: Boolean = false, required: Boolean = true)",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationProblem(kind: Kind, stepId: String? = null, paramId: String? = null)",
+    "sealed interface MonarchAiAutomationStep",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationStepRun(state: State, detail: String? = null, duration: String? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationTrigger(id: String, type: String, params: Map<String, String> = emptyMap())",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationWords(operators: Map<String, String> = mapOf(\"Eq\" to \"is\", \"Neq\" to \"is not\", \"In\" to \"is any of\", \"Nin\" to \"is none of\", \"Contains\" to \"contains\", \"NotContains\" to \"does not contain\", \"Gt\" to \"is more than\", \"Gte\" to \"is at least\", \"Lt\" to \"is less than\", \"Lte\" to \"is at most\", \"Before\" to \"is before\", \"After\" to \"is after\", \"IsTrue\" to \"is yes\", \"IsFalse\" to \"is no\", \"IsEmpty\" to \"is empty\", \"IsNotEmpty\" to \"is not empty\"), and: String = \"and\", or: String = \"or\", anything: String = \"…\", whenever: String = \"When\", condition: String = \"if\", then: String = \"then\", otherwise: String = \"otherwise\", nothing: String = \"do nothing\", somethingHappens: String = \"something happens\")",
+    "@ExperimentalMonarchApi class MonarchAiFlowLabels(label: String? = null, trigger: String? = null, action: String? = null, chooseTrigger: String? = null, noTrigger: String? = null, condition: String? = null, then: String? = null, otherwise: String? = null, emptyBranch: String? = null, noConditions: String? = null, missing: ((names: String) -> String)? = null, unknown: String? = null, add: String? = null, addAfter: ((step: String) -> String)? = null, options: ((step: String) -> String)? = null, moveUp: String? = null, moveDown: String? = null, remove: String? = null, triggerField: String? = null, choose: String? = null, states: Map<MonarchAiAutomationStepRun.State, String> = emptyMap(), moved: ((step: String, position: Int, count: Int, branch: String?) -> String)? = null, removed: ((step: String) -> String)? = null, undo: String? = null, restored: String? = null, loading: String? = null, failed: String? = null, retry: String? = null)"
+  ],
+  "options": [
+    {
+      "name": "value",
+      "type": "MonarchAiAutomation",
+      "default": "required",
+      "description": "The automation, the same value MonarchAiAutomationSentence reads."
+    },
+    {
+      "name": "catalog",
+      "type": "MonarchAiAutomationCatalog",
+      "default": "required",
+      "description": "The triggers, actions and condition fields the app offers."
+    },
+    {
+      "name": "onValueChange",
+      "type": "((MonarchAiAutomation) -> Unit)?",
+      "default": "required",
+      "description": "Called after every edit; `null` makes the flow read-only."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the component."
+    },
+    {
+      "name": "run",
+      "type": "Map<String, MonarchAiAutomationStepRun>?",
+      "default": "null",
+      "description": "How each step went, by step id; while given, nothing can be edited."
+    },
+    {
+      "name": "readOnly",
+      "type": "Boolean",
+      "default": "false",
+      "description": "Shows the flow without any way to change it."
+    },
+    {
+      "name": "initiallySelectedId",
+      "type": "String?",
+      "default": "null",
+      "description": "The step whose details start open."
+    },
+    {
+      "name": "onSelectedChange",
+      "type": "((String?) -> Unit)?",
+      "default": "null",
+      "description": "Called when a step is opened or closed."
+    },
+    {
+      "name": "detail",
+      "type": "((stepId: String) -> Unit)?",
+      "default": "null",
+      "description": "More to show in an open step, given its id."
+    },
+    {
+      "name": "loading",
+      "type": "Boolean",
+      "default": "false",
+      "description": "The automation is on its way: shows placeholders."
+    },
+    {
+      "name": "error",
+      "type": "String?",
+      "default": "null",
+      "description": "Why it could not be loaded."
+    },
+    {
+      "name": "onRetry",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Shows Try again with the error."
+    },
+    {
+      "name": "createId",
+      "type": "(() -> String)?",
+      "default": "null",
+      "description": "Makes the id of a new step; `null` generates one."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiFlowLabels",
+      "default": "MonarchAiFlowLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "editing",
+      "description": "Cards with a menu, and a button to add a step between them."
+    },
+    {
+      "name": "open",
+      "description": "A card shows its fields or its condition editor in place."
+    },
+    {
+      "name": "run",
+      "description": "Each step has an icon and a word for how it went; nothing can be edited."
+    },
+    {
+      "name": "readOnly",
+      "description": "The same cards without add or menu."
+    },
+    {
+      "name": "removed",
+      "description": "A line with Undo until something else changes."
+    },
+    {
+      "name": "loading",
+      "description": "Placeholder cards."
+    },
+    {
+      "name": "error",
+      "description": "The message with Try again."
+    }
+  ],
+  "appearance": "One column of cards joined by a hairline; branches are indented under Yes and Otherwise.",
+  "platformNotes": "This is the web narrow layout on every width: no canvas, zoom, pan or drag. Steps move with Move up and Move down. Parameter values are strings (numbers as text). Icons of triggers, actions and conditions are Material glyphs unless the block has its own. iOS draws the same column in SwiftUI.",
+  "accessibility": [
+    "Each card is a button that says its kind, name, values and run state.",
+    "Moves, removals, undo and run progress are announced.",
+    "Menus and add buttons have names that say which step."
+  ],
+  "edgeCases": [
+    "A step type the catalogue no longer has says No longer available.",
+    "A step never moves inside itself.",
+    "Without condition fields, conditions are not offered."
+  ],
+  "tests": [
+    "MonarchAiFlowTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Edit a flow",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiflow.*",
+        "dev.monarchui.components.forms.select.MonarchSelectOption",
+        "dev.monarchui.components.workflow.conditioneditor.*"
+      ],
+      "fixture": "ai-flow",
+      "webExample": "Edit a flow",
+      "setupTemplate": "@OptIn(ExperimentalMonarchApi::class)\nval catalog = MonarchAiAutomationCatalog(\n    triggers = listOf(\n        MonarchAiAutomationBlock(\n            \"form.submitted\",\n            \"Form submitted\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"form\",\n                    \"Form\",\n                    \"any form\",\n                    before = \"in\",\n                    options = listOf(MonarchSelectOption(\"visit\", \"Visit request\")),\n                ),\n            ),\n        ),\n    ),\n    actions = listOf(\n        MonarchAiAutomationBlock(\n            \"message.send\",\n            \"Send a message\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"channel\",\n                    \"Channel\",\n                    \"a channel\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"front\", \"Front desk\")),\n                ),\n            ),\n        ),\n        MonarchAiAutomationBlock(\n            \"person.assign\",\n            \"Assign a person\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"person\",\n                    \"Person\",\n                    \"someone\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"amara\", \"Amara Okafor\")),\n                ),\n            ),\n        ),\n        MonarchAiAutomationBlock(\"note.add\", \"Add a note\"),\n    ),\n    fields = listOf(\n        MonarchConditionField(\"guests\", \"Guests\", MonarchConditionFieldType.Number),\n        MonarchConditionField(\n            \"language\",\n            \"Language\",\n            MonarchConditionFieldType.Select,\n            options = listOf(MonarchSelectOption(\"pt\", \"Portuguese\")),\n        ),\n    ),\n)",
+      "template": "@OptIn(ExperimentalMonarchApi::class)\nvar automation by remember {\n    mutableStateOf(\n        MonarchAiAutomation(\n            trigger = MonarchAiAutomationTrigger({{trigger.id}}, {{trigger.type}}, mapOf(\"form\" to {{trigger.params.form}})),\n            steps = listOf(\n                MonarchAiAutomationStep.Condition(\n                    id = {{steps.0.id}},\n                    match = MonarchConditionMatch.{{steps.0.match|pascal}},\n                    conditions = listOf(\n                        MonarchCondition(\n                            {{steps.0.conditions.0.id}},\n                            {{steps.0.conditions.0.field}},\n                            MonarchConditionOperator.{{steps.0.conditions.0.operator|pascal}},\n                            MonarchConditionValue.Number({{steps.0.conditions.0.value|double}}),\n                        ),\n                        MonarchCondition(\n                            {{steps.0.conditions.1.id}},\n                            {{steps.0.conditions.1.field}},\n                            MonarchConditionOperator.{{steps.0.conditions.1.operator|pascal}},\n                            MonarchConditionValue.Text({{steps.0.conditions.1.value}}),\n                        ),\n                    ),\n                    then = listOf(\n                        MonarchAiAutomationStep.Action(\n                            {{steps.0.then.0.id}},\n                            {{steps.0.then.0.type}},\n                            mapOf(\"person\" to {{steps.0.then.0.params.person}}),\n                        ),\n                    ),\n                    otherwise = listOf(\n                        MonarchAiAutomationStep.Action(\n                            {{steps.0.otherwise.0.id}},\n                            {{steps.0.otherwise.0.type}},\n                            mapOf(\"channel\" to {{steps.0.otherwise.0.params.channel}}),\n                        ),\n                    ),\n                ),\n                MonarchAiAutomationStep.Action({{steps.1.id}}, {{steps.1.type}}),\n            ),\n        ),\n    )\n}\n@OptIn(ExperimentalMonarchApi::class)\nMonarchAiFlow(value = automation, catalog = catalog, onValueChange = { automation = it })",
+      "setup": "@OptIn(ExperimentalMonarchApi::class)\nval catalog = MonarchAiAutomationCatalog(\n    triggers = listOf(\n        MonarchAiAutomationBlock(\n            \"form.submitted\",\n            \"Form submitted\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"form\",\n                    \"Form\",\n                    \"any form\",\n                    before = \"in\",\n                    options = listOf(MonarchSelectOption(\"visit\", \"Visit request\")),\n                ),\n            ),\n        ),\n    ),\n    actions = listOf(\n        MonarchAiAutomationBlock(\n            \"message.send\",\n            \"Send a message\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"channel\",\n                    \"Channel\",\n                    \"a channel\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"front\", \"Front desk\")),\n                ),\n            ),\n        ),\n        MonarchAiAutomationBlock(\n            \"person.assign\",\n            \"Assign a person\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"person\",\n                    \"Person\",\n                    \"someone\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"amara\", \"Amara Okafor\")),\n                ),\n            ),\n        ),\n        MonarchAiAutomationBlock(\"note.add\", \"Add a note\"),\n    ),\n    fields = listOf(\n        MonarchConditionField(\"guests\", \"Guests\", MonarchConditionFieldType.Number),\n        MonarchConditionField(\n            \"language\",\n            \"Language\",\n            MonarchConditionFieldType.Select,\n            options = listOf(MonarchSelectOption(\"pt\", \"Portuguese\")),\n        ),\n    ),\n)",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nvar automation by remember {\n    mutableStateOf(\n        MonarchAiAutomation(\n            trigger = MonarchAiAutomationTrigger(\"start\", \"form.submitted\", mapOf(\"form\" to \"visit\")),\n            steps = listOf(\n                MonarchAiAutomationStep.Condition(\n                    id = \"large\",\n                    match = MonarchConditionMatch.All,\n                    conditions = listOf(\n                        MonarchCondition(\n                            \"guests\",\n                            \"guests\",\n                            MonarchConditionOperator.Gte,\n                            MonarchConditionValue.Number(10.0),\n                        ),\n                        MonarchCondition(\n                            \"language\",\n                            \"language\",\n                            MonarchConditionOperator.Eq,\n                            MonarchConditionValue.Text(\"pt\"),\n                        ),\n                    ),\n                    then = listOf(\n                        MonarchAiAutomationStep.Action(\n                            \"guide\",\n                            \"person.assign\",\n                            mapOf(\"person\" to \"amara\"),\n                        ),\n                    ),\n                    otherwise = listOf(\n                        MonarchAiAutomationStep.Action(\n                            \"desk\",\n                            \"message.send\",\n                            mapOf(\"channel\" to \"front\"),\n                        ),\n                    ),\n                ),\n                MonarchAiAutomationStep.Action(\"note\", \"note.add\"),\n            ),\n        ),\n    )\n}\n@OptIn(ExperimentalMonarchApi::class)\nMonarchAiFlow(value = automation, catalog = catalog, onValueChange = { automation = it })"
+    }
+  ],
+  "webEquivalent": "AiFlow",
+  "dependsOn": [
+    "card",
+    "select",
+    "text-field",
+    "condition-editor",
+    "dropdown-menu",
+    "inline-error-retry",
+    "skeleton"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "fixture-data",
+      "platform": "android",
+      "paths": [
+        "steps.0.kind",
+        "steps.0.then.0.kind",
+        "steps.0.otherwise.0.kind",
+        "steps.1.kind"
+      ],
+      "reason": "The kind of a step is its Kotlin type.",
+      "convention": "sealed interface"
+    }
+  ]
+}

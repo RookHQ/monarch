@@ -114,7 +114,9 @@ import SwiftUI
     }
 
     private var currentDecision: MonarchAiPlanDecision { decision ?? ownDecision }
-    private var title: String { labels.title ?? MonarchAiPlanStrings.title }
+    /// "Proposed plan" while it waits, "Plan" once approved. A replaced title
+    /// is used in every state.
+    private var title: String { labels.title ?? MonarchAiPlanStrings.title(currentDecision) }
 
     /// The content of the view.
     public var body: some View {
@@ -127,9 +129,18 @@ import SwiftUI
                         .monarchTextStyle(.subheading)
                         .foregroundStyle(theme.colors[role: MonarchAiPlanTokens.title])
                         .accessibilityAddTraits(.isHeader)
-                    Text(MonarchAiPlanTokens.description(decision: decided, isReadOnly: isReadOnly, labels: labels))
+                    // Once it runs, the status line says this.
+                    if decided != .approved {
+                        Text(
+                            MonarchAiPlanTokens.description(
+                                decision: decided,
+                                isReadOnly: isReadOnly,
+                                labels: labels
+                            )
+                        )
                         .monarchTextStyle(.caption)
                         .foregroundStyle(theme.colors[role: MonarchAiPlanTokens.muted])
+                    }
                 }
                 if decided == .approved {
                     approvedRun
@@ -201,7 +212,6 @@ import SwiftUI
     private func runContent(_ run: MonarchAiPlanRun, now: Date?) -> some View {
         let steps = MonarchAiPlanTokens.liveSteps(draft, part: part)
         return VStack(alignment: .leading, spacing: MonarchAiPlanTokens.sectionSpacing) {
-            runBar(run, now: now)
             MonarchAiChainOfSteps(
                 steps,
                 details: MonarchAiPlanTokens.details(steps, now: now, labels: labels),
@@ -212,6 +222,8 @@ import SwiftUI
             if !run.hasEnded, let step = MonarchAiPlanTokens.waitingStep(part.steps) {
                 gate(step)
             }
+            MonarchDivider()
+            runBar(run, now: now)
         }
     }
 
@@ -223,10 +235,21 @@ import SwiftUI
             part.steps.isEmpty || run.hasEnded
             ? nil : MonarchAiPlanTokens.progressText(part.steps, labels: labels)
         let stateName = MonarchAiPlanTokens.runName(run, labels: labels)
-        return VStack(alignment: .leading, spacing: MonarchAiPlanTokens.actionSpacing) {
+        // One footer line: how it goes, and Pause and Stop.
+        return MonarchFlowLayout(
+            spacing: MonarchAiPlanTokens.actionSpacing,
+            rowSpacing: MonarchAiPlanTokens.actionSpacing,
+            justification: .spaceBetween
+        ) {
             MonarchFlowLayout(spacing: MonarchAiPlanTokens.actionSpacing) {
-                MonarchIcon(systemName: MonarchAiPlanTokens.runSymbol(run), size: .sm)
-                    .foregroundStyle(theme.colors[role: MonarchAiPlanTokens.runColor(run)])
+                if run == .running {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityHidden(true)
+                } else {
+                    MonarchIcon(systemName: MonarchAiPlanTokens.runSymbol(run), size: .sm)
+                        .foregroundStyle(theme.colors[role: MonarchAiPlanTokens.runColor(run)])
+                }
                 Text(stateName)
                     .monarchTextStyle(.label)
                     .foregroundStyle(theme.colors[role: MonarchAiPlanTokens.title])
@@ -253,7 +276,7 @@ import SwiftUI
                             onResume()
                         }
                     } else if run != .paused, let onPause {
-                        MonarchButton(labels.pause ?? MonarchAiPlanStrings.pause, variant: .secondary, size: .sm) {
+                        MonarchButton(labels.pause ?? MonarchAiPlanStrings.pause, variant: .ghost, size: .sm) {
                             onPause()
                         }
                     }
@@ -312,6 +335,7 @@ import SwiftUI
     private var editor: some View {
         VStack(alignment: .leading, spacing: MonarchAiPlanTokens.stepSpacing) {
             ForEach(Array(draft.enumerated()), id: \.element.id) { index, step in
+                if index > 0 { MonarchDivider() }
                 stepRow(step, index: index)
             }
             MonarchButton(

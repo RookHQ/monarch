@@ -331,7 +331,7 @@ struct MonarchDataGridTests {
 
     @Test("Colours: selected rows on the accent's subtle fill, roles for every part")
     func colors() {
-        #expect(Tokens.rowFill(isSelected: true) == \MonarchColorTokens.accentSubtle)
+        #expect(Tokens.rowFill(isSelected: true) == \MonarchColorTokens.bgMuted)
         #expect(Tokens.rowFill(isSelected: false) == \MonarchColorTokens.bgSurface)
         #expect(Tokens.headerFill == \MonarchColorTokens.bgSubtle)
         #expect(Tokens.pinnedEdge == \MonarchColorTokens.borderDefault)

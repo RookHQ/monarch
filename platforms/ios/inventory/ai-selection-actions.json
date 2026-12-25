@@ -1,0 +1,125 @@
+{
+  "id": "ai-selection-actions",
+  "name": "MonarchAiSelectionActions",
+  "title": "AiSelectionActions",
+  "family": "intelligence",
+  "category": "B",
+  "coverage": "build",
+  "kind": "wrapper",
+  "wrapsNative": "UITextView for selection, typing and its edit menu; a bar with TextField, Buttons and Menu under it",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "A text whose passages can be handed to the assistant: select one to describe a change or pick a quick action, then accept or reject the suggestion.",
+  "whenToUse": "For a passage the person can ask the assistant to explain or rewrite.",
+  "whenNotToUse": "For a change the assistant proposes on its own use MonarchAiEditProposal or MonarchAiInlineDiff.",
+  "api": [
+    "init(_ text: Binding<String>, isEditable: Bool = false, allowsReplacing: Bool = true, actions: [MonarchAiSelectionAction] = MonarchAiSelectionAction.standard, visibleActions: Int = 2, defaultSelection: String? = nil, labels: MonarchAiSelectionActionsLabels = MonarchAiSelectionActionsLabels(), onAccept: (@MainActor (MonarchAiSelectionChange) -> Void)? = nil, onReject: (@MainActor (MonarchAiSelectionChange) -> Void)? = nil, onRequest: @escaping @MainActor (MonarchAiSelectionRequest) async throws -> MonarchAiSelectionResult)",
+    "struct MonarchAiSelectionAction { init(id: String, label: String, kind: Kind = .edit, instruction: String? = nil, group: String? = nil); static var standard: [MonarchAiSelectionAction] }",
+    "enum MonarchAiSelectionResult { case replacement(String), answer(String) }"
+  ],
+  "options": [
+    {
+      "name": "text",
+      "type": "Binding<String>",
+      "default": "required",
+      "description": "The text."
+    },
+    {
+      "name": "isEditable",
+      "type": "Bool",
+      "default": "false",
+      "description": "The person can also type in it."
+    },
+    {
+      "name": "allowsReplacing",
+      "type": "Bool",
+      "default": "true",
+      "description": "False: a suggestion can only be copied."
+    },
+    {
+      "name": "actions",
+      "type": "[MonarchAiSelectionAction]",
+      "default": "standard",
+      "description": "What to offer."
+    },
+    {
+      "name": "visibleActions",
+      "type": "Int",
+      "default": "2",
+      "description": "How many are on the bar."
+    },
+    {
+      "name": "defaultSelection",
+      "type": "String?",
+      "default": "nil",
+      "description": "A passage that starts selected."
+    },
+    {
+      "name": "onRequest",
+      "type": "async closure",
+      "default": "required",
+      "description": "Asks the assistant; Stop cancels the task."
+    }
+  ],
+  "states": [
+    {
+      "name": "Selected",
+      "description": "The bar is under the text."
+    },
+    {
+      "name": "Working",
+      "description": "The passage stays marked, with Stop."
+    },
+    {
+      "name": "Suggestion",
+      "description": "Removed words struck through, added words underlined; Try again, Reject, Accept."
+    },
+    {
+      "name": "Answer",
+      "description": "Words to read, with Copy and Done."
+    },
+    {
+      "name": "Failed",
+      "description": "With Try again."
+    },
+    {
+      "name": "Accepted",
+      "description": "Text updated, with Undo."
+    }
+  ],
+  "appearance": "The system text view with a neutral mark on the passage, and a raised neutral panel under it.",
+  "platformNotes": "Selection, handles and the edit menu are the system's, and the quick actions are also in that menu. The bar is docked under the text instead of floating beside the selection, so it never covers it. It wraps one text rather than any content: fields of the app are not watched.",
+  "accessibility": [
+    "The panel is a container named Edit selection.",
+    "The actions are in the edit menu, which VoiceOver and Switch Control reach.",
+    "Ready, accepted and undone are announced."
+  ],
+  "edgeCases": [
+    "A text that changed while the assistant worked is not overwritten.",
+    "Undo is offered only while the text is still what Accept made it.",
+    "Spaces around a selection are left out of it."
+  ],
+  "tests": [
+    "MonarchAiSelectionActionsTests",
+    "ComponentMatrixTests",
+    "InventoryExampleTests"
+  ],
+  "examples": [
+    {
+      "title": "Edit a passage",
+      "code": "MonarchAiSelectionActions($text, isEditable: true, defaultSelection: \"Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.\") { _ in\n    .replacement(\"Volunteers arrive at eight to set up the tables. Visitors arrive at nine.\")\n}",
+      "fixture": "ai-selection-actions",
+      "webExample": "Edit a passage",
+      "setupTemplate": "@State private var text = {{text}}",
+      "template": "MonarchAiSelectionActions($text, isEditable: true, defaultSelection: {{selection}}) { _ in\n    .replacement({{replacement}})\n}",
+      "setup": "@State private var text = \"The spring market moves to the old town hall this year. Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.\""
+    }
+  ],
+  "webEquivalent": "AiSelectionActions",
+  "dependsOn": [
+    "button",
+    "dropdown-menu",
+    "copy-button"
+  ]
+}

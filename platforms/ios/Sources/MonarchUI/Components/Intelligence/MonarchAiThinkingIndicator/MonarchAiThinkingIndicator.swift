@@ -2,8 +2,8 @@ import MonarchTokens
 import SwiftUI
 
 /// Shows that the assistant has the request and is working before its first
-/// token arrives: "Thinking…" with a soft shimmer or a pulsing assistant
-/// mark, and after a few seconds how long it has been working.
+/// token arrives: "Thinking…" with light passing through it, a turning square
+/// or a pulsing assistant mark, and after a few seconds how long it has been working.
 ///
 /// ```swift
 /// if conversation.status == .submitted {
@@ -40,7 +40,8 @@ public struct MonarchAiThinkingIndicator: View {
     ///   - label: Replaces "Thinking…", for example "Searching your files…".
     ///   - startedAt: When the assistant started working. The moment the
     ///     indicator first appeared when `nil`.
-    ///   - variant: A shimmer across the label, or a pulsing mark.
+    ///   - variant: A shimmer through the words, a turning square before them,
+    ///     or a pulsing mark.
     ///   - showsElapsedAfter: Seconds before the elapsed time appears.
     ///     `.infinity` never shows it.
     ///   - isAnnounced: Whether VoiceOver announces the label when it appears
@@ -101,6 +102,10 @@ public struct MonarchAiThinkingIndicator: View {
                     // Centred on the middle of the lowercase letters, not on the baseline.
                     .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + MonarchTokens.Space.space1 }
             }
+            if variant == .turn {
+                turnMark(time: time)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + MonarchTokens.Space.space1 }
+            }
             labelText(time: time)
             if let elapsed {
                 Text(elapsed)
@@ -111,13 +116,28 @@ public struct MonarchAiThinkingIndicator: View {
         }
     }
 
+    private func turnMark(time: TimeInterval?) -> some View {
+        let breath = MonarchAiThinkingIndicatorTokens.markOpacity(at: time)
+        return ZStack {
+            RoundedRectangle(cornerRadius: 3)
+                .strokeBorder(lineWidth: 1.5)
+                .rotationEffect(.degrees(MonarchAiThinkingIndicatorTokens.turnAngle(at: time)))
+            Circle()
+                .frame(width: 4, height: 4)
+                .opacity(breath)
+        }
+        .frame(width: 14, height: 14)
+        .foregroundStyle(theme.colors[role: MonarchAiThinkingIndicatorTokens.shimmer])
+        .accessibilityHidden(true)
+    }
+
     @ViewBuilder private func labelText(time: TimeInterval?) -> some View {
         let base = theme.colors[role: MonarchAiThinkingIndicatorTokens.label]
-        if variant == .shimmer, let time {
+        if variant != .mark, let time {
             let band = MonarchAiThinkingIndicatorTokens.bandLocations(
                 centre: MonarchAiThinkingIndicatorTokens.bandCentre(at: time)
             )
-            let accent = theme.colors[role: MonarchAiThinkingIndicatorTokens.accent]
+            let light = theme.colors[role: MonarchAiThinkingIndicatorTokens.shimmer]
             let isRightToLeft = layoutDirection == .rightToLeft
             Text(text)
                 .monarchTextStyle(.body)
@@ -125,7 +145,7 @@ public struct MonarchAiThinkingIndicator: View {
                     LinearGradient(
                         stops: [
                             .init(color: base, location: band.start),
-                            .init(color: accent, location: band.centre),
+                            .init(color: light, location: band.centre),
                             .init(color: base, location: band.end),
                         ],
                         // A gradient's unit points are not mirrored, so the
@@ -153,6 +173,7 @@ public struct MonarchAiThinkingIndicator: View {
                     variant: .mark,
                     isAnnounced: false
                 )
+                MonarchAiThinkingIndicator(label: "Reading the contract…", variant: .turn, isAnnounced: false)
             }
         }
     }

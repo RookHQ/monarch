@@ -1,0 +1,168 @@
+{
+  "id": "ai-automation-sentence",
+  "name": "MonarchAiAutomationSentence",
+  "title": "AiAutomationSentence",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard, MonarchTextField, MonarchMenuItem, MonarchConditionEditor and MonarchButton",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "An automation written as one sentence: suggestions add to it, every part opens to change it, and it can be tested before it is turned on.",
+  "whenToUse": "To create or review a short automation in words.",
+  "whenNotToUse": "For many steps and branches use MonarchAiFlow, which reads and returns the same value.",
+  "api": [
+    "fun MonarchAiAutomationSentence(value: MonarchAiAutomation, catalog: MonarchAiAutomationCatalog, onValueChange: (MonarchAiAutomation) -> Unit, modifier: Modifier = Modifier, title: String? = null, onEnabledChange: (suspend (enabled: Boolean, automation: MonarchAiAutomation) -> Unit)? = null, onTest: (suspend (MonarchAiAutomation) -> MonarchAiAutomationTestResult)? = null, readOnly: Boolean = false, createId: (() -> String)? = null, labels: MonarchAiAutomationSentenceLabels = MonarchAiAutomationSentenceLabels())",
+    "@ExperimentalMonarchApi class MonarchAiAutomationSentenceLabels(title: String? = null, write: String? = null, start: String? = null, act: String? = null, more: String? = null, use: ((text: String) -> String)? = null, noMatch: String? = null, missing: ((names: String) -> String)? = null, remove: String? = null, clear: String? = null, done: String? = null, undo: String? = null, test: String? = null, testing: String? = null, stop: String? = null, passed: String? = null, failed: String? = null, turnOn: String? = null, turnOff: String? = null, on: String? = null, notSaved: String? = null, added: ((name: String) -> String)? = null, removed: ((name: String) -> String)? = null, undone: String? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiAutomationTestResult(ok: Boolean, message: String? = null, steps: Map<String, MonarchAiAutomationStepRun> = emptyMap())"
+  ],
+  "options": [
+    {
+      "name": "value",
+      "type": "MonarchAiAutomation",
+      "default": "required",
+      "description": "The automation, the same value MonarchAiFlow reads and returns."
+    },
+    {
+      "name": "catalog",
+      "type": "MonarchAiAutomationCatalog",
+      "default": "required",
+      "description": "The triggers, actions and condition fields the app offers."
+    },
+    {
+      "name": "onValueChange",
+      "type": "(MonarchAiAutomation) -> Unit",
+      "default": "required",
+      "description": "Called after every edit, and when it is turned on or off."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the card."
+    },
+    {
+      "name": "title",
+      "type": "String?",
+      "default": "null",
+      "description": "The automation's name; `null` says \"New automation\"."
+    },
+    {
+      "name": "onEnabledChange",
+      "type": "(suspend (enabled: Boolean, automation: MonarchAiAutomation) -> Unit)?",
+      "default": "null",
+      "description": "Turns it on or off and shows the button; a thrown error leaves the state as it was."
+    },
+    {
+      "name": "onTest",
+      "type": "(suspend (MonarchAiAutomation) -> MonarchAiAutomationTestResult)?",
+      "default": "null",
+      "description": "Tries it without turning it on and shows Test; cancelled by Stop or an edit."
+    },
+    {
+      "name": "readOnly",
+      "type": "Boolean",
+      "default": "false",
+      "description": "Shows the sentence without any way to change it."
+    },
+    {
+      "name": "createId",
+      "type": "(() -> String)?",
+      "default": "null",
+      "description": "Makes the id of a new step; `null` generates one."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiAutomationSentenceLabels",
+      "default": "MonarchAiAutomationSentenceLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "empty",
+      "description": "The field with the triggers to choose from."
+    },
+    {
+      "name": "writing",
+      "description": "Suggestions under the field: first what is missing, then actions and conditions."
+    },
+    {
+      "name": "editing",
+      "description": "The open part with its choices, field or condition editor."
+    },
+    {
+      "name": "missing",
+      "description": "A dashed outline on the part, and words saying what is still to fill in."
+    },
+    {
+      "name": "complete",
+      "description": "The steps are listed."
+    },
+    {
+      "name": "testing",
+      "description": "A spinner, Stop, then how it went."
+    },
+    {
+      "name": "on",
+      "description": "On beside the title and Turn off."
+    }
+  ],
+  "appearance": "One MonarchCard: title, sentence, field, steps and actions separated by hairlines. Parts are neutral pills.",
+  "platformNotes": "The web types inside the sentence and opens popovers and a combobox list; here the field, the suggestions and the editor of a part are in the card below the sentence, so nothing covers it above the keyboard. Undo is a button, not Ctrl+Z. onTest and onEnabledChange are suspend functions cancelled instead of an AbortSignal. iOS draws the same layout.",
+  "accessibility": [
+    "Parts are buttons; a missing one says so.",
+    "Added, undone, test results and what is missing are announced.",
+    "Suggestions have headings."
+  ],
+  "edgeCases": [
+    "An edit forgets the last test.",
+    "Turn on is refused until nothing is missing, and opens the first gap.",
+    "A thrown onEnabledChange leaves the state as it was."
+  ],
+  "tests": [
+    "MonarchAiAutomationSentenceTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Test it, then turn it on",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiautomationsentence.*",
+        "dev.monarchui.components.intelligence.aiflow.*",
+        "dev.monarchui.components.forms.select.MonarchSelectOption"
+      ],
+      "fixture": "ai-automation-sentence",
+      "webExample": "Test it, then turn it on",
+      "setupTemplate": "@OptIn(ExperimentalMonarchApi::class)\nval catalog = MonarchAiAutomationCatalog(\n    triggers = listOf(\n        MonarchAiAutomationBlock(\n            \"form.submitted\",\n            \"a form is submitted\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"form\",\n                    \"Form\",\n                    \"any form\",\n                    before = \"in\",\n                    options = listOf(MonarchSelectOption(\"contact\", \"Contact form\")),\n                ),\n            ),\n        ),\n    ),\n    actions = listOf(\n        MonarchAiAutomationBlock(\n            \"message.send\",\n            \"send a message\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"channel\",\n                    \"Channel\",\n                    \"a channel\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"front\", \"Front desk\")),\n                ),\n            ),\n        ),\n        MonarchAiAutomationBlock(\n            \"person.assign\",\n            \"assign it\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"person\",\n                    \"Person\",\n                    \"someone\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"jonas\", \"Jonas Weber\")),\n                ),\n            ),\n        ),\n    ),\n)",
+      "template": "@OptIn(ExperimentalMonarchApi::class)\nvar automation by remember {\n    mutableStateOf(\n        MonarchAiAutomation(\n            trigger = MonarchAiAutomationTrigger({{trigger.id}}, {{trigger.type}}, mapOf(\"form\" to {{trigger.params.form}})),\n            steps = listOf(\n                MonarchAiAutomationStep.Action({{steps.0.id}}, {{steps.0.type}}, mapOf(\"channel\" to {{steps.0.params.channel}})),\n                MonarchAiAutomationStep.Action({{steps.1.id}}, {{steps.1.type}}, mapOf(\"person\" to {{steps.1.params.person}})),\n            ),\n        ),\n    )\n}\n@OptIn(ExperimentalMonarchApi::class)\nMonarchAiAutomationSentence(\n    value = automation,\n    catalog = catalog,\n    onValueChange = { automation = it },\n    onEnabledChange = { _, _ -> },\n    onTest = { MonarchAiAutomationTestResult(ok = true) },\n)",
+      "setup": "@OptIn(ExperimentalMonarchApi::class)\nval catalog = MonarchAiAutomationCatalog(\n    triggers = listOf(\n        MonarchAiAutomationBlock(\n            \"form.submitted\",\n            \"a form is submitted\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"form\",\n                    \"Form\",\n                    \"any form\",\n                    before = \"in\",\n                    options = listOf(MonarchSelectOption(\"contact\", \"Contact form\")),\n                ),\n            ),\n        ),\n    ),\n    actions = listOf(\n        MonarchAiAutomationBlock(\n            \"message.send\",\n            \"send a message\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"channel\",\n                    \"Channel\",\n                    \"a channel\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"front\", \"Front desk\")),\n                ),\n            ),\n        ),\n        MonarchAiAutomationBlock(\n            \"person.assign\",\n            \"assign it\",\n            params = listOf(\n                MonarchAiAutomationParam(\n                    \"person\",\n                    \"Person\",\n                    \"someone\",\n                    before = \"to\",\n                    options = listOf(MonarchSelectOption(\"jonas\", \"Jonas Weber\")),\n                ),\n            ),\n        ),\n    ),\n)",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nvar automation by remember {\n    mutableStateOf(\n        MonarchAiAutomation(\n            trigger = MonarchAiAutomationTrigger(\"start\", \"form.submitted\", mapOf(\"form\" to \"contact\")),\n            steps = listOf(\n                MonarchAiAutomationStep.Action(\"desk\", \"message.send\", mapOf(\"channel\" to \"front\")),\n                MonarchAiAutomationStep.Action(\"owner\", \"person.assign\", mapOf(\"person\" to \"jonas\")),\n            ),\n        ),\n    )\n}\n@OptIn(ExperimentalMonarchApi::class)\nMonarchAiAutomationSentence(\n    value = automation,\n    catalog = catalog,\n    onValueChange = { automation = it },\n    onEnabledChange = { _, _ -> },\n    onTest = { MonarchAiAutomationTestResult(ok = true) },\n)"
+    }
+  ],
+  "webEquivalent": "AiAutomationSentence",
+  "dependsOn": [
+    "ai-flow",
+    "card",
+    "text-field",
+    "condition-editor",
+    "button"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "fixture-data",
+      "platform": "android",
+      "paths": [
+        "steps.0.kind",
+        "steps.1.kind"
+      ],
+      "reason": "The kind of a step is its Kotlin type.",
+      "convention": "sealed interface"
+    }
+  ]
+}

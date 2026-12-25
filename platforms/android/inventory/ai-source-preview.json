@@ -15,7 +15,10 @@
   "whenNotToUse": "For the list of all sources use MonarchAiSourceList. To open a source in full, open its address directly. For a link preview in a chat message use MonarchLinkCard.",
   "api": [
     "@Composable fun MonarchAiSourcePreview(source: MonarchAiSourcePart, modifier: Modifier = Modifier, quote: String? = null, content: String? = null, originalUrl: String? = null, favicon: Painter? = null, labels: MonarchAiSourcePreviewLabels = MonarchAiSourcePreviewLabels(), onClose: (() -> Unit)? = null, onOpenOriginal: ((String) -> Unit)? = null)",
-    "class MonarchAiSourcePreviewLabels(quoted: String? = null, openOriginal: String? = null, noPreview: String? = null, close: String? = null, kind: ((kind: MonarchAiSourceKind) -> String)? = null)"
+    "class MonarchAiSourcePreviewLabels(quoted: String? = null, openOriginal: String? = null, noPreview: String? = null, close: String? = null, kind: ((kind: MonarchAiSourceKind) -> String)? = null)",
+    "@Composable fun MonarchAiPassageList(passages: List<MonarchAiPassage>, modifier: Modifier = Modifier, onOpen: ((MonarchAiPassage) -> Unit)? = null, loading: Boolean = false, lines: Int = 3, labels: MonarchAiPassageListLabels = MonarchAiPassageListLabels())",
+    "data class MonarchAiPassage(id: String, title: String, text: String, source: MonarchAiSourcePart, size: String? = null)",
+    "class MonarchAiPassageListLabels(heading: String? = null, count: ((count: Int) -> String)? = null, open: ((title: String) -> String)? = null, loading: String? = null, empty: String? = null)"
   ],
   "options": [
     {
@@ -93,6 +96,14 @@
     {
       "name": "no original",
       "description": "Without a safe address there is no Open original button."
+    },
+    {
+      "name": "passage list",
+      "description": "MonarchAiPassageList: \"Passages found\" with a count, then each passage with where it is, its size, its text (3 lines) and its source, between hairlines."
+    },
+    {
+      "name": "passages loading or none",
+      "description": "Two placeholder lines while looking; \"Nothing found in the selected sources.\" when there is nothing."
     }
   ],
   "appearance": "The title in the subheading style and default text, the meta line in muted caption text, the favicon at the medium size. The highlighted passage has the AI subtle fill and an underline; the quote block is muted text on the muted background with rounded corners. Open original is a full-width secondary button and Close a small ghost button.",
@@ -102,7 +113,8 @@
     "The highlighted passage has an underline as well as a fill, and its paragraph reads \"Quoted passage\" as its state.",
     "The passage is scrolled into view when the preview appears, with the theme's motion, which is an immediate jump when animations are off.",
     "Close and Open original are buttons with 48dp touch targets; Open original appears only for safe addresses.",
-    "The text can be selected."
+    "The text can be selected.",
+    "In the passage list the count is read as \"2 passages\", each source is a button named \"Open title\" of at least 48dp, and looking and nothing found are polite live regions."
   ],
   "edgeCases": [
     "Only the first match of the quote is highlighted.",
@@ -110,7 +122,8 @@
     "Characters such as . or ( in the quote are matched literally.",
     "A javascript: or relative address shows no Open original.",
     "Very long content scrolls inside the preview; Open original stays under it.",
-    "The text scrolls itself, so the preview needs a bounded height (a sheet gives one) and cannot sit inside another vertically scrolling container."
+    "The text scrolls itself, so the preview needs a bounded height (a sheet gives one) and cannot sit inside another vertically scrolling container.",
+    "A passage source without a safe address and without onOpen is shown as text."
   ],
   "tests": [
     "MonarchAiSourcePreviewTest",
@@ -131,6 +144,14 @@
     {
       "title": "A quote without the source text",
       "code": "MonarchAiSourcePreview(\n    source = MonarchAiSourcePart(\"s2\", \"Acme Corp\", kind = MonarchAiSourceKind.Record, product = \"CRM\"),\n    quote = \"Renewal is due in March.\",\n)"
+    },
+    {
+      "title": "Passages found, each opening its source",
+      "imports": [
+        "dev.monarchui.components.intelligence.aisourcepreview.*",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ],
+      "code": "MonarchAiPassageList(\n    passages = listOf(\n        MonarchAiPassage(\n            id = \"p1\",\n            title = \"Answering requests\",\n            text = \"Every request gets a first answer within two working days.\",\n            source = MonarchAiSourcePart(\"s1\", \"Support handbook\", \"https://example.com/handbook\", MonarchAiSourceKind.Doc),\n            size = \"264 words\",\n        ),\n    ),\n    onOpen = {},\n)"
     }
   ],
   "webEquivalent": "AiSourcePreview",

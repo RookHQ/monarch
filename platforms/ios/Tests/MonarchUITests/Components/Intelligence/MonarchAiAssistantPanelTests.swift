@@ -43,6 +43,24 @@ private struct EchoTransport: MonarchAiTransport {
 enum MonarchAiAssistantPanelFixtures: ComponentFixtures {
     static let id = "ai-assistant-panel"
     static let fixtures = [
+        Fixture("conversations as tabs") {
+            MonarchAiAssistantPanel(
+                "Assistant",
+                messages: [],
+                isPresented: .constant(true),
+                placement: .inline,
+                onSend: { _ in }
+            )
+            .conversationTabs(
+                [
+                    MonarchAiAssistantTab(id: "venue", title: "Venue options"),
+                    MonarchAiAssistantTab(id: "budget", title: "Budget check", state: .waiting),
+                ],
+                activeTab: "venue",
+                onTabChange: { _ in },
+                onNewConversation: {}
+            )
+        },
         Fixture("sheet, empty, starters and context") {
             MonarchAiAssistantPanel(
                 "Assistant",

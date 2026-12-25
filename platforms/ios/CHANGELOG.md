@@ -6,6 +6,37 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
+## Unreleased
+
+### Added
+
+- `MonarchAiFlow` and `MonarchAiAutomationSentence`: an automation drawn as a flow, or written as one sentence. Both
+  read and return the same `MonarchAiAutomation` value (experimental).
+- `MonarchAiSelectionActions`, `MonarchAiTableChanges`, `MonarchAiFineTune`, `MonarchAiRecommendation`,
+  `MonarchAiInsightDeck`, `MonarchAiCredentialSetup` and `MonarchAiPassageList` (experimental).
+- `MonarchAiAgentAvatar` has `look: .tiles`, a pattern made from the agent’s id.
+- `MonarchAiThinkingIndicator` has a `turn` variant.
+- `MonarchAiToolApproval`: `description`, `evidence` and `onAskAgain`. `MonarchAiToolApprovalQueue` shows the next
+  requests by name (`showsWaiting`).
+- `MonarchAiCodeBlock`: `previousCode` with a Code and Changes switch.
+- `MonarchAiAssistantPanel`: `conversationTabs`.
+
+### Changed
+
+- The light in the thinking indicator passes through the words in the text colour.
+- `MonarchAiToolApproval` says the risk in words, and the outcome replaces "Approval needed".
+- `MonarchAiPlan` is titled "Plan" once approved, keeps progress and Pause and Stop in one footer line, and lists
+  editable steps between hairlines.
+- `MonarchAiToolCall` puts its state under the title when narrow; sources are separated by hairlines; background task
+  detail lines up with the title; `MonarchAiQuestion` shares one edge.
+- Selected rows in `MonarchDataGrid` use a neutral fill.
+
+### Upgrading
+
+- Recompile: initialisers of `MonarchAiToolApproval`, `MonarchAiToolApprovalQueue`, `MonarchAiCodeBlock` and
+  `MonarchAiAgentAvatar` and some labels gained parameters with defaults.
+- `MonarchAiThinkingIndicatorVariant` has a new case; an exhaustive `switch` needs it.
+
 ## 0.14.14 - 2026-12-25
 
 ### Added

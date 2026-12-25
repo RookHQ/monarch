@@ -54,7 +54,7 @@ import kotlinx.coroutines.delay
  * app belongs in a system notification, which the app posts from [onNotify].
  *
  * A secondary `MonarchButton` with `MonarchBadge` counts opens a
- * `MonarchCard`; tasks are separated by hairlines and show their status as a `MonarchBadge`,
+ * `MonarchCard`; tasks are separated by hairlines and show their status as an icon and words,
  * progress as `MonarchProgress` and actions as small `MonarchButton`s. With
  * [inline] the panel is drawn in place, for a side pane. Elapsed times refresh
  * every second while a task runs and the tray is visible, unless the person
@@ -324,9 +324,12 @@ private fun AiBackgroundTasksRow(task: MonarchAiBackgroundTask, panel: AiBackgro
                     verticalArrangement = Arrangement.spacedBy(tokens.InnerGap),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MonarchCalmPill {
-                        MonarchBadge(text = panel.texts.task.status(task.status), tone = tokens.statusTone(task.status))
-                    }
+                    // The icon carries the colour; the state is said in words.
+                    Text(
+                        text = panel.texts.task.status(task.status),
+                        style = MonarchTheme.typography.caption,
+                        color = tokens.titleColor(colors),
+                    )
                     aiBackgroundTaskMeta(task, panel).forEach {
                         Text(text = it, style = MonarchTheme.typography.caption, color = tokens.metaColor(colors))
                     }

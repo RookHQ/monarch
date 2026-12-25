@@ -3,6 +3,16 @@ enum MonarchAiCodeBlockStrings {
     private static let table = "MonarchAiCodeBlock"
 
     /// The title of the apply button.
+    static var view: String { MonarchStrings.string("monarch.aiCodeBlock.view", table: table) }
+    static var viewCode: String { MonarchStrings.string("monarch.aiCodeBlock.viewCode", table: table) }
+    static var viewChanges: String { MonarchStrings.string("monarch.aiCodeBlock.viewChanges", table: table) }
+    static func added(_ count: Int) -> String {
+        MonarchStrings.string("monarch.aiCodeBlock.added", table: table, "\(count)")
+    }
+    static func removed(_ count: Int) -> String {
+        MonarchStrings.string("monarch.aiCodeBlock.removed", table: table, "\(count)")
+    }
+
     static var apply: String { MonarchStrings.string("monarch.aiCodeBlock.apply", table: table) }
 
     /// The title of the insert button.

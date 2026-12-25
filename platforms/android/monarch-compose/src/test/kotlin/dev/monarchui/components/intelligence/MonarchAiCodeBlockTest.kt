@@ -15,6 +15,7 @@ import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.intelligence.aicodeblock.MonarchAiCodeBlock
 import dev.monarchui.components.intelligence.aicodeblock.MonarchAiCodeBlockLabels
 import dev.monarchui.components.intelligence.aicodeblock.MonarchAiCodeBlockTokens
+import dev.monarchui.components.intelligence.aicodeblock.MonarchAiCodeBlockView
 import dev.monarchui.testing.AllThemes
 import dev.monarchui.testing.ComponentFixtures
 import dev.monarchui.testing.LargestFontScale
@@ -24,12 +25,12 @@ import dev.monarchui.testing.assertTouchTargetAtLeast48dp
 import dev.monarchui.testing.fixture
 import dev.monarchui.testing.setMonarchContent
 import dev.monarchui.theme.MonarchColors
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 private const val Code = "const port = 8080;\nlisten(port);\n"
 private const val Diff = "-const port = 3000;\n+const port = 8080;"
@@ -50,6 +51,14 @@ internal object MonarchAiCodeBlockFixtures : ComponentFixtures {
                 copyable = false,
                 showWrapToggle = false,
                 actions = { MonarchButton(text = "Explain", onClick = {}, size = MonarchButtonSize.Sm) },
+            )
+        },
+        fixture("changes") {
+            MonarchAiCodeBlock(
+                code = "const port = 8080;\nlisten(port);",
+                previousCode = "const port = 3000;\nlisten(port);",
+                title = "server.ts",
+                defaultView = MonarchAiCodeBlockView.Changes,
             )
         },
         fixture("no actions, unhighlighted") { MonarchAiCodeBlock(code = Code, highlighted = false) },

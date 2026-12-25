@@ -1,0 +1,138 @@
+{
+  "id": "ai-flow",
+  "name": "MonarchAiFlow",
+  "title": "AiFlow",
+  "family": "intelligence",
+  "category": "B",
+  "coverage": "build",
+  "kind": "wrapper",
+  "wrapsNative": "MonarchCard per step in a VStack, Menu for adding and step actions, Picker and MonarchTextField for the parts, MonarchConditionEditor for conditions, .draggable and .dropDestination for moving",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "An automation drawn as a flow of a trigger, actions, and conditions with two real branches, with a run view.",
+  "whenToUse": "To show or edit what an automation does, step by step, and how a run went.",
+  "whenNotToUse": "For a one-line reading use MonarchAiAutomationSentence or MonarchAiAutomation.describe. For progress of a single agent run use MonarchAiAgentRunTimeline.",
+  "api": [
+    "init(_ value: Binding<MonarchAiAutomation>, catalog: MonarchAiAutomationCatalog, run: [String: MonarchAiAutomationStepRun]? = nil, isReadOnly: Bool = false, selection: String? = nil, isLoading: Bool = false, errorMessage: String? = nil, onRetry: (@MainActor () -> Void)? = nil, createId: (@MainActor () -> String)? = nil, words: MonarchAiAutomationWords = MonarchAiAutomationWords(), labels: MonarchAiFlowLabels = MonarchAiFlowLabels())",
+    "struct MonarchAiAutomation { var trigger; var steps: [MonarchAiAutomationStep]; var isEnabled: Bool; func problems(catalog:); func describe(catalog:words:); func inserting(_:at:); func removing(_:); func replacing(_:); func slot(of:); func slots(for:); func moving(_:to:) }"
+  ],
+  "options": [
+    {
+      "name": "value",
+      "type": "Binding<MonarchAiAutomation>",
+      "default": "required",
+      "description": "The automation, shared with MonarchAiAutomationSentence."
+    },
+    {
+      "name": "catalog",
+      "type": "MonarchAiAutomationCatalog",
+      "default": "required",
+      "description": "The triggers, actions and condition fields the app offers."
+    },
+    {
+      "name": "run",
+      "type": "[String: MonarchAiAutomationStepRun]?",
+      "default": "nil",
+      "description": "How each step went. While given, the flow cannot be edited."
+    },
+    {
+      "name": "isReadOnly",
+      "type": "Bool",
+      "default": "false",
+      "description": "No way to change it."
+    },
+    {
+      "name": "selection",
+      "type": "String?",
+      "default": "nil",
+      "description": "The step whose details start open."
+    },
+    {
+      "name": "isLoading",
+      "type": "Bool",
+      "default": "false",
+      "description": "Placeholders."
+    },
+    {
+      "name": "errorMessage",
+      "type": "String?",
+      "default": "nil",
+      "description": "Could not be loaded; empty uses the built-in words."
+    }
+  ],
+  "states": [
+    {
+      "name": "Editing",
+      "description": "Plus buttons between steps, a menu on each step."
+    },
+    {
+      "name": "Run",
+      "description": "Each step says Waiting, Running, Done, Failed or Skipped with an icon."
+    },
+    {
+      "name": "Missing",
+      "description": "A step names what is still to be filled in."
+    },
+    {
+      "name": "Removed",
+      "description": "A line with Undo under the flow."
+    },
+    {
+      "name": "Loading and error",
+      "description": "Placeholders, or a message with Try again."
+    }
+  ],
+  "appearance": "Neutral surface cards joined by hairline connectors in one column; the two branches hang from a rail with a named pill.",
+  "platformNotes": "One column at every width, and the page scrolls: there is no zoom, pan or dotted canvas, which are pointer controls on the web. Steps move from their menu, from VoiceOver actions, or by dragging the icon onto a plus button; there are no keyboard shortcuts for moving.",
+  "accessibility": [
+    "The flow is a container named Automation; a branch is a container named Yes or Otherwise.",
+    "Each step carries its kind as a hint, and offers Move up, Move down and Remove as actions.",
+    "Moves, removals and changes of a run are announced."
+  ],
+  "edgeCases": [
+    "A condition never moves inside itself.",
+    "A step whose type the catalog no longer has says so and can be removed.",
+    "Undo is offered only while nothing else has changed since the removal."
+  ],
+  "tests": [
+    "MonarchAiFlowTests",
+    "ComponentMatrixTests",
+    "InventoryExampleTests"
+  ],
+  "examples": [
+    {
+      "title": "Edit a flow",
+      "code": "MonarchAiFlow($automation, catalog: catalog)",
+      "fixture": "ai-flow",
+      "webExample": "Edit a flow",
+      "template": "MonarchAiFlow($automation, catalog: catalog)",
+      "setupTemplate": "@State private var automation = MonarchAiAutomation(\n    trigger: MonarchAiAutomationTrigger(\n        id: {{trigger.id}}, type: {{trigger.type}}, params: [\"form\": .text({{trigger.params.form}})]),\n    steps: [\n        .condition(\n            MonarchAiAutomationCondition(\n                id: {{steps.0.id}},\n                match: {{steps.0.match|case}},\n                conditions: [\n                    MonarchCondition(\n                        id: {{steps.0.conditions.0.id}}, field: {{steps.0.conditions.0.field}},\n                        operator: .atLeast, value: .number({{steps.0.conditions.0.value}})),\n                    MonarchCondition(\n                        id: {{steps.0.conditions.1.id}}, field: {{steps.0.conditions.1.field}},\n                        operator: .equals, value: .option({{steps.0.conditions.1.value}})),\n                ],\n                then: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: {{steps.0.then.0.id}}, type: {{steps.0.then.0.type}},\n                            params: [\"person\": .text({{steps.0.then.0.params.person}})]))\n                ],\n                otherwise: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: {{steps.0.otherwise.0.id}}, type: {{steps.0.otherwise.0.type}},\n                            params: [\"channel\": .text({{steps.0.otherwise.0.params.channel}})]))\n                ])),\n        .action(MonarchAiAutomationAction(id: {{steps.1.id}}, type: {{steps.1.type}})),\n    ])\n\nprivate let catalog = MonarchAiAutomationCatalog(\n    triggers: [\n        MonarchAiAutomationBlock(\n            type: \"form.submitted\", label: \"Form submitted\", phrase: \"a form is submitted\",\n            systemImage: \"list.bullet\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"form\", label: \"Form\", placeholder: \"any form\", before: \"in\",\n                    options: [\n                        MonarchAiAutomationChoice(\"visit\", label: \"Visit request\"),\n                        MonarchAiAutomationChoice(\"contact\", label: \"Contact form\"),\n                    ],\n                    isRequired: false)\n            ])\n    ],\n    actions: [\n        MonarchAiAutomationBlock(\n            type: \"message.send\", label: \"Send a message\", phrase: \"send a message\", systemImage: \"tray\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"channel\", label: \"Channel\", placeholder: \"a channel\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"front\", label: \"Front desk\"),\n                        MonarchAiAutomationChoice(\"events\", label: \"Events team\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(\n            type: \"person.assign\", label: \"Assign a person\", phrase: \"assign it\", systemImage: \"person.2\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"person\", label: \"Person\", placeholder: \"someone\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"amara\", label: \"Amara Okafor\"),\n                        MonarchAiAutomationChoice(\"jonas\", label: \"Jonas Weber\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(type: \"note.add\", label: \"Add a note\", phrase: \"add a note\", systemImage: \"pencil\"),\n    ],\n    fields: [\n        MonarchConditionField(id: \"guests\", label: \"Guests\", kind: .number),\n        MonarchConditionField(\n            id: \"language\", label: \"Language\",\n            kind: .select([\n                MonarchComboboxOption(id: \"en\", label: \"English\"),\n                MonarchComboboxOption(id: \"pt\", label: \"Portuguese\"),\n            ])),\n    ])",
+      "setup": "@State private var automation = MonarchAiAutomation(\n    trigger: MonarchAiAutomationTrigger(\n        id: \"start\", type: \"form.submitted\", params: [\"form\": .text(\"visit\")]),\n    steps: [\n        .condition(\n            MonarchAiAutomationCondition(\n                id: \"large\",\n                match: .all,\n                conditions: [\n                    MonarchCondition(\n                        id: \"guests\", field: \"guests\",\n                        operator: .atLeast, value: .number(10)),\n                    MonarchCondition(\n                        id: \"language\", field: \"language\",\n                        operator: .equals, value: .option(\"pt\")),\n                ],\n                then: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: \"guide\", type: \"person.assign\",\n                            params: [\"person\": .text(\"amara\")]))\n                ],\n                otherwise: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: \"desk\", type: \"message.send\",\n                            params: [\"channel\": .text(\"front\")]))\n                ])),\n        .action(MonarchAiAutomationAction(id: \"note\", type: \"note.add\")),\n    ])\n\nprivate let catalog = MonarchAiAutomationCatalog(\n    triggers: [\n        MonarchAiAutomationBlock(\n            type: \"form.submitted\", label: \"Form submitted\", phrase: \"a form is submitted\",\n            systemImage: \"list.bullet\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"form\", label: \"Form\", placeholder: \"any form\", before: \"in\",\n                    options: [\n                        MonarchAiAutomationChoice(\"visit\", label: \"Visit request\"),\n                        MonarchAiAutomationChoice(\"contact\", label: \"Contact form\"),\n                    ],\n                    isRequired: false)\n            ])\n    ],\n    actions: [\n        MonarchAiAutomationBlock(\n            type: \"message.send\", label: \"Send a message\", phrase: \"send a message\", systemImage: \"tray\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"channel\", label: \"Channel\", placeholder: \"a channel\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"front\", label: \"Front desk\"),\n                        MonarchAiAutomationChoice(\"events\", label: \"Events team\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(\n            type: \"person.assign\", label: \"Assign a person\", phrase: \"assign it\", systemImage: \"person.2\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"person\", label: \"Person\", placeholder: \"someone\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"amara\", label: \"Amara Okafor\"),\n                        MonarchAiAutomationChoice(\"jonas\", label: \"Jonas Weber\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(type: \"note.add\", label: \"Add a note\", phrase: \"add a note\", systemImage: \"pencil\"),\n    ],\n    fields: [\n        MonarchConditionField(id: \"guests\", label: \"Guests\", kind: .number),\n        MonarchConditionField(\n            id: \"language\", label: \"Language\",\n            kind: .select([\n                MonarchComboboxOption(id: \"en\", label: \"English\"),\n                MonarchComboboxOption(id: \"pt\", label: \"Portuguese\"),\n            ])),\n    ])"
+    }
+  ],
+  "webEquivalent": "AiFlow",
+  "dependsOn": [
+    "card",
+    "button",
+    "condition-editor",
+    "dropdown-menu",
+    "text-field"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "fixture-data",
+      "platform": "ios",
+      "paths": [
+        "steps.0.kind",
+        "steps.0.conditions.0.operator",
+        "steps.0.conditions.1.operator",
+        "steps.0.then.0.kind",
+        "steps.0.otherwise.0.kind",
+        "steps.1.kind"
+      ],
+      "reason": "The kind of a step and the comparison of a condition are Swift enum cases, not strings.",
+      "convention": "Swift models a fixed set of values as an enum."
+    }
+  ]
+}

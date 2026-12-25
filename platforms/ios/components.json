@@ -1222,10 +1222,11 @@
     "whenToUse": "Wherever an agent appears as an actor: beside its messages, in a list of agents, on a task it owns.",
     "whenNotToUse": "Not for people, workspaces or apps (use MonarchAvatar). Not to show that a single answer is AI-generated (use MonarchAiGeneratedBadge).",
     "api": [
-      "init(_ agent: MonarchAiAgentRef, state: MonarchAiAgentState = .idle, size: MonarchAvatarSize = .md, showsState: Bool = false, isDecorative: Bool = false, labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels())",
-      "init(_ agent: MonarchAiAgentRef, image: Image?, state: MonarchAiAgentState = .idle, size: MonarchAvatarSize = .md, showsState: Bool = false, isDecorative: Bool = false, labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels())",
+      "init(_ agent: MonarchAiAgentRef, state: MonarchAiAgentState = .idle, size: MonarchAvatarSize = .md, showsState: Bool = false, isDecorative: Bool = false, labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels(), look: MonarchAiAgentAvatarLook = .initials)",
+      "init(_ agent: MonarchAiAgentRef, image: Image?, state: MonarchAiAgentState = .idle, size: MonarchAvatarSize = .md, showsState: Bool = false, isDecorative: Bool = false, labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels(), look: MonarchAiAgentAvatarLook = .initials)",
       "enum MonarchAiAgentState: String { case idle, working, waiting, error }",
-      "struct MonarchAiAgentAvatarLabels { init(kind: String? = nil, state: (@Sendable (MonarchAiAgentState) -> String)? = nil) }"
+      "struct MonarchAiAgentAvatarLabels { init(kind: String? = nil, state: (@Sendable (MonarchAiAgentState) -> String)? = nil) }",
+      "enum MonarchAiAgentAvatarLook { case initials, tiles }"
     ],
     "options": [
       {
@@ -2341,7 +2342,8 @@
       "public func emptyState<NewEmpty: View>(@ViewBuilder _ content: () -> NewEmpty) -> MonarchAiAssistantPanel<HeaderActions, Toolbar, Footer, NewEmpty>",
       "public enum MonarchAiAssistantPanelPlacement: Sendable, Hashable, CaseIterable { case automatic, inline, sheet }",
       "public struct MonarchAiAssistantPanelLabels: Sendable { public init(close: String? = nil, inputLabel: String? = nil, context: String? = nil, welcome: String? = nil, starters: String? = nil, assistant: String? = nil) }",
-      "extension View { public func monarchAiAssistantPanel<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder panel: () -> Panel) -> some View }"
+      "extension View { public func monarchAiAssistantPanel<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder panel: () -> Panel) -> some View }",
+      "conversationTabs(_ tabs: [MonarchAiAssistantTab], activeTab: String? = nil, onTabChange: (@MainActor (String) -> Void)? = nil, onNewConversation: (@MainActor () -> Void)? = nil)"
     ],
     "options": [
       {
@@ -2811,6 +2813,127 @@
       "accept": "CheckGlyph",
       "clear": "CloseGlyph"
     }
+  },
+  {
+    "id": "ai-automation-sentence",
+    "name": "MonarchAiAutomationSentence",
+    "title": "AiAutomationSentence",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard with the words and tags in a MonarchFlowLayout, Menu on each tag, a TextField with suggestions under it, a .sheet for typed parts and conditions",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "An automation written as one sentence: typing suggests triggers, conditions and actions, every part is a tag that opens to change it, and it can be tested before it is turned on.",
+    "whenToUse": "To make a short automation by writing what should happen.",
+    "whenNotToUse": "For long branching automations use MonarchAiFlow, which reads and changes the same value.",
+    "api": [
+      "init(_ value: Binding<MonarchAiAutomation>, catalog: MonarchAiAutomationCatalog, title: String? = nil, isReadOnly: Bool = false, words: MonarchAiAutomationWords = MonarchAiAutomationWords(), labels: MonarchAiAutomationSentenceLabels = MonarchAiAutomationSentenceLabels(), onEnabledChange: (@MainActor (Bool, MonarchAiAutomation) async throws -> Void)? = nil, onTest: (@MainActor (MonarchAiAutomation) async -> MonarchAiAutomationTestResult)? = nil, createId: (@MainActor () -> String)? = nil)",
+      "struct MonarchAiAutomationTestResult { init(isSuccess: Bool, message: String? = nil, steps: [String: MonarchAiAutomationStepRun] = [:]) }"
+    ],
+    "options": [
+      {
+        "name": "value",
+        "type": "Binding<MonarchAiAutomation>",
+        "default": "required",
+        "description": "The automation."
+      },
+      {
+        "name": "catalog",
+        "type": "MonarchAiAutomationCatalog",
+        "default": "required",
+        "description": "What it can be made of."
+      },
+      {
+        "name": "title",
+        "type": "String?",
+        "default": "nil",
+        "description": "The title of the card."
+      },
+      {
+        "name": "isReadOnly",
+        "type": "Bool",
+        "default": "false",
+        "description": "No way to change it."
+      },
+      {
+        "name": "onTest",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows Test; Stop cancels the task."
+      },
+      {
+        "name": "onEnabledChange",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows Turn on or Turn off; a thrown error keeps the state."
+      }
+    ],
+    "states": [
+      {
+        "name": "Writing",
+        "description": "Suggestions under the sentence."
+      },
+      {
+        "name": "Missing",
+        "description": "A tag is marked with an icon; trying to test or turn on says what is missing."
+      },
+      {
+        "name": "Testing",
+        "description": "A spinner with Stop, then the result and how each step went."
+      },
+      {
+        "name": "On",
+        "description": "Says On, and the button turns it off."
+      }
+    ],
+    "appearance": "A card with the sentence, the numbered steps and a footer between hairlines; tags are quiet neutral fills.",
+    "platformNotes": "Suggestions are listed under the field rather than in a floating list, and a typed part or a condition opens in a sheet. Undo is Command-Z or a VoiceOver action.",
+    "accessibility": [
+      "A tag reads its words and \"missing\" when it needs a value, and is a menu or a button.",
+      "Additions, removals, what is missing and test results are announced."
+    ],
+    "edgeCases": [
+      "An edit cancels a running test and clears its result.",
+      "Punctuation stays beside its tag when the line wraps."
+    ],
+    "tests": [
+      "MonarchAiAutomationSentenceTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Test it, then turn it on",
+        "code": "MonarchAiAutomationSentence(\n    $automation,\n    catalog: catalog,\n    onEnabledChange: { _, _ in },\n    onTest: { _ in MonarchAiAutomationTestResult(isSuccess: true) }\n)",
+        "fixture": "ai-automation-sentence",
+        "webExample": "Test it, then turn it on",
+        "template": "MonarchAiAutomationSentence(\n    $automation,\n    catalog: catalog,\n    onEnabledChange: { _, _ in },\n    onTest: { _ in MonarchAiAutomationTestResult(isSuccess: true) }\n)",
+        "setupTemplate": "@State private var automation = MonarchAiAutomation(\n    trigger: MonarchAiAutomationTrigger(\n        id: {{trigger.id}}, type: {{trigger.type}}, params: [\"form\": .text({{trigger.params.form}})]),\n    steps: [\n        .action(\n            MonarchAiAutomationAction(\n                id: {{steps.0.id}}, type: {{steps.0.type}},\n                params: [\"channel\": .text({{steps.0.params.channel}})])),\n        .action(\n            MonarchAiAutomationAction(\n                id: {{steps.1.id}}, type: {{steps.1.type}},\n                params: [\"person\": .text({{steps.1.params.person}})])),\n    ])\n\nprivate let catalog = MonarchAiAutomationCatalog(\n    triggers: [\n        MonarchAiAutomationBlock(\n            type: \"form.submitted\", label: \"Form submitted\", phrase: \"a form is submitted\",\n            systemImage: \"list.bullet\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"form\", label: \"Form\", placeholder: \"any form\", before: \"in\",\n                    options: [\n                        MonarchAiAutomationChoice(\"visit\", label: \"Visit request\"),\n                        MonarchAiAutomationChoice(\"contact\", label: \"Contact form\"),\n                    ],\n                    isRequired: false)\n            ])\n    ],\n    actions: [\n        MonarchAiAutomationBlock(\n            type: \"message.send\", label: \"Send a message\", phrase: \"send a message\", systemImage: \"tray\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"channel\", label: \"Channel\", placeholder: \"a channel\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"front\", label: \"Front desk\"),\n                        MonarchAiAutomationChoice(\"events\", label: \"Events team\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(\n            type: \"person.assign\", label: \"Assign a person\", phrase: \"assign it\", systemImage: \"person.2\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"person\", label: \"Person\", placeholder: \"someone\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"amara\", label: \"Amara Okafor\"),\n                        MonarchAiAutomationChoice(\"jonas\", label: \"Jonas Weber\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(type: \"note.add\", label: \"Add a note\", phrase: \"add a note\", systemImage: \"pencil\"),\n    ],\n    fields: [\n        MonarchConditionField(id: \"guests\", label: \"Guests\", kind: .number),\n        MonarchConditionField(\n            id: \"language\", label: \"Language\",\n            kind: .select([\n                MonarchComboboxOption(id: \"en\", label: \"English\"),\n                MonarchComboboxOption(id: \"pt\", label: \"Portuguese\"),\n            ])),\n    ])",
+        "setup": "@State private var automation = MonarchAiAutomation(\n    trigger: MonarchAiAutomationTrigger(\n        id: \"start\", type: \"form.submitted\", params: [\"form\": .text(\"contact\")]),\n    steps: [\n        .action(\n            MonarchAiAutomationAction(\n                id: \"desk\", type: \"message.send\",\n                params: [\"channel\": .text(\"front\")])),\n        .action(\n            MonarchAiAutomationAction(\n                id: \"owner\", type: \"person.assign\",\n                params: [\"person\": .text(\"jonas\")])),\n    ])\n\nprivate let catalog = MonarchAiAutomationCatalog(\n    triggers: [\n        MonarchAiAutomationBlock(\n            type: \"form.submitted\", label: \"Form submitted\", phrase: \"a form is submitted\",\n            systemImage: \"list.bullet\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"form\", label: \"Form\", placeholder: \"any form\", before: \"in\",\n                    options: [\n                        MonarchAiAutomationChoice(\"visit\", label: \"Visit request\"),\n                        MonarchAiAutomationChoice(\"contact\", label: \"Contact form\"),\n                    ],\n                    isRequired: false)\n            ])\n    ],\n    actions: [\n        MonarchAiAutomationBlock(\n            type: \"message.send\", label: \"Send a message\", phrase: \"send a message\", systemImage: \"tray\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"channel\", label: \"Channel\", placeholder: \"a channel\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"front\", label: \"Front desk\"),\n                        MonarchAiAutomationChoice(\"events\", label: \"Events team\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(\n            type: \"person.assign\", label: \"Assign a person\", phrase: \"assign it\", systemImage: \"person.2\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"person\", label: \"Person\", placeholder: \"someone\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"amara\", label: \"Amara Okafor\"),\n                        MonarchAiAutomationChoice(\"jonas\", label: \"Jonas Weber\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(type: \"note.add\", label: \"Add a note\", phrase: \"add a note\", systemImage: \"pencil\"),\n    ],\n    fields: [\n        MonarchConditionField(id: \"guests\", label: \"Guests\", kind: .number),\n        MonarchConditionField(\n            id: \"language\", label: \"Language\",\n            kind: .select([\n                MonarchComboboxOption(id: \"en\", label: \"English\"),\n                MonarchComboboxOption(id: \"pt\", label: \"Portuguese\"),\n            ])),\n    ])"
+      }
+    ],
+    "webEquivalent": "AiAutomationSentence",
+    "dependsOn": [
+      "card",
+      "button",
+      "ai-flow",
+      "condition-editor"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "fixture-data",
+        "platform": "ios",
+        "paths": [
+          "steps.0.kind",
+          "steps.1.kind"
+        ],
+        "reason": "The kind of a step and the comparison of a condition are Swift enum cases, not strings.",
+        "convention": "Swift models a fixed set of values as an enum."
+      }
+    ]
   },
   {
     "id": "ai-background-tasks",
@@ -3556,9 +3679,10 @@
     "whenToUse": "In an assistant's answer, for code the person may copy, apply to a file or insert into an editor, including a diff that is still streaming.",
     "whenNotToUse": "For code samples in documentation or settings, with nothing to apply, use MonarchCodeBlock. For a side-by-side or full-file comparison, use a diff viewer.",
     "api": [
-      "init(_ code: String, language: String? = nil, title: String? = nil, isDiff: Bool? = nil, isHighlighted: Bool = true, showsLineNumbers: Bool = false, showsWrapToggle: Bool = true, isCopyable: Bool = true, isIncomplete: Bool = false, isWrapped: Binding<Bool>? = nil, labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onInsert: (@MainActor (String) -> Void)? = nil, onApply: (@MainActor (String) -> Void)? = nil, @ViewBuilder actions: () -> Actions)",
-      "init(_ code: String, language: String? = nil, title: String? = nil, isDiff: Bool? = nil, isHighlighted: Bool = true, showsLineNumbers: Bool = false, showsWrapToggle: Bool = true, isCopyable: Bool = true, isIncomplete: Bool = false, isWrapped: Binding<Bool>? = nil, labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onInsert: (@MainActor (String) -> Void)? = nil, onApply: (@MainActor (String) -> Void)? = nil) where Actions == EmptyView",
-      "struct MonarchAiCodeBlockLabels { init(apply: String? = nil, insert: String? = nil, actionLabel: (@Sendable (String, String) -> String)? = nil, incompleteHint: String? = nil, codeBlock: MonarchCodeBlockLabels = MonarchCodeBlockLabels()) }"
+      "init(_ code: String, language: String? = nil, title: String? = nil, isDiff: Bool? = nil, isHighlighted: Bool = true, showsLineNumbers: Bool = false, showsWrapToggle: Bool = true, isCopyable: Bool = true, isIncomplete: Bool = false, isWrapped: Binding<Bool>? = nil, previousCode: String? = nil, view: Binding<MonarchAiCodeBlockView>? = nil, defaultView: MonarchAiCodeBlockView = .code, onViewChange: (@MainActor (MonarchAiCodeBlockView) -> Void)? = nil, labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onInsert: (@MainActor (String) -> Void)? = nil, onApply: (@MainActor (String) -> Void)? = nil, @ViewBuilder actions: () -> Actions)",
+      "init(_ code: String, language: String? = nil, title: String? = nil, isDiff: Bool? = nil, isHighlighted: Bool = true, showsLineNumbers: Bool = false, showsWrapToggle: Bool = true, isCopyable: Bool = true, isIncomplete: Bool = false, isWrapped: Binding<Bool>? = nil, previousCode: String? = nil, view: Binding<MonarchAiCodeBlockView>? = nil, defaultView: MonarchAiCodeBlockView = .code, onViewChange: (@MainActor (MonarchAiCodeBlockView) -> Void)? = nil, labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onInsert: (@MainActor (String) -> Void)? = nil, onApply: (@MainActor (String) -> Void)? = nil) where Actions == EmptyView",
+      "struct MonarchAiCodeBlockLabels { init(apply: String? = nil, insert: String? = nil, actionLabel: (@Sendable (String, String) -> String)? = nil, incompleteHint: String? = nil, codeBlock: MonarchCodeBlockLabels = MonarchCodeBlockLabels()) }",
+      "enum MonarchAiCodeBlockView { case code, changes }"
     ],
     "options": [
       {
@@ -5343,6 +5467,117 @@
     }
   },
   {
+    "id": "ai-credential-setup",
+    "name": "MonarchAiCredentialSetup",
+    "title": "AiCredentialSetup",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard with SecureField (TextField when shown), PasteButton, Link and confirmationDialog",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "Connects a service by pasting its keys in any order: each is recognised by its pattern and placed in the right field.",
+    "whenToUse": "When the assistant or a settings screen needs keys to connect a service.",
+    "whenNotToUse": "For permissions without keys use MonarchAiConnectorPicker. For a password use MonarchPasswordInput.",
+    "api": [
+      "init(_ service: String, fields: [MonarchAiCredentialField], state: MonarchAiCredentialSetupState = .idle, systemImage: String? = nil, url: URL? = nil, errorMessage: String? = nil, fieldErrors: [String: String] = [:], account: String? = nil, labels: MonarchAiCredentialSetupLabels = MonarchAiCredentialSetupLabels(), onDisconnect: (@MainActor () -> Void)? = nil, onCancel: (@MainActor () -> Void)? = nil, onConnect: @escaping @MainActor ([String: String]) -> Void)",
+      "struct MonarchAiCredentialField { init(id:label:pattern:format:place:isOptional:); func matches(_:) -> Bool?; static func credentials(in:fields:pastedInto:filled:) -> [String: String] }"
+    ],
+    "options": [
+      {
+        "name": "service",
+        "type": "String",
+        "default": "required",
+        "description": "The name of the service."
+      },
+      {
+        "name": "fields",
+        "type": "[MonarchAiCredentialField]",
+        "default": "required",
+        "description": "The keys, each with an optional regular expression."
+      },
+      {
+        "name": "state",
+        "type": "MonarchAiCredentialSetupState",
+        "default": ".idle",
+        "description": "idle, verifying, failed or connected."
+      },
+      {
+        "name": "errorMessage",
+        "type": "String?",
+        "default": "nil",
+        "description": "Why it failed. Never include a key."
+      },
+      {
+        "name": "onDisconnect",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows Disconnect, which asks first."
+      },
+      {
+        "name": "onConnect",
+        "type": "closure",
+        "default": "required",
+        "description": "The keys by field id."
+      }
+    ],
+    "states": [
+      {
+        "name": "Entering",
+        "description": "Masked fields, Paste and Connect."
+      },
+      {
+        "name": "Checking",
+        "description": "The button works and fields are locked."
+      },
+      {
+        "name": "Refused",
+        "description": "The reason under the fields."
+      },
+      {
+        "name": "Connected",
+        "description": "Each key says Saved, with Replace keys and Disconnect."
+      }
+    ],
+    "appearance": "A neutral card; problems are a danger icon with words and a danger field outline.",
+    "platformNotes": "Pasting all keys at once uses the system PasteButton, which needs no permission prompt and carries the system's own \"Paste\" label. Links open in the browser.",
+    "accessibility": [
+      "Keys are secure fields named by their labels.",
+      "Recognition and problems are announced by key name, never the value."
+    ],
+    "edgeCases": [
+      "Keys are held only in view state and cleared once connected or when the card goes away.",
+      "A key without a pattern is never moved or checked."
+    ],
+    "tests": [
+      "MonarchAiCredentialSetupTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Connect",
+        "code": "MonarchAiCredentialSetup(\n    \"Harbour Desk\",\n    fields: [\n        MonarchAiCredentialField(\n            id: \"bot\", label: \"Bot key\", pattern: \"demo-bot-[a-z-]{6,}\", format: \"Starts with demo-bot-\"),\n        MonarchAiCredentialField(\n            id: \"signing\", label: \"Signing key\", pattern: \"demo-sign-[a-z-]{6,}\", format: \"Starts with demo-sign-\"),\n    ],\n    onConnect: { _ in }\n)"
+      }
+    ],
+    "webEquivalent": "AiCredentialSetup",
+    "dependsOn": [
+      "card",
+      "button",
+      "text-field"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "no-fixture",
+        "platform": "ios",
+        "reason": "No shared scenario fixture exists for this component yet.",
+        "convention": "The iOS example uses the data and copy of the web primary example."
+      }
+    ]
+  },
+  {
     "id": "ai-disclaimer",
     "name": "MonarchAiDisclaimer",
     "title": "AiDisclaimer",
@@ -6220,6 +6455,254 @@
       "text-field",
       "sheet",
       "button"
+    ]
+  },
+  {
+    "id": "ai-fine-tune",
+    "name": "MonarchAiFineTune",
+    "title": "AiFineTune",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard with TextField, Picker (segmented), Menu, Toggle and DragGesture",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "A compact inspector whose properties the person adjusts directly or by asking the assistant; suggestions count only once accepted.",
+    "whenToUse": "To tune a few properties of something with a live preview.",
+    "whenNotToUse": "For a settings screen use a Form. For a text change use MonarchAiEditProposal.",
+    "api": [
+      "init(_ values: Binding<[String: MonarchAiFineTuneValue]>, sections: [MonarchAiFineTuneSection], title: String? = nil, proposal: MonarchAiFineTuneProposal? = nil, resetValues: [String: MonarchAiFineTuneValue]? = nil, isAsking: Bool = false, labels: MonarchAiFineTuneLabels = MonarchAiFineTuneLabels(), onPreview: (@MainActor ([String: MonarchAiFineTuneValue]) -> Void)? = nil, onDecide: (@MainActor (MonarchAiFineTuneDecision, [String]) -> Void)? = nil, onAsk: (@MainActor (String) -> Void)? = nil)",
+      "struct MonarchAiFineTuneField { init(id: String, label: String, kind: Kind) } // number, choice, color, toggle, text"
+    ],
+    "options": [
+      {
+        "name": "values",
+        "type": "Binding<[String: MonarchAiFineTuneValue]>",
+        "default": "required",
+        "description": "What the person set or accepted."
+      },
+      {
+        "name": "sections",
+        "type": "[MonarchAiFineTuneSection]",
+        "default": "required",
+        "description": "The properties in groups."
+      },
+      {
+        "name": "proposal",
+        "type": "MonarchAiFineTuneProposal?",
+        "default": "nil",
+        "description": "Suggested values."
+      },
+      {
+        "name": "resetValues",
+        "type": "[String: MonarchAiFineTuneValue]?",
+        "default": "nil",
+        "description": "What Reset goes back to."
+      },
+      {
+        "name": "onPreview",
+        "type": "closure?",
+        "default": "nil",
+        "description": "What the controls show, suggestions included."
+      },
+      {
+        "name": "onAsk",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows the request field."
+      }
+    ],
+    "states": [
+      {
+        "name": "Editing",
+        "description": "Undo and Reset."
+      },
+      {
+        "name": "Suggested",
+        "description": "A marked field with its old value, Go back and Accept, and both for all."
+      },
+      {
+        "name": "Working",
+        "description": "The Ask button works."
+      }
+    ],
+    "appearance": "A neutral card of groups between hairlines; a suggested field has a strong neutral outline.",
+    "platformNotes": "Choices use the segmented picker, colours and longer lists a menu, on and off the system switch. There are no arrow keys; a number is adjustable with VoiceOver and by dragging its name.",
+    "accessibility": [
+      "Numbers are adjustable.",
+      "Accept and Go back are named by property and value.",
+      "Suggestions and decisions are announced."
+    ],
+    "edgeCases": [
+      "Editing a suggested field replaces the suggestion.",
+      "A number outside its range is brought into it."
+    ],
+    "tests": [
+      "MonarchAiFineTuneTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Adjust a notice",
+        "setup": "@State private var values: [String: MonarchAiFineTuneValue] = [\"padding\": .number(16), \"outline\": .flag(true)]",
+        "code": "MonarchAiFineTune(\n    $values,\n    sections: [\n        MonarchAiFineTuneSection(\n            id: \"layout\", title: \"Layout\",\n            fields: [\n                MonarchAiFineTuneField(\n                    id: \"padding\", label: \"Padding\", kind: .number(range: 0...48, step: 4, unit: \"px\")),\n                MonarchAiFineTuneField(id: \"outline\", label: \"Outline\", kind: .toggle),\n            ])\n    ],\n    title: \"Notice\",\n    proposal: MonarchAiFineTuneProposal(id: \"room\", note: \"More room.\", values: [\"padding\": .number(24)]),\n    onAsk: { _ in }\n)"
+      }
+    ],
+    "webEquivalent": "AiFineTune",
+    "dependsOn": [
+      "card",
+      "button",
+      "switch",
+      "segmented-control"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "no-fixture",
+        "platform": "ios",
+        "reason": "No shared scenario fixture exists for this component yet.",
+        "convention": "The iOS example uses the data and copy of the web primary example."
+      }
+    ]
+  },
+  {
+    "id": "ai-flow",
+    "name": "MonarchAiFlow",
+    "title": "AiFlow",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard per step in a VStack, Menu for adding and step actions, Picker and MonarchTextField for the parts, MonarchConditionEditor for conditions, .draggable and .dropDestination for moving",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "An automation drawn as a flow of a trigger, actions, and conditions with two real branches, with a run view.",
+    "whenToUse": "To show or edit what an automation does, step by step, and how a run went.",
+    "whenNotToUse": "For a one-line reading use MonarchAiAutomationSentence or MonarchAiAutomation.describe. For progress of a single agent run use MonarchAiAgentRunTimeline.",
+    "api": [
+      "init(_ value: Binding<MonarchAiAutomation>, catalog: MonarchAiAutomationCatalog, run: [String: MonarchAiAutomationStepRun]? = nil, isReadOnly: Bool = false, selection: String? = nil, isLoading: Bool = false, errorMessage: String? = nil, onRetry: (@MainActor () -> Void)? = nil, createId: (@MainActor () -> String)? = nil, words: MonarchAiAutomationWords = MonarchAiAutomationWords(), labels: MonarchAiFlowLabels = MonarchAiFlowLabels())",
+      "struct MonarchAiAutomation { var trigger; var steps: [MonarchAiAutomationStep]; var isEnabled: Bool; func problems(catalog:); func describe(catalog:words:); func inserting(_:at:); func removing(_:); func replacing(_:); func slot(of:); func slots(for:); func moving(_:to:) }"
+    ],
+    "options": [
+      {
+        "name": "value",
+        "type": "Binding<MonarchAiAutomation>",
+        "default": "required",
+        "description": "The automation, shared with MonarchAiAutomationSentence."
+      },
+      {
+        "name": "catalog",
+        "type": "MonarchAiAutomationCatalog",
+        "default": "required",
+        "description": "The triggers, actions and condition fields the app offers."
+      },
+      {
+        "name": "run",
+        "type": "[String: MonarchAiAutomationStepRun]?",
+        "default": "nil",
+        "description": "How each step went. While given, the flow cannot be edited."
+      },
+      {
+        "name": "isReadOnly",
+        "type": "Bool",
+        "default": "false",
+        "description": "No way to change it."
+      },
+      {
+        "name": "selection",
+        "type": "String?",
+        "default": "nil",
+        "description": "The step whose details start open."
+      },
+      {
+        "name": "isLoading",
+        "type": "Bool",
+        "default": "false",
+        "description": "Placeholders."
+      },
+      {
+        "name": "errorMessage",
+        "type": "String?",
+        "default": "nil",
+        "description": "Could not be loaded; empty uses the built-in words."
+      }
+    ],
+    "states": [
+      {
+        "name": "Editing",
+        "description": "Plus buttons between steps, a menu on each step."
+      },
+      {
+        "name": "Run",
+        "description": "Each step says Waiting, Running, Done, Failed or Skipped with an icon."
+      },
+      {
+        "name": "Missing",
+        "description": "A step names what is still to be filled in."
+      },
+      {
+        "name": "Removed",
+        "description": "A line with Undo under the flow."
+      },
+      {
+        "name": "Loading and error",
+        "description": "Placeholders, or a message with Try again."
+      }
+    ],
+    "appearance": "Neutral surface cards joined by hairline connectors in one column; the two branches hang from a rail with a named pill.",
+    "platformNotes": "One column at every width, and the page scrolls: there is no zoom, pan or dotted canvas, which are pointer controls on the web. Steps move from their menu, from VoiceOver actions, or by dragging the icon onto a plus button; there are no keyboard shortcuts for moving.",
+    "accessibility": [
+      "The flow is a container named Automation; a branch is a container named Yes or Otherwise.",
+      "Each step carries its kind as a hint, and offers Move up, Move down and Remove as actions.",
+      "Moves, removals and changes of a run are announced."
+    ],
+    "edgeCases": [
+      "A condition never moves inside itself.",
+      "A step whose type the catalog no longer has says so and can be removed.",
+      "Undo is offered only while nothing else has changed since the removal."
+    ],
+    "tests": [
+      "MonarchAiFlowTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Edit a flow",
+        "code": "MonarchAiFlow($automation, catalog: catalog)",
+        "fixture": "ai-flow",
+        "webExample": "Edit a flow",
+        "template": "MonarchAiFlow($automation, catalog: catalog)",
+        "setupTemplate": "@State private var automation = MonarchAiAutomation(\n    trigger: MonarchAiAutomationTrigger(\n        id: {{trigger.id}}, type: {{trigger.type}}, params: [\"form\": .text({{trigger.params.form}})]),\n    steps: [\n        .condition(\n            MonarchAiAutomationCondition(\n                id: {{steps.0.id}},\n                match: {{steps.0.match|case}},\n                conditions: [\n                    MonarchCondition(\n                        id: {{steps.0.conditions.0.id}}, field: {{steps.0.conditions.0.field}},\n                        operator: .atLeast, value: .number({{steps.0.conditions.0.value}})),\n                    MonarchCondition(\n                        id: {{steps.0.conditions.1.id}}, field: {{steps.0.conditions.1.field}},\n                        operator: .equals, value: .option({{steps.0.conditions.1.value}})),\n                ],\n                then: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: {{steps.0.then.0.id}}, type: {{steps.0.then.0.type}},\n                            params: [\"person\": .text({{steps.0.then.0.params.person}})]))\n                ],\n                otherwise: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: {{steps.0.otherwise.0.id}}, type: {{steps.0.otherwise.0.type}},\n                            params: [\"channel\": .text({{steps.0.otherwise.0.params.channel}})]))\n                ])),\n        .action(MonarchAiAutomationAction(id: {{steps.1.id}}, type: {{steps.1.type}})),\n    ])\n\nprivate let catalog = MonarchAiAutomationCatalog(\n    triggers: [\n        MonarchAiAutomationBlock(\n            type: \"form.submitted\", label: \"Form submitted\", phrase: \"a form is submitted\",\n            systemImage: \"list.bullet\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"form\", label: \"Form\", placeholder: \"any form\", before: \"in\",\n                    options: [\n                        MonarchAiAutomationChoice(\"visit\", label: \"Visit request\"),\n                        MonarchAiAutomationChoice(\"contact\", label: \"Contact form\"),\n                    ],\n                    isRequired: false)\n            ])\n    ],\n    actions: [\n        MonarchAiAutomationBlock(\n            type: \"message.send\", label: \"Send a message\", phrase: \"send a message\", systemImage: \"tray\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"channel\", label: \"Channel\", placeholder: \"a channel\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"front\", label: \"Front desk\"),\n                        MonarchAiAutomationChoice(\"events\", label: \"Events team\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(\n            type: \"person.assign\", label: \"Assign a person\", phrase: \"assign it\", systemImage: \"person.2\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"person\", label: \"Person\", placeholder: \"someone\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"amara\", label: \"Amara Okafor\"),\n                        MonarchAiAutomationChoice(\"jonas\", label: \"Jonas Weber\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(type: \"note.add\", label: \"Add a note\", phrase: \"add a note\", systemImage: \"pencil\"),\n    ],\n    fields: [\n        MonarchConditionField(id: \"guests\", label: \"Guests\", kind: .number),\n        MonarchConditionField(\n            id: \"language\", label: \"Language\",\n            kind: .select([\n                MonarchComboboxOption(id: \"en\", label: \"English\"),\n                MonarchComboboxOption(id: \"pt\", label: \"Portuguese\"),\n            ])),\n    ])",
+        "setup": "@State private var automation = MonarchAiAutomation(\n    trigger: MonarchAiAutomationTrigger(\n        id: \"start\", type: \"form.submitted\", params: [\"form\": .text(\"visit\")]),\n    steps: [\n        .condition(\n            MonarchAiAutomationCondition(\n                id: \"large\",\n                match: .all,\n                conditions: [\n                    MonarchCondition(\n                        id: \"guests\", field: \"guests\",\n                        operator: .atLeast, value: .number(10)),\n                    MonarchCondition(\n                        id: \"language\", field: \"language\",\n                        operator: .equals, value: .option(\"pt\")),\n                ],\n                then: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: \"guide\", type: \"person.assign\",\n                            params: [\"person\": .text(\"amara\")]))\n                ],\n                otherwise: [\n                    .action(\n                        MonarchAiAutomationAction(\n                            id: \"desk\", type: \"message.send\",\n                            params: [\"channel\": .text(\"front\")]))\n                ])),\n        .action(MonarchAiAutomationAction(id: \"note\", type: \"note.add\")),\n    ])\n\nprivate let catalog = MonarchAiAutomationCatalog(\n    triggers: [\n        MonarchAiAutomationBlock(\n            type: \"form.submitted\", label: \"Form submitted\", phrase: \"a form is submitted\",\n            systemImage: \"list.bullet\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"form\", label: \"Form\", placeholder: \"any form\", before: \"in\",\n                    options: [\n                        MonarchAiAutomationChoice(\"visit\", label: \"Visit request\"),\n                        MonarchAiAutomationChoice(\"contact\", label: \"Contact form\"),\n                    ],\n                    isRequired: false)\n            ])\n    ],\n    actions: [\n        MonarchAiAutomationBlock(\n            type: \"message.send\", label: \"Send a message\", phrase: \"send a message\", systemImage: \"tray\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"channel\", label: \"Channel\", placeholder: \"a channel\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"front\", label: \"Front desk\"),\n                        MonarchAiAutomationChoice(\"events\", label: \"Events team\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(\n            type: \"person.assign\", label: \"Assign a person\", phrase: \"assign it\", systemImage: \"person.2\",\n            params: [\n                MonarchAiAutomationParam(\n                    id: \"person\", label: \"Person\", placeholder: \"someone\", before: \"to\",\n                    options: [\n                        MonarchAiAutomationChoice(\"amara\", label: \"Amara Okafor\"),\n                        MonarchAiAutomationChoice(\"jonas\", label: \"Jonas Weber\"),\n                    ])\n            ]),\n        MonarchAiAutomationBlock(type: \"note.add\", label: \"Add a note\", phrase: \"add a note\", systemImage: \"pencil\"),\n    ],\n    fields: [\n        MonarchConditionField(id: \"guests\", label: \"Guests\", kind: .number),\n        MonarchConditionField(\n            id: \"language\", label: \"Language\",\n            kind: .select([\n                MonarchComboboxOption(id: \"en\", label: \"English\"),\n                MonarchComboboxOption(id: \"pt\", label: \"Portuguese\"),\n            ])),\n    ])"
+      }
+    ],
+    "webEquivalent": "AiFlow",
+    "dependsOn": [
+      "card",
+      "button",
+      "condition-editor",
+      "dropdown-menu",
+      "text-field"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "fixture-data",
+        "platform": "ios",
+        "paths": [
+          "steps.0.kind",
+          "steps.0.conditions.0.operator",
+          "steps.0.conditions.1.operator",
+          "steps.0.then.0.kind",
+          "steps.0.otherwise.0.kind",
+          "steps.1.kind"
+        ],
+        "reason": "The kind of a step and the comparison of a condition are Swift enum cases, not strings.",
+        "convention": "Swift models a fixed set of values as an enum."
+      }
     ]
   },
   {
@@ -7462,6 +7945,111 @@
       "origin.ai": "BotGlyph",
       "dismiss": "CloseGlyph"
     }
+  },
+  {
+    "id": "ai-insight-deck",
+    "name": "MonarchAiInsightDeck",
+    "title": "AiInsightDeck",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard with MonarchLineChart, MonarchDeltaIndicator, MonarchAiSourceList and DragGesture",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "Several insights in one card, each with its figures, a chart and a next question.",
+    "whenToUse": "For what the assistant noticed, one thing at a time.",
+    "whenNotToUse": "For a dashboard of measures use MonarchStatCard and charts.",
+    "api": [
+      "init(_ insights: [MonarchAiInsight], index: Binding<Int>? = nil, status: MonarchAiInsightDeckStatus = .ready, labels: MonarchAiInsightDeckLabels = MonarchAiInsightDeckLabels(), onAsk: (@MainActor (String, MonarchAiInsight) -> Void)? = nil, onDismiss: (@MainActor (MonarchAiInsight) -> Void)? = nil, onOpenSource: (@MainActor (MonarchAiSourceListItem) -> Void)? = nil, onRetry: (@MainActor () -> Void)? = nil)"
+    ],
+    "options": [
+      {
+        "name": "insights",
+        "type": "[MonarchAiInsight]",
+        "default": "required",
+        "description": "Most useful first."
+      },
+      {
+        "name": "index",
+        "type": "Binding<Int>?",
+        "default": "nil",
+        "description": "The position, when you keep it."
+      },
+      {
+        "name": "status",
+        "type": "MonarchAiInsightDeckStatus",
+        "default": ".ready",
+        "description": "Ready, loading or error."
+      },
+      {
+        "name": "onAsk",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows the follow-up question."
+      },
+      {
+        "name": "onDismiss",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows Dismiss."
+      }
+    ],
+    "states": [
+      {
+        "name": "Ready",
+        "description": "One insight."
+      },
+      {
+        "name": "Loading",
+        "description": "Placeholders."
+      },
+      {
+        "name": "Empty",
+        "description": "No insights right now."
+      },
+      {
+        "name": "Error",
+        "description": "With Try again."
+      }
+    ],
+    "appearance": "A neutral card; figures stand out by weight.",
+    "platformNotes": "Pages turn with buttons or a swipe outside the chart; there are no arrow keys. The chart is MonarchLineChart with its table view.",
+    "accessibility": [
+      "A new page is announced with its sentence.",
+      "Change direction is read, never colour alone."
+    ],
+    "edgeCases": [
+      "After the last page comes the first."
+    ],
+    "tests": [
+      "MonarchAiInsightDeckTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "One insight with its chart",
+        "code": "MonarchAiInsightDeck(\n    [\n        MonarchAiInsight(\n            id: \"1\",\n            text: [.words(\"Returning customers now place \"), .figure(\"61%\"), .words(\" of orders.\")],\n            chart: MonarchAiInsightChart(\n                title: \"Share of orders by week\", categories: [\"3 Mar\", \"10 Mar\"],\n                series: [MonarchLineChartSeries(\"a\", label: \"Returning\", values: [48, 61])]),\n            question: \"What brought them back?\")\n    ],\n    onAsk: { _, _ in }\n)"
+      }
+    ],
+    "webEquivalent": "AiInsightDeck",
+    "dependsOn": [
+      "card",
+      "button",
+      "line-chart",
+      "delta-indicator",
+      "ai-source-list"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "no-fixture",
+        "platform": "ios",
+        "reason": "No shared scenario fixture exists for this component yet.",
+        "convention": "The iOS example uses the data and copy of the web primary example."
+      }
+    ]
   },
   {
     "id": "ai-knowledge-scope",
@@ -10587,6 +11175,112 @@
     }
   },
   {
+    "id": "ai-recommendation",
+    "name": "MonarchAiRecommendation",
+    "title": "AiRecommendation",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard with MonarchRadioToggleStyle and MonarchButton",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "One suggestion with its reason, how sure the assistant is in words, other options on request, and Accept.",
+    "whenToUse": "To offer one next step the person decides on.",
+    "whenNotToUse": "To approve an exact action use MonarchAiToolApproval. To ask for something only the person knows use MonarchAiQuestion.",
+    "api": [
+      "init(_ title: String, confidence: MonarchAiConfidenceLevel? = nil, confidenceReason: String? = nil, option: MonarchAiRecommendationOption? = nil, alternatives: [MonarchAiRecommendationOption] = [], decision: Binding<MonarchAiRecommendationDecision>? = nil, acceptedOption: String? = nil, defaultOpen: Bool = false, labels: MonarchAiRecommendationLabels = MonarchAiRecommendationLabels(), onDismiss: (@MainActor () -> Void)? = nil, onAccept: @escaping @MainActor (String?) -> Void, @ViewBuilder message: () -> Message)"
+    ],
+    "options": [
+      {
+        "name": "title",
+        "type": "String",
+        "default": "required",
+        "description": "The suggestion."
+      },
+      {
+        "name": "confidence",
+        "type": "MonarchAiConfidenceLevel?",
+        "default": "nil",
+        "description": "How sure, shown in words."
+      },
+      {
+        "name": "option",
+        "type": "MonarchAiRecommendationOption?",
+        "default": "nil",
+        "description": "The suggested option."
+      },
+      {
+        "name": "alternatives",
+        "type": "[MonarchAiRecommendationOption]",
+        "default": "[]",
+        "description": "Other ways, on request."
+      },
+      {
+        "name": "onAccept",
+        "type": "closure",
+        "default": "required",
+        "description": "Called with the chosen id."
+      },
+      {
+        "name": "onDismiss",
+        "type": "closure?",
+        "default": "nil",
+        "description": "Shows Dismiss."
+      }
+    ],
+    "states": [
+      {
+        "name": "Pending",
+        "description": "Reason, confidence and actions."
+      },
+      {
+        "name": "Alternatives open",
+        "description": "A radio choice."
+      },
+      {
+        "name": "Decided",
+        "description": "A quiet record."
+      }
+    ],
+    "appearance": "A neutral card with one primary action.",
+    "platformNotes": "The choices use the Monarch radio style. The reason is any SwiftUI view.",
+    "accessibility": [
+      "The title is a heading.",
+      "Confidence is words; the bars are decorative."
+    ],
+    "edgeCases": [
+      "Nothing happens until Accept.",
+      "Without a suggestion, Accept waits for a choice."
+    ],
+    "tests": [
+      "MonarchAiRecommendationTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Suggest a venue",
+        "code": "MonarchAiRecommendation(\n    \"Book Harbour Hall for 12 May?\",\n    confidence: .high,\n    option: MonarchAiRecommendationOption(id: \"hall\", label: \"Harbour Hall\", detail: \"Seats 80\"),\n    alternatives: [MonarchAiRecommendationOption(id: \"loft\", label: \"The Loft\", detail: \"Seats 45\")],\n    onAccept: { _ in }\n) {\n    Text(\"It is step-free and free all day.\")\n}"
+      }
+    ],
+    "webEquivalent": "AiRecommendation",
+    "dependsOn": [
+      "card",
+      "button",
+      "radio-group"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "no-fixture",
+        "platform": "ios",
+        "reason": "No shared scenario fixture exists for this component yet.",
+        "convention": "The iOS example uses the data and copy of the web primary example."
+      }
+    ]
+  },
+  {
     "id": "ai-related-entities",
     "name": "MonarchAiRelatedEntities",
     "title": "AiRelatedEntities",
@@ -11151,6 +11845,131 @@
     ],
     "webEquivalent": "AiScrollAnchor",
     "dependsOn": []
+  },
+  {
+    "id": "ai-selection-actions",
+    "name": "MonarchAiSelectionActions",
+    "title": "AiSelectionActions",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "UITextView for selection, typing and its edit menu; a bar with TextField, Buttons and Menu under it",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "A text whose passages can be handed to the assistant: select one to describe a change or pick a quick action, then accept or reject the suggestion.",
+    "whenToUse": "For a passage the person can ask the assistant to explain or rewrite.",
+    "whenNotToUse": "For a change the assistant proposes on its own use MonarchAiEditProposal or MonarchAiInlineDiff.",
+    "api": [
+      "init(_ text: Binding<String>, isEditable: Bool = false, allowsReplacing: Bool = true, actions: [MonarchAiSelectionAction] = MonarchAiSelectionAction.standard, visibleActions: Int = 2, defaultSelection: String? = nil, labels: MonarchAiSelectionActionsLabels = MonarchAiSelectionActionsLabels(), onAccept: (@MainActor (MonarchAiSelectionChange) -> Void)? = nil, onReject: (@MainActor (MonarchAiSelectionChange) -> Void)? = nil, onRequest: @escaping @MainActor (MonarchAiSelectionRequest) async throws -> MonarchAiSelectionResult)",
+      "struct MonarchAiSelectionAction { init(id: String, label: String, kind: Kind = .edit, instruction: String? = nil, group: String? = nil); static var standard: [MonarchAiSelectionAction] }",
+      "enum MonarchAiSelectionResult { case replacement(String), answer(String) }"
+    ],
+    "options": [
+      {
+        "name": "text",
+        "type": "Binding<String>",
+        "default": "required",
+        "description": "The text."
+      },
+      {
+        "name": "isEditable",
+        "type": "Bool",
+        "default": "false",
+        "description": "The person can also type in it."
+      },
+      {
+        "name": "allowsReplacing",
+        "type": "Bool",
+        "default": "true",
+        "description": "False: a suggestion can only be copied."
+      },
+      {
+        "name": "actions",
+        "type": "[MonarchAiSelectionAction]",
+        "default": "standard",
+        "description": "What to offer."
+      },
+      {
+        "name": "visibleActions",
+        "type": "Int",
+        "default": "2",
+        "description": "How many are on the bar."
+      },
+      {
+        "name": "defaultSelection",
+        "type": "String?",
+        "default": "nil",
+        "description": "A passage that starts selected."
+      },
+      {
+        "name": "onRequest",
+        "type": "async closure",
+        "default": "required",
+        "description": "Asks the assistant; Stop cancels the task."
+      }
+    ],
+    "states": [
+      {
+        "name": "Selected",
+        "description": "The bar is under the text."
+      },
+      {
+        "name": "Working",
+        "description": "The passage stays marked, with Stop."
+      },
+      {
+        "name": "Suggestion",
+        "description": "Removed words struck through, added words underlined; Try again, Reject, Accept."
+      },
+      {
+        "name": "Answer",
+        "description": "Words to read, with Copy and Done."
+      },
+      {
+        "name": "Failed",
+        "description": "With Try again."
+      },
+      {
+        "name": "Accepted",
+        "description": "Text updated, with Undo."
+      }
+    ],
+    "appearance": "The system text view with a neutral mark on the passage, and a raised neutral panel under it.",
+    "platformNotes": "Selection, handles and the edit menu are the system's, and the quick actions are also in that menu. The bar is docked under the text instead of floating beside the selection, so it never covers it. It wraps one text rather than any content: fields of the app are not watched.",
+    "accessibility": [
+      "The panel is a container named Edit selection.",
+      "The actions are in the edit menu, which VoiceOver and Switch Control reach.",
+      "Ready, accepted and undone are announced."
+    ],
+    "edgeCases": [
+      "A text that changed while the assistant worked is not overwritten.",
+      "Undo is offered only while the text is still what Accept made it.",
+      "Spaces around a selection are left out of it."
+    ],
+    "tests": [
+      "MonarchAiSelectionActionsTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Edit a passage",
+        "code": "MonarchAiSelectionActions($text, isEditable: true, defaultSelection: \"Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.\") { _ in\n    .replacement(\"Volunteers arrive at eight to set up the tables. Visitors arrive at nine.\")\n}",
+        "fixture": "ai-selection-actions",
+        "webExample": "Edit a passage",
+        "setupTemplate": "@State private var text = {{text}}",
+        "template": "MonarchAiSelectionActions($text, isEditable: true, defaultSelection: {{selection}}) { _ in\n    .replacement({{replacement}})\n}",
+        "setup": "@State private var text = \"The spring market moves to the old town hall this year. Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.\""
+      }
+    ],
+    "webEquivalent": "AiSelectionActions",
+    "dependsOn": [
+      "button",
+      "dropdown-menu",
+      "copy-button"
+    ]
   },
   {
     "id": "ai-settings-section",
@@ -11727,7 +12546,9 @@
     "whenNotToUse": "When the app has no text for the source, open the address directly with a Link. For a generic document viewer, use the platform's Quick Look.",
     "api": [
       "init(_ source: MonarchAiSourcePart, quote: String? = nil, content: String? = nil, originalURL: URL? = nil, labels: MonarchAiSourcePreviewLabels = MonarchAiSourcePreviewLabels())",
-      "MonarchAiSourcePreviewLabels.init(quoted: String? = nil, openOriginal: String? = nil, noPreview: String? = nil, close: String? = nil, kind: (@Sendable (MonarchAiSourceKind) -> String)? = nil)"
+      "MonarchAiSourcePreviewLabels.init(quoted: String? = nil, openOriginal: String? = nil, noPreview: String? = nil, close: String? = nil, kind: (@Sendable (MonarchAiSourceKind) -> String)? = nil)",
+      "@_spi(Experimental) MonarchAiPassageList.init(_ passages: [MonarchAiPassage], isLoading: Bool = false, lines: Int = 3, labels: MonarchAiPassageListLabels = MonarchAiPassageListLabels(), onOpen: (@MainActor (MonarchAiPassage) -> Void)? = nil)",
+      "@_spi(Experimental) MonarchAiPassage.init(id: String, title: String, text: String, source: MonarchAiSourcePart, size: String? = nil)"
     ],
     "options": [
       {
@@ -13267,6 +14088,101 @@
     }
   },
   {
+    "id": "ai-table-changes",
+    "name": "MonarchAiTableChanges",
+    "title": "AiTableChanges",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "MonarchCard with stacked rows, Buttons as checkboxes, MonarchDisclosureChevron for the reason",
+    "status": "experimental",
+    "layer": "patterns",
+    "since": "0.14.15",
+    "summary": "Changes the assistant proposes to a table: rows to add or remove and cells to edit, included one by one and applied with one button.",
+    "whenToUse": "When the assistant wants to change records and the person decides which.",
+    "whenNotToUse": "For a change to text use MonarchAiEditProposal. For read-only results use MonarchAiTableAnswer.",
+    "api": [
+      "init(columns: [MonarchAiTableChangesColumn], rows: [MonarchAiTableChangeRow], title: String? = nil, state: MonarchAiTableChangesState = .review, selection: Binding<Set<String>>? = nil, openReasons: Set<String> = [], labels: MonarchAiTableChangesLabels = MonarchAiTableChangesLabels(), onUndo: (@MainActor () -> Void)? = nil, onDiscard: (@MainActor () -> Void)? = nil, onApply: @escaping @MainActor ([String]) -> Void)"
+    ],
+    "options": [
+      {
+        "name": "columns",
+        "type": "[MonarchAiTableChangesColumn]",
+        "default": "required",
+        "description": "The first names each row."
+      },
+      {
+        "name": "rows",
+        "type": "[MonarchAiTableChangeRow]",
+        "default": "required",
+        "description": "Changed rows and any unchanged ones for context, with formatted values."
+      },
+      {
+        "name": "state",
+        "type": "MonarchAiTableChangesState",
+        "default": ".review",
+        "description": "review, applying, applied, partial or undone."
+      },
+      {
+        "name": "selection",
+        "type": "Binding<Set<String>>?",
+        "default": "nil",
+        "description": "The rows to include; every changed row by default."
+      }
+    ],
+    "states": [
+      {
+        "name": "Review",
+        "description": "Each change has a checkbox and its kind in words."
+      },
+      {
+        "name": "Applying",
+        "description": "The button works."
+      },
+      {
+        "name": "Applied, partial, undone",
+        "description": "Each row and the footer say what happened; partial offers Try again for the failed rows."
+      }
+    ],
+    "appearance": "A card of stacked rows between hairlines; old values struck through, new ones strong.",
+    "platformNotes": "Rows are stacked at every width, as the web card does when narrow, and values are passed already formatted.",
+    "accessibility": [
+      "Each checkbox is named by kind and row.",
+      "An edited cell reads the old and the new value.",
+      "The outcome is announced."
+    ],
+    "edgeCases": [
+      "Nothing selected disables the button.",
+      "A left-out edit strikes the suggestion and keeps the old value."
+    ],
+    "tests": [
+      "MonarchAiTableChangesTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Review and apply",
+        "code": "MonarchAiTableChanges(\n    columns: [\n        MonarchAiTableChangesColumn(id: \"name\", header: \"Supplier\"),\n        MonarchAiTableChangesColumn(id: \"delivery\", header: \"Delivery\"),\n    ],\n    rows: [\n        MonarchAiTableChangeRow(\n            id: \"norvale\", kind: .remove, values: [\"name\": \"Norvale Paper\", \"delivery\": \"14 days\"],\n            reason: \"No orders since March, and its contract ended in June.\"),\n        MonarchAiTableChangeRow(\n            id: \"alder\", kind: .edit, values: [\"name\": \"Alder & Finch\", \"delivery\": \"9 days\"],\n            changes: [\"delivery\": \"6 days\"]),\n    ],\n    title: \"Tidy up the supplier list\",\n    onApply: { _ in }\n)"
+      }
+    ],
+    "webEquivalent": "AiTableChanges",
+    "dependsOn": [
+      "card",
+      "button",
+      "checkbox"
+    ],
+    "parityExceptions": [
+      {
+        "rule": "no-fixture",
+        "platform": "ios",
+        "reason": "No shared scenario fixture exists for this component yet.",
+        "convention": "The iOS example uses the data and copy of the web primary example."
+      }
+    ]
+  },
+  {
     "id": "ai-task-progress",
     "name": "MonarchAiTaskProgress",
     "title": "AiTaskProgress",
@@ -13452,12 +14368,12 @@
     "status": "available",
     "layer": "components",
     "since": "0.1.0",
-    "summary": "The \"Thinking…\" state before an assistant's first token, with a soft shimmer or a pulsing assistant mark and, after a few seconds, the elapsed time.",
+    "summary": "The \"Thinking…\" state before an assistant's first token, with light passing through it, a turning square or a pulsing assistant mark and, after a few seconds, the elapsed time.",
     "whenToUse": "After a message is sent and before the reply streams its first token, or while a named tool or retrieval step runs (\"Searching your files…\").",
     "whenNotToUse": "Once text streams, show the text. In a dock or row with no room for a label, use MonarchAiTypingDots. For loading that is not the assistant, use the standard ProgressView (see spinner).",
     "api": [
       "MonarchAiThinkingIndicator.init(label: String? = nil, startedAt: Date? = nil, variant: MonarchAiThinkingIndicatorVariant = .shimmer, showsElapsedAfter: TimeInterval = 3, isAnnounced: Bool = true, elapsedLabel: (@Sendable (Int) -> String)? = nil)",
-      "enum MonarchAiThinkingIndicatorVariant { case shimmer, mark }"
+      "enum MonarchAiThinkingIndicatorVariant { case shimmer, mark, turn }"
     ],
     "options": [
       {
@@ -13476,7 +14392,7 @@
         "name": "variant",
         "type": "MonarchAiThinkingIndicatorVariant",
         "default": ".shimmer",
-        "description": "shimmer: a band of the assistant colour sweeps across the label. mark: a pulsing assistant mark before a still label."
+        "description": "shimmer: light passes through the words. turn: a small square makes a quarter turn and rests. mark: a pulsing assistant mark before a still label."
       },
       {
         "name": "showsElapsedAfter",
@@ -13511,8 +14427,8 @@
         "description": "The shimmer and the pulse stop; the label is muted text and the mark is still. The clock still ticks once a second."
       }
     ],
-    "appearance": "The label is muted text; the shimmer band and the mark use the assistant (ai) strong colour; the elapsed time is subtle text with tabular figures. The high-contrast themes resolve the same roles to stronger colours.",
-    "platformNotes": "The web shimmers a band of the thinking tint behind the label; iOS sweeps the assistant colour through the label's own text, which keeps contrast in every theme. The web announces through a hidden live region; iOS posts an announcement. Android uses the same names. The parity map named ai-typing-dots as the mark; the web component uses the assistant bot mark, so iOS reuses MonarchAiBotGlyph (from ai-generated-badge) and leaves the dots to MonarchAiTypingDots for places without a label.",
+    "appearance": "The label is muted text; the light through the words and the turning square use the default text colour, the pulsing mark the assistant strong colour; the elapsed time is subtle text with tabular figures. The high-contrast themes resolve the same roles to stronger colours.",
+    "platformNotes": "The web shimmers a band of the thinking tint behind the label; iOS sweeps the text colour through the label's own text, which keeps contrast in every theme. The web announces through a hidden live region; iOS posts an announcement. Android uses the same names. The parity map named ai-typing-dots as the mark; the web component uses the assistant bot mark, so iOS reuses MonarchAiBotGlyph (from ai-generated-badge) and leaves the dots to MonarchAiTypingDots for places without a label.",
     "accessibility": [
       "One element read as the label, with the elapsed time as its value and the updates-frequently trait.",
       "The label is announced when the indicator appears and again when the label changes; the elapsed time is never announced.",
@@ -13934,12 +14850,13 @@
     "whenToUse": "In an assistant conversation, for each tool-call part in the pending-approval state, before the app runs the tool.",
     "whenNotToUse": "After the decision, to show what ran, use MonarchAiToolCall. To grant an assistant standing permissions use MonarchAiPermissionScope. For a confirmation that is not about a tool call use a confirmationDialog.",
     "api": [
-      "init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor () -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void)",
-      "init(_ part: MonarchAiToolCallPart, scopes: [MonarchAiToolApprovalScope], summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor () -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)",
+      "init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, description: String? = nil, evidence: [MonarchAiToolApprovalEvidence] = [], risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor () -> Void)? = nil, onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void)",
+      "init(_ part: MonarchAiToolCallPart, scopes: [MonarchAiToolApprovalScope], summary: String? = nil, consequence: String? = nil, description: String? = nil, evidence: [MonarchAiToolApprovalEvidence] = [], risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor () -> Void)? = nil, onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)",
       "MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:emptyValue:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:expired:timedOut:failed:outcomeDetail:expiresIn:timeLeft:expiresSoon:scope:scopeName:scopeDescription:), every parameter optional",
-      "struct MonarchAiToolApprovalQueue: View { init(_ parts: [MonarchAiToolCallPart], selection: Binding<Int>? = nil, options: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolLabels: [String: String] = [:], cardLabels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(), summary: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil, onDeny: @escaping @MainActor (MonarchAiToolCallPart, String?) -> Void, onApprove: @escaping @MainActor (MonarchAiToolCallPart, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void) }",
+      "struct MonarchAiToolApprovalQueue: View { init(_ parts: [MonarchAiToolCallPart], selection: Binding<Int>? = nil, options: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolLabels: [String: String] = [:], cardLabels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(), summary: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil, showsWaiting: Bool = true, onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil, onDeny: @escaping @MainActor (MonarchAiToolCallPart, String?) -> Void, onApprove: @escaping @MainActor (MonarchAiToolCallPart, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void) }",
       "struct MonarchAiToolApprovalOptions { init(argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, scopes: [MonarchAiToolApprovalScope] = [], allowsApproveShortcut: Bool = false) }",
-      "struct MonarchAiToolApprovalQueueLabels { init(label: String? = nil, waiting: (@Sendable (Int) -> String)? = nil, position: (@Sendable (Int, Int) -> String)? = nil, previous: String? = nil, next: String? = nil, announcement: (@Sendable (Int, Int, String) -> String)? = nil) }"
+      "struct MonarchAiToolApprovalQueueLabels { init(label: String? = nil, waiting: (@Sendable (Int) -> String)? = nil, position: (@Sendable (Int, Int) -> String)? = nil, previous: String? = nil, next: String? = nil, announcement: (@Sendable (Int, Int, String) -> String)? = nil) }",
+      "struct MonarchAiToolApprovalEvidence { init(id: String, text: String, source: String? = nil) }"
     ],
     "options": [
       {

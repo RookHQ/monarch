@@ -92,6 +92,41 @@ enum MonarchAiToolApprovalFixtures: ComponentFixtures {
                     onApprove: { _ in }
                 )
             },
+            Fixture("asks why, with evidence") {
+                MonarchAiToolApproval(
+                    MonarchAiToolCallPart(id: "connect", name: "connect_calendar", state: .pendingApproval),
+                    summary: "Let the assistant read your calendar",
+                    description: "Three people asked for a time this week. The assistant can’t see when you are free.",
+                    evidence: [
+                        MonarchAiToolApprovalEvidence(
+                            id: "a",
+                            text: "Can we move our review to Thursday?",
+                            source: "Ines, Monday"
+                        ),
+                        MonarchAiToolApprovalEvidence(
+                            id: "b",
+                            text: "Any gap before the board call?",
+                            source: "Tomás, Tuesday"
+                        ),
+                    ],
+                    risk: .low,
+                    showsArguments: false,
+                    allowsReason: false,
+                    showsRisk: false,
+                    labels: MonarchAiToolApprovalLabels(eyebrow: "", approve: "Connect calendar", deny: "Not now"),
+                    onDeny: { _ in },
+                    onApprove: { _ in }
+                )
+            },
+            Fixture("expired, ask again") {
+                MonarchAiToolApproval(
+                    email,
+                    outcome: .expired,
+                    onAskAgain: { _ in },
+                    onDeny: { _ in },
+                    onApprove: { _ in }
+                )
+            },
             Fixture("a deadline and a scope choice") {
                 MonarchAiToolApproval(
                     MonarchAiToolCallPart(
@@ -203,6 +238,14 @@ enum MonarchAiToolApprovalFixtures: ComponentFixtures {
 @Suite("MonarchAiToolApproval")
 struct MonarchAiToolApprovalTests {
     private typealias Tokens = MonarchAiToolApprovalTokens
+
+    @Test("A small risk asks, the rest warn, and only unanswered outcomes offer to ask again")
+    func riskAndOutcome() {
+        #expect(MonarchAiToolApprovalTokens.riskSymbol(.low) == "questionmark.circle")
+        #expect(MonarchAiToolApprovalTokens.riskSymbol(.destructive) == MonarchAiToolApprovalTokens.warningSymbol)
+        #expect(MonarchAiToolApprovalTokens.isUnanswered(.timedOut))
+        #expect(!MonarchAiToolApprovalTokens.isUnanswered(.denied))
+    }
 
     @Test("The risk is the card's, else the call's, else medium")
     func risk() {

@@ -8,6 +8,36 @@ Monarch for Android has the version of `@rookcom/monarch-react`, in the
 version of both artifacts. The rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
+## Unreleased
+
+- New (experimental) `MonarchAiSelectionActions`: a text field where a selected passage can be rewritten or
+  explained; the result is a suggestion with Accept, Reject and Undo.
+- New (experimental) `MonarchAiFlow` and `MonarchAiAutomationSentence`, sharing `MonarchAiAutomation`: an
+  automation as a column of steps with two-way conditions, or written as one sentence, with
+  `monarchAiAutomationProblems` and `describeMonarchAiAutomation`.
+- New (experimental) `MonarchAiTableChanges`: review the rows an assistant wants to add, edit or remove, apply the
+  chosen ones and undo.
+- New (experimental) `MonarchAiInsightDeck`: insights one at a time with their figures and chart.
+- New (experimental) `MonarchAiCredentialSetup`: connect a service with keys that are checked in place and never
+  saved or announced.
+- New (experimental) `MonarchAiFineTune`: an inspector whose values the person sets directly or by accepting what
+  the assistant suggests.
+- New (experimental) `MonarchAiRecommendation`: one suggestion with its reason, confidence and alternatives.
+- New `MonarchAiPassageList` (part of source preview): the passages an answer came from.
+- `MonarchAiThinkingIndicator`: new `Turn` variant; the shimmer is now ink passing through the words. A `when`
+  over `MonarchAiThinkingIndicatorVariant` needs the new entry.
+- `MonarchAiToolApproval`: `description`, `evidence` and `onAskAgain` ("Ask again" once nobody decided); risk
+  is said in words and the outcome replaces "Approval needed". `MonarchAiToolApprovalQueue` names the next two
+  requests (`showWaiting`). Signatures gained parameters: recompile.
+- `MonarchAiPlan`: titled "Plan" once approved; progress, time, Pause and Stop in one footer line; step fields sit
+  on hairlines. `MonarchAiPlanLabels` gained `approvedTitle` and `rejectedTitle`: recompile.
+- `MonarchAiAssistantPanel`: conversations as tabs (`tabs`, `activeTab`, `onTabChange`,
+  `onNewConversation`). Recompile.
+- `MonarchAiCodeBlock`: `previousCode` adds a Code / Changes view. Recompile.
+- `MonarchAiAgentAvatar`: `look = MonarchAiAgentAvatarLook.Tiles` gives each agent a pattern of its own. Recompile.
+- Lighter sources, tool call chips and background tasks; selected rows of `MonarchDataTable` and `MonarchDataGrid`
+  have a neutral fill.
+
 ## 0.14.14 - 2026-12-25
 
 - `MonarchSearchBar`: the input is a pill, matching its surface, so its corners are no longer cut off. With results open the surface has card corners.

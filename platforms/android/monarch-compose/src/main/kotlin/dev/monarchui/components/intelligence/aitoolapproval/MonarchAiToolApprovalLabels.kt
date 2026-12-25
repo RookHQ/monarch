@@ -42,6 +42,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRis
  * @property scopeName the scope choices. Default "Just this once", "For this session", "Always".
  * @property scopeDescription a line under each scope choice. Default none.
  * @property shortcutHint the hint of the approve shortcut, from its keys. Default "Ctrl+Enter to approve".
+ * @property askAgain asks for a new request once nobody decided in time. Default "Ask again".
  */
 @Immutable
 public class MonarchAiToolApprovalLabels(
@@ -75,4 +76,5 @@ public class MonarchAiToolApprovalLabels(
     public val scopeName: ((MonarchAiToolApprovalScope) -> String?)? = null,
     public val scopeDescription: ((MonarchAiToolApprovalScope) -> String?)? = null,
     public val shortcutHint: ((keys: String) -> String)? = null,
+    public val askAgain: String? = null,
 )

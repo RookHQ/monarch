@@ -65,9 +65,9 @@ internal object MonarchDataGridTokens {
         MonarchDataGridDensity.Compact -> CellPaddingCompact
     }
 
-    /** The fill of a row: the accent's subtle fill while selected. */
+    /** The fill of a row: a neutral fill while selected. */
     fun rowColor(selected: Boolean, colors: MonarchColors): Color =
-        if (selected) colors.accentSubtle else colors.bgSurface
+        if (selected) colors.bgMuted else colors.bgSurface
 
     /** The fill of the header row. */
     fun headerColor(colors: MonarchColors): Color = colors.bgSubtle

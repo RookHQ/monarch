@@ -64,9 +64,16 @@ enum MonarchAiPlanTokens {
         labels.runState?(run) ?? MonarchAiPlanStrings.runState(run)
     }
 
-    /// The symbol of the run bar: a warning while it waits for the person, else a clock.
+    /// The symbol of the run bar, one per state. A running plan shows a
+    /// spinner in its place.
     static func runSymbol(_ run: MonarchAiPlanRun) -> String {
-        run == .waiting ? waitingSymbol : clockSymbol
+        switch run {
+        case .waiting: waitingSymbol
+        case .running, .paused: clockSymbol
+        case .stopped: "minus"
+        case .done: "checkmark.circle"
+        case .failed: "xmark.circle"
+        }
     }
 
     /// The colour of the run bar's symbol.

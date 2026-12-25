@@ -334,7 +334,8 @@ class MonarchAiToolApprovalLifecycleTest {
         rule.onNodeWithText("3 approvals waiting").assertExists()
         rule.onNodeWithText("1 of 3").assertExists()
         rule.onNodeWithText("Send email").assertExists()
-        rule.onNodeWithText("Create event").assertDoesNotExist()
+        // Behind the card, named in the waiting list.
+        rule.onNodeWithText("Create event").assertExists()
         rule.onNodeWithContentDescription("Next approval").performClick()
         rule.onNodeWithText("2 of 3").assertExists()
         rule.onNodeWithText("Create event").assertExists()

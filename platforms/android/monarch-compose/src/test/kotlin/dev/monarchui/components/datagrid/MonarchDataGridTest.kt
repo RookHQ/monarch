@@ -590,7 +590,7 @@ class MonarchDataGridTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             val tokens = MonarchDataGridTokens
-            assertEquals(colors.accentSubtle, tokens.rowColor(true, colors))
+            assertEquals(colors.bgMuted, tokens.rowColor(true, colors))
             assertEquals(colors.bgSurface, tokens.rowColor(false, colors))
             assertEquals(colors.bgSubtle, tokens.headerColor(colors))
             assertEquals(colors.textMuted, tokens.headerText(colors))

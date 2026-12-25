@@ -70,9 +70,9 @@ enum MonarchDataGridTokens {
     /// The mark of a header sorted descending.
     static let descendingSymbol = "arrow.down"
 
-    /// The colour of a row: the accent's subtle fill while selected.
+    /// The colour of a row: a neutral fill while selected.
     static func rowFill(isSelected: Bool) -> MonarchColorRole {
-        isSelected ? \.accentSubtle : \.bgSurface
+        isSelected ? \.bgMuted : \.bgSurface
     }
     /// The fill of the header row.
     static var headerFill: MonarchColorRole { \.bgSubtle }

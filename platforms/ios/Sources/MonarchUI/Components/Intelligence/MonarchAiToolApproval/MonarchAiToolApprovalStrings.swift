@@ -7,6 +7,14 @@ enum MonarchAiToolApprovalStrings {
     }
 
     static var eyebrow: String { string("eyebrow") }
+    static func queueShow(_ position: Int, _ count: Int, _ title: String) -> String {
+        MonarchStrings.string("monarch.aiToolApproval.queue.show", table: table, position, count, title)
+    }
+
+    static var askAgain: String {
+        MonarchStrings.string("monarch.aiToolApproval.askAgain", table: table)
+    }
+
     static var arguments: String { string("arguments") }
     static var noArguments: String { string("noArguments") }
     static var emptyValue: String { string("emptyValue") }

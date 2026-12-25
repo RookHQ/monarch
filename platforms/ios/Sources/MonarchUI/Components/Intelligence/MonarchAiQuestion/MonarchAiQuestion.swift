@@ -1,3 +1,4 @@
+import MonarchTokens
 import SwiftUI
 
 /// A question the assistant asks before it goes on: pick one option, pick
@@ -101,30 +102,51 @@ import SwiftUI
         .task(id: part.id) { appear() }
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.buttonSpacing) {
-            MonarchIcon(systemName: Tokens.questionSymbol)
-                .foregroundStyle(theme.colors[role: Tokens.icon])
+    /// With a small label above the title the icon belongs to the label, so
+    /// the title, the question, the choices and the buttons share one edge.
+    @ViewBuilder private var header: some View {
+        if let eyebrow = Tokens.eyebrow(labels) {
             VStack(alignment: .leading, spacing: Tokens.tightSpacing) {
-                if let eyebrow = Tokens.eyebrow(labels) {
+                HStack(spacing: Tokens.tightSpacing) {
+                    icon
                     Text(eyebrow)
                         .monarchTextStyle(.caption)
                         .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    position
                 }
-                Text(title)
-                    .monarchTextStyle(.subheading)
-                    .foregroundStyle(theme.colors.textDefault)
-                    .accessibilityAddTraits(.isHeader)
+                heading
             }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.buttonSpacing) {
+                icon
+                heading
+                position
+            }
+        }
+    }
+
+    private var icon: some View {
+        MonarchIcon(systemName: Tokens.questionSymbol)
+            .foregroundStyle(theme.colors[role: Tokens.icon])
+    }
+
+    private var heading: some View {
+        Text(title)
+            .monarchTextStyle(.subheading)
+            .foregroundStyle(theme.colors.textDefault)
+            .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if isOpen, !isReadOnly, count > 1 {
-                Text(Tokens.position(index, count: count, labels: labels))
-                    .monarchTextStyle(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(theme.colors[role: Tokens.secondaryText])
-                    // The position is read with the question.
-                    .accessibilityHidden(true)
-            }
+    }
+
+    @ViewBuilder private var position: some View {
+        if isOpen, !isReadOnly, count > 1 {
+            Text(Tokens.position(index, count: count, labels: labels))
+                .monarchTextStyle(.caption)
+                .monospacedDigit()
+                .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                // The position is read with the question.
+                .accessibilityHidden(true)
         }
     }
 
@@ -187,6 +209,8 @@ import SwiftUI
             Button(Tokens.primaryTitle(index: index, count: count, labels: labels)) { next(question) }
                 .buttonStyle(.monarch(.primary, size: Tokens.buttonSize))
         }
+        // A quiet button has no box, so its words line up with the text above.
+        .padding(.leading, index > 0 || !question.isRequired ? -MonarchTokens.Space.space2 : 0)
     }
 
     private func optionRow(

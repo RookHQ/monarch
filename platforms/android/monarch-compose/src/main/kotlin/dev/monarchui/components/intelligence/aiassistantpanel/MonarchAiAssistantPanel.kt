@@ -61,7 +61,10 @@ import dev.monarchui.components.intelligence.aithread.MonarchAiThread
 import dev.monarchui.components.intelligence.aiwelcome.MonarchAiWelcome
 import dev.monarchui.components.layout.divider.MonarchDivider
 import dev.monarchui.components.overlays.bottomsheet.MonarchBottomSheet
+import dev.monarchui.foundation.icon.MonarchIcon
+import dev.monarchui.foundation.icon.MonarchIconSize
 import dev.monarchui.internal.MonarchDefaultIcons
+import dev.monarchui.internal.MonarchGlyphs
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
 import kotlinx.coroutines.CancellationException
@@ -121,6 +124,10 @@ import kotlinx.coroutines.launch
  * @param empty replaces the whole empty state (the welcome and the starters).
  * @param promptFocusRequester moves focus to the prompt field, for example right after the app opens the panel.
  * @param labels replacements for the built-in strings.
+ * @param tabs the open conversations as tabs in the header; the title then only names the pane.
+ * @param activeTab the id of the tab in view.
+ * @param onTabChange called when another tab is picked; change the conversation shown.
+ * @param onNewConversation shows a New conversation button in the header.
  */
 @ExperimentalMonarchApi
 @Suppress("LongParameterList")
@@ -158,6 +165,10 @@ public fun MonarchAiAssistantPanel(
     empty: (@Composable () -> Unit)? = null,
     promptFocusRequester: FocusRequester? = null,
     labels: MonarchAiAssistantPanelLabels = MonarchAiAssistantPanelLabels(),
+    tabs: List<MonarchAiAssistantTab> = emptyList(),
+    activeTab: String? = null,
+    onTabChange: ((String) -> Unit)? = null,
+    onNewConversation: (() -> Unit)? = null,
 ) {
     if (!open) return
     val tokens = MonarchAiAssistantPanelTokens
@@ -177,7 +188,23 @@ public fun MonarchAiAssistantPanel(
     )
     val body: @Composable (Modifier) -> Unit = { bodyModifier ->
         Column(modifier = bodyModifier) {
-            AiAssistantPanelHeaderRow(header, labels, closeIcon, minimizeIcon, headerActions) { onOpenChange(false) }
+            AiAssistantPanelHeaderRow(
+                header,
+                labels,
+                closeIcon,
+                minimizeIcon,
+                headerActions = if (onNewConversation == null) {
+                    headerActions
+                } else {
+                    {
+                        headerActions?.invoke(this)
+                        NewConversationButton(labels, onNewConversation)
+                    }
+                },
+                tabs = if (tabs.isEmpty()) null else {
+                    { modifier -> AiAssistantPanelTabs(tabs, activeTab, onTabChange, labels, modifier) }
+                },
+            ) { onOpenChange(false) }
             if (!header.minimized) {
                 AiAssistantPanelBody(
                     content = AiAssistantPanelContent(
@@ -259,6 +286,10 @@ public fun MonarchAiAssistantPanel(
  * chips show, merged over the conversation's own `body`. Read at each send, so the conversation's `body` does not
  * have to be overwritten.
  * @param labels replacements for the built-in strings.
+ * @param tabs the open conversations as tabs in the header; the title then only names the pane.
+ * @param activeTab the id of the tab in view.
+ * @param onTabChange called when another tab is picked; change the conversation shown.
+ * @param onNewConversation shows a New conversation button in the header.
  */
 @ExperimentalMonarchApi
 @Suppress("LongParameterList")
@@ -288,6 +319,10 @@ public fun MonarchAiAssistantPanel(
     promptFocusRequester: FocusRequester? = null,
     body: Map<String, MonarchAiJSON> = emptyMap(),
     labels: MonarchAiAssistantPanelLabels = MonarchAiAssistantPanelLabels(),
+    tabs: List<MonarchAiAssistantTab> = emptyList(),
+    activeTab: String? = null,
+    onTabChange: ((String) -> Unit)? = null,
+    onNewConversation: (() -> Unit)? = null,
 ) {
     val messages by conversation.messages.collectAsState()
     val status by conversation.status.collectAsState()
@@ -328,6 +363,10 @@ public fun MonarchAiAssistantPanel(
         empty = empty,
         promptFocusRequester = promptFocusRequester,
         labels = labels,
+        tabs = tabs,
+        activeTab = activeTab,
+        onTabChange = onTabChange,
+        onNewConversation = onNewConversation,
     )
 }
 
@@ -378,6 +417,7 @@ private fun AiAssistantPanelHeaderRow(
     closeIcon: (@Composable () -> Unit)?,
     minimizeIcon: (@Composable () -> Unit)?,
     headerActions: (@Composable RowScope.() -> Unit)?,
+    tabs: (@Composable (Modifier) -> Unit)?,
     onClose: () -> Unit,
 ) {
     val tokens = MonarchAiAssistantPanelTokens
@@ -415,15 +455,19 @@ private fun AiAssistantPanelHeaderRow(
                 size = MonarchAvatarSize.Sm,
                 decorative = true,
             )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(tokens.TitleGap)) {
-                Text(
-                    text = header.title,
-                    modifier = Modifier.semantics { heading() },
-                    style = MonarchTheme.typography.subheading,
-                    color = tokens.titleColor(colors),
-                )
-                header.agentLine?.let {
-                    Text(text = it, style = MonarchTheme.typography.caption, color = tokens.mutedColor(colors))
+            if (tabs != null) {
+                tabs(Modifier.weight(1f))
+            } else {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(tokens.TitleGap)) {
+                    Text(
+                        text = header.title,
+                        modifier = Modifier.semantics { heading() },
+                        style = MonarchTheme.typography.subheading,
+                        color = tokens.titleColor(colors),
+                    )
+                    header.agentLine?.let {
+                        Text(text = it, style = MonarchTheme.typography.caption, color = tokens.mutedColor(colors))
+                    }
                 }
             }
             headerActions?.invoke(this)
@@ -446,6 +490,14 @@ private fun AiAssistantPanelHeaderRow(
         }
     }
     MonarchDivider()
+}
+
+@Composable
+private fun NewConversationButton(labels: MonarchAiAssistantPanelLabels, onClick: () -> Unit) {
+    MonarchIconButton(
+        label = monarchString(labels.newConversation, R.string.monarch_aiassistantpanel_new_conversation),
+        onClick = onClick,
+    ) { MonarchIcon(MonarchGlyphs.Add, contentDescription = null, size = MonarchIconSize.Sm) }
 }
 
 /** An icon button named by its label, its glyph turned up while the pane is collapsed. */

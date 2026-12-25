@@ -213,6 +213,6 @@ class MonarchAiMessagePartsTest {
             MonarchAiMessage(message = reply(moved), showActions = false, onApprovePlan = { _, _ -> })
         }
         rule.onNodeWithText("Approve plan").assertDoesNotExist()
-        rule.onNodeWithText("Proposed plan").assertExists()
+        rule.onNodeWithText("Plan").assertExists()
     }
 }

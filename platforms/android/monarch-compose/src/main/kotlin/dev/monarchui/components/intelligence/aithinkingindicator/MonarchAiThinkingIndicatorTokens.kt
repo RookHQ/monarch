@@ -11,6 +11,7 @@ import dev.monarchui.tokens.MonarchTokens
 import java.util.Locale
 
 /** Component tokens and the pure rules of MonarchAiThinkingIndicator. */
+@Suppress("TooManyFunctions") // Small token and time helpers of one component.
 internal object MonarchAiThinkingIndicatorTokens {
     /** The gap between the mark, the label and the elapsed time. */
     val Gap: Dp = MonarchTokens.Space.space2.dp
@@ -61,7 +62,23 @@ internal object MonarchAiThinkingIndicatorTokens {
     fun labelColor(colors: MonarchColors): Color = colors.textMuted
 
     /** The colour of the band that sweeps through the label. */
-    fun shimmerColor(colors: MonarchColors): Color = colors.aiStrong
+    fun shimmerColor(colors: MonarchColors): Color = colors.textDefault
+
+    /** The side and line of the Turn square; its dot is the side divided by [DOT_DIVISOR]. */
+    val TurnSize: Dp = MonarchTokens.Space.space4.dp
+    val TurnLine: Dp = MonarchTokens.Space.space1.dp * 3 / 8
+    const val DOT_DIVISOR: Float = 8f
+
+    private const val TURN_FROM = 0.15f
+    private const val TURN_UNTIL = 0.65f
+    private const val QUARTER = 90f
+
+    /** Rest, a quarter turn, rest. */
+    fun turnDegrees(progress: Float, easing: (Float) -> Float): Float =
+        easing(((progress - TURN_FROM) / (TURN_UNTIL - TURN_FROM)).coerceIn(0f, 1f)) * QUARTER
+
+    /** The colour of the Turn square: ink. */
+    fun turnColor(colors: MonarchColors): Color = colors.textDefault
 
     /** The colour of the elapsed time. */
     fun elapsedColor(colors: MonarchColors): Color = colors.textSubtle

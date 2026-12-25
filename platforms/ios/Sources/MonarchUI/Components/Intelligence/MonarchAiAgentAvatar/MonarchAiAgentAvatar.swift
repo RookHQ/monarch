@@ -28,6 +28,7 @@ public struct MonarchAiAgentAvatar: View {
     private let showsState: Bool
     private let isDecorative: Bool
     private let labels: MonarchAiAgentAvatarLabels
+    private let look: MonarchAiAgentAvatarLook
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,6 +37,7 @@ public struct MonarchAiAgentAvatar: View {
     @ScaledMetric private var ringRadius: CGFloat
     @ScaledMetric(relativeTo: .body) private var ringWidth = MonarchAiAgentAvatarTokens.ringWidth
     @ScaledMetric(relativeTo: .body) private var ringGap = MonarchAiAgentAvatarTokens.ringGap
+    @ScaledMetric private var tileSide: CGFloat
 
     /// An agent avatar that loads the agent's `avatar` URL with `AsyncImage`.
     ///
@@ -48,15 +50,17 @@ public struct MonarchAiAgentAvatar: View {
     ///   - isDecorative: Hides the avatar from VoiceOver, except for a state
     ///     other than idle, when the name is written beside it.
     ///   - labels: Replacements for the built-in strings.
+    ///   - look: Initials, or a pattern made from the agent's id when there is no image.
     public init(
         _ agent: MonarchAiAgentRef,
         state: MonarchAiAgentState = .idle,
         size: MonarchAvatarSize = .md,
         showsState: Bool = false,
         isDecorative: Bool = false,
-        labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels()
+        labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels(),
+        look: MonarchAiAgentAvatarLook = .initials
     ) {
-        self.init(agent, image: nil, usesImage: false, state, size, showsState, isDecorative, labels)
+        self.init(agent, image: nil, usesImage: false, state, size, showsState, isDecorative, labels, look)
     }
 
     /// An agent avatar with a picture the app already has.
@@ -70,6 +74,7 @@ public struct MonarchAiAgentAvatar: View {
     ///   - isDecorative: Hides the avatar from VoiceOver, except for a state
     ///     other than idle, when the name is written beside it.
     ///   - labels: Replacements for the built-in strings.
+    ///   - look: Initials, or a pattern made from the agent's id when there is no image.
     public init(
         _ agent: MonarchAiAgentRef,
         image: Image?,
@@ -77,9 +82,10 @@ public struct MonarchAiAgentAvatar: View {
         size: MonarchAvatarSize = .md,
         showsState: Bool = false,
         isDecorative: Bool = false,
-        labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels()
+        labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels(),
+        look: MonarchAiAgentAvatarLook = .initials
     ) {
-        self.init(agent, image: image, usesImage: true, state, size, showsState, isDecorative, labels)
+        self.init(agent, image: image, usesImage: true, state, size, showsState, isDecorative, labels, look)
     }
 
     private init(
@@ -90,7 +96,8 @@ public struct MonarchAiAgentAvatar: View {
         _ size: MonarchAvatarSize,
         _ showsState: Bool,
         _ isDecorative: Bool,
-        _ labels: MonarchAiAgentAvatarLabels
+        _ labels: MonarchAiAgentAvatarLabels,
+        _ look: MonarchAiAgentAvatarLook
     ) {
         self.agent = agent
         self.image = image
@@ -100,6 +107,8 @@ public struct MonarchAiAgentAvatar: View {
         self.showsState = showsState
         self.isDecorative = isDecorative
         self.labels = labels
+        self.look = look
+        _tileSide = ScaledMetric(wrappedValue: MonarchAvatarTokens.side(size), relativeTo: .body)
         _badgeSide = ScaledMetric(wrappedValue: MonarchAiAgentAvatarTokens.badgeSide(size), relativeTo: .body)
         _ringRadius = ScaledMetric(wrappedValue: MonarchAiAgentAvatarTokens.ringRadius(size), relativeTo: .body)
     }
@@ -131,7 +140,11 @@ public struct MonarchAiAgentAvatar: View {
             .padding(ringGap + ringWidth)
             .overlay { ring }
             .overlay(alignment: .bottomTrailing) {
-                if showsBadge { badge.offset(x: badgeOutset, y: badgeOutset) }
+                // The pattern is the identity: the badge only comes back for a
+                // state that needs a person.
+                if showsBadge, !(showsTiles && (state == .idle || state == .working)) {
+                    badge.offset(x: badgeOutset, y: badgeOutset)
+                }
             }
     }
 
@@ -142,11 +155,20 @@ public struct MonarchAiAgentAvatar: View {
         return copy
     }
 
+    private var showsTiles: Bool {
+        guard look == .tiles else { return false }
+        return usesImage ? image == nil : MonarchAiAgentAvatarTokens.imageURL(agent) == nil
+    }
+
     @ViewBuilder private var avatar: some View {
         let name = MonarchAiAgentAvatarTokens.initialsSource(agent)
         let symbol = MonarchAiAgentAvatarTokens.fallbackSymbol(agent)
         let seed = agent.id ?? agent.name
-        if usesImage {
+        if showsTiles {
+            MonarchAiAgentTilesView(id: agent.id ?? agent.name, isWorking: state == .working)
+                .frame(width: tileSide, height: tileSide)
+                .clipShape(RoundedRectangle(cornerRadius: MonarchAvatarTokens.squareRadius(size), style: .continuous))
+        } else if usesImage {
             MonarchAvatar(
                 image: image,
                 name: name,
@@ -172,6 +194,11 @@ public struct MonarchAiAgentAvatar: View {
     }
 
     @ViewBuilder private var ring: some View {
+        // Turning tiles already say the agent works; no ring is needed.
+        if !(showsTiles && state == .working && !reduceMotion) { stateRing }
+    }
+
+    @ViewBuilder private var stateRing: some View {
         let shape = RoundedRectangle(cornerRadius: ringRadius, style: .continuous)
         switch MonarchAiAgentAvatarTokens.ring(state) {
         case .none:

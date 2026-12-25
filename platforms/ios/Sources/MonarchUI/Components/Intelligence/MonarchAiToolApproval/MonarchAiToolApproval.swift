@@ -49,6 +49,9 @@ import SwiftUI
     private let part: MonarchAiToolCallPart
     private let summary: String?
     private let consequence: String?
+    private let reasonText: String?
+    private let evidence: [MonarchAiToolApprovalEvidence]
+    private let onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)?
     private let riskOverride: MonarchAiToolCallRisk?
     private let toolLabels: [String: String]
     private let argumentLabels: [String: String]
@@ -89,6 +92,8 @@ import SwiftUI
     ///   - part: The tool call waiting for a decision (`state` `.pendingApproval`).
     ///   - summary: The title in plain words, such as "Delete 12 records". The tool's label by default.
     ///   - consequence: What happens if this is approved. Destructive calls say they cannot be undone by default.
+    ///   - description: Why the assistant asks, in a sentence, under the title.
+    ///   - evidence: What the reason rests on. Keep it to two or three.
     ///   - risk: How much harm approving can do. The call's own `risk`, else medium.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - argumentLabels: Labels for argument keys, such as `["to": "Recipients"]`. Unlisted keys are humanized.
@@ -110,6 +115,7 @@ import SwiftUI
     ///     with the tool name just before `onApprove`. Never offered for destructive calls.
     ///   - onExpire: Called once when the countdown reaches zero, for example to call
     ///     `MonarchAiConversation.expireTool(_:outcome:)`.
+    ///   - onAskAgain: Shows "Ask again" once the request expired, timed out or failed.
     ///   - onDeny: Called when the person denies, with the reason they typed, if any.
     ///   - onApprove: Called when the person approves, with the edited input,
     ///     or `nil` when the arguments were not changed.
@@ -117,6 +123,8 @@ import SwiftUI
         _ part: MonarchAiToolCallPart,
         summary: String? = nil,
         consequence: String? = nil,
+        description: String? = nil,
+        evidence: [MonarchAiToolApprovalEvidence] = [],
         risk: MonarchAiToolCallRisk? = nil,
         toolLabels: [String: String] = [:],
         argumentLabels: [String: String] = [:],
@@ -132,12 +140,16 @@ import SwiftUI
         labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
         onAlwaysAllow: (@MainActor (String) -> Void)? = nil,
         onExpire: (@MainActor () -> Void)? = nil,
+        onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil,
         onDeny: @escaping @MainActor (String?) -> Void,
         onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void
     ) {
         self.part = part
         self.summary = summary
         self.consequence = consequence
+        self.reasonText = description
+        self.evidence = evidence
+        self.onAskAgain = onAskAgain
         self.riskOverride = risk
         self.toolLabels = toolLabels
         self.argumentLabels = argumentLabels
@@ -170,6 +182,8 @@ import SwiftUI
     ///     there is nothing to choose and it is reported as it is.
     ///   - summary: The title in plain words, such as "Delete 12 records". The tool's label by default.
     ///   - consequence: What happens if this is approved. Destructive calls say they cannot be undone by default.
+    ///   - description: Why the assistant asks, in a sentence, under the title.
+    ///   - evidence: What the reason rests on. Keep it to two or three.
     ///   - risk: How much harm approving can do. The call's own `risk`, else medium.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - argumentLabels: Labels for argument keys, such as `["to": "Recipients"]`. Unlisted keys are humanized.
@@ -185,6 +199,7 @@ import SwiftUI
     ///   - labels: Replacements for the built-in strings.
     ///   - onAlwaysAllow: Called with the tool name just before `onApprove` when the person chose `always`.
     ///   - onExpire: Called once when the countdown reaches zero.
+    ///   - onAskAgain: Shows "Ask again" once the request expired, timed out or failed.
     ///   - onDeny: Called when the person denies, with the reason they typed, if any.
     ///   - onApprove: Called when the person approves, with the edited input (or `nil` when the arguments
     ///     were not changed) and the scope they chose (`once` for a destructive call).
@@ -193,6 +208,8 @@ import SwiftUI
         scopes: [MonarchAiToolApprovalScope],
         summary: String? = nil,
         consequence: String? = nil,
+        description: String? = nil,
+        evidence: [MonarchAiToolApprovalEvidence] = [],
         risk: MonarchAiToolCallRisk? = nil,
         toolLabels: [String: String] = [:],
         argumentLabels: [String: String] = [:],
@@ -208,12 +225,16 @@ import SwiftUI
         labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
         onAlwaysAllow: (@MainActor (String) -> Void)? = nil,
         onExpire: (@MainActor () -> Void)? = nil,
+        onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil,
         onDeny: @escaping @MainActor (String?) -> Void,
         onApprove: @escaping @MainActor (MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void
     ) {
         self.part = part
         self.summary = summary
         self.consequence = consequence
+        self.reasonText = description
+        self.evidence = evidence
+        self.onAskAgain = onAskAgain
         self.riskOverride = risk
         self.toolLabels = toolLabels
         self.argumentLabels = argumentLabels
@@ -254,7 +275,16 @@ import SwiftUI
                 if let deadline, !isResolved {
                     countdown(to: deadline)
                 }
-                if let line = Tokens.consequence(consequence, risk: risk, labels: labels) {
+                if let reasonText {
+                    Text(reasonText)
+                        .monarchTextStyle(.body)
+                        .foregroundStyle(theme.colors.textDefault)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !evidence.isEmpty {
+                    evidenceList
+                }
+                if !isResolved, let line = Tokens.consequence(consequence, risk: risk, labels: labels) {
                     consequenceLine(line)
                 }
                 if showsArguments {
@@ -272,34 +302,73 @@ import SwiftUI
         .task(id: part.id) { appear() }
     }
 
+    /// Once it is over, how it ended takes the place of "Approval needed".
     private var header: some View {
-        let eyebrow = Tokens.eyebrow(labels)
-        let riskName = Tokens.shownRisk(risk, isShown: showsRisk, labels: labels)
-        return HStack(alignment: .firstTextBaseline, spacing: Tokens.buttonSpacing) {
-            MonarchIcon(systemName: Tokens.warningSymbol)
-                .foregroundStyle(theme.colors[role: Tokens.accent(risk)])
-            VStack(alignment: .leading, spacing: Tokens.tightSpacing) {
-                if let eyebrow {
+        let outcome = isResolved ? Tokens.outcome(part.state, decision: decision, ended: ended) : nil
+        let eyebrow = outcome.map { Tokens.outcomeText($0, labels: labels) } ?? Tokens.eyebrow(labels)
+        let riskName = isResolved ? nil : Tokens.shownRisk(risk, isShown: showsRisk, labels: labels)
+        return VStack(alignment: .leading, spacing: Tokens.tightSpacing) {
+            if let eyebrow {
+                HStack(alignment: .firstTextBaseline, spacing: Tokens.tightSpacing) {
+                    if let outcome {
+                        MonarchIcon(systemName: Tokens.outcomeSymbol(outcome), size: .sm)
+                            .foregroundStyle(theme.colors[role: Tokens.outcomeColor(outcome)])
+                    } else {
+                        riskIcon
+                    }
                     Text(eyebrow)
                         .monarchTextStyle(.caption)
-                        .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                        .foregroundStyle(
+                            theme.colors[role: outcome.map(Tokens.outcomeColor) ?? Tokens.secondaryText]
+                        )
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.buttonSpacing) {
+                if eyebrow == nil, !isResolved {
+                    riskIcon
                 }
                 Text(title)
                     .monarchTextStyle(.subheading)
                     .foregroundStyle(theme.colors.textDefault)
-                if let riskName {
-                    MonarchBadge(riskName, tone: Tokens.tone(risk))
-                        .monarchCalmStatus()
-                }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let riskName {
+                Text(riskName)
+                    .monarchTextStyle(.caption)
+                    .foregroundStyle(theme.colors[role: Tokens.accent(risk)])
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Tokens.headerLabel(eyebrow: eyebrow, title: title, risk: riskName))
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// The time left, redrawn once a second. A pinned `monarchNow` stands in for the clock in screenshots.
+    private var riskIcon: some View {
+        MonarchIcon(systemName: Tokens.riskSymbol(risk), size: .sm)
+            .foregroundStyle(theme.colors[role: Tokens.accent(risk)])
+    }
+
+    private var evidenceList: some View {
+        VStack(alignment: .leading, spacing: Tokens.buttonSpacing) {
+            ForEach(evidence) { item in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item.text)
+                        .monarchTextStyle(.body)
+                        .foregroundStyle(theme.colors.textDefault)
+                    if let source = item.source {
+                        Text(source)
+                            .monarchTextStyle(.caption)
+                            .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
     private func countdown(to deadline: Date) -> some View {
         TimelineView(.periodic(from: Tokens.tickOrigin, by: Tokens.tick)) { context in
             let left = Tokens.secondsLeft(until: deadline, now: pinnedNow ?? context.date)
@@ -328,8 +397,6 @@ import SwiftUI
                 .foregroundStyle(theme.colors.textDefault)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(MonarchTokens.Space.space3)
-        .background(MonarchShapes.control.fill(theme.colors.bgSubtle))
         .accessibilityElement(children: .combine)
     }
 
@@ -370,26 +437,27 @@ import SwiftUI
         }
     }
 
-    private func outcomeView(_ outcome: MonarchAiToolApprovalTokens.Outcome) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.tightSpacing) {
-            HStack(alignment: .firstTextBaseline, spacing: Tokens.tightSpacing) {
-                MonarchIcon(systemName: Tokens.outcomeSymbol(outcome), size: .sm)
-                Text(Tokens.outcomeText(outcome, labels: labels)).monarchTextStyle(.label)
+    /// Under the card once nobody decided: why nothing ran, and one way forward.
+    @ViewBuilder private func outcomeView(_ outcome: MonarchAiToolApprovalTokens.Outcome) -> some View {
+        if Tokens.isUnanswered(outcome) {
+            VStack(alignment: .leading, spacing: Tokens.tightSpacing) {
+                if let detail = Tokens.outcomeDetail(outcome, labels: labels) {
+                    Text(detail)
+                        .monarchTextStyle(.caption)
+                        .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                }
+                if outcome == .failed, let error = part.error, !error.isEmpty {
+                    Text(error)
+                        .monarchTextStyle(.caption)
+                        .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                }
+                if let onAskAgain {
+                    Button(labels.askAgain ?? MonarchAiToolApprovalStrings.askAgain) { onAskAgain(part) }
+                        .buttonStyle(.monarch(.secondary, size: Tokens.buttonSize))
+                }
             }
-            .foregroundStyle(theme.colors[role: Tokens.outcomeColor(outcome)])
-            if let detail = Tokens.outcomeDetail(outcome, labels: labels) {
-                Text(detail)
-                    .monarchTextStyle(.caption)
-                    .foregroundStyle(theme.colors[role: Tokens.secondaryText])
-            }
-            if outcome == .failed, let error = part.error, !error.isEmpty {
-                Text(error)
-                    .monarchTextStyle(.caption)
-                    .foregroundStyle(theme.colors[role: Tokens.secondaryText])
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var decisionControls: some View {

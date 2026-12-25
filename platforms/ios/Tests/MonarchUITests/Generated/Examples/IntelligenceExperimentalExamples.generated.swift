@@ -22,6 +22,7 @@ extension InventoryExamples {
         InventoryExample(id: "ai-artifact-versions", title: "Stepper only") { AnyView(AiArtifactVersionsExample1()) },
         InventoryExample(id: "ai-assistant-panel", title: "With AiLauncher and ⌘/Ctrl+J (inline placement)", presented: true) { AnyView(AiAssistantPanelExample0()) },
         InventoryExample(id: "ai-assistant-panel", title: "A pane beside the content, with plain state") { AnyView(AiAssistantPanelExample1()) },
+        InventoryExample(id: "ai-automation-sentence", title: "Test it, then turn it on") { AnyView(AiAutomationSentenceExample0()) },
         InventoryExample(id: "ai-background-tasks", title: "Trigger and popover") { AnyView(AiBackgroundTasksExample0()) },
         InventoryExample(id: "ai-background-tasks", title: "The tray as a screen") { AnyView(AiBackgroundTasksExample1()) },
         InventoryExample(id: "ai-chat-page", title: "Chat page with history and canvas") { AnyView(AiChatPageExample0()) },
@@ -33,12 +34,16 @@ extension InventoryExamples {
         InventoryExample(id: "ai-conversation-header", title: "While the title is generated") { AnyView(AiConversationHeaderExample1()) },
         InventoryExample(id: "ai-conversation", title: "A minimal chat on the mock transport") { AnyView(AiConversationExample0()) },
         InventoryExample(id: "ai-copilot-layout", title: "Selection shared with the assistant") { AnyView(AiCopilotLayoutExample0()) },
+        InventoryExample(id: "ai-credential-setup", title: "Connect") { AnyView(AiCredentialSetupExample0()) },
         InventoryExample(id: "ai-edit-proposal", title: "Review and apply") { AnyView(AiEditProposalExample0()) },
         InventoryExample(id: "ai-edit-proposal", title: "Applied edits that can be reverted") { AnyView(AiEditProposalExample1()) },
+        InventoryExample(id: "ai-fine-tune", title: "Adjust a notice") { AnyView(AiFineTuneExample0()) },
+        InventoryExample(id: "ai-flow", title: "Edit a flow") { AnyView(AiFlowExample0()) },
         InventoryExample(id: "ai-handoff", title: "Agent to agent") { AnyView(AiHandoffExample0()) },
         InventoryExample(id: "ai-handoff", title: "Agent to a person") { AnyView(AiHandoffExample1()) },
         InventoryExample(id: "ai-inline-diff", title: "Review suggestions") { AnyView(AiInlineDiffExample0()) },
         InventoryExample(id: "ai-inline-diff", title: "Read only, without navigation") { AnyView(AiInlineDiffExample1()) },
+        InventoryExample(id: "ai-insight-deck", title: "One insight with its chart") { AnyView(AiInsightDeckExample0()) },
         InventoryExample(id: "ai-memory-panel", title: "Memories") { AnyView(AiMemoryPanelExample0()) },
         InventoryExample(id: "ai-memory-panel", title: "Keeping the list in step with a conversation") { AnyView(AiMemoryPanelExample1()) },
         InventoryExample(id: "ai-message", title: "Assistant answer with reasoning, tool, sources and file") { AnyView(AiMessageExample0()) },
@@ -52,6 +57,8 @@ extension InventoryExamples {
         InventoryExample(id: "ai-question", title: "Pick one") { AnyView(AiQuestionExample0()) },
         InventoryExample(id: "ai-question", title: "Several questions, one at a time") { AnyView(AiQuestionExample1()) },
         InventoryExample(id: "ai-question", title: "Answered") { AnyView(AiQuestionExample2()) },
+        InventoryExample(id: "ai-recommendation", title: "Suggest a venue") { AnyView(AiRecommendationExample0()) },
+        InventoryExample(id: "ai-selection-actions", title: "Edit a passage") { AnyView(AiSelectionActionsExample0()) },
         InventoryExample(id: "ai-settings-section", title: "Workspace AI settings") { AnyView(AiSettingsSectionExample0()) },
         InventoryExample(id: "ai-settings-section", title: "Read only, on a scrolling page") { AnyView(AiSettingsSectionExample1()) },
         InventoryExample(id: "ai-shared-session", title: "Owner: answering, typing and a queue to manage") { AnyView(AiSharedSessionExample0()) },
@@ -64,6 +71,7 @@ extension InventoryExamples {
         InventoryExample(id: "ai-summary-card", title: "Refresh with sources") { AnyView(AiSummaryCardExample0()) },
         InventoryExample(id: "ai-summary-card", title: "Writing the first summary") { AnyView(AiSummaryCardExample1()) },
         InventoryExample(id: "ai-summary-card", title: "A stale summary with an extra action") { AnyView(AiSummaryCardExample2()) },
+        InventoryExample(id: "ai-table-changes", title: "Review and apply") { AnyView(AiTableChangesExample0()) },
         InventoryExample(id: "ai-thread", title: "A finished turn") { AnyView(AiThreadExample0()) },
         InventoryExample(id: "ai-thread", title: "Older history, a custom message and the offline notice") { AnyView(AiThreadExample1()) },
         InventoryExample(id: "ai-thread", title: "A welcome while the conversation is empty") { AnyView(AiThreadExample2()) },
@@ -639,6 +647,80 @@ private struct AiAssistantPanelExample1: View {
     }
 }
 
+/// ai-automation-sentence: Test it, then turn it on
+private struct AiAutomationSentenceExample0: View {
+    @State private var automation = MonarchAiAutomation(
+        trigger: MonarchAiAutomationTrigger(
+            id: "start", type: "form.submitted", params: ["form": .text("contact")]),
+        steps: [
+            .action(
+                MonarchAiAutomationAction(
+                    id: "desk", type: "message.send",
+                    params: ["channel": .text("front")])),
+            .action(
+                MonarchAiAutomationAction(
+                    id: "owner", type: "person.assign",
+                    params: ["person": .text("jonas")])),
+        ])
+
+    private let catalog = MonarchAiAutomationCatalog(
+        triggers: [
+            MonarchAiAutomationBlock(
+                type: "form.submitted", label: "Form submitted", phrase: "a form is submitted",
+                systemImage: "list.bullet",
+                params: [
+                    MonarchAiAutomationParam(
+                        id: "form", label: "Form", placeholder: "any form", before: "in",
+                        options: [
+                            MonarchAiAutomationChoice("visit", label: "Visit request"),
+                            MonarchAiAutomationChoice("contact", label: "Contact form"),
+                        ],
+                        isRequired: false)
+                ])
+        ],
+        actions: [
+            MonarchAiAutomationBlock(
+                type: "message.send", label: "Send a message", phrase: "send a message", systemImage: "tray",
+                params: [
+                    MonarchAiAutomationParam(
+                        id: "channel", label: "Channel", placeholder: "a channel", before: "to",
+                        options: [
+                            MonarchAiAutomationChoice("front", label: "Front desk"),
+                            MonarchAiAutomationChoice("events", label: "Events team"),
+                        ])
+                ]),
+            MonarchAiAutomationBlock(
+                type: "person.assign", label: "Assign a person", phrase: "assign it", systemImage: "person.2",
+                params: [
+                    MonarchAiAutomationParam(
+                        id: "person", label: "Person", placeholder: "someone", before: "to",
+                        options: [
+                            MonarchAiAutomationChoice("amara", label: "Amara Okafor"),
+                            MonarchAiAutomationChoice("jonas", label: "Jonas Weber"),
+                        ])
+                ]),
+            MonarchAiAutomationBlock(type: "note.add", label: "Add a note", phrase: "add a note", systemImage: "pencil"),
+        ],
+        fields: [
+            MonarchConditionField(id: "guests", label: "Guests", kind: .number),
+            MonarchConditionField(
+                id: "language", label: "Language",
+                kind: .select([
+                    MonarchComboboxOption(id: "en", label: "English"),
+                    MonarchComboboxOption(id: "pt", label: "Portuguese"),
+                ])),
+        ])
+
+    var body: some View {
+        MonarchAiAutomationSentence(
+            $automation,
+            catalog: catalog,
+            onEnabledChange: { _, _ in },
+            onTest: { _ in MonarchAiAutomationTestResult(isSuccess: true) }
+        )
+    }
+}
+
 /// ai-background-tasks: Trigger and popover
 private struct AiBackgroundTasksExample0: View {
     private let now = Date(timeIntervalSince1970: 1_767_268_800)
@@ -1170,6 +1252,22 @@ private struct AiCopilotLayoutExample0: View {
     }
 }
 
+/// ai-credential-setup: Connect
+private struct AiCredentialSetupExample0: View {
+    var body: some View {
+        MonarchAiCredentialSetup(
+            "Harbour Desk",
+            fields: [
+                MonarchAiCredentialField(
+                    id: "bot", label: "Bot key", pattern: "demo-bot-[a-z-]{6,}", format: "Starts with demo-bot-"),
+                MonarchAiCredentialField(
+                    id: "signing", label: "Signing key", pattern: "demo-sign-[a-z-]{6,}", format: "Starts with demo-sign-"),
+            ],
+            onConnect: { _ in }
+        )
+    }
+}
+
 /// ai-edit-proposal: Review and apply
 private struct AiEditProposalExample0: View {
     var body: some View {
@@ -1196,6 +1294,115 @@ private struct AiEditProposalExample1: View {
             hunks: [MonarchAiEditHunk(id: "1", before: "Net 30", after: "Net 45", label: "Payment terms")],
             onRevert: {}
         )
+    }
+}
+
+/// ai-fine-tune: Adjust a notice
+private struct AiFineTuneExample0: View {
+    @State private var values: [String: MonarchAiFineTuneValue] = ["padding": .number(16), "outline": .flag(true)]
+
+    var body: some View {
+        MonarchAiFineTune(
+            $values,
+            sections: [
+                MonarchAiFineTuneSection(
+                    id: "layout", title: "Layout",
+                    fields: [
+                        MonarchAiFineTuneField(
+                            id: "padding", label: "Padding", kind: .number(range: 0...48, step: 4, unit: "px")),
+                        MonarchAiFineTuneField(id: "outline", label: "Outline", kind: .toggle),
+                    ])
+            ],
+            title: "Notice",
+            proposal: MonarchAiFineTuneProposal(id: "room", note: "More room.", values: ["padding": .number(24)]),
+            onAsk: { _ in }
+        )
+    }
+}
+
+/// ai-flow: Edit a flow
+private struct AiFlowExample0: View {
+    @State private var automation = MonarchAiAutomation(
+        trigger: MonarchAiAutomationTrigger(
+            id: "start", type: "form.submitted", params: ["form": .text("visit")]),
+        steps: [
+            .condition(
+                MonarchAiAutomationCondition(
+                    id: "large",
+                    match: .all,
+                    conditions: [
+                        MonarchCondition(
+                            id: "guests", field: "guests",
+                            operator: .atLeast, value: .number(10)),
+                        MonarchCondition(
+                            id: "language", field: "language",
+                            operator: .equals, value: .option("pt")),
+                    ],
+                    then: [
+                        .action(
+                            MonarchAiAutomationAction(
+                                id: "guide", type: "person.assign",
+                                params: ["person": .text("amara")]))
+                    ],
+                    otherwise: [
+                        .action(
+                            MonarchAiAutomationAction(
+                                id: "desk", type: "message.send",
+                                params: ["channel": .text("front")]))
+                    ])),
+            .action(MonarchAiAutomationAction(id: "note", type: "note.add")),
+        ])
+
+    private let catalog = MonarchAiAutomationCatalog(
+        triggers: [
+            MonarchAiAutomationBlock(
+                type: "form.submitted", label: "Form submitted", phrase: "a form is submitted",
+                systemImage: "list.bullet",
+                params: [
+                    MonarchAiAutomationParam(
+                        id: "form", label: "Form", placeholder: "any form", before: "in",
+                        options: [
+                            MonarchAiAutomationChoice("visit", label: "Visit request"),
+                            MonarchAiAutomationChoice("contact", label: "Contact form"),
+                        ],
+                        isRequired: false)
+                ])
+        ],
+        actions: [
+            MonarchAiAutomationBlock(
+                type: "message.send", label: "Send a message", phrase: "send a message", systemImage: "tray",
+                params: [
+                    MonarchAiAutomationParam(
+                        id: "channel", label: "Channel", placeholder: "a channel", before: "to",
+                        options: [
+                            MonarchAiAutomationChoice("front", label: "Front desk"),
+                            MonarchAiAutomationChoice("events", label: "Events team"),
+                        ])
+                ]),
+            MonarchAiAutomationBlock(
+                type: "person.assign", label: "Assign a person", phrase: "assign it", systemImage: "person.2",
+                params: [
+                    MonarchAiAutomationParam(
+                        id: "person", label: "Person", placeholder: "someone", before: "to",
+                        options: [
+                            MonarchAiAutomationChoice("amara", label: "Amara Okafor"),
+                            MonarchAiAutomationChoice("jonas", label: "Jonas Weber"),
+                        ])
+                ]),
+            MonarchAiAutomationBlock(type: "note.add", label: "Add a note", phrase: "add a note", systemImage: "pencil"),
+        ],
+        fields: [
+            MonarchConditionField(id: "guests", label: "Guests", kind: .number),
+            MonarchConditionField(
+                id: "language", label: "Language",
+                kind: .select([
+                    MonarchComboboxOption(id: "en", label: "English"),
+                    MonarchComboboxOption(id: "pt", label: "Portuguese"),
+                ])),
+        ])
+
+    var body: some View {
+        MonarchAiFlow($automation, catalog: catalog)
     }
 }
 
@@ -1249,6 +1456,24 @@ private struct AiInlineDiffExample1: View {
                 MonarchAiDiffSegment(.equal, text: "report."),
             ],
             showsNavigation: false
+        )
+    }
+}
+
+/// ai-insight-deck: One insight with its chart
+private struct AiInsightDeckExample0: View {
+    var body: some View {
+        MonarchAiInsightDeck(
+            [
+                MonarchAiInsight(
+                    id: "1",
+                    text: [.words("Returning customers now place "), .figure("61%"), .words(" of orders.")],
+                    chart: MonarchAiInsightChart(
+                        title: "Share of orders by week", categories: ["3 Mar", "10 Mar"],
+                        series: [MonarchLineChartSeries("a", label: "Returning", values: [48, 61])]),
+                    question: "What brought them back?")
+            ],
+            onAsk: { _, _ in }
         )
     }
 }
@@ -1593,6 +1818,32 @@ private struct AiQuestionExample2: View {
             ),
             onAnswer: { _ in }
         )
+    }
+}
+
+/// ai-recommendation: Suggest a venue
+private struct AiRecommendationExample0: View {
+    var body: some View {
+        MonarchAiRecommendation(
+            "Book Harbour Hall for 12 May?",
+            confidence: .high,
+            option: MonarchAiRecommendationOption(id: "hall", label: "Harbour Hall", detail: "Seats 80"),
+            alternatives: [MonarchAiRecommendationOption(id: "loft", label: "The Loft", detail: "Seats 45")],
+            onAccept: { _ in }
+        ) {
+            Text("It is step-free and free all day.")
+        }
+    }
+}
+
+/// ai-selection-actions: Edit a passage
+private struct AiSelectionActionsExample0: View {
+    @State private var text = "The spring market moves to the old town hall this year. Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine."
+
+    var body: some View {
+        MonarchAiSelectionActions($text, isEditable: true, defaultSelection: "Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.") { _ in
+            .replacement("Volunteers arrive at eight to set up the tables. Visitors arrive at nine.")
+        }
     }
 }
 
@@ -1958,6 +2209,28 @@ private struct AiSummaryCardExample2: View {
         ) {
             Button("Copy") {}.buttonStyle(.monarch(.ghost, size: .sm))
         }
+    }
+}
+
+/// ai-table-changes: Review and apply
+private struct AiTableChangesExample0: View {
+    var body: some View {
+        MonarchAiTableChanges(
+            columns: [
+                MonarchAiTableChangesColumn(id: "name", header: "Supplier"),
+                MonarchAiTableChangesColumn(id: "delivery", header: "Delivery"),
+            ],
+            rows: [
+                MonarchAiTableChangeRow(
+                    id: "norvale", kind: .remove, values: ["name": "Norvale Paper", "delivery": "14 days"],
+                    reason: "No orders since March, and its contract ended in June."),
+                MonarchAiTableChangeRow(
+                    id: "alder", kind: .edit, values: ["name": "Alder & Finch", "delivery": "9 days"],
+                    changes: ["delivery": "6 days"]),
+            ],
+            title: "Tidy up the supplier list",
+            onApply: { _ in }
+        )
     }
 }
 

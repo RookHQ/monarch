@@ -38,9 +38,9 @@ internal object MonarchDataTableTokens {
     /** Tabular figures for numeric cells. */
     const val TABULAR_FIGURES: String = "tnum"
 
-    /** The fill of a row: the accent's subtle fill while selected. */
+    /** The fill of a row: a neutral fill while selected. */
     fun rowColor(selected: Boolean, colors: MonarchColors): Color =
-        if (selected) colors.accentSubtle else colors.bgSurface
+        if (selected) colors.bgMuted else colors.bgSurface
 
     /** The text of headers and field names. */
     fun headerColor(colors: MonarchColors): Color = colors.textMuted

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,7 +124,18 @@ internal fun AiPlanRunBar(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(LocalContentColor provides color) {
-                if (run == MonarchAiPlanRun.Waiting) MonarchDefaultIcons.Warning() else MonarchDefaultIcons.Clock()
+                when (run) {
+                    MonarchAiPlanRun.Running -> CircularProgressIndicator(
+                        modifier = Modifier.size(tokens.Spinner),
+                        color = color,
+                        strokeWidth = tokens.FieldBorder * 2,
+                    )
+                    MonarchAiPlanRun.Waiting -> MonarchDefaultIcons.Warning()
+                    MonarchAiPlanRun.Paused -> MonarchDefaultIcons.Clock()
+                    MonarchAiPlanRun.Stopped -> MonarchDefaultIcons.Dash()
+                    MonarchAiPlanRun.Done -> MonarchDefaultIcons.Check()
+                    MonarchAiPlanRun.Failed -> MonarchDefaultIcons.Error()
+                }
             }
             Text(text = aiPlanRunText(run, labels), style = MonarchTheme.typography.label, color = color)
             if (steps.isNotEmpty() && !run.hasEnded) {

@@ -1,7 +1,5 @@
 package dev.monarchui.components.intelligence.aiplan
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,8 +42,8 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import dev.monarchui.ExperimentalMonarchApi
-import dev.monarchui.accessibility.monarchMinimumTouchTarget
 import dev.monarchui.R
+import dev.monarchui.accessibility.monarchMinimumTouchTarget
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
@@ -57,6 +57,8 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanRunState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.components.interaction.reorderablelist.MonarchReorderableList
+import dev.monarchui.components.layout.divider.MonarchDivider
+import dev.monarchui.components.layout.divider.MonarchDividerVariant
 import dev.monarchui.foundation.MonarchTone
 import dev.monarchui.internal.MonarchAnnouncer
 import dev.monarchui.internal.MonarchAnnouncerNode
@@ -107,6 +109,7 @@ import dev.monarchui.theme.MonarchTheme
  */
 @ExperimentalMonarchApi
 @Composable
+@Suppress("CyclomaticComplexMethod") // One card with three decisions and the controls of each.
 public fun MonarchAiPlan(
     part: MonarchAiPlanPart,
     modifier: Modifier = Modifier,
@@ -148,7 +151,14 @@ public fun MonarchAiPlan(
     }
     val current = decision ?: ownDecision
     val readOnly = tokens.readOnly(current, editable)
-    val title = monarchString(labels.title, R.string.monarch_aiplan_title)
+    // Once decided it is no longer a proposal.
+    val title = labels.title ?: when (current) {
+        MonarchAiPlanDecision.Pending -> stringResource(R.string.monarch_aiplan_title)
+        MonarchAiPlanDecision.Approved ->
+            labels.approvedTitle ?: stringResource(R.string.monarch_aiplan_approved_title)
+        MonarchAiPlanDecision.Rejected ->
+            labels.rejectedTitle ?: stringResource(R.string.monarch_aiplan_rejected_title)
+    }
     val approvedNotice = monarchString(labels.approvedNotice, R.string.monarch_aiplan_approved_notice)
     val rejectedNotice = monarchString(labels.rejectedNotice, R.string.monarch_aiplan_rejected_notice)
     LaunchedEffect(current) {
@@ -167,11 +177,14 @@ public fun MonarchAiPlan(
                     style = MonarchTheme.typography.subheading,
                     color = tokens.title(colors),
                 )
-                Text(
-                    text = description(current, readOnly, approvedNotice, rejectedNotice, labels),
-                    style = MonarchTheme.typography.caption,
-                    color = tokens.muted(colors),
-                )
+                // While it runs the footer line says this; the decision is still announced.
+                if (current != MonarchAiPlanDecision.Approved) {
+                    Text(
+                        text = description(current, readOnly, approvedNotice, rejectedNotice, labels),
+                        style = MonarchTheme.typography.caption,
+                        color = tokens.muted(colors),
+                    )
+                }
             }
             if (current == MonarchAiPlanDecision.Approved) {
                 ApprovedPlan(part, tokens.shownSteps(draft, current), runState, title, actions, announcer, labels)
@@ -239,7 +252,6 @@ private fun ApprovedPlan(
     val now = aiPlanNow(hasTimes = part.steps.any { it.startedAt != null }, ticking = ticking)
     val steps = logic.live(shown, part.steps)
     AiPlanRunAnnouncements(run, logic.waiting(part.steps), announcer, labels)
-    AiPlanRunBar(run, part.steps, logic.totalMillis(part.steps, run.hasEnded, now), actions, labels)
     val progress = stringResource(R.string.monarch_aiplan_step_progress)
     AiChainOfStepsContent(
         steps = steps,
@@ -259,6 +271,9 @@ private fun ApprovedPlan(
             if (MonarchAiPlanRun.waits(step) && !run.hasEnded) AiPlanStepGate(step, actions, labels)
         },
     )
+    // Progress, time and Pause / Stop in one footer line.
+    MonarchDivider(variant = MonarchDividerVariant.Subtle)
+    AiPlanRunBar(run, part.steps, logic.totalMillis(part.steps, run.hasEnded, now), actions, labels)
 }
 
 @Composable
@@ -440,7 +455,12 @@ private fun PlanStepField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = MonarchAiPlanTokens.FieldMinHeight)
-                    .border(BorderStroke(MonarchAiPlanTokens.FieldBorder, colors.borderInput), MonarchTheme.shapes.md)
+                    // A hairline under each step, no box.
+                    .drawBehind {
+                        val line = MonarchAiPlanTokens.FieldBorder.toPx()
+                        val y = size.height - line / 2
+                        drawLine(colors.borderSubtle, Offset(0f, y), Offset(size.width, y), line)
+                    }
                     .padding(
                         horizontal = MonarchAiPlanTokens.FieldPaddingHorizontal,
                         vertical = MonarchAiPlanTokens.FieldPaddingVertical,

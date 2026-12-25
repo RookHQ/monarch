@@ -10,8 +10,10 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import dev.monarchui.components.identity.avatar.MonarchAvatarSize
+import dev.monarchui.components.intelligence.aiagentavatar.AiAgentTiles
 import dev.monarchui.components.intelligence.aiagentavatar.MonarchAiAgentAvatar
 import dev.monarchui.components.intelligence.aiagentavatar.MonarchAiAgentAvatarLabels
+import dev.monarchui.components.intelligence.aiagentavatar.MonarchAiAgentAvatarLook
 import dev.monarchui.components.intelligence.aiagentavatar.MonarchAiAgentAvatarTokens
 import dev.monarchui.components.intelligence.aiagentavatar.MonarchAiAgentState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiAgentRef
@@ -23,15 +25,15 @@ import dev.monarchui.testing.fixture
 import dev.monarchui.testing.setMonarchContent
 import dev.monarchui.testing.stateDescription
 import dev.monarchui.theme.MonarchColors
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 private val Agent = MonarchAiAgentRef(name = "Research agent", id = "research", codename = "RA")
 
@@ -42,6 +44,16 @@ internal object MonarchAiAgentAvatarFixtures : ComponentFixtures {
             androidx.compose.foundation.layout.Column {
                 MonarchAiAgentState.entries.forEach {
                     MonarchAiAgentAvatar(agent = Agent, state = it, showState = true)
+                }
+            }
+        },
+        fixture("tiles") {
+            androidx.compose.foundation.layout.Row {
+                listOf("scheduler", "writer", "researcher", "triage").forEach {
+                    MonarchAiAgentAvatar(
+                        agent = MonarchAiAgentRef(name = it, id = it),
+                        look = MonarchAiAgentAvatarLook.Tiles,
+                    )
                 }
             }
         },
@@ -62,6 +74,15 @@ internal object MonarchAiAgentAvatarFixtures : ComponentFixtures {
 
 @RunWith(RobolectricTestRunner::class)
 class MonarchAiAgentAvatarTest {
+    @Test
+    fun theTilesOfAnIdMatchTheWeb() {
+        val pattern = AiAgentTiles.of("scheduler")
+        assertEquals(2, pattern.tone)
+        assertEquals(listOf(2, 5, 4, 3), pattern.cells.map { it.shape })
+        assertEquals(listOf(0, 2, 1, 3), pattern.cells.map { it.turn })
+        assertEquals(listOf(true, false, false, true), pattern.cells.map { it.full })
+    }
+
     @get:Rule
     val rule = createComposeRule()
 

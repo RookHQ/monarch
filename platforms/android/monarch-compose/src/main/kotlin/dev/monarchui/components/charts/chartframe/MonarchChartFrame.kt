@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import dev.monarchui.internal.LocalMonarchChartBare
 import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
@@ -96,7 +97,7 @@ public fun MonarchChartFrame(
 ) {
     var showTable by rememberSaveable { mutableStateOf(false) }
     val tableShown = showTable && table != null && status == MonarchChartFrameStatus.Ready
-    MonarchCard(modifier = modifier.fillMaxWidth()) {
+    ChartSurface(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(MonarchChartFrameTokens.SectionGap)) {
             val toggle = MonarchChartFrameTokens.showsTableToggle(status, table, tableToggle)
             Header(title, description, actions, toggle, tableShown, { showTable = !showTable }, labels)
@@ -246,4 +247,14 @@ private fun Body(
 private fun Footer(footer: String?) {
     if (footer == null) return
     MonarchText(text = footer, style = MonarchTextStyle.Caption, color = MonarchTheme.colors.textMuted)
+}
+
+/** The card around a chart, or nothing when the chart already sits inside another card. */
+@Composable
+private fun ChartSurface(modifier: Modifier, content: @Composable () -> Unit) {
+    if (LocalMonarchChartBare.current) {
+        Box(modifier.fillMaxWidth()) { content() }
+    } else {
+        MonarchCard(modifier = modifier.fillMaxWidth()) { content() }
+    }
 }

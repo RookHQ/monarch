@@ -38,6 +38,10 @@ public struct MonarchCodeBlock: View {
     private let labels: MonarchCodeBlockLabels
     private let onCopy: (@MainActor (String) -> Void)?
 
+    /// A comparison drawn in place of the code. Copy still gives the code.
+    private var comparison: [MonarchCodeBlockLine]?
+    private var wrapsWithIcon = false
+
     @Environment(\.monarchTheme) private var theme
     @State private var internalIsWrapped = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -88,12 +92,26 @@ public struct MonarchCodeBlock: View {
         self.onCopy = onCopy
     }
 
+    /// The same block showing a line by line comparison, or the code when `nil`.
+    func comparing(_ lines: [MonarchCodeBlockLine]?) -> Self {
+        var copy = self
+        copy.comparison = lines
+        return copy
+    }
+
+    /// The wrap control as an icon, named for VoiceOver.
+    func wrappingWithIcon() -> Self {
+        var copy = self
+        copy.wrapsWithIcon = true
+        return copy
+    }
+
     private var isWrapped: Binding<Bool> {
         externalIsWrapped ?? $internalIsWrapped
     }
 
     private var isDiff: Bool {
-        MonarchCodeBlockTokens.isDiff(isDiffOverride, language: language)
+        comparison != nil || MonarchCodeBlockTokens.isDiff(isDiffOverride, language: language)
     }
 
     private var name: String {
@@ -103,12 +121,9 @@ public struct MonarchCodeBlock: View {
     /// The content of the view.
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: MonarchCodeBlockTokens.cornerRadius, style: .continuous)
-        let lines = MonarchCodeBlockLine.lines(
-            code: code,
-            language: language,
-            isDiff: isDiff,
-            highlight: isHighlighted
-        )
+        let lines =
+            comparison
+            ?? MonarchCodeBlockLine.lines(code: code, language: language, isDiff: isDiff, highlight: isHighlighted)
         VStack(alignment: .leading, spacing: 0) {
             if hasHeader {
                 header
@@ -183,9 +198,18 @@ public struct MonarchCodeBlock: View {
 
     @ViewBuilder private var actionButtons: some View {
         if showsWrapToggle {
-            Toggle(labels.resolvedWrap, isOn: isWrapped)
-                .toggleStyle(.monarchButton(.ghost, size: .sm))
-                .fixedSize()
+            Group {
+                if wrapsWithIcon {
+                    Toggle(isOn: isWrapped) {
+                        Image(systemName: "arrow.turn.down.left")
+                            .accessibilityLabel(labels.resolvedWrap)
+                    }
+                } else {
+                    Toggle(labels.resolvedWrap, isOn: isWrapped)
+                }
+            }
+            .toggleStyle(.monarchButton(.ghost, size: .sm))
+            .fixedSize()
         }
         if isCopyable {
             MonarchCopyButton(
@@ -231,7 +255,8 @@ public struct MonarchCodeBlock: View {
     private func lineView(_ line: MonarchCodeBlockLine, index: Int, count: Int) -> some View {
         let isWrapped = isWrapped.wrappedValue
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if showsLineNumbers {
+            // A comparison folds and removes lines, so positions are not line numbers.
+            if showsLineNumbers, comparison == nil {
                 Text(MonarchCodeBlockTokens.lineNumber(index, of: count))
                     .foregroundStyle(theme.colors[role: MonarchCodeBlockTokens.number])
                     .padding(.trailing, MonarchCodeBlockTokens.numberSpacing)
