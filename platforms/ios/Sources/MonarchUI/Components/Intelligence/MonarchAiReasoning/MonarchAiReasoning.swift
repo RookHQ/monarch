@@ -151,6 +151,8 @@ public struct MonarchAiReasoning: View {
             .foregroundStyle(theme.colors[role: MonarchAiReasoningTokens.bodyText])
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Model text takes its own direction: a right-to-left thought starts at the right.
+            .monarchTextDirection(of: part.text)
             .padding(.leading, MonarchAiReasoningTokens.bodyInset)
             .overlay(alignment: .leading) {
                 Rectangle()

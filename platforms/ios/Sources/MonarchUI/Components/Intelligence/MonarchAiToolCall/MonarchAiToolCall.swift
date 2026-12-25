@@ -175,6 +175,7 @@ public struct MonarchAiToolCall: View {
             Text(title)
                 .monarchTextStyle(.label)
                 .foregroundStyle(theme.colors.textDefault)
+                .monarchTextDirection(of: title)
             lines
             MonarchIcon(systemName: look.symbol, size: .sm)
                 .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
@@ -295,6 +296,8 @@ public struct MonarchAiToolCall: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.errorText])
+        // The tool's own error text takes its own direction.
+        .monarchTextDirection(of: error)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(MonarchAiToolCallStrings.errorLine(labels.error ?? MonarchAiToolCallStrings.error, error))
     }

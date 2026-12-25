@@ -363,6 +363,7 @@ import SwiftUI
                 handle.draggable(step.id)
                 number.accessibilityHidden(true)
                 field.frame(minWidth: 180, idealWidth: 180, maxWidth: .infinity, alignment: .leading)
+                    .monarchTextDirection(of: step.label)
                 actions
             }
             VStack(alignment: .trailing, spacing: 0) {
@@ -370,6 +371,7 @@ import SwiftUI
                     handle.draggable(step.id)
                     number.accessibilityHidden(true)
                     field.frame(maxWidth: .infinity, alignment: .leading)
+                        .monarchTextDirection(of: step.label)
                 }
                 actions
             }

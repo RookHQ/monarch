@@ -136,6 +136,8 @@ import SwiftUI
             .monarchTextStyle(.bodyStrong)
             .foregroundStyle(theme.colors.textDefault)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The assistant's question takes its own direction.
+            .monarchTextDirection(of: question.prompt)
             .accessibilityLabel(Tokens.spokenPrompt(question.prompt, index: index, count: count, labels: labels))
             .accessibilityFocused($isPromptFocused)
         switch question.kind {
@@ -245,6 +247,8 @@ import SwiftUI
             lineLimit: Tokens.textLines,
             labelVisibility: .hidden
         )
+        // What the person types takes its own direction.
+        .monarchTextDirection(of: draft.text)
     }
 
     // MARK: Record
@@ -272,6 +276,7 @@ import SwiftUI
                     .foregroundStyle(theme.colors.textDefault)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .monarchTextDirection(of: question.prompt)
                 .accessibilityElement(children: .combine)
             }
             HStack(alignment: .firstTextBaseline, spacing: Tokens.tightSpacing) {

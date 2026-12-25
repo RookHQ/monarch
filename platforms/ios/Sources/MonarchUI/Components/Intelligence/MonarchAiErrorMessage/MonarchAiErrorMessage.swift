@@ -102,6 +102,9 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
     private var shownMessage: String {
         MonarchAiErrorMessageTokens.shownMessage(message, details: details, placement: detailsPlacement, kind: kind)
     }
+    private var servesDetailsAsMessage: Bool {
+        MonarchAiErrorMessageTokens.showsDetailsAsMessage(details, message: message, placement: detailsPlacement)
+    }
     private var shownDetails: String? {
         MonarchAiErrorMessageTokens.shownDetails(details, message: message, placement: detailsPlacement)
     }
@@ -125,6 +128,8 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
                     Text(shownMessage)
                         .monarchTextStyle(.body)
                         .foregroundStyle(theme.colors.textMuted)
+                        // The service's own text, in whatever language it answers in.
+                        .monarchTextDirection(of: servesDetailsAsMessage ? shownMessage : "")
                 }
             }
             .accessibilityElement(children: .combine)
@@ -218,6 +223,7 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
                 .foregroundStyle(theme.colors.textDefault)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .monarchTextDirection(of: details)
                 .padding(.horizontal, MonarchAiErrorMessageTokens.detailsHorizontalPadding)
                 .padding(.vertical, MonarchAiErrorMessageTokens.detailsVerticalPadding)
                 .background(shape.fill(theme.colors.bgSurface))

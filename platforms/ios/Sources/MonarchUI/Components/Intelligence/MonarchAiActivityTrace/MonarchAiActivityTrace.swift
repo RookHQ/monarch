@@ -170,6 +170,8 @@ import SwiftUI
                         .monarchTextStyle(.caption)
                         .foregroundStyle(theme.colors[role: Tokens.secondaryText])
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        // Model text takes its own direction.
+                        .monarchTextDirection(of: detail)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
