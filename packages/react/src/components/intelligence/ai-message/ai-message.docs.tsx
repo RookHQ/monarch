@@ -293,6 +293,7 @@ export default {
         'A pending tool call renders AiToolApproval when `onApproveTool` or `onDenyTool` is set; `awaiting-result` is labelled.',
         'Three or more tool calls in a row fold into one group; two stay cards; text between calls starts a new run; a waiting call stays out; `toolGroupMin` tunes or turns it off; compact never groups.',
         '`activityVariant="trace"` gathers reasoning and tool calls into one trace before the text, classifies tools, and leaves a waiting call as its own card.',
+        '`streamingTextProps` reach the answer text.',
         'A `question` part renders AiQuestion: answers and a skip reach `onAnswerQuestion` and `onSkipQuestion`; without a handler it is read-only.',
         '`approvalsVariant="queue"` shows several waiting calls one at a time; the chosen scope reaches `onApproveTool`; a call whose approval expired says so.',
         'Finish notices for `length`, `content-filter` and `refusal`; the retry countdown comes from `retryAfterMs`.',

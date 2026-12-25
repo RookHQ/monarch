@@ -144,6 +144,7 @@ export default {
     },
     interaction: {
       items: [
+        '`smooth` evens out bursty chunks: text that arrives in lumps is revealed at a steady pace that clears what is waiting in about half a second (never slower than `smoothRate` characters a second), so the answer neither jumps nor lags. `smoothFade` also fades each new block in. The final text is never changed.',
         'New complete sentences (ending in . ! ? …) and finished paragraphs are announced through a polite live region, at most once per `announceInterval` (minimum and default 1000ms); text that arrives in between is combined.',
         'A code block or table is announced by name ("Code block", "Table"), not read out.',
         'When the text no longer starts with what was announced (regenerate), announcements start over.',
@@ -160,6 +161,7 @@ export default {
       role: 'None on the root; a `role="status"` polite live region sits outside the busy content.',
       name: 'None; the containing message names and identifies the answer as AI-generated (AiMessageView).',
       items: [
+        '`smooth` changes only what is drawn. The live region still announces whole sentences from the text as it arrived, and “Response complete” when the stream ends, so a screen reader hears exactly what it would without smoothing. Under `prefers-reduced-motion` the text appears at once and nothing fades.',
         '`aria-busy="true"` on the content while streaming.',
         'The live region is outside the `aria-busy` subtree, so screen readers do not hold announcements back.',
         'Announcements are throttled to one per second or slower and only contain complete sentences or paragraphs.',
@@ -240,6 +242,7 @@ export default {
     },
     testing: {
       unit: [
+        '`smooth`: a burst is revealed in several growing steps, what is drawn is always a prefix, it catches up and ends on exactly the text that arrived (also when the stream ends mid-reveal, with the caret and `aria-busy` kept until then); announcements follow what arrived, not what is drawn; instant under reduced motion, for history, on the server and without the prop; an emoji is never cut in half; `smoothFade` sets `data-fade`.',
         'Closes open emphasis and code spans, hides partial links and lone delimiters, leaves open fences alone.',
         'Holds table rows back until the delimiter row arrives.',
         'Only the last block re-renders as text grows (render counter through `renderCode`, DOM identity).',

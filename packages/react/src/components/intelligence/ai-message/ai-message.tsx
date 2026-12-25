@@ -88,7 +88,7 @@ import {
   type AiToolApprovalQueueMessages,
 } from '../ai-tool-approval/index.js';
 
-import { AiStreamingText } from '../ai-streaming-text/index.js';
+import { AiStreamingText, type AiStreamingTextProps } from '../ai-streaming-text/index.js';
 
 function FileGlyph(props: SVGProps<SVGSVGElement>) {
   return (
@@ -384,6 +384,14 @@ export interface AiMessageViewProps extends Omit<
   partsVariant?: AiMessagePartsVariant | undefined;
   /** Extra AiToolCall props for `rich` tool calls: `toolLabels`, `describeTool`, `icon`, `messages`… */
   toolCallProps?: Partial<Omit<AiToolCallProps, 'part'>> | undefined;
+  /**
+   * Extra AiStreamingText props for the answer text: `smooth` (and
+   * `smoothRate`, `smoothFade`) to even out bursty chunks, `caret`,
+   * `headingLevelOffset`, `renderCode`…
+   */
+  streamingTextProps?:
+    | Partial<Omit<AiStreamingTextProps, 'text' | 'streaming' | 'announce' | 'announceComplete'>>
+    | undefined;
   /**
    * `parts` (default) shows reasoning and tool calls where they happened.
    * `trace` gathers all of a reply's reasoning and tool calls into one
@@ -760,6 +768,7 @@ export const AiMessageView = memo(
       toolCallProps,
       toolGroupMin = 3,
       toolGroupProps,
+      streamingTextProps,
       activityVariant = 'parts',
       activityOptions,
       activityTraceProps,
@@ -837,8 +846,9 @@ export const AiMessageView = memo(
           return (
             <AiStreamingText
               key={index}
-              className="mn-ai-message__text"
               dir="auto"
+              {...streamingTextProps}
+              className={cx('mn-ai-message__text', streamingTextProps?.className)}
               text={part.text}
               streaming={part.state === 'streaming'}
               announce={announce}

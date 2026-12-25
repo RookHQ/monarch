@@ -64,6 +64,22 @@ export interface AiStreamingTextProps
   announceComplete?: boolean;
   /** Show the blinking caret at the end while streaming (static under reduced motion). Default true. */
   caret?: boolean;
+  /**
+   * Evens out bursty chunks: text that arrives in lumps is revealed at a
+   * steady pace instead of jumping, and the reveal catches up within about
+   * half a second, so nothing lags behind. Only what is drawn changes: the
+   * final text is the same, and announcements follow the text as it arrived.
+   * Instant under `prefers-reduced-motion`, on the server and for text that
+   * was never streaming. Default false.
+   */
+  smooth?: boolean;
+  /**
+   * The slowest the smoothed reveal goes, in characters per second, when
+   * little is waiting. Default 60.
+   */
+  smoothRate?: number;
+  /** With `smooth`: each new block also fades in softly. Off under reduced motion. Default false. */
+  smoothFade?: boolean;
   /** Replaces any of the spoken English strings. */
   messages?: Partial<AiStreamingTextMessages> | undefined;
   /** Passed to AiMarkdown as its `messages`. */
@@ -148,6 +164,101 @@ export function completeStreamingMarkdown(src: string): string {
   return closers.length ? `${s.replace(/\s+$/, '')}${closers.join('')}` : s;
 }
 
+/** How long the smoothed reveal takes to catch up with what has arrived, in milliseconds. */
+const CATCH_UP_MS = 500;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/** Never cut between the two halves of a surrogate pair (an emoji, say). */
+function safeCut(text: string, at: number): number {
+  if (at <= 0 || at >= text.length) return Math.max(0, Math.min(at, text.length));
+  const code = text.charCodeAt(at);
+  return code >= 0xdc00 && code <= 0xdfff ? at + 1 : at;
+}
+
+/**
+ * How many characters of a growing text to draw. While `enabled` and the text
+ * streams (or still has a backlog), the count rises every frame at a pace
+ * that clears the backlog in about half a second and never drops below
+ * `rate`. Everything else is drawn at once.
+ */
+function useSmoothedLength(
+  text: string,
+  streaming: boolean,
+  enabled: boolean,
+  rate: number,
+): number {
+  // Text present at mount (history, the server) is never replayed.
+  const [shown, setShown] = useState(text.length);
+  const state = useRef({ shown: text.length, text, frame: 0, last: 0, active: streaming });
+  // Read after mount (the server has no media queries) and again whenever text arrives.
+  const reduced = useRef(false);
+  const s = state.current;
+  // A different answer (regenerate, reset): start again from what both share.
+  if (!text.startsWith(s.text.slice(0, s.shown))) s.shown = 0;
+  if (streaming) s.active = true;
+  s.text = text;
+  const smoothing = enabled && s.active && !reduced.current;
+  if (!smoothing) s.shown = text.length;
+  else if (s.shown > text.length) s.shown = text.length;
+
+  useEffect(() => {
+    const st = state.current;
+    reduced.current = prefersReducedMotion();
+    if (!smoothing || st.shown >= st.text.length || reduced.current) {
+      if (st.shown !== st.text.length || shown !== st.text.length) {
+        st.shown = st.text.length;
+        setShown(st.text.length);
+      }
+      if (!streaming) st.active = false;
+      return;
+    }
+    if (st.frame) return;
+    const raf: (cb: (t: number) => void) => number =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame
+        : (cb) => setTimeout(() => cb(Date.now()), 16) as unknown as number;
+    st.last = 0;
+    const step = (time: number) => {
+      const now = state.current;
+      const dt = now.last ? Math.min(100, time - now.last) : 16;
+      now.last = time;
+      const backlog = now.text.length - now.shown;
+      if (backlog <= 0) {
+        now.frame = 0;
+        return;
+      }
+      const perSecond = Math.max(rate, (backlog / CATCH_UP_MS) * 1000);
+      const next = safeCut(now.text, now.shown + Math.max(1, (perSecond * dt) / 1000));
+      now.shown = Math.min(now.text.length, next);
+      setShown(Math.floor(now.shown));
+      now.frame = now.shown < now.text.length ? raf(step) : 0;
+    };
+    st.frame = raf(step);
+    // The loop reads the latest text through the ref; it only needs starting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [smoothing, text, streaming]);
+
+  useEffect(
+    () => () => {
+      const frame = state.current.frame;
+      if (!frame) return;
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+      else clearTimeout(frame);
+      state.current.frame = 0;
+    },
+    [],
+  );
+
+  return smoothing ? Math.min(text.length, Math.floor(Math.max(shown, 0))) : text.length;
+}
+
 const SENTENCE_END = /[.!?…。！？][”’"')\]]*(?=\s)/g;
 
 const CARET = <span className="mn-ai-streaming-text__caret" aria-hidden="true" />;
@@ -171,6 +282,9 @@ export const AiStreamingText = forwardRef<HTMLDivElement, AiStreamingTextProps>(
       announceInterval = 1000,
       announceComplete = true,
       caret = true,
+      smooth = false,
+      smoothRate = 60,
+      smoothFade = false,
       messages,
       markdownMessages,
       headingLevelOffset,
@@ -200,6 +314,23 @@ export const AiStreamingText = forwardRef<HTMLDivElement, AiStreamingTextProps>(
       if (!streaming || !last || last.type === 'code') return all;
       return [...all.slice(0, -1), ...parseMarkdownBlocks(completeStreamingMarkdown(last.raw))];
     }, [parsed, streaming]);
+
+    // What is drawn may trail what has arrived (`smooth`); what is announced never does.
+    const shownLength = useSmoothedLength(text, streaming, smooth, smoothRate);
+    const trailing = shownLength < text.length;
+    const drawing = streaming || trailing;
+    const shownParseRef = useRef<MarkdownParseState | null>(null);
+    const shownParsed = trailing
+      ? parseMarkdownIncremental(text.slice(0, shownLength), shownParseRef.current)
+      : null;
+    shownParseRef.current = shownParsed;
+    const shownBlocks = useMemo(() => {
+      if (!shownParsed) return blocks;
+      const all = shownParsed.blocks;
+      const last = all[all.length - 1];
+      if (!last || last.type === 'code') return all;
+      return [...all.slice(0, -1), ...parseMarkdownBlocks(completeStreamingMarkdown(last.raw))];
+    }, [shownParsed, blocks]);
 
     // Spoken text: completed blocks are cached per block object.
     const { codeBlock, table } = m;
@@ -316,13 +447,15 @@ export const AiStreamingText = forwardRef<HTMLDivElement, AiStreamingTextProps>(
         {...rest}
         className={cx('mn-ai-streaming-text', className)}
         data-streaming={streaming || undefined}
+        data-revealing={trailing || undefined}
+        data-fade={(smooth && smoothFade) || undefined}
       >
         <AiMarkdown
           className="mn-ai-streaming-text__content"
-          blocks={blocks}
-          streaming={streaming}
-          trailing={streaming && caret ? CARET : undefined}
-          aria-busy={streaming || undefined}
+          blocks={shownBlocks}
+          streaming={drawing}
+          trailing={drawing && caret ? CARET : undefined}
+          aria-busy={drawing || undefined}
           messages={markdownMessages}
           {...(headingLevelOffset !== undefined ? { headingLevelOffset } : {})}
           {...(allowImages !== undefined ? { allowImages } : {})}

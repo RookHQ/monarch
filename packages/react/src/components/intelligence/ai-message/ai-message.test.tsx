@@ -777,6 +777,19 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
     expect(lines[2]).toHaveTextContent('Write file');
   });
 
+  it('streamingTextProps reach the answer text', () => {
+    render(
+      <AiMessageView
+        message={assistant([{ type: 'text', text: 'Answer.', state: 'done' }])}
+        streamingTextProps={{ smooth: true, smoothFade: true, className: 'mine' }}
+      />,
+    );
+    const text = document.querySelector('.mn-ai-message__text')!;
+    expect(text).toHaveClass('mine');
+    expect(text).toHaveAttribute('data-fade');
+    expect(text).toHaveAttribute('dir', 'auto');
+  });
+
   it('a call whose approval expired says so in its row', () => {
     render(
       <AiMessageView
