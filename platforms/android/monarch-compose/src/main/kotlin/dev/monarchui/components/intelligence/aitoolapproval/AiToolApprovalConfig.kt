@@ -7,6 +7,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRis
 internal class AiToolApprovalConfig(
     val risk: MonarchAiToolCallRisk,
     val editable: Boolean,
+    val allowReason: Boolean,
     val onAlwaysAllow: ((String) -> Unit)?,
     val onApprove: (MonarchAiJSON?) -> Unit,
     val onDeny: (String?) -> Unit,

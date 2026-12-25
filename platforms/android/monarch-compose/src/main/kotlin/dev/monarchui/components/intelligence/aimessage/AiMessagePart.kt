@@ -125,13 +125,23 @@ private fun AiMessageSources(context: AiMessagePartContext) {
 private fun AiMessageToolCall(part: MonarchAiToolCallPart, context: AiMessagePartContext) {
     val approve = context.onApproveTool
     val deny = context.onDenyTool
+    val options = context.toolApproval
     if (part.state == MonarchAiToolCallState.PendingApproval && (approve != null || deny != null)) {
         MonarchAiToolApproval(
             part = part,
             onApprove = { input -> approve?.invoke(part.id, input) },
             onDeny = { reason -> deny?.invoke(part.id, reason) },
+            consequence = options.consequence,
+            // The names of the tool calls of the message, unless the approval has its own.
+            toolLabels = context.toolLabels + options.toolLabels,
+            argumentLabels = options.argumentLabels,
+            editable = options.editable,
             onAlwaysAllow = context.onAlwaysAllowTool,
             labels = context.labels.toolApproval,
+            describeTool = context.describeTool,
+            showArguments = options.showArguments,
+            allowReason = options.allowReason,
+            showRisk = options.showRisk,
         )
     } else if (context.rich) {
         // As the web: the name in plain words, the state as an icon and a word, the duration, the details on expand.

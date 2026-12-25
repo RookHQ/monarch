@@ -58,6 +58,7 @@ import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageAction
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageActions
 import dev.monarchui.components.intelligence.aimessagebranch.MonarchAiMessageBranch
+import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
 import dev.monarchui.components.intelligence.aiusermessageedit.MonarchAiUserMessageEdit
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
@@ -140,6 +141,8 @@ private typealias Tokens = MonarchAiMessageTokens
  * @param onApprovePlan with this or [onRejectPlan], a plan part of the rich variant is a `MonarchAiPlan` with
  * Approve and Reject. Called with the steps as the person left them and the plan part.
  * @param onRejectPlan called by Reject on a plan, with the plan part.
+ * @param toolApproval the options of the approval card of a tool call that waits for approval: hide the
+ * arguments, the reason control or the risk badge, and name the arguments.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -195,6 +198,7 @@ public fun MonarchAiMessage(
     describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
     onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null,
     onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null,
+    toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -230,6 +234,7 @@ public fun MonarchAiMessage(
         describeTool = describeTool,
         onApprovePlan = onApprovePlan,
         onRejectPlan = onRejectPlan,
+        toolApproval = toolApproval,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued

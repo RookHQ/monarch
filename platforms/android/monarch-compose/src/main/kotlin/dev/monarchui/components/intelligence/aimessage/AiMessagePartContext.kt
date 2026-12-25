@@ -12,6 +12,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPar
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
+import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
 
 /** What the parts of one MonarchAiMessage need from it: callbacks, registries and labels. */
 internal class AiMessagePartContext(
@@ -40,6 +41,7 @@ internal class AiMessagePartContext(
     val describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
     val onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null,
     val onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null,
+    val toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
 ) {
     /** Whether tool calls and plans use the full components. */
     val rich: Boolean get() = partsVariant == MonarchAiMessagePartsVariant.Rich

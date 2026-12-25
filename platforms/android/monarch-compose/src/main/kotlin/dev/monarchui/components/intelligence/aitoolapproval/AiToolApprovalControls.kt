@@ -105,7 +105,7 @@ internal fun AiToolApprovalControls(
                     size = MonarchButtonSize.Sm,
                 )
             }
-            if (!state.reasonOpen.value) {
+            if (config.allowReason && !state.reasonOpen.value) {
                 MonarchButton(
                     text = monarchString(labels.addReason, R.string.monarch_aitoolapproval_add_reason),
                     onClick = { state.reasonOpen.value = true },

@@ -14,8 +14,9 @@
   "whenToUse": "In an AI conversation, for a tool call in the PendingApproval state that a person must approve before it runs (MonarchAiConversation's approveTool and denyTool).",
   "whenNotToUse": "To show a tool call that runs or ran without approval use MonarchAiToolCall; for a destructive action the person started themselves use a confirmation dialog.",
   "api": [
-    "@ExperimentalMonarchApi @Composable fun MonarchAiToolApproval(part: MonarchAiToolCallPart, onApprove: (input: MonarchAiJSON?) -> Unit, onDeny: (reason: String?) -> Unit, modifier: Modifier = Modifier, risk: MonarchAiToolCallRisk = part.risk ?: MonarchAiToolCallRisk.Medium, consequence: String? = null, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), editable: Boolean = true, onAlwaysAllow: ((toolName: String) -> Unit)? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null)",
-    "class MonarchAiToolApprovalLabels(eyebrow: String? = null, risk: ((MonarchAiToolCallRisk) -> String)? = null, consequence: ((MonarchAiToolCallRisk) -> String?)? = null, details: String? = null, noArguments: String? = null, approve: String? = null, deny: String? = null, editArguments: String? = null, discardEdits: String? = null, argumentsJson: String? = null, invalidJson: String? = null, addReason: String? = null, reason: String? = null, alwaysAllow: String? = null, approved: String? = null, denied: String? = null, cancelled: String? = null, announce: ((title: String) -> String)? = null)"
+    "@ExperimentalMonarchApi @Composable fun MonarchAiToolApproval(part: MonarchAiToolCallPart, onApprove: (input: MonarchAiJSON?) -> Unit, onDeny: (reason: String?) -> Unit, modifier: Modifier = Modifier, risk: MonarchAiToolCallRisk = part.risk ?: MonarchAiToolCallRisk.Medium, consequence: String? = null, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), editable: Boolean = true, onAlwaysAllow: ((toolName: String) -> Unit)? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, showArguments: Boolean = true, allowReason: Boolean = true, showRisk: Boolean = true)",
+    "class MonarchAiToolApprovalLabels(eyebrow: String? = null, risk: ((MonarchAiToolCallRisk) -> String)? = null, consequence: ((MonarchAiToolCallRisk) -> String?)? = null, details: String? = null, noArguments: String? = null, approve: String? = null, deny: String? = null, editArguments: String? = null, discardEdits: String? = null, argumentsJson: String? = null, invalidJson: String? = null, addReason: String? = null, reason: String? = null, alwaysAllow: String? = null, approved: String? = null, denied: String? = null, cancelled: String? = null, announce: ((title: String) -> String)? = null, emptyValue: String? = null)",
+    "class MonarchAiToolApprovalOptions(editable: Boolean = true, showArguments: Boolean = true, allowReason: Boolean = true, showRisk: Boolean = true, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), consequence: String? = null)"
   ],
   "options": [
     {
@@ -70,7 +71,7 @@
       "name": "editable",
       "type": "Boolean",
       "default": "true",
-      "description": "Offers Edit arguments, a JSON editor that must parse before Approve."
+      "description": "Offers Edit arguments. Not offered while showArguments is false."
     },
     {
       "name": "onAlwaysAllow",
@@ -88,13 +89,31 @@
       "name": "labels",
       "type": "MonarchAiToolApprovalLabels",
       "default": "MonarchAiToolApprovalLabels()",
-      "description": "Replacements for every built-in string."
+      "description": "Replacements for every built-in string, including emptyValue, the stand-in for an argument without a value (—). An empty eyebrow shows nothing."
     },
     {
       "name": "describeTool",
       "type": "((MonarchAiToolCallPart) -> String?)?",
       "default": "null",
       "description": "The title in plain words, such as \"Send email to 3 people\"; null uses the tool's display name."
+    },
+    {
+      "name": "showArguments",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Shows the arguments section. false makes a plain confirmation that only asks the question in describeTool; Edit arguments goes with it."
+    },
+    {
+      "name": "allowReason",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Offers Add a reason for a denial. false hides it; Deny then sends no reason."
+    },
+    {
+      "name": "showRisk",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Shows the risk badge. An empty string from labels.risk hides it too."
     }
   ],
   "states": [
@@ -117,10 +136,14 @@
     {
       "name": "destructive",
       "description": "The danger badge \"Can’t be undone\", the consequence line and a danger Approve button; Always allow is not offered."
+    },
+    {
+      "name": "plain confirmation",
+      "description": "With showArguments, allowReason and showRisk off and an empty eyebrow, the card is the title and two buttons."
     }
   ],
   "appearance": "MonarchCard's surface with the subtle border. The eyebrow and argument keys are muted captions, the title is strong body text, the risk is a subtle MonarchBadge in its tone, the consequence uses the strong color of the risk's tone, and the outcome uses the success strong, danger strong or muted text color. The same roles apply in light, dark and both high-contrast themes.",
-  "platformNotes": "The web AiToolApproval is announced with an assertive alert and can move focus to Deny or Approve (focusOnMount). On Android the card is announced through a polite live region on an always-present node, because an assertive announcement is reserved for blocking errors and no announce API exists in Compose; focus is never moved. Arguments are stacked label-over-value rows instead of a two-column list, for narrow screens. onApprove receives MonarchAiJSON? and onDeny String?, instead of optional arguments. The web's describe returns a node; here describeTool returns a String, as in MonarchAiToolCall. Experimental until a Rook app adopts it. No iOS entry exists yet.",
+  "platformNotes": "The web AiToolApproval is announced with an assertive alert and can move focus to Deny or Approve (focusOnMount). On Android the card is announced through a polite live region on an always-present node, because an assertive announcement is reserved for blocking errors and no announce API exists in Compose; focus is never moved. Arguments are stacked label-over-value rows instead of a two-column list, for narrow screens. onApprove receives MonarchAiJSON? and onDeny String?, instead of optional arguments. The web's describe returns a node; here describeTool returns a String, as in MonarchAiToolCall. Experimental until a Rook app adopts it. No iOS entry exists yet. The options that hide parts of the card are parameters, as the web props of the same name; MonarchAiToolApprovalOptions carries them where another component shows the card (MonarchAiMessage toolApproval).",
   "accessibility": [
     "The card is a traversal group; the title and the Details label are headings.",
     "When the card appears, \"Approval needed: title\" is announced through a polite live region.",
@@ -133,10 +156,13 @@
     "Arguments that are not an object are shown as text; no arguments show \"No arguments.\".",
     "Edited arguments equal to the original (ignoring surrounding spaces) are sent as null.",
     "A new part id resets the decision, the editor, the reason and Always allow.",
-    "A list of plain values is joined with commas; nested values are shown as indented JSON."
+    "A list of plain values is joined with commas; nested values are shown as indented JSON.",
+    "showArguments = false also hides Edit arguments, so the arguments are approved as the model sent them.",
+    "An empty eyebrow without an icon leaves no empty row above the title."
   ],
   "tests": [
     "MonarchAiToolApprovalTest",
+    "MonarchAiToolApprovalOptionsTest",
     "ComponentMatrixTest",
     "InventoryExamplesTest",
     "ComponentPreviewsTest"
@@ -159,6 +185,14 @@
     {
       "title": "A destructive call",
       "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApproval(\n    part = MonarchAiToolCallPart(\n        id = \"call-2\",\n        name = \"delete_records\",\n        input = MonarchAiJSON.Object(mapOf(\"count\" to MonarchAiJSON.Number(12.0))),\n        state = MonarchAiToolCallState.PendingApproval,\n        risk = MonarchAiToolCallRisk.Destructive,\n    ),\n    onApprove = {},\n    onDeny = {},\n    describeTool = { \"Delete 12 records\" },\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
+    },
+    {
+      "title": "A plain Yes or No",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApproval(\n    part = MonarchAiToolCallPart(\n        id = \"send-1\",\n        name = \"send_email\",\n        input = MonarchAiJSON.Object(mapOf(\"subject\" to MonarchAiJSON.Text(\"Weekly update\"))),\n        state = MonarchAiToolCallState.PendingApproval,\n    ),\n    onApprove = {},\n    onDeny = {},\n    labels = MonarchAiToolApprovalLabels(eyebrow = \"\", approve = \"Yes\", deny = \"No\"),\n    describeTool = { \"Send the weekly update to 3 people?\" },\n    showArguments = false,\n    allowReason = false,\n    showRisk = false,\n)",
       "imports": [
         "dev.monarchui.ExperimentalMonarchApi",
         "dev.monarchui.components.intelligence.aiconversation.*"

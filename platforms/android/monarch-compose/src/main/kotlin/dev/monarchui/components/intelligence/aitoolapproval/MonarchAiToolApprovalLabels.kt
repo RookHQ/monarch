@@ -7,7 +7,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRis
  * Replacements for the built-in strings of `MonarchAiToolApproval`. Every
  * `null` keeps the built-in text.
  *
- * @property eyebrow the small text above the title. Default "Approval needed".
+ * @property eyebrow the small text above the title. Default "Approval needed". An empty string shows nothing.
  * @property risk the risk badge per risk. Default "Low risk", "Medium risk", "High risk", "Can't be undone".
  * @property consequence the consequence line per risk when the app gives none; `null` from it shows nothing. Default
  * "This can't be undone once it runs." for destructive calls only.
@@ -26,6 +26,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRis
  * @property denied shown once the call is denied. Default "Denied".
  * @property cancelled shown when the reply stopped before anyone decided. Default "Cancelled".
  * @property announce announced when the card appears; receives the title. Default "Approval needed: title".
+ * @property emptyValue stands in for an argument that has no value. Default "—".
  */
 @Immutable
 public class MonarchAiToolApprovalLabels(
@@ -47,4 +48,5 @@ public class MonarchAiToolApprovalLabels(
     public val denied: String? = null,
     public val cancelled: String? = null,
     public val announce: ((title: String) -> String)? = null,
+    public val emptyValue: String? = null,
 )

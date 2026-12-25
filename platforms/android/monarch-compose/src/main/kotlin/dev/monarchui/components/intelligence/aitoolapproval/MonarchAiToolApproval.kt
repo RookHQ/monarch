@@ -66,6 +66,10 @@ import dev.monarchui.theme.MonarchTheme
  * @param labels replacements for the built-in strings.
  * @param describeTool the title in plain words for a call, such as "Send email to 3 people". `null`, or `null`
  * from it, uses the tool's display name.
+ * @param showArguments shows the arguments section. Pass `false` for a plain confirmation that only asks the
+ * question in [describeTool]; Edit arguments goes with it.
+ * @param allowReason offers Add a reason for a denial.
+ * @param showRisk shows the risk badge.
  */
 @ExperimentalMonarchApi
 @Composable
@@ -84,6 +88,9 @@ public fun MonarchAiToolApproval(
     icon: (@Composable () -> Unit)? = null,
     labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
     describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
+    showArguments: Boolean = true,
+    allowReason: Boolean = true,
+    showRisk: Boolean = true,
 ) {
     val tokens = MonarchAiToolApprovalTokens
     val title = describeTool?.invoke(part) ?: MonarchAiToolCallTokens.label(part.name, toolLabels)
@@ -92,7 +99,7 @@ public fun MonarchAiToolApproval(
     val announcement = aiToolApprovalAnnouncement(part.id, title, pending = outcome == null, labels = labels)
     MonarchCard(modifier = modifier.semantics { isTraversalGroup = true }) {
         Column(verticalArrangement = Arrangement.spacedBy(tokens.Gap)) {
-            AiToolApprovalHeader(title, risk, icon, labels)
+            AiToolApprovalHeader(title, risk.takeIf { showRisk }, icon, labels)
             val line = consequence ?: labels.consequence?.invoke(risk)
                 ?: tokens.consequenceText(risk)?.let { stringResource(it) }
             if (line != null) {
@@ -102,14 +109,22 @@ public fun MonarchAiToolApproval(
                     color = tokens.consequenceColor(risk, MonarchTheme.colors),
                 )
             }
-            AiToolApprovalArguments(part.input, argumentLabels, labels)
+            if (showArguments) AiToolApprovalArguments(part.input, argumentLabels, labels)
             if (outcome != null) {
                 AiToolApprovalOutcomeLine(outcome, labels)
             } else {
                 AiToolApprovalControls(
                     part = part,
                     state = state,
-                    config = AiToolApprovalConfig(risk, editable, onAlwaysAllow, onApprove, onDeny),
+                    // Without the arguments on screen there is nothing to edit.
+                    config = AiToolApprovalConfig(
+                        risk = risk,
+                        editable = editable && showArguments,
+                        allowReason = allowReason,
+                        onAlwaysAllow = onAlwaysAllow,
+                        onApprove = onApprove,
+                        onDeny = onDeny,
+                    ),
                     labels = labels,
                 )
             }
@@ -163,23 +178,25 @@ private fun aiToolApprovalAnnouncement(
 @Composable
 private fun AiToolApprovalHeader(
     title: String,
-    risk: MonarchAiToolCallRisk,
+    risk: MonarchAiToolCallRisk?,
     icon: (@Composable () -> Unit)?,
     labels: MonarchAiToolApprovalLabels,
 ) {
     val tokens = MonarchAiToolApprovalTokens
     val colors = MonarchTheme.colors
+    val eyebrow = monarchString(labels.eyebrow, R.string.monarch_aitoolapproval_eyebrow)
     Column(verticalArrangement = Arrangement.spacedBy(tokens.InnerGap)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            icon?.invoke()
-            Text(
-                text = monarchString(labels.eyebrow, R.string.monarch_aitoolapproval_eyebrow),
-                style = MonarchTheme.typography.caption,
-                color = colors.textMuted,
-            )
+        // An empty eyebrow shows nothing, as on the web.
+        if (icon != null || eyebrow.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                icon?.invoke()
+                if (eyebrow.isNotEmpty()) {
+                    Text(text = eyebrow, style = MonarchTheme.typography.caption, color = colors.textMuted)
+                }
+            }
         }
         Text(
             text = title,
@@ -187,10 +204,8 @@ private fun AiToolApprovalHeader(
             style = MonarchTheme.typography.bodyStrong,
             color = colors.textDefault,
         )
-        MonarchBadge(
-            text = labels.risk?.invoke(risk) ?: stringResource(tokens.riskText(risk)),
-            tone = tokens.tone(risk),
-        )
+        val riskText = risk?.let { labels.risk?.invoke(it) ?: stringResource(tokens.riskText(it)) }
+        if (risk != null && !riskText.isNullOrEmpty()) MonarchBadge(text = riskText, tone = tokens.tone(risk))
     }
 }
 
@@ -202,7 +217,8 @@ private fun AiToolApprovalArguments(
 ) {
     val tokens = MonarchAiToolApprovalTokens
     val colors = MonarchTheme.colors
-    val rows = MonarchAiToolApprovalFormat.rows(input, argumentLabels)
+    val empty = labels.emptyValue ?: MonarchAiToolApprovalFormat.EMPTY_VALUE
+    val rows = MonarchAiToolApprovalFormat.rows(input, argumentLabels, empty)
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(tokens.InnerGap)) {
         Text(
             text = monarchString(labels.details, R.string.monarch_aitoolapproval_details),
@@ -223,7 +239,7 @@ private fun AiToolApprovalArguments(
                 color = colors.textMuted,
             )
             else -> Text(
-                text = MonarchAiToolApprovalFormat.readable(input),
+                text = MonarchAiToolApprovalFormat.readable(input, empty),
                 style = MonarchTheme.typography.code,
                 color = colors.textDefault,
             )
