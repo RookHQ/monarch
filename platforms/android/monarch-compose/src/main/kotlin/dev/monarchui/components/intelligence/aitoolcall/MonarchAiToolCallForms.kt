@@ -9,6 +9,13 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallSta
 /** The pure logic of the chip, the file edit and the approval outcome of a tool call. */
 internal object MonarchAiToolCallForms {
     /**
+     * The turn of the toggle chevron while expanded. The chevron mirrors right to left, so there it turns the other
+     * way and still ends pointing down.
+     */
+    fun expandedRotation(rtl: Boolean): Float =
+        if (rtl) -MonarchAiToolCallTokens.EXPANDED_ROTATION else MonarchAiToolCallTokens.EXPANDED_ROTATION
+
+    /**
      * How the approval of a call ended when nobody decided, once the call no longer waits: it then says so
      * instead of a bare "Cancelled".
      */

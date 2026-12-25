@@ -139,6 +139,12 @@ class MonarchAiToolCallGroupTest {
     }
 
     @Test
+    fun theChevronTurnsTheOtherWayRightToLeftSoItStillPointsDown() {
+        assertEquals(90f, MonarchAiToolCallForms.expandedRotation(rtl = false))
+        assertEquals(-90f, MonarchAiToolCallForms.expandedRotation(rtl = true))
+    }
+
+    @Test
     fun theFileVerbsAndTheBaseName() {
         assertEquals("plan.md", MonarchAiToolCallForms.fileBaseName("docs/launch/plan.md"))
         assertEquals("plan.md", MonarchAiToolCallForms.fileBaseName("plan.md"))

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.Role
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.R
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
@@ -214,8 +216,9 @@ private fun ToolCallGroupHeader(
     } else {
         monarchString(labels.collapsed, R.string.monarch_aitoolcall_collapsed)
     }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rotation by animateFloatAsState(
-        targetValue = if (open) tokens.EXPANDED_ROTATION else 0f,
+        targetValue = if (open) MonarchAiToolCallForms.expandedRotation(rtl) else 0f,
         animationSpec = MonarchTheme.motion.spec(),
         label = "tool call group toggle",
     )
