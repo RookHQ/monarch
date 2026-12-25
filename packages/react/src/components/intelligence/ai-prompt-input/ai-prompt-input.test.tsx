@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
@@ -477,5 +479,47 @@ describe('usePromptDraft', () => {
       return <Input value={draft} onValueChange={setDraft} />;
     }
     expect(renderToString(<Drafted />)).toContain('mn-ai-prompt-input');
+  });
+});
+
+/** A stand-in for `window.visualViewport` with the keyboard up: 300px of the window covered. */
+function withKeyboard(run: () => void) {
+  const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+  const viewport = Object.assign(new EventTarget(), {
+    height: window.innerHeight - 300,
+    offsetTop: 0,
+    scale: 1,
+  });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+  try {
+    run();
+  } finally {
+    if (original) Object.defineProperty(window, 'visualViewport', original);
+    else delete (window as { visualViewport?: unknown }).visualViewport;
+  }
+}
+
+describe('AiPromptInput on a phone', () => {
+  it('avoidKeyboard moves the input up by what the on-screen keyboard covers', () => {
+    withKeyboard(() => {
+      const { container, rerender } = render(<AiPromptInput label="Message" onSubmit={() => {}} />);
+      const root = container.querySelector<HTMLElement>('.mn-ai-prompt-input')!;
+      // Off by default: an input in the middle of a page must not move.
+      expect(root).not.toHaveAttribute('data-avoid-keyboard');
+      expect(root.style.getPropertyValue('--mn-keyboard-inset')).toBe('');
+      vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({
+        bottom: window.innerHeight,
+      } as DOMRect);
+      rerender(<AiPromptInput label="Message" onSubmit={() => {}} avoidKeyboard />);
+      expect(root).toHaveAttribute('data-avoid-keyboard');
+      expect(root.style.getPropertyValue('--mn-keyboard-inset')).toBe('300px');
+      expect(root).toHaveAttribute('data-keyboard');
+    });
+  });
+
+  it('the stylesheet uses the safe area and never a fixed viewport height', () => {
+    const css = readFileSync(join(__dirname, 'ai-prompt-input.css'), 'utf8');
+    expect(css).toContain('env(safe-area-inset-bottom');
+    expect(css).toContain('var(--mn-keyboard-inset');
   });
 });

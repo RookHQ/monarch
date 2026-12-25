@@ -22,16 +22,29 @@
 .mn-ai-assistant-panel[data-placement='fixed'] {
   position: fixed;
   z-index: var(--mn-z-rail);
-  inset-block: var(--mn-space-3);
+  /* Inside the safe area (notch, home indicator), and above the on-screen keyboard
+     (--mn-keyboard-inset, written by useKeyboardInset). */
+  inset-block-start: max(var(--mn-space-3), env(safe-area-inset-top, 0px));
+  inset-block-end: calc(
+    max(var(--mn-space-3), env(safe-area-inset-bottom, 0px)) + var(--mn-keyboard-inset, 0px)
+  );
   width: min(var(--mn-ai-assistant-panel-width, 24rem), calc(100vw - 2 * var(--mn-space-3)));
   border-radius: var(--mn-radius-xl);
   box-shadow: var(--mn-shadow-xl);
 }
 .mn-ai-assistant-panel[data-placement='fixed'][data-side='right'] {
-  inset-inline-end: var(--mn-space-3);
+  inset-inline-end: max(
+    var(--mn-space-3),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
 }
 .mn-ai-assistant-panel[data-placement='fixed'][data-side='left'] {
-  inset-inline-start: var(--mn-space-3);
+  inset-inline-start: max(
+    var(--mn-space-3),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
 }
 .mn-ai-assistant-panel[data-placement='fixed'][data-minimized] {
   inset-block-start: auto;
@@ -41,6 +54,10 @@
 .mn-ai-assistant-panel[data-placement='inline'] {
   width: 100%;
   height: 100%;
+  /* Never taller than what a phone shows, and clear of the on-screen keyboard. */
+  max-height: 100vh;
+  max-height: 100dvh;
+  padding-block-end: var(--mn-keyboard-inset, 0px);
   border-radius: var(--mn-shape-surface);
 }
 .mn-ai-assistant-panel[data-placement='inline'][data-minimized] {
@@ -187,10 +204,28 @@
 @media (max-width: 639.98px) {
   .mn-ai-assistant-panel[data-placement='fixed'] {
     inset: 0;
+    /* The sheet ends where the on-screen keyboard begins, so the composer stays in view. */
+    inset-block-end: var(--mn-keyboard-inset, 0px);
     width: auto;
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+  /* Full screen: keep the header out of the notch and the composer off the home indicator. */
+  .mn-ai-assistant-panel[data-placement='fixed'] > .mn-ai-assistant-panel__header {
+    padding-block-start: max(var(--mn-space-2), env(safe-area-inset-top, 0px));
+  }
+  .mn-ai-assistant-panel[data-placement='fixed']:not([data-keyboard])
+    > .mn-ai-assistant-panel__composer {
+    padding-block-end: max(var(--mn-space-3), env(safe-area-inset-bottom, 0px));
+  }
+  .mn-ai-assistant-panel[data-placement='fixed']
+    > :is(.mn-ai-assistant-panel__header, .mn-ai-assistant-panel__composer) {
+    padding-inline: max(
+      var(--mn-space-3),
+      env(safe-area-inset-left, 0px),
+      env(safe-area-inset-right, 0px)
+    );
   }
   .mn-ai-assistant-panel[data-placement='fixed'][data-minimized] {
     inset-block-start: auto;
