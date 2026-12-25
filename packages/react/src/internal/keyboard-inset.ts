@@ -44,7 +44,9 @@ export function useKeyboardInset(
         if (mode === 'viewport') inset = window.innerHeight - visibleBottom;
         else {
           const bottom = el.getBoundingClientRect().bottom + (mode === 'shift' ? applied : 0);
-          inset = bottom - visibleBottom;
+          // Never more than the keyboard itself: an element that runs past the window
+          // (lower on the page, or not scrolled to yet) is not covered by one.
+          inset = Math.min(bottom, window.innerHeight) - visibleBottom;
         }
       }
       inset = Math.max(0, Math.round(inset));
