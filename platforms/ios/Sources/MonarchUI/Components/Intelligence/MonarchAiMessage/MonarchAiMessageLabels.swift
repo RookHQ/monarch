@@ -45,6 +45,8 @@ import Foundation
     public var toolCall: MonarchAiToolCallLabels
     /// The strings of the tool approvals.
     public var toolApproval: MonarchAiToolApprovalLabels
+    /// The strings of the queue of approvals.
+    public var approvalQueue: MonarchAiToolApprovalQueueLabels
     /// The strings of a plan that can be approved or rejected.
     public var planReview: MonarchAiPlanLabels
     /// The strings of the source list.
@@ -83,6 +85,7 @@ import Foundation
     ///   - reasoning: The strings of the reasoning parts.
     ///   - toolCall: The strings of the tool calls.
     ///   - toolApproval: The strings of the tool approvals.
+    ///   - approvalQueue: The strings of the queue of approvals.
     ///   - planReview: The strings of a plan that can be approved or rejected.
     ///   - sources: The strings of the source list.
     ///   - citation: The strings of the citation markers.
@@ -111,6 +114,7 @@ import Foundation
         reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(),
         toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(),
         toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
+        approvalQueue: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(),
         planReview: MonarchAiPlanLabels = MonarchAiPlanLabels(),
         sources: MonarchAiSourceListLabels = MonarchAiSourceListLabels(),
         citation: MonarchAiCitationLabels = MonarchAiCitationLabels(),
@@ -139,6 +143,7 @@ import Foundation
         self.reasoning = reasoning
         self.toolCall = toolCall
         self.toolApproval = toolApproval
+        self.approvalQueue = approvalQueue
         self.planReview = planReview
         self.sources = sources
         self.citation = citation

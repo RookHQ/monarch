@@ -64,6 +64,18 @@ enum MonarchAiToolCallFixtures: ComponentFixtures {
                 )
             },
         ]
+        + MonarchAiToolApprovalOutcome.allCases.map { outcome in
+            Fixture("approval \(outcome.rawValue)") {
+                MonarchAiToolCall(
+                    MonarchAiToolCallPart(
+                        id: outcome.rawValue,
+                        name: "send_email",
+                        state: .cancelled,
+                        approvalOutcome: outcome
+                    )
+                )
+            }
+        }
         + MonarchAiToolCallState.allCases.map { state in
             Fixture("state \(state.rawValue)") {
                 MonarchAiToolCall(MonarchAiToolCallPart(id: state.rawValue, name: "create_invoice", state: state))
@@ -215,6 +227,26 @@ struct MonarchAiToolCallTests {
         #expect(MonarchAiToolCallTokens.border == \MonarchColorTokens.borderSubtle)
         #expect(MonarchAiToolCallTokens.toolIcon == \MonarchColorTokens.aiTool)
         #expect(MonarchAiToolCallTokens.errorText == \MonarchColorTokens.dangerStrong)
+    }
+
+    @Test("A call whose approval ended without a decision says so, with a clock, instead of Cancelled")
+    func approvalEnded() {
+        let none = MonarchAiToolCallLabels()
+        func call(_ state: MonarchAiToolCallState, _ outcome: MonarchAiToolApprovalOutcome?) -> MonarchAiToolCallPart {
+            MonarchAiToolCallPart(id: "t", name: "send_email", state: state, approvalOutcome: outcome)
+        }
+        #expect(MonarchAiToolCallTokens.stateName(call(.cancelled, .expired), labels: none) == "Approval expired")
+        #expect(MonarchAiToolCallTokens.stateName(call(.cancelled, .timedOut), labels: none) == "Approval timed out")
+        #expect(MonarchAiToolCallTokens.stateName(call(.failed, .failed), labels: none) == "Approval failed")
+        #expect(MonarchAiToolCallTokens.stateName(call(.cancelled, nil), labels: none) == "Cancelled")
+        // Still waiting: the state, not the outcome.
+        #expect(
+            MonarchAiToolCallTokens.stateName(call(.pendingApproval, .expired), labels: none) == "Waiting for approval"
+        )
+        #expect(MonarchAiToolCallTokens.stateLook(call(.cancelled, .expired)).symbol == "clock")
+        #expect(MonarchAiToolCallTokens.stateLook(call(.cancelled, nil)).symbol == "minus.circle")
+        let custom = MonarchAiToolCallLabels(approvalOutcome: { "Ended: \($0.rawValue)" })
+        #expect(MonarchAiToolCallTokens.stateName(call(.cancelled, .timedOut), labels: custom) == "Ended: timed-out")
     }
 
     @Test("The built-in strings resolve")

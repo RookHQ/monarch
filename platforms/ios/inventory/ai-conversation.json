@@ -40,7 +40,8 @@
     "func regenerate(_ messageId: String? = nil, body: [String: MonarchAiJSON] = [:])",
     "func retry(_ messageId: String? = nil, body: [String: MonarchAiJSON] = [:])",
     "func editAndResend(_ messageId: String, text: String, files: [MonarchAiFilePart]? = nil, body: [String: MonarchAiJSON] = [:])",
-    "func approveTool(_ toolCallId: String, input: MonarchAiJSON? = nil)",
+    "func approveTool(_ toolCallId: String, input: MonarchAiJSON? = nil, scope: MonarchAiToolApprovalScope? = nil)",
+    "func expireTool(_ toolCallId: String, outcome: MonarchAiToolApprovalOutcome = .expired)",
     "func denyTool(_ toolCallId: String, reason: String? = nil)",
     "func submitToolResult(_ toolCallId: String, _ result: MonarchAiToolResult)",
     "func resumeRun(_ messageId: String? = nil)",
@@ -54,7 +55,8 @@
     "enum MonarchAiPart: Sendable, Hashable, Codable { case text, reasoning, toolCall, citation, source, file, artifact, editProposal, plan, ui, memory, error; var type: String }",
     "Part and value types: MonarchAiTextPart, MonarchAiReasoningPart, MonarchAiToolCallPart, MonarchAiCitationPart, MonarchAiSourcePart, MonarchAiFilePart, MonarchAiArtifactPart, MonarchAiEditProposalPart, MonarchAiPlanPart, MonarchAiPlanStep, MonarchAiUiPart, MonarchAiMemoryPart, MonarchAiErrorPart, MonarchAiUsage, MonarchAiAgentRef, MonarchAiBranchPosition, MonarchAiJSON",
     "Enumerations: MonarchAiRole, MonarchAiPartState, MonarchAiToolCallState, MonarchAiToolCallRisk, MonarchAiFinishReason, MonarchAiSourceKind, MonarchAiArtifactKind, MonarchAiEditProposalState, MonarchAiPlanStepState, MonarchAiMemoryAction, MonarchAiMessageFeedback, MonarchAiTrigger, MonarchAiConversationStatus, MonarchAiToolDecision, MonarchAiToolResult",
-    "Requests and results: MonarchAiTransportRequest, MonarchAiToolResponse, MonarchAiResumeRequest, MonarchAiToolCallPatch, MonarchAiQueuedMessage, MonarchAiConversationError (static func isRetryable(code: String?) -> Bool)"
+    "Requests and results: MonarchAiTransportRequest, MonarchAiToolResponse, MonarchAiResumeRequest, MonarchAiToolCallPatch, MonarchAiQueuedMessage, MonarchAiConversationError (static func isRetryable(code: String?) -> Bool)",
+    "Approval lifecycle: enum MonarchAiToolApprovalOutcome { case expired, timedOut, failed }, enum MonarchAiToolApprovalScope { case once, session, always }, enum MonarchAiPlanDecision { case pending, approved, rejected }; MonarchAiToolCallPart.approvalExpiresAt: String?, .approvalOutcome: MonarchAiToolApprovalOutcome?, .approvalScope: MonarchAiToolApprovalScope?; MonarchAiToolCallPatch.approvalExpiresAt, .approvalOutcome; MonarchAiToolResponse.scope, .outcome; MonarchAiPlanPart.id: String?, .decision: MonarchAiPlanDecision?"
   ],
   "options": [
     {
@@ -164,7 +166,9 @@
     "A queued message that fails holds the rest of the queue until the connection comes back again.",
     "Sending a new message cancels tool calls that still waited for a client-side result.",
     "Releasing the conversation cancels the task that reads the stream.",
-    "Decoding a part with an unknown type throws."
+    "Decoding a part with an unknown type throws.",
+    "approveTool with the scope session or always also approves later calls of the same tool in this conversation without asking, never a destructive one; reset forgets them. The scope is in the MonarchAiToolResponse, for the app to store always.",
+    "expireTool ends an approval nobody decided: the call becomes cancelled with its approvalOutcome, the response has isApproved false and the outcome, the reply goes on, and a late approveTool does nothing."
   ],
   "tests": [
     "MonarchAiConversationTests",

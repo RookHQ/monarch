@@ -19,8 +19,19 @@ enum MonarchAiToolApprovalTokens {
     /// The eyebrow and the keys.
     static var secondaryText: MonarchColorRole { \.textMuted }
 
+    /// The clock symbol of the countdown and of an approval that ran out of time.
+    static let clockSymbol = "clock"
+    /// How often the countdown is redrawn, in seconds.
+    static let tick: TimeInterval = 1
+    /// The countdown ticks on whole seconds counted from here.
+    static let tickOrigin = Date(timeIntervalSinceReferenceDate: 0)
+    /// The seconds left at which the countdown is announced.
+    static let announcementMarks = [60, 30, 10]
+    /// The seconds left from which the countdown is shown as urgent.
+    static let urgentSeconds = 10
+
     /// The outcome of a call that is no longer waiting.
-    enum Outcome: Hashable { case approved, denied, cancelled }
+    enum Outcome: Hashable { case approved, denied, cancelled, expired, timedOut, failed }
 
     /// What approving with the editor open gives.
     enum EditedInput: Equatable {
@@ -104,9 +115,113 @@ enum MonarchAiToolApprovalTokens {
         return text?.isEmpty == false ? text : nil
     }
 
-    /// Whether "Always allow this tool" is offered: never for a destructive call.
-    static func offersAlwaysAllow(hasCallback: Bool, risk: MonarchAiToolCallRisk) -> Bool {
-        hasCallback && risk != .destructive
+    /// Whether "Always allow this tool" is offered: never for a destructive call, and not next to a scope choice.
+    static func offersAlwaysAllow(hasCallback: Bool, risk: MonarchAiToolCallRisk, offersScopes: Bool = false) -> Bool {
+        hasCallback && risk != .destructive && !offersScopes
+    }
+
+    // MARK: Scope
+
+    /// The scopes offered: none for a destructive call, which is always approved once.
+    static func offeredScopes(
+        _ scopes: [MonarchAiToolApprovalScope],
+        risk: MonarchAiToolCallRisk
+    ) -> [MonarchAiToolApprovalScope] {
+        risk == .destructive ? [] : scopes
+    }
+
+    /// The scope in effect: the one chosen when it is offered, else the first offered, else once.
+    static func scope(
+        chosen: MonarchAiToolApprovalScope,
+        offered: [MonarchAiToolApprovalScope]
+    ) -> MonarchAiToolApprovalScope {
+        if offered.contains(chosen) { return chosen }
+        return offered.first ?? .once
+    }
+
+    /// Whether approving also calls `onAlwaysAllow`: the ticked checkbox, or the scope "always".
+    static func callsAlwaysAllow(
+        isTicked: Bool,
+        offersAlwaysAllow: Bool,
+        offersScopes: Bool,
+        scope: MonarchAiToolApprovalScope
+    ) -> Bool {
+        (isTicked && offersAlwaysAllow) || (offersScopes && scope == .always)
+    }
+
+    /// The name of a scope choice.
+    static func scopeName(_ scope: MonarchAiToolApprovalScope, labels: MonarchAiToolApprovalLabels) -> String {
+        labels.scopeName?(scope) ?? MonarchAiToolApprovalStrings.scopeName(scope)
+    }
+
+    /// The help text of a scope choice, or `nil` when it has none.
+    static func scopeDescription(_ scope: MonarchAiToolApprovalScope, labels: MonarchAiToolApprovalLabels) -> String? {
+        guard let text = labels.scopeDescription?(scope), !text.isEmpty else { return nil }
+        return text
+    }
+
+    /// Whether Command-Return approves: only when asked for, and never a call that can do real harm.
+    static func offersShortcut(_ isAllowed: Bool, risk: MonarchAiToolCallRisk) -> Bool {
+        isAllowed && (risk == .low || risk == .medium)
+    }
+
+    // MARK: Deadline
+
+    /// How the approval ended without a decision: the card's value, else the call's.
+    static func ended(
+        _ outcome: MonarchAiToolApprovalOutcome?,
+        part: MonarchAiToolCallPart
+    ) -> MonarchAiToolApprovalOutcome? {
+        outcome ?? part.approvalOutcome
+    }
+
+    /// Until when the person can decide: the card's date, else the call's `approvalExpiresAt`.
+    static func deadline(_ expiresAt: Date?, part: MonarchAiToolCallPart) -> Date? {
+        expiresAt ?? MonarchAiToolCallTokens.date(part.approvalExpiresAt)
+    }
+
+    /// Whole seconds until the deadline, rounded up; 0 once it has passed.
+    static func secondsLeft(until deadline: Date, now: Date) -> Int {
+        max(0, Int(deadline.timeIntervalSince(now).rounded(.up)))
+    }
+
+    /// The time left as `m:ss`, or `h:mm:ss` from an hour up.
+    static func timeLeft(_ seconds: Int, labels: MonarchAiToolApprovalLabels) -> String {
+        if let format = labels.timeLeft { return format(seconds) }
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        let rest = seconds % 60
+        let two = { (value: Int) in value < 10 ? "0\(value)" : "\(value)" }
+        return hours > 0 ? "\(hours):\(two(minutes)):\(two(rest))" : "\(minutes):\(two(rest))"
+    }
+
+    /// The visible countdown: "Expires in 0:42".
+    static func expiresIn(_ seconds: Int, labels: MonarchAiToolApprovalLabels) -> String {
+        let time = timeLeft(seconds, labels: labels)
+        return labels.expiresIn?(time) ?? MonarchAiToolApprovalStrings.expiresIn(time)
+    }
+
+    /// The mark to announce at this many seconds left: within five seconds under one minute, 30 or 10
+    /// seconds, so a missed tick still announces. `nil` at any other moment.
+    static func announcementMark(secondsLeft: Int) -> Int? {
+        announcementMarks.first { secondsLeft <= $0 && secondsLeft > $0 - 5 }
+    }
+
+    /// The announcement at a mark: "Expires in 1 minute", "Expires in 30 seconds".
+    static func expiresSoon(_ mark: Int, labels: MonarchAiToolApprovalLabels) -> String {
+        labels.expiresSoon?(mark) ?? MonarchAiToolApprovalStrings.expiresSoon(mark)
+    }
+
+    /// The colour of the countdown: the danger colour in the last ten seconds.
+    static func countdownColor(secondsLeft: Int) -> MonarchColorRole {
+        secondsLeft <= urgentSeconds ? \.dangerStrong : \.textMuted
+    }
+
+    /// The announcement when the deadline passes: the outcome and what it means.
+    static func expiredAnnouncement(_ labels: MonarchAiToolApprovalLabels) -> String {
+        [outcomeText(.expired, labels: labels), outcomeDetail(.expired, labels: labels)]
+            .compactMap { $0 }
+            .joined(separator: ". ")
     }
 
     /// The approve button's variant: danger for a destructive call.
@@ -127,13 +242,28 @@ enum MonarchAiToolApprovalTokens {
         return MonarchAiToolCallTokens.toolLabel(part.name, toolLabels: toolLabels)
     }
 
-    /// Whether the decision is made: the call no longer waits, or someone decided here.
-    static func isResolved(_ state: MonarchAiToolCallState, decision: Outcome?) -> Bool {
-        state != .pendingApproval || decision != nil
+    /// Whether the decision is made: the call no longer waits, someone decided here, or the approval ended.
+    static func isResolved(
+        _ state: MonarchAiToolCallState,
+        decision: Outcome?,
+        ended: MonarchAiToolApprovalOutcome? = nil
+    ) -> Bool {
+        state != .pendingApproval || decision != nil || ended != nil
     }
 
-    /// The outcome shown once resolved: the decision made here, else what the state says.
-    static func outcome(_ state: MonarchAiToolCallState, decision: Outcome?) -> Outcome {
+    /// The outcome shown once resolved: how the approval ended, else the decision made here, else what
+    /// the state says.
+    static func outcome(
+        _ state: MonarchAiToolCallState,
+        decision: Outcome?,
+        ended: MonarchAiToolApprovalOutcome? = nil
+    ) -> Outcome {
+        switch ended {
+        case .expired: return .expired
+        case .timedOut: return .timedOut
+        case .failed: return .failed
+        case nil: break
+        }
         if let decision { return decision }
         switch state {
         case .denied: return .denied
@@ -148,7 +278,24 @@ enum MonarchAiToolApprovalTokens {
         case .approved: labels.approved ?? MonarchAiToolApprovalStrings.approved
         case .denied: labels.denied ?? MonarchAiToolApprovalStrings.denied
         case .cancelled: labels.cancelled ?? MonarchAiToolApprovalStrings.cancelled
+        case .expired: labels.expired ?? MonarchAiToolApprovalStrings.expired
+        case .timedOut: labels.timedOut ?? MonarchAiToolApprovalStrings.timedOut
+        case .failed: labels.failed ?? MonarchAiToolApprovalStrings.failed
         }
+    }
+
+    /// The line under an approval that ended without a decision, saying that nothing ran. `nil` for
+    /// the other outcomes and when it is replaced by an empty string.
+    static func outcomeDetail(_ outcome: Outcome, labels: MonarchAiToolApprovalLabels) -> String? {
+        let ended: MonarchAiToolApprovalOutcome
+        switch outcome {
+        case .expired: ended = .expired
+        case .timedOut: ended = .timedOut
+        case .failed: ended = .failed
+        case .approved, .denied, .cancelled: return nil
+        }
+        let text = labels.outcomeDetail?(ended) ?? MonarchAiToolApprovalStrings.outcomeDetail(ended)
+        return text.isEmpty ? nil : text
     }
 
     /// The symbol of an outcome, so it is not told by colour alone.
@@ -157,6 +304,8 @@ enum MonarchAiToolApprovalTokens {
         case .approved: "checkmark.circle"
         case .denied: "xmark.circle"
         case .cancelled: "minus.circle"
+        case .expired, .timedOut: clockSymbol
+        case .failed: "xmark.circle"
         }
     }
 
@@ -165,7 +314,8 @@ enum MonarchAiToolApprovalTokens {
         switch outcome {
         case .approved: \.successStrong
         case .denied: \.dangerStrong
-        case .cancelled: \.textMuted
+        case .cancelled, .expired, .timedOut: \.textMuted
+        case .failed: \.dangerStrong
         }
     }
 
@@ -177,6 +327,34 @@ enum MonarchAiToolApprovalTokens {
     /// What VoiceOver reads for the header: the eyebrow, the title and the risk, without the ones not shown.
     static func headerLabel(eyebrow: String?, title: String, risk: String?) -> String {
         [eyebrow, title, risk].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    // MARK: Queue
+
+    /// The call in view: the selection kept inside the queue, so a decided last call shows the one before it.
+    static func queueIndex(_ selection: Int, count: Int) -> Int {
+        min(max(0, selection), max(0, count - 1))
+    }
+
+    /// The visible count of a queue: "3 approvals waiting".
+    static func queueWaiting(_ count: Int, labels: MonarchAiToolApprovalQueueLabels) -> String {
+        labels.waiting?(count) ?? MonarchAiToolApprovalStrings.queueWaiting(count)
+    }
+
+    /// The visible position in a queue, counted from 1: "1 of 3".
+    static func queuePosition(_ position: Int, count: Int, labels: MonarchAiToolApprovalQueueLabels) -> String {
+        labels.position?(position, count) ?? MonarchAiToolApprovalStrings.queuePosition(position, of: count)
+    }
+
+    /// The announcement when another request comes into view: "Approval 2 of 3: Send email".
+    static func queueAnnouncement(
+        index: Int,
+        count: Int,
+        title: String,
+        labels: MonarchAiToolApprovalQueueLabels
+    ) -> String {
+        labels.announcement?(index + 1, count, title)
+            ?? MonarchAiToolApprovalStrings.queueAnnouncement(index + 1, of: count, title: title)
     }
 
     // MARK: Arguments

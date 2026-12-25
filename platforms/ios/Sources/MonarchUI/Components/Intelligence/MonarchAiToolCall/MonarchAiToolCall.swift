@@ -104,12 +104,12 @@ public struct MonarchAiToolCall: View {
             )
         )
         .accessibilityElement(children: .contain)
-        .onChange(of: part.state) { _, newState in
+        .onChange(of: part.state) { _, _ in
             guard announcesChanges else { return }
             AccessibilityNotification.Announcement(
                 MonarchAiToolCallTokens.announcement(
                     label: label,
-                    state: MonarchAiToolCallTokens.stateName(newState, labels: labels),
+                    state: MonarchAiToolCallTokens.stateName(part, labels: labels),
                     labels: labels
                 )
             )
@@ -119,8 +119,8 @@ public struct MonarchAiToolCall: View {
 
     private var header: some View {
         let title = MonarchAiToolCallTokens.title(summary: summary, described: describeTool?(part), label: label)
-        let stateName = MonarchAiToolCallTokens.stateName(part.state, labels: labels)
-        let look = MonarchAiToolCallTokens.stateLook(part.state)
+        let stateName = MonarchAiToolCallTokens.stateName(part, labels: labels)
+        let look = MonarchAiToolCallTokens.stateLook(part)
         let duration = MonarchAiToolCallTokens.duration(part).map {
             MonarchAiToolCallTokens.durationText($0, locale: locale, labels: labels)
         }

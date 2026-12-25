@@ -661,6 +661,119 @@ struct MonarchAiConversationTests {
         #expect(conversation.status == .awaitingApproval)
     }
 
+    @Test("Approving for this session covers later calls of the same tool, never a destructive one")
+    func sessionScope() async {
+        func call(_ id: String, risk: MonarchAiToolCallRisk? = nil) -> MonarchAiStreamEvent {
+            .part(.toolCall(MonarchAiToolCallPart(id: id, name: "read", state: .pendingApproval, risk: risk)))
+        }
+        let transport = MonarchAiScriptedTransport([
+            .events([call("t1"), .done()]),
+            .events([call("t2"), .done()]),
+            .events([call("t3", risk: .destructive), .done()]),
+        ])
+        let conversation = make(transport)
+        var responses: [MonarchAiToolResponse] = []
+        conversation.onToolResponse = { responses.append($0) }
+        conversation.send("Read")
+        await conversation.settled()
+        #expect(conversation.status == .awaitingApproval)
+        conversation.approveTool("t1", scope: .session)
+        #expect(conversation.status == .idle)
+        #expect(responses.last?.scope == .session)
+        #expect(responses.last?.isApproved == true)
+        #expect(conversation.messages[1].toolCalls[0].approvalScope == .session)
+
+        // The same tool again: approved without asking.
+        conversation.send("Read again")
+        await conversation.settled()
+        #expect(conversation.messages[3].toolCalls[0].state == .running)
+        #expect(conversation.status == .idle)
+        #expect(responses.count == 2)
+        #expect(responses[1].toolCallId == "t2")
+
+        // A destructive call is always asked.
+        conversation.send("Now delete")
+        await conversation.settled()
+        #expect(conversation.status == .awaitingApproval)
+        #expect(conversation.messages[5].toolCalls[0].state == .pendingApproval)
+
+        // A reset forgets the session.
+        conversation.reset()
+        #expect(conversation.messages.isEmpty)
+    }
+
+    @Test("Approving once reports no session and asks again next time")
+    func onceScope() async {
+        let transport = MonarchAiScriptedTransport([
+            .events([toolCall("t1", state: .pendingApproval), .done()]),
+            .events([toolCall("t2", state: .pendingApproval), .done()]),
+        ])
+        let conversation = make(transport)
+        var responses: [MonarchAiToolResponse] = []
+        conversation.onToolResponse = { responses.append($0) }
+        conversation.send("Search")
+        await conversation.settled()
+        conversation.approveTool("t1", scope: .once)
+        #expect(responses.last?.scope == .once)
+        conversation.send("Search again")
+        await conversation.settled()
+        #expect(conversation.status == .awaitingApproval)
+    }
+
+    @Test("expireTool ends an approval nobody decided, tells the product and blocks a late approval")
+    func expire() async {
+        let pending = MonarchAiToolCallPart(
+            id: "t",
+            name: "send",
+            state: .pendingApproval,
+            approvalExpiresAt: "2026-03-02T10:20:00.000Z"
+        )
+        let transport = MonarchAiScriptedTransport(
+            [
+                .events([.part(.toolCall(pending)), .done()]),
+                .events([.textDelta("Nothing was sent."), .done()]),
+            ],
+            respondsToTools: true
+        )
+        let conversation = make(transport)
+        conversation.send("Send it")
+        await conversation.settled()
+        #expect(conversation.status == .awaitingApproval)
+        #expect(conversation.messages[1].toolCalls[0].approvalExpiresAt == "2026-03-02T10:20:00.000Z")
+        conversation.expireTool("t")
+        await conversation.settled()
+        #expect(conversation.status == .idle)
+        let call = conversation.messages[1].toolCalls[0]
+        #expect(call.state == .cancelled)
+        #expect(call.approvalOutcome == .expired)
+        #expect(call.error == nil)
+        #expect(call.endedAt == Self.noonText)
+        #expect(transport.toolResponses.count == 1)
+        #expect(transport.toolResponses[0].isApproved == false)
+        #expect(transport.toolResponses[0].outcome == .expired)
+        // Too late to approve.
+        conversation.approveTool("t")
+        #expect(transport.toolResponses.count == 1)
+    }
+
+    @Test("A service can end an approval through a tool update, and the part keeps the web JSON names")
+    func approvalOutcomeUpdate() throws {
+        let patch = MonarchAiToolCallPatch(state: .cancelled, approvalOutcome: .timedOut)
+        let pending = MonarchAiToolCallPart(id: "t", name: "send", state: .pendingApproval)
+        let ended = patch.applied(to: pending)
+        #expect(ended.state == .cancelled)
+        #expect(ended.approvalOutcome == .timedOut)
+        let json =
+            #"{"id":"t","name":"send","input":{},"state":"cancelled","approvalOutcome":"timed-out","#
+            + #""approvalScope":"session","approvalExpiresAt":"2026-03-02T10:20:00.000Z"}"#
+        let decoded = try JSONDecoder().decode(MonarchAiToolCallPart.self, from: Data(json.utf8))
+        #expect(decoded.approvalOutcome == .timedOut)
+        #expect(decoded.approvalScope == .session)
+        #expect(decoded.approvalExpiresAt == "2026-03-02T10:20:00.000Z")
+        #expect(MonarchAiToolApprovalOutcome.allCases.map(\.rawValue) == ["expired", "timed-out", "failed"])
+        #expect(MonarchAiToolApprovalScope.allCases.map(\.rawValue) == ["once", "session", "always"])
+    }
+
     // MARK: Client-side tools
 
     @Test("A tool the client runs gets its result from onToolCall, and the reply continues")

@@ -182,6 +182,21 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 onRejectPlan: { _ in }
             )
         },
+        Fixture("two approvals in a queue, with scopes and an expiry handler") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        .toolCall(MonarchAiToolCallPart(id: "q1", name: "send_email", state: .pendingApproval)),
+                        .toolCall(MonarchAiToolCallPart(id: "q2", name: "create_event", state: .pendingApproval)),
+                    ]
+                ),
+                approvalsVariant: .queue,
+                approvalOptions: MonarchAiToolApprovalOptions(showsRisk: false, scopes: [.once, .session]),
+                onApproveToolScoped: { _, _, _ in },
+                onExpireTool: { _ in }
+            )
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(
@@ -304,6 +319,31 @@ struct MonarchAiMessageTests {
         )
         #expect(MonarchAiToolCallTokens.toolSymbol == "wrench")
         #expect(MonarchAiToolCallTokens.stateLook(.succeeded).symbol == "checkmark")
+    }
+
+    @Test("With the queue variant, two or more waiting calls form one queue where the first stands")
+    func approvalQueue() {
+        func call(_ id: String, _ state: MonarchAiToolCallState) -> MonarchAiPart {
+            .toolCall(MonarchAiToolCallPart(id: id, name: "x", state: state))
+        }
+        let parts = [
+            call("a", .succeeded), call("b", .pendingApproval), .text(MonarchAiTextPart(text: "And")),
+            call("c", .pendingApproval),
+        ]
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false, queuesApprovals: true)
+                == [.part(0), .approvalQueue([1, 3]), .part(2)]
+        )
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false)
+                == [.part(0), .part(1), .part(2), .part(3)]
+        )
+        // One waiting call is its own card.
+        let one = [call("a", .succeeded), call("b", .pendingApproval)]
+        #expect(
+            Tokens.blocks(one, showsArtifacts: false, drawsCustomParts: false, queuesApprovals: true)
+                == [.part(0), .part(1)]
+        )
     }
 
     @Test("A finish notice follows a finished assistant reply cut short, filtered or refused")

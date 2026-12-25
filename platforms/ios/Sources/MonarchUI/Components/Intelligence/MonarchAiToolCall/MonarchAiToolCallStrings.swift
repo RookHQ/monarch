@@ -16,6 +16,11 @@ enum MonarchAiToolCallStrings {
     /// The name of a state.
     static func state(_ state: MonarchAiToolCallState) -> String { string("state.\(state.rawValue)") }
 
+    /// The state text of a call whose approval ended without a decision.
+    static func approvalOutcome(_ outcome: MonarchAiToolApprovalOutcome) -> String {
+        string("approvalOutcome.\(outcome.rawValue)")
+    }
+
     /// A duration under one minute. The argument is the formatted number of seconds.
     static func seconds(_ value: String) -> String {
         MonarchStrings.string("monarch.aiToolCall.seconds", table: table, value)

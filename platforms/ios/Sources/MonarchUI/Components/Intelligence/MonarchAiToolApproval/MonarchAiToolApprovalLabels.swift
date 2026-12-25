@@ -44,6 +44,28 @@ import Foundation
     public var cancelled: String?
     /// Announced when the card appears, from the title. Built in: "Approval needed: Send email".
     public var announce: (@Sendable (String) -> String)?
+    /// Shown once the deadline passed before anyone decided. Built in: "Expired".
+    public var expired: String?
+    /// Shown when the service stopped waiting for a decision. Built in: "Timed out".
+    public var timedOut: String?
+    /// Shown when the decision could not be carried out. Built in: "Couldn’t be completed".
+    public var failed: String?
+    /// Explains each of those three outcomes under it. An empty string shows nothing. Built in, for
+    /// expired: "Nobody decided in time, so nothing ran. Ask again to get a new request."
+    public var outcomeDetail: (@Sendable (MonarchAiToolApprovalOutcome) -> String)?
+    /// The visible countdown, from the formatted time left. Built in: "Expires in 0:42".
+    public var expiresIn: (@Sendable (String) -> String)?
+    /// Formats the seconds left. Built in: "0:42", and "1:02:03" from an hour up.
+    public var timeLeft: (@Sendable (Int) -> String)?
+    /// Announced at one minute, 30 seconds and 10 seconds left, never every second, from the seconds
+    /// left (60, 30 or 10). Built in: "Expires in 1 minute", "Expires in 30 seconds".
+    public var expiresSoon: (@Sendable (Int) -> String)?
+    /// The label of the scope choice. Built in: "Allow".
+    public var scope: String?
+    /// The scope choices. Built in: "Just this once", "For this session", "Always".
+    public var scopeName: (@Sendable (MonarchAiToolApprovalScope) -> String)?
+    /// The help text of each scope choice. Built in: none.
+    public var scopeDescription: (@Sendable (MonarchAiToolApprovalScope) -> String)?
 
     /// Replacements for built-in strings. Pass only the ones to replace.
     ///
@@ -67,6 +89,16 @@ import Foundation
     ///   - denied: Shown once the call is denied.
     ///   - cancelled: Shown when the reply stopped before anyone decided.
     ///   - announce: Announced when the card appears.
+    ///   - expired: Shown once the deadline passed before anyone decided.
+    ///   - timedOut: Shown when the service stopped waiting for a decision.
+    ///   - failed: Shown when the decision could not be carried out.
+    ///   - outcomeDetail: Explains each of those three outcomes under it.
+    ///   - expiresIn: The visible countdown, from the formatted time left.
+    ///   - timeLeft: Formats the seconds left.
+    ///   - expiresSoon: Announced at one minute, 30 seconds and 10 seconds left.
+    ///   - scope: The label of the scope choice.
+    ///   - scopeName: The scope choices.
+    ///   - scopeDescription: The help text of each scope choice.
     public init(
         eyebrow: String? = nil,
         risk: (@Sendable (MonarchAiToolCallRisk) -> String)? = nil,
@@ -86,7 +118,17 @@ import Foundation
         approved: String? = nil,
         denied: String? = nil,
         cancelled: String? = nil,
-        announce: (@Sendable (String) -> String)? = nil
+        announce: (@Sendable (String) -> String)? = nil,
+        expired: String? = nil,
+        timedOut: String? = nil,
+        failed: String? = nil,
+        outcomeDetail: (@Sendable (MonarchAiToolApprovalOutcome) -> String)? = nil,
+        expiresIn: (@Sendable (String) -> String)? = nil,
+        timeLeft: (@Sendable (Int) -> String)? = nil,
+        expiresSoon: (@Sendable (Int) -> String)? = nil,
+        scope: String? = nil,
+        scopeName: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil,
+        scopeDescription: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil
     ) {
         self.eyebrow = eyebrow
         self.risk = risk
@@ -107,5 +149,15 @@ import Foundation
         self.denied = denied
         self.cancelled = cancelled
         self.announce = announce
+        self.expired = expired
+        self.timedOut = timedOut
+        self.failed = failed
+        self.outcomeDetail = outcomeDetail
+        self.expiresIn = expiresIn
+        self.timeLeft = timeLeft
+        self.expiresSoon = expiresSoon
+        self.scope = scope
+        self.scopeName = scopeName
+        self.scopeDescription = scopeDescription
     }
 }

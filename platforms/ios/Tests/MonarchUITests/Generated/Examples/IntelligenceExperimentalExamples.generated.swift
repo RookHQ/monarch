@@ -63,7 +63,9 @@ extension InventoryExamples {
         InventoryExample(id: "ai-thread", title: "A welcome while the conversation is empty") { AnyView(AiThreadExample2()) },
         InventoryExample(id: "ai-tool-approval", title: "Send an email") { AnyView(AiToolApprovalExample0()) },
         InventoryExample(id: "ai-tool-approval", title: "A plain Yes or No") { AnyView(AiToolApprovalExample1()) },
-        InventoryExample(id: "ai-tool-approval", title: "A destructive call") { AnyView(AiToolApprovalExample2()) },
+        InventoryExample(id: "ai-tool-approval", title: "With a deadline and a scope choice") { AnyView(AiToolApprovalExample2()) },
+        InventoryExample(id: "ai-tool-approval", title: "Several approvals, one at a time") { AnyView(AiToolApprovalExample3()) },
+        InventoryExample(id: "ai-tool-approval", title: "A destructive call") { AnyView(AiToolApprovalExample4()) },
         InventoryExample(id: "ai-trace-view", title: "A finished run") { AnyView(AiTraceViewExample0()) },
         InventoryExample(id: "ai-trace-view", title: "Errors only, with a running span") { AnyView(AiTraceViewExample1()) },
         InventoryExample(id: "ai-voice-input", title: "Scripted demo (works without a microphone)") { AnyView(AiVoiceInputExample0()) },
@@ -1918,8 +1920,47 @@ private struct AiToolApprovalExample1: View {
     }
 }
 
-/// ai-tool-approval: A destructive call
+/// ai-tool-approval: With a deadline and a scope choice
 private struct AiToolApprovalExample2: View {
+    var body: some View {
+        MonarchAiToolApproval(
+            MonarchAiToolCallPart(
+                id: "send-1",
+                name: "send_email",
+                input: ["to": ["alex@example.test", "kim@example.test"]],
+                state: .pendingApproval,
+                approvalExpiresAt: "2026-03-02T10:16:30.000Z"
+            ),
+            scopes: [.once, .session, .always],
+            summary: "Send email to 2 people",
+            allowsApproveShortcut: true,
+            onExpire: {},
+            onDeny: { _ in },
+            onApprove: { _, _ in }
+        )
+        .monarchNow(Date(timeIntervalSince1970: 1_772_446_500))
+    }
+}
+
+/// ai-tool-approval: Several approvals, one at a time
+private struct AiToolApprovalExample3: View {
+    @State private var pending = [
+        MonarchAiToolCallPart(id: "q1", name: "send_email", input: ["to": "alex@example.test"], state: .pendingApproval),
+        MonarchAiToolCallPart(id: "q2", name: "create_event", input: ["title": "Launch review"], state: .pendingApproval, risk: .low),
+        MonarchAiToolCallPart(id: "q3", name: "delete_records", input: ["count": 12], state: .pendingApproval, risk: .destructive),
+    ]
+
+    var body: some View {
+        MonarchAiToolApprovalQueue(
+            pending,
+            onDeny: { call, _ in pending.removeAll { $0.id == call.id } },
+            onApprove: { call, _, _ in pending.removeAll { $0.id == call.id } }
+        )
+    }
+}
+
+/// ai-tool-approval: A destructive call
+private struct AiToolApprovalExample4: View {
     var body: some View {
         MonarchAiToolApproval(
             MonarchAiToolCallPart(id: "call-2", name: "delete_records", input: ["count": 12], state: .pendingApproval, risk: .destructive),

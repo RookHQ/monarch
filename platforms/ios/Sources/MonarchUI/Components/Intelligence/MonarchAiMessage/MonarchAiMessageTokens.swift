@@ -47,14 +47,28 @@ enum MonarchAiMessageTokens {
         case citations([Int])
         /// The list of every source, where the first source part stands.
         case sources
+        /// Every tool call that waits for approval, by part index, as one queue where the first one stands.
+        case approvalQueue([Int])
     }
 
     /// The blocks of a message: every part in order, with the sources as one
     /// list where the first source stands, consecutive citations of known
     /// sources as one row, empty finished text left out, artifacts only when
     /// they can be opened, and generative UI and edit proposals only when
-    /// the app draws them.
-    static func blocks(_ parts: [MonarchAiPart], showsArtifacts: Bool, drawsCustomParts: Bool) -> [Block] {
+    /// the app draws them. With `queuesApprovals`, two or more tool calls
+    /// that wait for approval form one queue where the first one stands.
+    static func blocks(
+        _ parts: [MonarchAiPart],
+        showsArtifacts: Bool,
+        drawsCustomParts: Bool,
+        queuesApprovals: Bool = false
+    ) -> [Block] {
+        // A queue is for several calls that wait; one call is its own card.
+        let waiting = parts.indices.filter { index in
+            if case .toolCall(let call) = parts[index] { return call.state == .pendingApproval }
+            return false
+        }
+        let queued = queuesApprovals && waiting.count > 1 ? waiting : []
         let sourceIds = Set(
             parts.compactMap { part -> String? in
                 if case .source(let source) = part { return source.id }
@@ -83,7 +97,13 @@ enum MonarchAiMessageTokens {
                 if showsArtifacts { blocks.append(.part(index)) }
             case .ui, .editProposal:
                 if drawsCustomParts { blocks.append(.part(index)) }
-            case .reasoning, .toolCall, .file, .plan, .memory, .error:
+            case .toolCall:
+                if queued.first == index {
+                    blocks.append(.approvalQueue(queued))
+                } else if !queued.contains(index) {
+                    blocks.append(.part(index))
+                }
+            case .reasoning, .file, .plan, .memory, .error:
                 blocks.append(.part(index))
             }
         }

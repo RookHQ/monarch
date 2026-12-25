@@ -47,6 +47,26 @@ enum MonarchAiToolCallTokens {
         labels.state?(state) ?? MonarchAiToolCallStrings.state(state)
     }
 
+    /// The clock symbol of a call whose approval ended without a decision.
+    static let approvalEndedSymbol = "clock"
+
+    /// How the approval of a call ended without a decision, once the call no longer waits. `nil` otherwise.
+    static func approvalEnded(_ part: MonarchAiToolCallPart) -> MonarchAiToolApprovalOutcome? {
+        part.state == .pendingApproval ? nil : part.approvalOutcome
+    }
+
+    /// The tone and symbol of a call: a clock when its approval ended without a decision, else its state's.
+    static func stateLook(_ part: MonarchAiToolCallPart) -> (tone: MonarchTone, symbol: String) {
+        approvalEnded(part) == nil ? stateLook(part.state) : (.neutral, approvalEndedSymbol)
+    }
+
+    /// The state of a call in words: "Approval expired" for an approval nobody decided, instead of a
+    /// bare "Cancelled"; else the name of its state.
+    static func stateName(_ part: MonarchAiToolCallPart, labels: MonarchAiToolCallLabels) -> String {
+        guard let ended = approvalEnded(part) else { return stateName(part.state, labels: labels) }
+        return labels.approvalOutcome?(ended) ?? MonarchAiToolCallStrings.approvalOutcome(ended)
+    }
+
     // MARK: Names
 
     /// A tool name as words: `search_documents`, `searchDocuments` and

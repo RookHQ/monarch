@@ -4897,7 +4897,8 @@
       "func regenerate(_ messageId: String? = nil, body: [String: MonarchAiJSON] = [:])",
       "func retry(_ messageId: String? = nil, body: [String: MonarchAiJSON] = [:])",
       "func editAndResend(_ messageId: String, text: String, files: [MonarchAiFilePart]? = nil, body: [String: MonarchAiJSON] = [:])",
-      "func approveTool(_ toolCallId: String, input: MonarchAiJSON? = nil)",
+      "func approveTool(_ toolCallId: String, input: MonarchAiJSON? = nil, scope: MonarchAiToolApprovalScope? = nil)",
+      "func expireTool(_ toolCallId: String, outcome: MonarchAiToolApprovalOutcome = .expired)",
       "func denyTool(_ toolCallId: String, reason: String? = nil)",
       "func submitToolResult(_ toolCallId: String, _ result: MonarchAiToolResult)",
       "func resumeRun(_ messageId: String? = nil)",
@@ -4911,7 +4912,8 @@
       "enum MonarchAiPart: Sendable, Hashable, Codable { case text, reasoning, toolCall, citation, source, file, artifact, editProposal, plan, ui, memory, error; var type: String }",
       "Part and value types: MonarchAiTextPart, MonarchAiReasoningPart, MonarchAiToolCallPart, MonarchAiCitationPart, MonarchAiSourcePart, MonarchAiFilePart, MonarchAiArtifactPart, MonarchAiEditProposalPart, MonarchAiPlanPart, MonarchAiPlanStep, MonarchAiUiPart, MonarchAiMemoryPart, MonarchAiErrorPart, MonarchAiUsage, MonarchAiAgentRef, MonarchAiBranchPosition, MonarchAiJSON",
       "Enumerations: MonarchAiRole, MonarchAiPartState, MonarchAiToolCallState, MonarchAiToolCallRisk, MonarchAiFinishReason, MonarchAiSourceKind, MonarchAiArtifactKind, MonarchAiEditProposalState, MonarchAiPlanStepState, MonarchAiMemoryAction, MonarchAiMessageFeedback, MonarchAiTrigger, MonarchAiConversationStatus, MonarchAiToolDecision, MonarchAiToolResult",
-      "Requests and results: MonarchAiTransportRequest, MonarchAiToolResponse, MonarchAiResumeRequest, MonarchAiToolCallPatch, MonarchAiQueuedMessage, MonarchAiConversationError (static func isRetryable(code: String?) -> Bool)"
+      "Requests and results: MonarchAiTransportRequest, MonarchAiToolResponse, MonarchAiResumeRequest, MonarchAiToolCallPatch, MonarchAiQueuedMessage, MonarchAiConversationError (static func isRetryable(code: String?) -> Bool)",
+      "Approval lifecycle: enum MonarchAiToolApprovalOutcome { case expired, timedOut, failed }, enum MonarchAiToolApprovalScope { case once, session, always }, enum MonarchAiPlanDecision { case pending, approved, rejected }; MonarchAiToolCallPart.approvalExpiresAt: String?, .approvalOutcome: MonarchAiToolApprovalOutcome?, .approvalScope: MonarchAiToolApprovalScope?; MonarchAiToolCallPatch.approvalExpiresAt, .approvalOutcome; MonarchAiToolResponse.scope, .outcome; MonarchAiPlanPart.id: String?, .decision: MonarchAiPlanDecision?"
     ],
     "options": [
       {
@@ -5021,7 +5023,9 @@
       "A queued message that fails holds the rest of the queue until the connection comes back again.",
       "Sending a new message cancels tool calls that still waited for a client-side result.",
       "Releasing the conversation cancels the task that reads the stream.",
-      "Decoding a part with an unknown type throws."
+      "Decoding a part with an unknown type throws.",
+      "approveTool with the scope session or always also approves later calls of the same tool in this conversation without asking, never a destructive one; reset forgets them. The scope is in the MonarchAiToolResponse, for the app to store always.",
+      "expireTool ends an approval nobody decided: the call becomes cancelled with its approvalOutcome, the response has isApproved false and the outcome, the reply goes on, and a late approveTool does nothing."
     ],
     "tests": [
       "MonarchAiConversationTests",
@@ -8422,10 +8426,11 @@
     "whenToUse": "For each message of MonarchAiConversation's messages in a chat screen, so every part type is drawn the same way across Rook apps.",
     "whenNotToUse": "For person-to-person chat use MonarchMessageRow. For a single answer outside a conversation (a summary card, an inline insight) use MonarchAiSummaryCard or MonarchAiInsightCallout. For only the text of a reply use MonarchAiStreamingText.",
     "api": [
-      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onRegenerate: (@MainActor () -> Void)? = nil, onEditSubmit: (@MainActor (String) -> Void)? = nil, onBranch: (@MainActor (Int) -> Void)? = nil, onRetry: (@MainActor () -> Void)? = nil, onResume: (@MainActor () -> Void)? = nil, onCancelQueued: (@MainActor () -> Void)? = nil, onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)? = nil, describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil, onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil, onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil, onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil, onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor (URL) -> Void)? = nil, @ViewBuilder part: @escaping (MonarchAiPart) -> Part, @ViewBuilder more: () -> More)",
-      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: …, onRegenerate: …, onEditSubmit: …, onBranch: …, onRetry: …, onResume: …, onCancelQueued: …, onApproveTool: …, onDenyTool: …, onAlwaysAllowTool: …, describeTool: …, onApprovePlan: …, onRejectPlan: …, onEditMemory: …, onForgetMemory: …, onOpenArtifact: …, onOpenSource: …, onOpenLink: …) where Part == EmptyView, More == EmptyView",
-      "MonarchAiMessageLabels.init(assistantSaid:youSaid:systemSaid:assistant:finishNotice:queued:cancelQueued:resume:plan:versions:previousVersion:nextVersion:versionOf:editLabel:save:cancel:streamingText:reasoning:toolCall:toolApproval:planReview:sources:citation:attachment:memory:error:actions:), every string String? = nil, finishNotice (@Sendable (MonarchAiFinishReason) -> String?)? = nil, versionOf (@Sendable (Int, Int) -> String)? = nil, and the labels of each part's component with their defaults",
-      "enum MonarchAiMessagePartsVariant { case rich, compact }"
+      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onRegenerate: (@MainActor () -> Void)? = nil, onEditSubmit: (@MainActor (String) -> Void)? = nil, onBranch: (@MainActor (Int) -> Void)? = nil, onRetry: (@MainActor () -> Void)? = nil, onResume: (@MainActor () -> Void)? = nil, onCancelQueued: (@MainActor () -> Void)? = nil, onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)? = nil, onApproveToolScoped: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?, _ scope: MonarchAiToolApprovalScope) -> Void)? = nil, onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil, describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil, onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil, onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil, onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil, onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor (URL) -> Void)? = nil, @ViewBuilder part: @escaping (MonarchAiPart) -> Part, @ViewBuilder more: () -> More)",
+      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: …, onRegenerate: …, onEditSubmit: …, onBranch: …, onRetry: …, onResume: …, onCancelQueued: …, onApproveTool: …, onDenyTool: …, onAlwaysAllowTool: …, onApproveToolScoped: …, onExpireTool: …, describeTool: …, onApprovePlan: …, onRejectPlan: …, onEditMemory: …, onForgetMemory: …, onOpenArtifact: …, onOpenSource: …, onOpenLink: …) where Part == EmptyView, More == EmptyView",
+      "MonarchAiMessageLabels.init(assistantSaid:youSaid:systemSaid:assistant:finishNotice:queued:cancelQueued:resume:plan:versions:previousVersion:nextVersion:versionOf:editLabel:save:cancel:streamingText:reasoning:toolCall:toolApproval:approvalQueue:planReview:sources:citation:attachment:memory:error:actions:), every string String? = nil, finishNotice (@Sendable (MonarchAiFinishReason) -> String?)? = nil, versionOf (@Sendable (Int, Int) -> String)? = nil, and the labels of each part's component with their defaults",
+      "enum MonarchAiMessagePartsVariant { case rich, compact }",
+      "enum MonarchAiMessageApprovalsVariant { case stacked, queue }"
     ],
     "options": [
       {
@@ -8493,6 +8498,18 @@
         "type": "MonarchAiMessagePartsVariant",
         "default": ".rich",
         "description": "How tool calls and plans are drawn. rich uses MonarchAiToolCall (the tool in plain words, state, duration, input and output on expand) and, with a plan handler, MonarchAiPlan. compact keeps one quiet line per tool call and a read-only step list."
+      },
+      {
+        "name": "approvalsVariant",
+        "type": "MonarchAiMessageApprovalsVariant",
+        "default": ".stacked",
+        "description": "How several tool calls of one reply that wait for approval are shown: one card each, or one at a time with the position in a MonarchAiToolApprovalQueue where the first waiting call stands."
+      },
+      {
+        "name": "approvalOptions",
+        "type": "MonarchAiToolApprovalOptions",
+        "default": "MonarchAiToolApprovalOptions()",
+        "description": "What every approval card shows and offers: showsArguments, allowsReason, showsRisk, isEditable, argument labels and order, the scopes and the approve shortcut."
       },
       {
         "name": "toolLabels",
@@ -8565,6 +8582,18 @@
         "type": "(@MainActor (_ toolName: String) -> Void)?",
         "default": "nil",
         "description": "Adds Always allow to the approval."
+      },
+      {
+        "name": "onApproveToolScoped",
+        "type": "(@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?, _ scope: MonarchAiToolApprovalScope) -> Void)?",
+        "default": "nil",
+        "description": "Approves a tool call with the scope the person chose (once when approvalOptions.scopes is empty). Called instead of onApproveTool when set, and also shows approvals."
+      },
+      {
+        "name": "onExpireTool",
+        "type": "(@MainActor (_ toolCallID: String) -> Void)?",
+        "default": "nil",
+        "description": "Called when the deadline of a call that waits for approval passes (the call's approvalExpiresAt), for example with conversation.expireTool."
       },
       {
         "name": "describeTool",
@@ -8675,6 +8704,10 @@
       {
         "name": "plan to review",
         "description": "With onApprovePlan or onRejectPlan a plan is a MonarchAiPlan that can be edited, approved or rejected in place. A plan whose steps have started, or whose decision says so, shows no buttons."
+      },
+      {
+        "name": "approval queue",
+        "description": "With approvalsVariant .queue and two or more calls waiting, one MonarchAiToolApprovalQueue stands where the first waiting call is; the other waiting calls are inside it."
       }
     ],
     "appearance": "The person's bubble uses the muted background role with an extra-large radius and a small bottom trailing corner; the name uses the default text colour in the strong body style, the role and time the muted text colour in the caption style; the finish notice symbol uses the strong warning colour. Each part keeps its component's colours, all theme roles, so light, dark and both high-contrast themes follow.",
@@ -8698,7 +8731,8 @@
       "At the largest text sizes the header and footer wrap onto more lines.",
       "An invalid createdAt hides the time.",
       "A plan with a step that is not todo and no decision of its own is treated as approved, so history shows no Approve or Reject.",
-      "In the compact variant a plan is always the read-only step list, whatever handlers are set."
+      "In the compact variant a plan is always the read-only step list, whatever handlers are set.",
+      "With the queue variant and a single waiting call, the call is its own approval card."
     ],
     "tests": [
       "MonarchAiMessageTests",
@@ -13438,8 +13472,12 @@
     "whenToUse": "In an assistant conversation, for each tool-call part in the pending-approval state, before the app runs the tool.",
     "whenNotToUse": "After the decision, to show what ran, use MonarchAiToolCall. To grant an assistant standing permissions use MonarchAiPermissionScope. For a confirmation that is not about a tool call use a confirmationDialog.",
     "api": [
-      "init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void)",
-      "MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:emptyValue:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:), every parameter optional"
+      "init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor () -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void)",
+      "init(_ part: MonarchAiToolCallPart, scopes: [MonarchAiToolApprovalScope], summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, expiresAt: Date? = nil, outcome: MonarchAiToolApprovalOutcome? = nil, allowsApproveShortcut: Bool = false, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor () -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void)",
+      "MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:emptyValue:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:expired:timedOut:failed:outcomeDetail:expiresIn:timeLeft:expiresSoon:scope:scopeName:scopeDescription:), every parameter optional",
+      "struct MonarchAiToolApprovalQueue: View { init(_ parts: [MonarchAiToolCallPart], selection: Binding<Int>? = nil, options: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolLabels: [String: String] = [:], cardLabels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(), summary: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onExpire: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil, onDeny: @escaping @MainActor (MonarchAiToolCallPart, String?) -> Void, onApprove: @escaping @MainActor (MonarchAiToolCallPart, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void) }",
+      "struct MonarchAiToolApprovalOptions { init(argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, scopes: [MonarchAiToolApprovalScope] = [], allowsApproveShortcut: Bool = false) }",
+      "struct MonarchAiToolApprovalQueueLabels { init(label: String? = nil, waiting: (@Sendable (Int) -> String)? = nil, position: (@Sendable (Int, Int) -> String)? = nil, previous: String? = nil, next: String? = nil, announcement: (@Sendable (Int, Int, String) -> String)? = nil) }"
     ],
     "options": [
       {
@@ -13503,6 +13541,30 @@
         "description": "Shows the risk badge. The risk still decides the tone, the consequence line and where focus goes."
       },
       {
+        "name": "expiresAt",
+        "type": "Date?",
+        "default": "nil",
+        "description": "Until when the person can decide. The call's approvalExpiresAt by default. The card counts down to it (\"Expires in 0:42\"), then becomes Expired and can no longer be approved."
+      },
+      {
+        "name": "outcome",
+        "type": "MonarchAiToolApprovalOutcome?",
+        "default": "nil",
+        "description": "How the approval ended when nobody decided: expired, timedOut or failed. The call's approvalOutcome by default. The card shows it and offers no buttons."
+      },
+      {
+        "name": "scopes",
+        "type": "[MonarchAiToolApprovalScope]",
+        "default": "required in the second initialiser",
+        "description": "The choices of how long the approval holds, in this order, for example [.once, .session, .always]. The choice replaces the Always allow checkbox, the first is selected, and onApprove receives the scope. Never offered for a destructive call, which is always once."
+      },
+      {
+        "name": "allowsApproveShortcut",
+        "type": "Bool",
+        "default": "false",
+        "description": "Lets Command-Return on a hardware keyboard approve. Only for low and medium risk: a high or destructive call never has an approve shortcut."
+      },
+      {
         "name": "focusesOnAppear",
         "type": "Bool",
         "default": "false",
@@ -13519,6 +13581,12 @@
         "type": "(@MainActor (String) -> Void)?",
         "default": "nil",
         "description": "Shows \"Always allow this tool\". When ticked, called with the tool name just before onApprove. Never offered for destructive calls."
+      },
+      {
+        "name": "onExpire",
+        "type": "(@MainActor () -> Void)?",
+        "default": "nil",
+        "description": "Called once when the countdown reaches zero, for example with conversation.expireTool(part.id)."
       },
       {
         "name": "onDeny",
@@ -13569,10 +13637,30 @@
       {
         "name": "plain confirmation",
         "description": "With showsArguments, allowsReason and showsRisk off and an empty eyebrow, the card is the question and the two buttons, which labels can rename to Yes and No."
+      },
+      {
+        "name": "deadline",
+        "description": "A clock and \"Expires in 0:42\" under the header (m:ss, h:mm:ss from an hour), in the muted text colour, and in the strong danger colour in the last ten seconds."
+      },
+      {
+        "name": "expired",
+        "description": "When the countdown reaches zero the buttons give way to a clock, \"Expired\" and \"Nobody decided in time, so nothing ran. Ask again to get a new request.\"; onExpire is called once and the call can no longer be approved."
+      },
+      {
+        "name": "timed out, failed",
+        "description": "An approval the service ended shows a clock and \"Timed out\" or a cross and \"Couldn’t be completed\", each with a line that says nothing ran; a failed call also shows its error."
+      },
+      {
+        "name": "scope choice",
+        "description": "With two or more scopes a MonarchSelectField labelled \"Allow\" offers \"Just this once\", \"For this session\" and \"Always\" in place of the Always allow checkbox."
+      },
+      {
+        "name": "queue",
+        "description": "MonarchAiToolApprovalQueue shows one card at a time under a bar with \"3 approvals waiting\", the position \"1 of 3\" and Previous and Next; a decided call leaves the list and the next one comes into view."
       }
     ],
     "appearance": "A Monarch card on the surface colour with an extra-small elevation. The header icon and consequence use the strong warning or danger roles by risk, the eyebrow and keys are muted text, the risk is a subtle badge in its tone, and the outcome uses the strong success or danger role or muted text. All colours are theme roles, so light, dark and both high-contrast themes follow.",
-    "platformNotes": "The web renders a group with a description list and an assertive live region; iOS uses a MonarchCard, a VStack of label and value pairs (sorted by key, because MonarchAiJSON objects have no order) and an AccessibilityNotification announcement. The web's focusOnMount moves keyboard focus; iOS's focusesOnAppear moves VoiceOver focus. The web's describe returns any content; iOS takes a summary String. The JSON editor is a vertical TextField that reuses the action editor's bordered field until a shared multi-line field exists. The web keeps the card focusable after the decision; on iOS the outcome line is a plain element. Android uses the same name and options.",
+    "platformNotes": "The web renders a group with a description list and an assertive live region; iOS uses a MonarchCard, a VStack of label and value pairs (sorted by key, because MonarchAiJSON objects have no order) and an AccessibilityNotification announcement. The web's focusOnMount moves keyboard focus; iOS's focusesOnAppear moves VoiceOver focus. The web's describe returns any content; iOS takes a summary String. The JSON editor is a vertical TextField that reuses the action editor's bordered field until a shared multi-line field exists. The web keeps the card focusable after the decision; on iOS the outcome line is a plain element. Android uses the same name and options. The web's expiresAt accepts a string, a number or a Date; iOS takes a Date and reads the call's ISO approvalExpiresAt itself. The web's scopes prop is the second initialiser, whose onApprove receives the scope (the web passes a detail object). The web's opt-in Ctrl or Command Enter shortcut is the standard keyboardShortcut(.return, modifiers: .command) on Approve for a hardware keyboard, and iOS shows no hint text under the buttons: the system's shortcut overlay lists it. The web's headerEnd slot is not offered; the queue draws its own bar. The scope choice is a MonarchSelectField (a system menu) instead of the web's radio group. The web's approvalProps function per call is the queue's options plus its summary closure.",
     "accessibility": [
       "The header is one element read as \"Approval needed\", the title and the risk, with the header trait.",
       "\"Approval needed: <title>\" is announced when a pending card appears.",
@@ -13581,7 +13669,10 @@
       "The JSON and reason fields are labelled through MonarchFormField; the JSON error is text with an icon and is announced.",
       "The risk and the outcome are words with icons, not only colours.",
       "Every button and the checkbox are at least 44 points.",
-      "The header is read as the eyebrow, the title and the risk; an eyebrow replaced by an empty string and a hidden risk badge are left out of what is read."
+      "The header is read as the eyebrow, the title and the risk; an eyebrow replaced by an empty string and a hidden risk badge are left out of what is read.",
+      "The countdown is one element with the updates-frequently trait and is never announced every second: \"Expires in 1 minute\", \"Expires in 30 seconds\" and \"Expires in 10 seconds\" are announced once each, then \"Expired\" with its explanation.",
+      "The queue is a container named \"Approvals\"; Previous approval and Next approval are buttons of at least 44 points, and \"Approval 2 of 3: Send email\" is announced when another request comes into view. Inside a queue the card does not also announce \"Approval needed\". Focus is never moved onto Approve.",
+      "The approve shortcut is never attached for high or destructive risk."
     ],
     "edgeCases": [
       "A string input that is not an object is shown as code; a nested value is shown as pretty JSON.",
@@ -13590,7 +13681,12 @@
       "Long titles and values wrap; the buttons wrap onto more rows at large text sizes.",
       "An argument with no value shows a dash, or labels.emptyValue.",
       "An empty labels.eyebrow shows no eyebrow line; a risk name replaced by an empty string shows no badge.",
-      "With showsArguments off, isEditable has no effect."
+      "With showsArguments off, isEditable has no effect.",
+      "A deadline already in the past expires the card as soon as it appears.",
+      "With monarchNow pinned (screenshots, previews) the countdown shows the time left at that moment and does not tick.",
+      "A scope the card no longer offers falls back to the first offered one; a destructive call reports once.",
+      "A queue with one call draws only the card; with none it draws nothing. A selection past the end shows the last call.",
+      "The approve shortcut belongs to the whole scene, so with several cards on screen the system gives it to the first; use it with one card or the queue."
     ],
     "tests": [
       "MonarchAiToolApprovalTests",
@@ -13610,6 +13706,15 @@
         "code": "MonarchAiToolApproval(\n    MonarchAiToolCallPart(\n        id: \"send-1\",\n        name: \"send_email\",\n        input: [\"to\": [\"alex@example.test\", \"kim@example.test\", \"sam@example.test\"]],\n        state: .pendingApproval\n    ),\n    summary: \"Send the weekly update to 3 people?\",\n    showsArguments: false,\n    allowsReason: false,\n    showsRisk: false,\n    labels: MonarchAiToolApprovalLabels(eyebrow: \"\", approve: \"Yes\", deny: \"No\"),\n    onDeny: { _ in },\n    onApprove: { _ in }\n)"
       },
       {
+        "title": "With a deadline and a scope choice",
+        "code": "MonarchAiToolApproval(\n    MonarchAiToolCallPart(\n        id: \"send-1\",\n        name: \"send_email\",\n        input: [\"to\": [\"alex@example.test\", \"kim@example.test\"]],\n        state: .pendingApproval,\n        approvalExpiresAt: \"2026-03-02T10:16:30.000Z\"\n    ),\n    scopes: [.once, .session, .always],\n    summary: \"Send email to 2 people\",\n    allowsApproveShortcut: true,\n    onExpire: {},\n    onDeny: { _ in },\n    onApprove: { _, _ in }\n)\n.monarchNow(Date(timeIntervalSince1970: 1_772_446_500))"
+      },
+      {
+        "title": "Several approvals, one at a time",
+        "setup": "@State private var pending = [\n    MonarchAiToolCallPart(id: \"q1\", name: \"send_email\", input: [\"to\": \"alex@example.test\"], state: .pendingApproval),\n    MonarchAiToolCallPart(id: \"q2\", name: \"create_event\", input: [\"title\": \"Launch review\"], state: .pendingApproval, risk: .low),\n    MonarchAiToolCallPart(id: \"q3\", name: \"delete_records\", input: [\"count\": 12], state: .pendingApproval, risk: .destructive),\n]",
+        "code": "MonarchAiToolApprovalQueue(\n    pending,\n    onDeny: { call, _ in pending.removeAll { $0.id == call.id } },\n    onApprove: { call, _, _ in pending.removeAll { $0.id == call.id } }\n)"
+      },
+      {
         "title": "A destructive call",
         "code": "MonarchAiToolApproval(\n    MonarchAiToolCallPart(id: \"call-2\", name: \"delete_records\", input: [\"count\": 12], state: .pendingApproval, risk: .destructive),\n    summary: \"Delete 12 records\",\n    onDeny: { _ in },\n    onApprove: { _ in }\n)"
       }
@@ -13619,10 +13724,13 @@
       "card",
       "button",
       "ai-tool-call",
-      "checkbox"
+      "checkbox",
+      "select",
+      "ai-message-branch"
     ],
     "icons": {
-      "header": "WarningGlyph"
+      "header": "WarningGlyph",
+      "expiry": "ClockGlyph"
     },
     "toneMap": {
       "RISK_TONE": {
@@ -13650,7 +13758,7 @@
     "whenNotToUse": "Not while the call waits for a decision: show an approval (MonarchAiPermissionScope or the app's approval card) instead. Not to show the result as a thing, such as a created record, which is MonarchAiToolResultCard.",
     "api": [
       "init(_ part: MonarchAiToolCallPart, summary: String? = nil, systemImage: String? = nil, toolLabels: [String: String] = [:], isExpanded: Binding<Bool>? = nil, announcesChanges: Bool = true, maxValueLength: Int = 4000, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil)",
-      "MonarchAiToolCallLabels.init(state:formatDuration:input:output:error:tool:empty:stateChanged:showMore:truncated:)"
+      "MonarchAiToolCallLabels.init(state:formatDuration:input:output:error:tool:empty:stateChanged:showMore:truncated:approvalOutcome:)"
     ],
     "options": [
       {
@@ -13744,6 +13852,10 @@
       {
         "name": "truncated",
         "description": "A value longer than maxValueLength is cut at a line end with \"Showing 4,000 of 52,113 characters\" and a Show all button."
+      },
+      {
+        "name": "approval ended",
+        "description": "A call whose approval ended without a decision (approvalOutcome on a call that no longer waits) shows a clock and \"Approval expired\", \"Approval timed out\" or \"Approval failed\" instead of a bare \"Cancelled\"."
       }
     ],
     "appearance": "A card on the subtle background with the subtle border; the tool icon uses the AI tool role, the state is a small status badge in its tone, the duration and notes are muted text and the error is the strong danger role. Every colour is a theme role, so it follows light, dark and both high-contrast themes.",
@@ -13794,7 +13906,8 @@
       "toggle": "ChevronRightGlyph",
       "tool": "WrenchGlyph",
       "state.succeeded": "CheckGlyph",
-      "copy": "CopyGlyph"
+      "copy": "CopyGlyph",
+      "state.approvalEnded": "ClockGlyph"
     }
   },
   {

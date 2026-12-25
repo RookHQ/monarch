@@ -81,6 +81,9 @@ enum MonarchAiStreamReducer {
                     merged.endedAt = call.endedAt ?? existing.endedAt
                     merged.inputText = call.inputText ?? existing.inputText
                     merged.risk = call.risk ?? existing.risk
+                    merged.approvalExpiresAt = call.approvalExpiresAt ?? existing.approvalExpiresAt
+                    merged.approvalOutcome = call.approvalOutcome ?? existing.approvalOutcome
+                    merged.approvalScope = call.approvalScope ?? existing.approvalScope
                     return merged
                 }
             } else {
