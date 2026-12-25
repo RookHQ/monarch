@@ -162,9 +162,9 @@ struct MonarchAiErrorMessageTests {
         for kind in MonarchAiErrorKind.allCases where kind != .contextOverflow {
             #expect(!MonarchAiErrorMessageTokens.order(kind).contains(.summarize))
         }
-        #expect(MonarchAiErrorMessageTokens.variant(at: 0) == .primary)
-        #expect(MonarchAiErrorMessageTokens.variant(at: 1) == .secondary)
-        #expect(MonarchAiErrorMessageTokens.variant(at: 4) == .secondary)
+        #expect(MonarchAiErrorMessageTokens.variant(at: 0) == .secondary)
+        #expect(MonarchAiErrorMessageTokens.variant(at: 1) == .ghost)
+        #expect(MonarchAiErrorMessageTokens.variant(at: 4) == .ghost)
     }
 
     @Test("The countdown rounds up and never goes below zero")

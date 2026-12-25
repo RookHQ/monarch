@@ -4,10 +4,10 @@ import SwiftUI
 
 /// Component tokens for ``MonarchInboxRow``.
 enum MonarchInboxRowTokens {
-    /// The width of the accent bar on the open conversation.
-    static let currentBarWidth: CGFloat = 3
-    /// How far the open conversation's background reaches past the row's padding, to the list edges.
-    static let currentBleed: CGFloat = 16
+    /// How far the open conversation's fill reaches past the content of the row.
+    static let currentBleed: CGFloat = MonarchTokens.Space.space2
+    /// The fill of the open conversation: neutral, as a selected row on iOS.
+    static var currentFill: MonarchColorRole { \.bgMuted }
     /// The gap between the avatar and the text.
     static let leadingSpacing: CGFloat = MonarchTokens.Space.space3
     /// The gap between the lines of the row.

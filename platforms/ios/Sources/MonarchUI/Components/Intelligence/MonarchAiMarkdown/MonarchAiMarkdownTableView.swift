@@ -19,23 +19,10 @@ struct MonarchAiMarkdownTableView: View {
         let rows = [table.header] + table.rows
         let columns = table.alignments.count
         let shape = RoundedRectangle(cornerRadius: Tokens.tableRadius, style: .continuous)
-        ScrollView(.horizontal) {
-            Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-                ForEach(rows.indices, id: \.self) { row in
-                    GridRow {
-                        ForEach(0..<columns, id: \.self) { column in
-                            cell(column < rows[row].count ? rows[row][column] : [], row: row, column: column)
-                        }
-                    }
-                    if row < rows.count - 1 {
-                        Rectangle()
-                            .fill(theme.colors[role: Tokens.Role.tableBorder])
-                            .frame(height: Tokens.borderWidth)
-                            .gridCellUnsizedAxes(.horizontal)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
+        // A table that fits fills the width, so its header reaches the border; a wider one scrolls.
+        ViewThatFits(in: .horizontal) {
+            grid(rows, columns: columns).fixedSize(horizontal: false, vertical: true)
+            ScrollView(.horizontal) { grid(rows, columns: columns) }
         }
         .clipShape(shape)
         .overlay {
@@ -45,6 +32,25 @@ struct MonarchAiMarkdownTableView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(context.labels.table)
         .accessibilityValue(context.labels.tableSize(rows.count, columns))
+    }
+
+    private func grid(_ rows: [[[MonarchAiMarkdownInline]]], columns: Int) -> some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+            ForEach(rows.indices, id: \.self) { row in
+                GridRow {
+                    ForEach(0..<columns, id: \.self) { column in
+                        cell(column < rows[row].count ? rows[row][column] : [], row: row, column: column)
+                    }
+                }
+                if row < rows.count - 1 {
+                    Rectangle()
+                        .fill(theme.colors[role: Tokens.Role.tableBorder])
+                        .frame(height: Tokens.borderWidth)
+                        .gridCellUnsizedAxes(.horizontal)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
     }
 
     private func cell(_ content: [MonarchAiMarkdownInline], row: Int, column: Int) -> some View {

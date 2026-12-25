@@ -28,6 +28,7 @@ public struct MonarchStatusBadge: View {
     private let size: MonarchStatusBadgeSize
 
     @Environment(\.monarchStatusRegistry) private var installed
+    @Environment(\.monarchCalmStatus) private var isCalm
 
     /// A badge for a status key.
     ///
@@ -122,7 +123,7 @@ public struct MonarchStatusBadge: View {
             content
                 .padding(.horizontal, MonarchStatusBadgeTokens.horizontalPadding(size))
                 .padding(.vertical, MonarchStatusBadgeTokens.verticalPadding)
-                .monarchSurface(appearance, in: Capsule())
+                .monarchSurface(isCalm && variant == .subtle ? appearance.calm : appearance, in: Capsule())
         } else {
             // The dot variant with an icon the app chose: the icon and the
             // text take the tone's strong colour, with no surface.

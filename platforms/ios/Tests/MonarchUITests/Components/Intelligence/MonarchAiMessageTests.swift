@@ -446,6 +446,23 @@ struct MonarchAiMessageTests {
         )
     }
 
+    @Test("A citation joins the last text before it, even with other parts between")
+    func citedText() {
+        let parts: [MonarchAiPart] = [
+            .text(MonarchAiTextPart(text: "Two weeks.")),
+            .source(MonarchAiSourcePart(id: "s1", title: "Policy", kind: .file)),
+            .citation(MonarchAiCitationPart(id: "c1", sourceId: "s1")),
+            .text(MonarchAiTextPart(text: "Paid in full.")),
+            .toolCall(MonarchAiToolCallPart(id: "t1", name: "read_file", state: .succeeded)),
+            .citation(MonarchAiCitationPart(id: "c2", sourceId: "s1")),
+            .citation(MonarchAiCitationPart(id: "c3", sourceId: "s1")),
+        ]
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false)
+                == [.part(0), .citations([2]), .sources, .part(3), .citations([5, 6]), .part(4)]
+        )
+    }
+
     @Test("A question part is drawn where it stands")
     func questionBlock() {
         let parts: [MonarchAiPart] = [

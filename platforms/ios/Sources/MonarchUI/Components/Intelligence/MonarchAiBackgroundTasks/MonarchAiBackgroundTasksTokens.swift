@@ -37,8 +37,6 @@ enum MonarchAiBackgroundTasksTokens {
     static let emptySymbol = "tray"
     /// The tone of the "needs you" count.
     static let needsInputTone: MonarchTone = .warning
-    /// The tone of the running count: accent, as on the web.
-    static let runningTone: MonarchTone = .accent
 
     /// The colour of a task's title.
     static var title: MonarchColorRole { \.textDefault }
@@ -61,7 +59,7 @@ enum MonarchAiBackgroundTasksTokens {
     static func symbolColor(_ status: MonarchAiBackgroundTaskStatus) -> MonarchColorRole {
         switch status {
         case .queued, .cancelled: \.textMuted
-        case .running: MonarchTonePalette.palette(for: runningTone).strong
+        case .running: \.aiStrong
         case .needsInput: \.warningStrong
         case .succeeded: \.successStrong
         case .failed: \.dangerStrong

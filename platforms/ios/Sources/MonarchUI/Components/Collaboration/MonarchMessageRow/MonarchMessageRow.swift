@@ -157,11 +157,6 @@ public struct MonarchMessageRow<Content: View, Actions: View>: View {
                 Rectangle().fill(theme.colors[role: role])
             }
         }
-        .overlay(alignment: .leading) {
-            if let role = Tokens.leadingBar(variant) {
-                Rectangle().fill(theme.colors[role: role]).frame(width: Tokens.barWidth)
-            }
-        }
         .monarchAnimation(.fast, value: isHighlighted)
         .onChange(of: status) { _, new in
             if new == .failed {

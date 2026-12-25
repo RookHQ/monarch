@@ -281,10 +281,11 @@ struct MonarchAiToolCallTests {
         #expect(MonarchAiToolCallStrings.toolLine("Tool", "send_email") == "Tool: send_email")
     }
 
-    @Test("The card uses the subtle fill and the AI tool role")
+    @Test("A chip has the subtle fill, the details a border, and the icon the AI tool role")
     func colours() {
         #expect(MonarchAiToolCallTokens.fill == \MonarchColorTokens.bgSubtle)
         #expect(MonarchAiToolCallTokens.border == \MonarchColorTokens.borderSubtle)
+        #expect(MonarchAiToolCallTokens.detailsBorder == \MonarchColorTokens.borderDefault)
         #expect(MonarchAiToolCallTokens.toolIcon == \MonarchColorTokens.aiTool)
         #expect(MonarchAiToolCallTokens.errorText == \MonarchColorTokens.dangerStrong)
     }

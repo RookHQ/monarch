@@ -158,6 +158,7 @@ import SwiftUI
             actionTitle: openSettings == nil ? nil : (labels.openSettings ?? MonarchAiVoiceInputStrings.openSettings),
             action: openSettings
         )
+        .monarchCalmStatus()
     }
 
     private func start() {

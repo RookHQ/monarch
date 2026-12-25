@@ -32,6 +32,7 @@ public struct MonarchInlineNotice: View {
     private let onDismiss: (@MainActor () -> Void)?
 
     @Environment(\.monarchTheme) private var theme
+    @Environment(\.monarchCalmStatus) private var isCalm
 
     /// An inline notice.
     ///
@@ -72,7 +73,7 @@ public struct MonarchInlineNotice: View {
 
     /// The content of the view.
     public var body: some View {
-        let appearance = MonarchInlineNoticeTokens.appearance(tone: tone, variant: variant)
+        let appearance = MonarchInlineNoticeTokens.appearance(tone: tone, variant: variant, isCalm: isCalm)
         let hasSurface = appearance.background != nil
         HStack(alignment: .center, spacing: MonarchInlineNoticeTokens.actionSpacing) {
             ViewThatFits(in: .horizontal) {

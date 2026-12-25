@@ -28,6 +28,7 @@ public struct MonarchInlineErrorRetry: View {
     private let onRetry: @MainActor () -> Void
 
     @Environment(\.monarchTheme) private var theme
+    @Environment(\.monarchCalmStatus) private var isCalm
 
     /// An inline error row.
     ///
@@ -67,7 +68,7 @@ public struct MonarchInlineErrorRetry: View {
 
     /// The content of the view.
     public var body: some View {
-        let appearance = MonarchInlineErrorRetryTokens.appearance(tone: tone, variant: variant)
+        let appearance = MonarchInlineErrorRetryTokens.appearance(tone: tone, variant: variant, isCalm: isCalm)
         let hasSurface = appearance.background != nil
         ViewThatFits(in: .horizontal) {
             HStack(spacing: MonarchInlineErrorRetryTokens.actionSpacing) {

@@ -193,9 +193,9 @@ struct MonarchAiTraceViewTests {
     func barFill() {
         #expect(MonarchAiTraceViewTokens.barFill(spans[2]) == \MonarchColorTokens.dangerSolid)
         #expect(MonarchAiTraceViewTokens.barFill(spans[5]) == \MonarchColorTokens.aiThinking)
-        #expect(MonarchAiTraceViewTokens.barFill(spans[1]) == \MonarchColorTokens.aiSolid)
-        #expect(MonarchAiTraceViewTokens.barFill(spans[4]) == \MonarchColorTokens.aiTool)
-        #expect(MonarchAiTraceViewTokens.selectedFill == \MonarchColorTokens.bgSubtle)
+        #expect(MonarchAiTraceViewTokens.barFill(spans[1]) == \MonarchColorTokens.textSubtle)
+        #expect(MonarchAiTraceViewTokens.barFill(spans[4]) == \MonarchColorTokens.borderStrong)
+        #expect(MonarchAiTraceViewTokens.selectedFill == \MonarchColorTokens.bgMuted)
         #expect(
             MonarchAiTraceViewTokens.chevronRotation(isExpanded: true, layoutDirection: .rightToLeft) == .degrees(-90)
         )

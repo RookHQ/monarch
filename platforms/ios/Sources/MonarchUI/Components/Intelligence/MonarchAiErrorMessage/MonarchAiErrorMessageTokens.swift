@@ -61,7 +61,7 @@ enum MonarchAiErrorMessageTokens {
         }
     }
 
-    /// The order of the actions for a kind. The first one offered is the primary button.
+    /// The order of the actions for a kind. The first one offered leads.
     static func order(_ kind: MonarchAiErrorKind) -> [Action] {
         switch kind {
         case .rateLimit: [.retry, .switchModel, .editPrompt, .newConversation]
@@ -77,9 +77,9 @@ enum MonarchAiErrorMessageTokens {
         order(kind).filter { handled.contains($0) }
     }
 
-    /// The variant of the action at a position.
+    /// The variant of the action at a position: the first is a secondary button, the rest are ghost.
     static func variant(at index: Int) -> MonarchButtonVariant {
-        index == 0 ? .primary : .secondary
+        index == 0 ? .secondary : .ghost
     }
 
     /// The whole seconds of a retry delay, rounded up. Zero when there is none.

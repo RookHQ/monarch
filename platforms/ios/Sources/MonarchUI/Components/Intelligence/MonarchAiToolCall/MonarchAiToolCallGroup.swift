@@ -81,7 +81,6 @@ public struct MonarchAiToolCallGroup: View {
 
     /// The content of the view.
     public var body: some View {
-        let shape = MonarchShapes.container
         DisclosureGroup(isExpanded: isExpanded) {
             VStack(alignment: .leading, spacing: Tokens.spacing) {
                 ForEach(parts) { part in
@@ -103,10 +102,7 @@ public struct MonarchAiToolCallGroup: View {
             header
         }
         .disclosureGroupStyle(.monarch)
-        .padding(Tokens.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(theme.colors[role: Tokens.fill]))
-        .overlay(shape.strokeBorder(theme.colors[role: Tokens.border], lineWidth: Tokens.borderWidth))
         .accessibilityElement(children: .contain)
         .onChange(of: state) { old, new in
             // Say the outcome once, when the last step ends. Never the steps one by one.

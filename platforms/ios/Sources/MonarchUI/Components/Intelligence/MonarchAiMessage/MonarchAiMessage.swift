@@ -342,6 +342,7 @@ import SwiftUI
         let name = Tokens.name(agent: resolvedAgent, labels: labels)
         return HStack(alignment: .center, spacing: Tokens.rowSpacing) {
             MonarchAiAgentAvatar(resolvedAgent ?? MonarchAiAgentRef(name: name), size: .sm, isDecorative: true)
+                .withoutBadge()
             MonarchFlowLayout(spacing: Tokens.rowSpacing, rowSpacing: 0, alignment: .firstTextBaseline) {
                 Text(name)
                     .monarchTextStyle(.bodyStrong)
@@ -489,8 +490,8 @@ import SwiftUI
         }
     }
 
-    /// A tool call in the compact variant, as the web writes it: one quiet row with the state mark, the tool's own
-    /// name in code type, the state and the time it took. The rich variant draws the full MonarchAiToolCall card.
+    /// A tool call in the compact variant, as the web writes it: one quiet line with the state mark, the tool's own
+    /// name, the state and the time it took. The rich variant draws the full MonarchAiToolCall.
     private func toolRow(_ call: MonarchAiToolCallPart) -> some View {
         let look = MonarchAiToolCallTokens.stateLook(call)
         let stateName = MonarchAiToolCallTokens.stateName(call, labels: labels.toolCall)
@@ -504,7 +505,7 @@ import SwiftUI
                 .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
                 .accessibilityHidden(true)
             Text(call.name)
-                .monarchTextStyle(.codeSmall)
+                .monarchTextStyle(.label)
                 .foregroundStyle(theme.colors.textDefault)
             Text(stateName)
                 .monarchTextStyle(.caption)
@@ -521,16 +522,7 @@ import SwiftUI
                     .foregroundStyle(theme.colors.dangerStrong)
             }
         }
-        .padding(.horizontal, theme.spacing.space2)
-        .padding(.vertical, theme.spacing.space1)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MonarchShapes.control.fill(theme.colors.bgSubtle))
-        .overlay(
-            MonarchShapes.control.strokeBorder(
-                theme.colors.borderSubtle,
-                lineWidth: MonarchAiToolCallTokens.borderWidth
-            )
-        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             MonarchAiToolCallTokens.rowLabel(title: call.name, state: stateName, duration: duration)

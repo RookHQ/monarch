@@ -69,7 +69,7 @@ struct MonarchAiTraceViewRow: View {
             }
             .padding(.vertical, Tokens.rowPadding)
             .frame(minHeight: MonarchAccessibility.minimumHitTarget)
-            .background(isSelected ? theme.colors[role: Tokens.selectedFill] : .clear)
+            .background(MonarchShapes.control.fill(isSelected ? theme.colors[role: Tokens.selectedFill] : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -112,23 +112,19 @@ private struct MonarchTableOfContentsEntry: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        let colors = MonarchTableOfContentsTokens.colors(isCurrent: isCurrent, isEnabled: isEnabled)
-        HStack(spacing: MonarchTableOfContentsTokens.markerSpacing) {
-            Rectangle()
-                .fill(theme.colors[role: colors.marker])
-                .frame(width: MonarchTableOfContentsTokens.markerWidth)
-            Text(title)
-                .monarchTextStyle(MonarchTableOfContentsTokens.textStyle)
-                .fontWeight(isCurrent ? MonarchTableOfContentsTokens.emphasisWeight : nil)
-                .foregroundStyle(theme.colors[role: colors.text])
-                .multilineTextAlignment(.leading)
-                .padding(.leading, CGFloat(depth) * MonarchTableOfContentsTokens.indent)
-                .padding(.vertical, MonarchTableOfContentsTokens.verticalPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .monarchMinimumHitTarget()
-        .contentShape(Rectangle())
+        Text(title)
+            .monarchTextStyle(MonarchTableOfContentsTokens.textStyle)
+            .fontWeight(isCurrent ? MonarchTableOfContentsTokens.emphasisWeight : nil)
+            .foregroundStyle(
+                theme.colors[role: MonarchTableOfContentsTokens.textRole(isCurrent: isCurrent, isEnabled: isEnabled)]
+            )
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, CGFloat(depth) * MonarchTableOfContentsTokens.indent)
+            .padding(.vertical, MonarchTableOfContentsTokens.verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .monarchMinimumHitTarget()
+            .contentShape(Rectangle())
     }
 }
 

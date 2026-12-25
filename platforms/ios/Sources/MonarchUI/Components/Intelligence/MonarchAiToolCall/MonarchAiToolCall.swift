@@ -1,3 +1,4 @@
+import MonarchTokens
 import SwiftUI
 
 /// One tool call of an assistant turn as a card that opens: what the
@@ -205,11 +206,19 @@ public struct MonarchAiToolCall: View {
         .accessibilityLabel(spokenLabel)
     }
 
+    /// The call as a quiet line that opens to its details in a bordered box.
     private var card: some View {
-        let shape = MonarchShapes.container
-        return VStack(alignment: .leading, spacing: MonarchAiToolCallTokens.spacing) {
+        VStack(alignment: .leading, spacing: MonarchAiToolCallTokens.spacing) {
             DisclosureGroup(isExpanded: isExpanded) {
                 details
+                    .padding(MonarchAiToolCallTokens.padding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(
+                        MonarchShapes.container.strokeBorder(
+                            theme.colors[role: MonarchAiToolCallTokens.detailsBorder],
+                            lineWidth: MonarchAiToolCallTokens.borderWidth
+                        )
+                    )
             } label: {
                 header
             }
@@ -218,15 +227,7 @@ public struct MonarchAiToolCall: View {
                 errorLine(error)
             }
         }
-        .padding(MonarchAiToolCallTokens.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(theme.colors[role: MonarchAiToolCallTokens.fill]))
-        .overlay(
-            shape.strokeBorder(
-                theme.colors[role: MonarchAiToolCallTokens.border],
-                lineWidth: MonarchAiToolCallTokens.borderWidth
-            )
-        )
         .accessibilityElement(children: .contain)
     }
 
@@ -242,10 +243,13 @@ public struct MonarchAiToolCall: View {
                     .monarchTextStyle(.label)
                     .foregroundStyle(theme.colors.textDefault)
                 lines
-                MonarchStatusBadge(
-                    MonarchStatusDefinition(stateName, tone: look.tone, systemImage: look.symbol),
-                    size: .sm
-                )
+                HStack(spacing: MonarchTokens.Space.space1) {
+                    MonarchIcon(systemName: look.symbol, size: .sm)
+                        .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
+                    Text(stateName)
+                        .monarchTextStyle(.caption)
+                        .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
+                }
                 if let duration {
                     Text(duration)
                         .monarchTextStyle(.caption)

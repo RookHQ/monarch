@@ -26,8 +26,8 @@ import SwiftUI
 /// Accessibility: the outline is a container named by its title ("On this
 /// page"), which has the header trait. Each heading is a button with a
 /// 44-point touch target; the current one has the selected trait and the
-/// value "Current section", and is drawn in a stronger weight with an accent
-/// bar, so it is not shown by colour alone. The indent of nested headings
+/// value "Current section", and is drawn in a stronger weight, so it is not
+/// shown by colour alone. The indent of nested headings
 /// scales with Dynamic Type and follows the layout direction.
 public struct MonarchPageOutline: View {
     private let headings: [MonarchPageOutlineHeading]
@@ -94,13 +94,6 @@ public struct MonarchPageOutline: View {
                         row(heading, depth: depth)
                     }
                 }
-                .overlay(alignment: .leading) {
-                    // One rail down the whole list, as on the web; the current row draws its own bar over it.
-                    Rectangle()
-                        .fill(theme.colors[role: MonarchPageOutlineTokens.barRole(isCurrent: false)])
-                        .frame(width: MonarchPageOutlineTokens.railWidth)
-                        .accessibilityHidden(true)
-                }
             }
             if let stats {
                 Text(labels.stats?(stats) ?? MonarchPageOutlineStrings.stats(stats, locale: locale))
@@ -118,28 +111,21 @@ public struct MonarchPageOutline: View {
         return Button {
             onNavigate(heading)
         } label: {
-            HStack(spacing: MonarchPageOutlineTokens.barSpacing) {
-                Rectangle()
-                    .fill(isCurrent ? theme.colors[role: MonarchPageOutlineTokens.barRole(isCurrent: true)] : .clear)
-                    .frame(width: MonarchPageOutlineTokens.barWidth)
-                Text(heading.text)
-                    .monarchTextStyle(
-                        MonarchPageOutlineTokens.textStyle(isCurrent: isCurrent),
-                        weight: isCurrent ? .medium : .regular
-                    )
-                    .foregroundStyle(
-                        theme.colors[
-                            role: MonarchPageOutlineTokens.textRole(isCurrent: isCurrent, isEnabled: isEnabled)
-                        ]
-                    )
-                    .multilineTextAlignment(.leading)
-                    .padding(.vertical, MonarchPageOutlineTokens.rowPadding)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, MonarchPageOutlineTokens.railInset + indent * CGFloat(depth))
-            .frame(minHeight: MonarchAccessibility.minimumHitTarget)
-            .contentShape(Rectangle())
+            Text(heading.text)
+                .monarchTextStyle(
+                    MonarchPageOutlineTokens.textStyle(isCurrent: isCurrent),
+                    weight: isCurrent ? .semibold : .regular
+                )
+                .foregroundStyle(
+                    theme.colors[role: MonarchPageOutlineTokens.textRole(isCurrent: isCurrent, isEnabled: isEnabled)]
+                )
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, MonarchPageOutlineTokens.rowPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, indent * CGFloat(depth))
+                .frame(minHeight: MonarchAccessibility.minimumHitTarget)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(heading.text)

@@ -144,7 +144,6 @@ public struct MonarchAiDraftQueue: View {
                 actions(draft)
             }
         }
-        .monarchLeadingEdge(draft.status == .draft || draft.status == .regenerating ? \.aiBorder : nil)
     }
 
     private func heading(_ draft: MonarchAiDraft) -> some View {
@@ -158,6 +157,7 @@ public struct MonarchAiDraftQueue: View {
 
     private func badge(_ status: MonarchAiDraftStatus) -> some View {
         MonarchBadge(labels.status(status), tone: Tokens.tone(status), systemImage: Tokens.symbol(status))
+            .monarchCalmStatus()
     }
 
     private func contextBlock(_ context: String) -> some View {

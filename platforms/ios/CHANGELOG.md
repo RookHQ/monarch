@@ -8,6 +8,47 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+### Added
+
+- `MonarchAiQuestion`: the assistant asks the person (one choice, several, or free text). The conversation gains a
+  question part, `answerQuestion` and `skipQuestion`.
+- `MonarchAiActivityTrace`: reasoning, steps, searches and edits of one answer in a single disclosure.
+  `MonarchAiMessage` can show a reply this way.
+- `MonarchAiToolCallGroup`, `MonarchAiFileEditChip` and a one-line chip variant of `MonarchAiToolCall`.
+  `MonarchAiMessage` folds three or more tool calls in a row into a group.
+- `MonarchAiToolApproval`: an expiry countdown, timed-out and failed outcomes, a scope choice, and options to hide the
+  arguments, the reason and the risk. `MonarchAiToolApprovalQueue` shows several waiting calls one at a time.
+- `MonarchAiPlan` runs in place: run state, step times and detail, a gate per step, Pause, Resume and Stop.
+- `MonarchAiStreamingText`: an optional steady reveal of text that arrives in bursts, with an optional fade.
+- `MonarchAiErrorMessage` can show the service's own message as the description.
+
+### Changed
+
+- The AI components are neutral ink instead of violet, with no gradients. The `ai` colour roles have new values, so apps
+  that use them change too.
+- No component has a coloured bar on its edge any more. The open conversation in `MonarchInboxRow` and
+  `MonarchAiConversationList` and the chosen row in the AI trees and logs have a neutral rounded fill, and the current
+  entry in `MonarchPageOutline` and `MonarchTableOfContents` a heavier weight. Toasts, callouts, event chips, message
+  rows, approval and draft cards lost their stripe. Quotes in `MonarchCommentThread`, `MonarchMessageComposer`,
+  `MonarchAiCitation`, `MonarchAiClaimSources` and `MonarchAiSourcePreview` are muted text on a quiet fill.
+- The lines between steps in `MonarchApprovalTimeline`, `MonarchDomainProgress` and `MonarchEscalationPolicyEditor` are
+  neutral hairlines.
+- Status in AI components is a coloured icon and words on a neutral surface, not a tinted box. AI labels have no border;
+  only "Edited after AI" keeps its dashed one.
+- `MonarchAiErrorMessage` is a neutral card: the first action is a secondary button and the others are ghost buttons.
+- `MonarchAiMessage` shows a citation with the last text before it, even with a tool call or sources between them, and
+  draws the agent's picture without the bot badge.
+- `MonarchAiToolCall` is a quiet line that opens to its details in a bordered box.
+- `MonarchAiEditProposal` separates its changes with a hairline instead of nested cards. Added text in it, in
+  `MonarchAiInlineDiff` and in `MonarchDiffViewer` is no longer underlined; removed text is still struck through.
+- The running count of `MonarchAiBackgroundTasksButton` is a neutral badge. The tasks in the `MonarchAiBackgroundTasks` card and the
+  steps in `MonarchAiPlan` have no box of their own.
+- Badges on the chosen row of `MonarchAiModelPicker` and the chosen card of `MonarchAiAgentPicker` stay visible, and
+  every model name starts at the same edge.
+- A table in `MonarchAiMarkdown` that fits fills the width, so its header reaches the border. New words in a diff no
+  longer touch the removed ones. The glyph of `MonarchAiMemoryChip` and the checkboxes of `MonarchAiMemoryPanel` line
+  up with their text.
+
 ## 0.14.13 - 2026-12-23
 
 ### Fixed

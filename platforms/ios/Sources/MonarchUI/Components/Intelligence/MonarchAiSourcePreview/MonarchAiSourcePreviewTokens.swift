@@ -13,18 +13,16 @@ enum MonarchAiSourcePreviewTokens {
     static let glyphSpacing: CGFloat = MonarchTokens.Space.space1_5
     /// Padding around the content.
     static let padding: CGFloat = MonarchTokens.Space.space4
-    /// The width of the bar before the quote block.
-    static let quoteBarWidth: CGFloat = MonarchTokens.Space.space0_5
-    /// The gap between the bar and the quote.
-    static let quoteBarSpacing: CGFloat = MonarchTokens.Space.space3
+    /// Padding inside the quote block.
+    static let quotePadding: CGFloat = MonarchTokens.Space.space3
 
     /// The fill of the highlighted passage.
     static var markBackground: MonarchColorRole { \.aiSubtle }
     /// The underline of the highlighted passage, so it does not depend on the fill alone.
     static var markUnderline: MonarchColorRole { \.aiCitation }
-    /// The bar before the quote block.
-    static var quoteBar: MonarchColorRole { \.aiBorder }
-    /// The colour of the meta line and the quote caption.
+    /// The fill of the quote block.
+    static var quoteBackground: MonarchColorRole { \.bgSubtle }
+    /// The colour of the meta line and the quote.
     static var supportingColor: MonarchColorRole { \.textMuted }
     /// The fill of the sheet.
     static var background: MonarchColorRole { \.bgSurface }

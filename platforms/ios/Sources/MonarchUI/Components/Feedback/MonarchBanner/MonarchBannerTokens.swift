@@ -26,13 +26,14 @@ enum MonarchBannerTokens {
     }
 
     /// The roles for a tone, from the shared tone palette. The neutral banner
-    /// sits on the subtle background, one step lighter than a neutral badge.
-    static func appearance(tone: MonarchTone) -> Appearance {
+    /// sits on the subtle background, one step lighter than a neutral badge;
+    /// calm (inside an AI component) keeps the coloured icon on the neutral surface.
+    static func appearance(tone: MonarchTone, isCalm: Bool = false) -> Appearance {
         let palette = MonarchTonePalette.palette(for: tone)
         return Appearance(
-            background: tone == .neutral ? \.bgSubtle : palette.subtle,
+            background: tone == .neutral || isCalm ? \.bgSubtle : palette.subtle,
             icon: palette.strong,
-            border: palette.border
+            border: isCalm ? \.borderSubtle : palette.border
         )
     }
 

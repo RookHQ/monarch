@@ -1,3 +1,4 @@
+import MonarchTokens
 import SwiftUI
 
 /// The approval card for a tool call the assistant wants to run, such as
@@ -288,6 +289,7 @@ import SwiftUI
                     .foregroundStyle(theme.colors.textDefault)
                 if let riskName {
                     MonarchBadge(riskName, tone: Tokens.tone(risk))
+                        .monarchCalmStatus()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -320,11 +322,14 @@ import SwiftUI
     private func consequenceLine(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.tightSpacing) {
             MonarchIcon(systemName: Tokens.warningSymbol, size: .sm)
+                .foregroundStyle(theme.colors[role: Tokens.accent(risk)])
             Text(text)
-                .monarchTextStyle(.body)
+                .monarchTextStyle(.body, weight: .medium)
+                .foregroundStyle(theme.colors.textDefault)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(theme.colors[role: Tokens.accent(risk)])
+        .padding(MonarchTokens.Space.space3)
+        .background(MonarchShapes.control.fill(theme.colors.bgSubtle))
         .accessibilityElement(children: .combine)
     }
 

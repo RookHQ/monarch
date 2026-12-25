@@ -18,16 +18,12 @@ enum MonarchAiSubagentTreeTokens {
     static let rowPadding: CGFloat = MonarchTokens.Space.space2
     /// Padding inside the action bar.
     static let barPadding: CGFloat = MonarchTokens.Space.space3
-    /// The width of the bar that marks the selected row.
-    static let selectionBarWidth: CGFloat = MonarchTokens.Space.space1
     /// The chevron of an agent with sub-agents.
     static let chevronSymbol = "chevron.forward"
     /// The turn of an open chevron, a quarter turn.
     static let openRotation: Double = 90
     /// The fill of the selected row.
-    static var selectedFill: MonarchColorRole { \.bgSubtle }
-    /// The bar that marks the selected row, so selection is not colour alone.
-    static var selectionBar: MonarchColorRole { \.textDefault }
+    static var selectedFill: MonarchColorRole { \.bgMuted }
     /// The fill of the action bar.
     static var barFill: MonarchColorRole { \.bgSubtle }
 

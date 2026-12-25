@@ -50,13 +50,11 @@ struct MonarchAiModelPickerList: View {
             onChoose(model)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.rowSpacing) {
-                Group {
-                    if isSelected {
-                        MonarchIcon(systemName: Tokens.checkSymbol, size: .sm)
-                            .foregroundStyle(theme.colors.aiStrong)
-                    }
-                }
-                .frame(width: Tokens.checkWidth)
+                // Always laid out, so every name starts at the same edge.
+                MonarchIcon(systemName: Tokens.checkSymbol, size: .sm)
+                    .foregroundStyle(theme.colors.aiStrong)
+                    .opacity(isSelected ? 1 : 0)
+                    .frame(width: Tokens.checkWidth)
                 VStack(alignment: .leading, spacing: Tokens.lineSpacing) {
                     MonarchFlowLayout(spacing: Tokens.badgeSpacing) {
                         Text(model.name)
@@ -68,6 +66,7 @@ struct MonarchAiModelPickerList: View {
                                 tone: model.isKeyConfigured ? .success : .warning,
                                 systemImage: model.isKeyConfigured ? Tokens.keySymbol : Tokens.lockSymbol
                             )
+                            .monarchCalmStatus()
                         }
                     }
                     if let description = model.description, !description.isEmpty {
@@ -90,6 +89,7 @@ struct MonarchAiModelPickerList: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .environment(\.monarchOnNeutralFill, isSelected)
             .monarchMinimumHitTarget()
             .contentShape(Rectangle())
         }

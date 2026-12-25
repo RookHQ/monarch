@@ -154,12 +154,6 @@ public struct MonarchAiReasoning: View {
             // Model text takes its own direction: a right-to-left thought starts at the right.
             .monarchTextDirection(of: part.text)
             .padding(.leading, MonarchAiReasoningTokens.bodyInset)
-            .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(theme.colors[role: MonarchAiReasoningTokens.rule])
-                    .frame(width: MonarchAiReasoningTokens.ruleWidth)
-                    .accessibilityHidden(true)
-            }
     }
 
     private func update(isStreaming streaming: Bool, now: Date) {

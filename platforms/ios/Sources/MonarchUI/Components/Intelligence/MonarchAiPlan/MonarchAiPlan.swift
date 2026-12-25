@@ -376,11 +376,7 @@ import SwiftUI
                 actions
             }
         }
-        .padding(.horizontal, MonarchTokens.Space.space2)
         .padding(.vertical, MonarchTokens.Space.space1)
-        .overlay(
-            MonarchShapes.control.strokeBorder(theme.colors.borderSubtle, lineWidth: MonarchShapes.borderWidth)
-        )
         .background(
             MonarchShapes.control.fill(
                 dropTargetID == step.id ? theme.colors[role: MonarchAiPlanTokens.dropTarget] : .clear

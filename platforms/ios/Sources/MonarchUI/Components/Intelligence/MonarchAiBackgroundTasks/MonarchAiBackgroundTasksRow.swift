@@ -87,9 +87,8 @@ struct MonarchAiBackgroundTasksRow: View {
                 }
             }
         }
-        .padding(.vertical, isCard ? MonarchTokens.Space.space3 : MonarchAiBackgroundTasksTokens.rowPadding)
-        .padding(.horizontal, isCard ? MonarchTokens.Space.space3 : 0)
-        .modifier(CardChrome(isCard: isCard, status: task.status))
+        .padding(.vertical, isCard ? MonarchTokens.Space.space2 : MonarchAiBackgroundTasksTokens.rowPadding)
+        .frame(maxWidth: isCard ? .infinity : nil, alignment: .leading)
         .swipeActions(edge: .trailing) {
             if actions.contains(.dismiss) {
                 Button(MonarchAiBackgroundTasksTokens.actionTitle(.dismiss, labels: labels), role: .destructive) {
@@ -136,32 +135,6 @@ struct MonarchAiBackgroundTasksRow: View {
         case .respond: .primary
         case .retry, .open: .secondary
         case .cancel, .dismiss: .ghost
-        }
-    }
-}
-
-/// The bordered card of a task in the inline tray, with the accent strip on its leading edge.
-private struct CardChrome: ViewModifier {
-    let isCard: Bool
-    let status: MonarchAiBackgroundTaskStatus
-    @Environment(\.monarchTheme) private var theme
-
-    func body(content: Content) -> some View {
-        if isCard {
-            let strip: Color =
-                switch status {
-                case .needsInput: theme.colors.warningStrong.opacity(0.3)
-                case .running: theme.colors.aiStrong.opacity(0.3)
-                default: theme.colors.borderDefault
-                }
-            let shape = RoundedRectangle(cornerRadius: MonarchTokens.Radius.md)
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(alignment: .leading) { Rectangle().fill(strip).frame(width: 3) }
-                .clipShape(shape)
-                .overlay(shape.stroke(theme.colors.borderDefault, lineWidth: 1))
-        } else {
-            content
         }
     }
 }

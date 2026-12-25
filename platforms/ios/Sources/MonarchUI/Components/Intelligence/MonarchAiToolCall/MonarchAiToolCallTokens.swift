@@ -4,13 +4,13 @@ import SwiftUI
 
 /// Component tokens and pure logic of ``MonarchAiToolCall``.
 enum MonarchAiToolCallTokens {
-    /// Padding inside the card.
+    /// Padding inside the box of the details.
     static let padding: CGFloat = MonarchTokens.Space.space3
-    /// The gap between the parts of the card and of the details.
+    /// The gap between the parts of the call and of the details.
     static let spacing: CGFloat = MonarchTokens.Space.space2
     /// The gap between the icon, the title and the state.
     static let headerSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The width of the card's border.
+    /// The width of a border.
     static let borderWidth: CGFloat = MonarchTokens.Space.px
     /// The default tool symbol.
     static let toolSymbol = "wrench"
@@ -28,10 +28,12 @@ enum MonarchAiToolCallTokens {
     static var removedText: MonarchColorRole { \.dangerStrong }
     /// The symbol before the error line.
     static let errorSymbol = "exclamationmark.octagon"
-    /// The card fill.
+    /// The fill of a chip.
     static var fill: MonarchColorRole { \.bgSubtle }
-    /// The card border.
+    /// The border of a chip.
     static var border: MonarchColorRole { \.borderSubtle }
+    /// The border of the box of the details.
+    static var detailsBorder: MonarchColorRole { \.borderDefault }
     /// The tool icon.
     static var toolIcon: MonarchColorRole { \.aiTool }
     /// The error text and icon.

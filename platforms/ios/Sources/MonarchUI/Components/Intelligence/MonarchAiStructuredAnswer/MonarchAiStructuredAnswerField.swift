@@ -92,6 +92,7 @@ struct MonarchAiStructuredAnswerField: View {
                 MonarchFlowLayout(spacing: Tokens.itemSpacing) {
                     ForEach(Array(Tokens.items(value).enumerated()), id: \.offset) { _, item in
                         MonarchBadge(item, tone: Tokens.tone(item, field: field))
+                            .monarchCalmStatus()
                     }
                 }
             case .text, .markdown:

@@ -43,7 +43,7 @@ enum MonarchAiMessageTokens {
     enum Block: Hashable {
         /// The part at this index, drawn by its component.
         case part(Int)
-        /// Consecutive citations, by part index, drawn as one row of markers.
+        /// Citations of one text, by part index, drawn as one row of markers under it.
         case citations([Int])
         /// The list of every source, where the first source part stands.
         case sources
@@ -57,8 +57,9 @@ enum MonarchAiMessageTokens {
     }
 
     /// The blocks of a message: every part in order, with the sources as one
-    /// list where the first source stands, consecutive citations of known
-    /// sources as one row, empty finished text left out, artifacts only when
+    /// list where the first source stands, the citations of known sources as
+    /// one row right after the last text before them, even with other parts
+    /// between, empty finished text left out, artifacts only when
     /// they can be opened, and generative UI and edit proposals only when
     /// the app draws them. With `queuesApprovals`, two or more tool calls
     /// that wait for approval form one queue where the first one stands.
@@ -88,6 +89,8 @@ enum MonarchAiMessageTokens {
         )
         var blocks: [Block] = []
         var sourcesShown = false
+        // The last text drawn: the citations after it belong to it.
+        var citedText: Int?
         for (index, part) in parts.enumerated() {
             if traced.contains(index) {
                 if traced.first == index { blocks.append(.activity(traced)) }
@@ -95,7 +98,10 @@ enum MonarchAiMessageTokens {
             }
             switch part {
             case .text(let text):
-                if !text.text.isEmpty || text.state == .streaming { blocks.append(.part(index)) }
+                if !text.text.isEmpty || text.state == .streaming {
+                    blocks.append(.part(index))
+                    citedText = index
+                }
             case .source:
                 if !sourcesShown {
                     sourcesShown = true
@@ -103,10 +109,13 @@ enum MonarchAiMessageTokens {
                 }
             case .citation(let citation):
                 guard sourceIds.contains(citation.sourceId) else { continue }
-                if case .citations(let previous) = blocks.last {
+                let place = citedText.flatMap { blocks.firstIndex(of: .part($0)) }.map { $0 + 1 } ?? blocks.count
+                if place < blocks.count, case .citations(let previous) = blocks[place] {
+                    blocks[place] = .citations(previous + [index])
+                } else if citedText == nil, case .citations(let previous) = blocks.last {
                     blocks[blocks.count - 1] = .citations(previous + [index])
                 } else {
-                    blocks.append(.citations([index]))
+                    blocks.insert(.citations([index]), at: place)
                 }
             case .artifact:
                 if showsArtifacts { blocks.append(.part(index)) }

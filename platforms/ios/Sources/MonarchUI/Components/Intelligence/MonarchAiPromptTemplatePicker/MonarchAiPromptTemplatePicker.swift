@@ -154,16 +154,16 @@ public struct MonarchAiPromptTemplatePicker: View {
         .background(theme.colors.bgCanvas)
     }
 
-    /// A category filter, drawn as a chip as on the web; the chosen one is tinted.
+    /// A category filter, drawn as a chip as on the web; the chosen one has a neutral fill.
     private func categoryChip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .monarchTextStyle(.label)
-                .foregroundStyle(isOn ? theme.colors.accentStrong : theme.colors.textDefault)
+                .foregroundStyle(theme.colors.textDefault)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 32)
-                .background(isOn ? theme.colors.accentSubtle : Color.clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(isOn ? theme.colors.accentBorder : theme.colors.borderDefault))
+                .background(isOn ? theme.colors.bgMuted : Color.clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(isOn ? theme.colors.borderStrong : theme.colors.borderDefault))
                 .monarchMinimumHitTarget()
                 .contentShape(Rectangle())
         }

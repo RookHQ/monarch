@@ -68,8 +68,8 @@ struct MonarchAiMultiAgentRosterTests {
     func colours() {
         #expect(MonarchAiMultiAgentRosterTokens.rowBackground(.idle) == nil)
         #expect(MonarchAiMultiAgentRosterTokens.rowBackground(.working) == nil)
-        #expect(MonarchAiMultiAgentRosterTokens.rowBackground(.waiting) == \MonarchColorTokens.warningSubtle)
-        #expect(MonarchAiMultiAgentRosterTokens.rowBackground(.error) == \MonarchColorTokens.dangerSubtle)
+        #expect(MonarchAiMultiAgentRosterTokens.rowBackground(.waiting) == \MonarchColorTokens.bgSubtle)
+        #expect(MonarchAiMultiAgentRosterTokens.rowBackground(.error) == \MonarchColorTokens.bgSubtle)
         #expect(MonarchAiMultiAgentRosterTokens.stateRole(.idle) == \MonarchColorTokens.textMuted)
         #expect(MonarchAiMultiAgentRosterTokens.stateRole(.working) == \MonarchColorTokens.aiStrong)
         #expect(MonarchAiMultiAgentRosterTokens.stateRole(.waiting) == \MonarchColorTokens.warningStrong)

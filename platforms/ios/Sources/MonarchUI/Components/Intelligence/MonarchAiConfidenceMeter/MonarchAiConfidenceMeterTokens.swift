@@ -82,24 +82,9 @@ enum MonarchAiConfidenceMeterTokens {
         }
     }
 
-    /// The colour roles of the badge.
+    /// The colour roles of the badge: a neutral fill, the band's colour on the icon and the label.
     static func badgeAppearance(_ level: MonarchAiConfidenceLevel) -> MonarchSurfaceAppearance {
-        switch level {
-        case .low:
-            MonarchSurfaceAppearance(background: \.dangerSubtle, foreground: \.confidenceLow, border: \.dangerBorder)
-        case .medium:
-            MonarchSurfaceAppearance(
-                background: \.warningSubtle,
-                foreground: \.confidenceMedium,
-                border: \.warningBorder
-            )
-        case .high:
-            MonarchSurfaceAppearance(
-                background: \.successSubtle,
-                foreground: \.confidenceHigh,
-                border: \.successBorder
-            )
-        }
+        MonarchSurfaceAppearance(background: \.bgMuted, foreground: foreground(level), border: nil)
     }
 
     /// What VoiceOver reads as the value, such as "Needs check, 42% confidence".

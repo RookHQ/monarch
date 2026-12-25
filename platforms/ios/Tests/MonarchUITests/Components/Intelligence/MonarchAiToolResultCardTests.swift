@@ -62,7 +62,7 @@ struct MonarchAiToolResultCardTests {
 
     @Test("The tile is success while the result stands and muted once undone")
     func tile() {
-        #expect(Tokens.tile(isUndone: false).background == \.successSubtle)
+        #expect(Tokens.tile(isUndone: false).background == \.bgSubtle)
         #expect(Tokens.tile(isUndone: false).foreground == \.successStrong)
         #expect(Tokens.tile(isUndone: true).background == \.bgMuted)
         #expect(Tokens.tile(isUndone: true).foreground == \.textMuted)

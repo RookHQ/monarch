@@ -269,6 +269,7 @@ public struct MonarchAiConnectorPicker: View {
                     tone: MonarchAiConnectorPickerTokens.tone(tool.risk),
                     systemImage: MonarchAiConnectorPickerTokens.riskSymbol(tool.risk)
                 )
+                .monarchCalmStatus()
             }
             .accessibilityElement(children: .combine)
             if let description = tool.description, !description.isEmpty {

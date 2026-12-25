@@ -144,7 +144,7 @@ public struct MonarchAiAttachmentTray: View {
 #endif
 
 /// One file of the tray as the web draws it: the extension in a small tile, the name, the size (with "Uploading"
-/// and the percentage while it uploads) and, for a failed upload, a red tile with the reason, Retry and Remove.
+/// and the percentage while it uploads) and, for a failed upload, the reason with a red icon, Retry and Remove.
 private struct MonarchAiAttachmentTile: View {
     let file: MonarchAiAttachmentTrayFile
     let labels: MonarchAiAttachmentTrayLabels
@@ -226,10 +226,10 @@ private struct MonarchAiAttachmentTile: View {
         }
         .padding(.leading, MonarchTokens.Space.space2)
         .padding(.vertical, MonarchTokens.Space.space2)
-        .background(shape.fill(theme.colors[role: failed ? \.dangerSubtle : \.bgSubtle]))
+        .background(shape.fill(theme.colors.bgSubtle))
         .overlay(
             shape.strokeBorder(
-                theme.colors[role: failed ? \.dangerBorder : \.borderSubtle],
+                theme.colors.borderSubtle,
                 lineWidth: MonarchShapes.borderWidth
             )
         )

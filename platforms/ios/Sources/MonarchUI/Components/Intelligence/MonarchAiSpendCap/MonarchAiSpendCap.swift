@@ -201,6 +201,7 @@ import SwiftUI
                     MonarchStatusDefinition(phrases.state(state), tone: look.tone, systemImage: look.symbol),
                     size: .sm
                 )
+                .monarchCalmStatus()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if canEdit, !editing {
@@ -244,6 +245,7 @@ import SwiftUI
         if canEdit {
             if editing {
                 MonarchInlineNotice(message, title: title, tone: .danger)
+                    .monarchCalmStatus()
             } else {
                 MonarchInlineNotice(
                     message,
@@ -252,6 +254,7 @@ import SwiftUI
                     actionTitle: labels.raiseLimit ?? MonarchAiSpendCapStrings.raiseLimit,
                     action: { isEditing.wrappedValue = true }
                 )
+                .monarchCalmStatus()
             }
         } else if let onRequestIncrease {
             MonarchInlineNotice(
@@ -261,8 +264,10 @@ import SwiftUI
                 actionTitle: labels.requestIncrease ?? MonarchAiSpendCapStrings.requestIncrease,
                 action: onRequestIncrease
             )
+            .monarchCalmStatus()
         } else {
             MonarchInlineNotice(message, title: title, tone: .danger)
+                .monarchCalmStatus()
         }
     }
 
