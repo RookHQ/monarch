@@ -48,9 +48,9 @@ enum MonarchAiBackgroundTasksTokens {
         switch status {
         case .queued: "clock"
         case .running: "arrow.triangle.2.circlepath"
-        case .needsInput: "bell.fill"
-        case .succeeded: "checkmark.circle.fill"
-        case .failed: "exclamationmark.octagon.fill"
+        case .needsInput: "bell"
+        case .succeeded: "checkmark.circle"
+        case .failed: "xmark.circle"
         case .cancelled: "minus.circle"
         }
     }
