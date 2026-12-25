@@ -151,6 +151,7 @@ export default {
         'Wire it to the conversation: `onApprove={(input) => approveTool(part.id, input)}` and `onDeny={(reason) => denyTool(part.id, reason)}`. With a transport that has `respondToTool`, the reply continues on its own.',
         '`onApprove()` is called with no argument unless the person edited the arguments; `onDeny()` with no argument unless they typed a reason.',
         '`onAlwaysAllow(toolName)` runs just before `onApprove` when the checkbox is ticked. Storing the allow-list is the app’s job.',
+        'For a plain Yes or No, pass `showArguments={false}`, `allowReason={false}` and `showRisk={false}`, put the question in `describe` and the button words in `messages` (`approve`, `deny`; an empty `eyebrow` renders nothing). `editable={false}` alone hides only “Edit arguments”. Keep the arguments visible for anything that sends, spends, shares or deletes.',
         'After a decision the card shows “Approved”, “Denied” or “Cancelled” and ignores further clicks. A new `part.id` resets it.',
       ],
     },
@@ -262,6 +263,22 @@ export default {
           ),
         },
         {
+          title: 'A plain Yes or No',
+          stack: true,
+          render: () => (
+            <AiToolApproval
+              part={EMAIL}
+              describe={() => 'Send the weekly update to 3 people?'}
+              showArguments={false}
+              allowReason={false}
+              showRisk={false}
+              messages={{ eyebrow: '', approve: 'Yes', deny: 'No' }}
+              onApprove={() => {}}
+              onDeny={() => {}}
+            />
+          ),
+        },
+        {
           title: 'In a conversation (approve continues the reply)',
           stack: true,
           render: () => <ConversationDemo />,
@@ -333,6 +350,7 @@ export default {
         'Approve without and with edited arguments; invalid JSON blocks approval and refocuses the editor.',
         'Deny with and without a reason; state resets for a new call id.',
         'Always allow runs before approve and is hidden for destructive risk.',
+        'A plain confirmation: `showArguments={false}`, `allowReason={false}` and `showRisk={false}` leave the question with two buttons; an empty eyebrow renders nothing; every string, including the empty-value stand-in, can be replaced.',
         'Destructive: danger button, consequence as description, focus on Deny; focusOnMount to Approve for low risk; no focus taken by default.',
         'Focus stays on the card after deciding; outcome for non-pending parts.',
         'End to end with useAiConversation and mockTransport: approve continues the reply to idle.',

@@ -39,6 +39,8 @@ export interface AiToolApprovalMessages {
   arguments: string;
   /** Shown when the call has no arguments. Default "No arguments." */
   noArguments: string;
+  /** Stands in for an argument that has no value. Default "—". */
+  emptyValue: string;
   approve: string;
   deny: string;
   /** Opens the JSON editor. Default "Edit arguments". */
@@ -81,6 +83,7 @@ export const AI_TOOL_APPROVAL_MESSAGES: AiToolApprovalMessages = {
   },
   arguments: 'Details',
   noArguments: 'No arguments.',
+  emptyValue: '—',
   approve: 'Approve',
   deny: 'Deny',
   editArguments: 'Edit arguments',
@@ -140,6 +143,16 @@ export interface AiToolApprovalProps extends Omit<
   /** Offers "Edit arguments". Default true. */
   editable?: boolean;
   /**
+   * Shows the arguments section. Pass false for a plain confirmation that
+   * only asks the question in `describe`; the JSON editor goes with it.
+   * Default true.
+   */
+  showArguments?: boolean;
+  /** Offers "Add a reason" for a denial. Default true. */
+  allowReason?: boolean;
+  /** Shows the risk badge. Default true. */
+  showRisk?: boolean;
+  /**
    * Moves focus into the card when it appears: to Deny for `high` and
    * `destructive`, to Approve otherwise. Default false (focus is never taken
    * unless you ask).
@@ -161,8 +174,8 @@ function humanizeKey(key: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
 }
 
-function readable(value: unknown): string {
-  if (value === null || value === undefined) return '—';
+function readable(value: unknown, empty: string): string {
+  if (value === null || value === undefined) return empty;
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint')
     return String(value);
@@ -209,7 +222,10 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       consequence,
       toolLabels,
       argumentLabels,
-      editable = true,
+      editable: editableProp = true,
+      showArguments = true,
+      allowReason = true,
+      showRisk = true,
       focusOnMount = false,
       messages: messagesProp,
       className,
@@ -235,6 +251,8 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
     const title = describe?.(part) ?? label;
     const titleText = textOf(title) || label;
     const cautious = risk === 'high' || risk === 'destructive';
+    // Without the arguments on screen there is nothing to edit.
+    const editable = editableProp && showArguments;
     const consequenceText = consequence ?? (messages.consequences[risk] || null);
     const pending = part.state === 'pending-approval';
     const [decision, setDecision] = useState<'approved' | 'denied' | null>(null);
@@ -362,14 +380,18 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
             <WarningGlyph />
           </span>
           <div className="mn-ai-tool-approval__heading">
-            <p className="mn-ai-tool-approval__eyebrow">{messages.eyebrow}</p>
+            {messages.eyebrow ? (
+              <p className="mn-ai-tool-approval__eyebrow">{messages.eyebrow}</p>
+            ) : null}
             <p id={titleId} className="mn-ai-tool-approval__title">
               {title}
             </p>
           </div>
-          <Badge className="mn-ai-tool-approval__risk" tone={RISK_TONE[risk]} size="sm">
-            {messages.risks[risk]}
-          </Badge>
+          {showRisk && messages.risks[risk] ? (
+            <Badge className="mn-ai-tool-approval__risk" tone={RISK_TONE[risk]} size="sm">
+              {messages.risks[risk]}
+            </Badge>
+          ) : null}
         </div>
 
         {consequenceText ? (
@@ -379,27 +401,31 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
           </p>
         ) : null}
 
-        <div className="mn-ai-tool-approval__args">
-          <p className="mn-ai-tool-approval__args-label">{messages.arguments}</p>
-          {args && args.length ? (
-            <dl className="mn-ai-tool-approval__list">
-              {args.map(([key, value]) => (
-                <div key={key} className="mn-ai-tool-approval__row">
-                  <dt className="mn-ai-tool-approval__key">
-                    {argumentLabels?.[key] ?? humanizeKey(key)}
-                  </dt>
-                  <dd className="mn-ai-tool-approval__value" dir="auto">
-                    {readable(value)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : args || part.input === undefined || part.input === null ? (
-            <p className="mn-ai-tool-approval__empty">{messages.noArguments}</p>
-          ) : (
-            <pre className="mn-ai-tool-approval__raw">{readable(part.input)}</pre>
-          )}
-        </div>
+        {showArguments ? (
+          <div className="mn-ai-tool-approval__args">
+            <p className="mn-ai-tool-approval__args-label">{messages.arguments}</p>
+            {args && args.length ? (
+              <dl className="mn-ai-tool-approval__list">
+                {args.map(([key, value]) => (
+                  <div key={key} className="mn-ai-tool-approval__row">
+                    <dt className="mn-ai-tool-approval__key">
+                      {argumentLabels?.[key] ?? humanizeKey(key)}
+                    </dt>
+                    <dd className="mn-ai-tool-approval__value" dir="auto">
+                      {readable(value, messages.emptyValue)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : args || part.input === undefined || part.input === null ? (
+              <p className="mn-ai-tool-approval__empty">{messages.noArguments}</p>
+            ) : (
+              <pre className="mn-ai-tool-approval__raw" dir="auto">
+                {readable(part.input, messages.emptyValue)}
+              </pre>
+            )}
+          </div>
+        ) : null}
 
         {resolved ? (
           <p className="mn-ai-tool-approval__outcome" data-outcome={outcome}>
@@ -473,7 +499,7 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
                     {editing ? messages.discardEdits : messages.editArguments}
                   </Button>
                 ) : null}
-                {!reasonOpen ? (
+                {allowReason && !reasonOpen ? (
                   <Button size="sm" variant="ghost" onClick={() => setReasonOpen(true)}>
                     {messages.addReason}
                   </Button>

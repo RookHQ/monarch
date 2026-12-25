@@ -132,6 +132,50 @@ describe('AiToolApproval', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
+  it('a plain confirmation: no arguments, no reason, no risk badge, own words', async () => {
+    const onApprove = vi.fn();
+    const onDeny = vi.fn();
+    render(
+      <AiToolApproval
+        part={part()}
+        describe={() => 'Send the weekly update to 2 people?'}
+        showArguments={false}
+        allowReason={false}
+        showRisk={false}
+        messages={{ eyebrow: '', approve: 'Yes', deny: 'No' }}
+        onApprove={onApprove}
+        onDeny={onDeny}
+      />,
+    );
+    expect(
+      screen.getByRole('group', { name: 'Send the weekly update to 2 people?' }),
+    ).toBeVisible();
+    expect(screen.queryByText('Details')).toBeNull();
+    expect(screen.queryByText('a@example.test, b@example.test')).toBeNull();
+    expect(screen.queryByText('Approval needed')).toBeNull();
+    expect(screen.queryByText('Medium risk')).toBeNull();
+    // Nothing to edit when the arguments are not shown.
+    expect(screen.queryByRole('button', { name: 'Edit arguments' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a reason' })).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['No', 'Yes']);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Yes' }));
+    expect(onApprove).toHaveBeenCalledWith();
+    await expectNoA11yViolations();
+  });
+
+  it('every string can be replaced, including the stand-in for an empty value', () => {
+    render(
+      <AiToolApproval
+        part={part({ input: { note: null } })}
+        messages={{ emptyValue: 'Not set', arguments: 'What it will use' }}
+        onApprove={() => {}}
+        onDeny={() => {}}
+      />,
+    );
+    expect(screen.getByText('Not set')).toBeInTheDocument();
+    expect(screen.getByText('What it will use')).toBeInTheDocument();
+  });
+
   it('destructive: danger tone, consequence line, focus on Deny', async () => {
     render(
       <AiToolApproval
