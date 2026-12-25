@@ -43,6 +43,7 @@ import {
   type AiMemoryPart,
   type AiMessage,
   type AiPart,
+  type AiPlanPart,
   type AiPlanStepState,
   type AiReasoningPart,
   type AiSourcePart,
@@ -50,6 +51,11 @@ import {
   type AiToolCallState,
 } from '../ai-conversation/index.js';
 import { AiArtifactCard } from '../ai-artifact-card/index.js';
+import { AiCitation, type AiCitationProps } from '../ai-citation/index.js';
+import { AiPlan, type AiPlanProps, type AiPlanStep } from '../ai-plan/index.js';
+import { AiReasoning, type AiReasoningProps } from '../ai-reasoning/index.js';
+import { AiSourceList, type AiSourceListProps } from '../ai-source-list/index.js';
+import { AiToolCall, type AiToolCallProps } from '../ai-tool-call/index.js';
 import { AiChainOfSteps, type AiStepState } from '../ai-chain-of-steps/index.js';
 import { AiEditProposal, type AiEditHunk } from '../ai-edit-proposal/index.js';
 import { AiErrorMessage } from '../ai-error-message/index.js';
@@ -316,6 +322,37 @@ export interface AiMessageViewProps extends Omit<
   toolApprovalProps?:
     | Partial<Omit<AiToolApprovalProps, 'part' | 'onApprove' | 'onDeny' | 'onAlwaysAllow'>>
     | undefined;
+  /**
+   * How reasoning, tool calls, sources, citations and plans are drawn.
+   * `rich` (default) uses the full components: AiReasoning, AiToolCall (a
+   * plain-words name, state, duration and the input and output on expand),
+   * AiSourceList, the AiCitation card and, with `onApprovePlan` or
+   * `onRejectPlan`, AiPlan. `compact` keeps the one-line rows.
+   */
+  partsVariant?: AiMessagePartsVariant | undefined;
+  /** Extra AiToolCall props for `rich` tool calls: `toolLabels`, `describeTool`, `icon`, `messages`… */
+  toolCallProps?: Partial<Omit<AiToolCallProps, 'part'>> | undefined;
+  /** Extra AiReasoning props for `rich` reasoning: `defaultOpen`, `messages`… */
+  reasoningProps?: Partial<Omit<AiReasoningProps, 'part'>> | undefined;
+  /** Extra AiSourceList props for `rich` sources: `collapseAfter`, `numbered`, `messages`… */
+  sourceListProps?: Partial<Omit<AiSourceListProps, 'sources' | 'onOpen'>> | undefined;
+  /** Extra AiCitation props for `rich` citations: `openDelay`, `messages`… */
+  citationProps?:
+    Partial<Omit<AiCitationProps, 'index' | 'source' | 'quote' | 'onOpen'>> | undefined;
+  /**
+   * Makes source titles and the citation card open the source in the product
+   * (e.g. in AiSourcePreview) instead of linking to its URL. `rich` only.
+   */
+  onOpenSource?: ((source: AiSourcePart, message: AiMessage) => void) | undefined;
+  /**
+   * With this or `onRejectPlan`, a plan part renders as AiPlan with Approve
+   * and Reject (`rich` only). Called with the steps as the person left them.
+   */
+  onApprovePlan?: ((steps: AiPlanStep[], part: AiPlanPart, message: AiMessage) => void) | undefined;
+  /** Called by Reject on a plan. */
+  onRejectPlan?: ((part: AiPlanPart, message: AiMessage) => void) | undefined;
+  /** Extra AiPlan props: `editable`, `title`, `messages`… */
+  planProps?: Partial<Omit<AiPlanProps, 'part' | 'onApprove' | 'onReject'>> | undefined;
   /** Shows an inline editor in place of the person's message. */
   editing?: boolean | undefined;
   /** Saves an edit (Enter or Save). */
@@ -331,6 +368,9 @@ export interface AiMessageViewProps extends Omit<
       })
     | undefined;
 }
+
+/** How AiMessageView draws reasoning, tool calls, sources, citations and plans. */
+export type AiMessagePartsVariant = 'rich' | 'compact';
 
 const TOOL_ICON: Record<AiToolCallState, ReactNode> = {
   'pending-approval': <WarningGlyph />,
@@ -604,6 +644,15 @@ export const AiMessageView = memo(
       onDenyTool,
       onAlwaysAllowTool,
       toolApprovalProps,
+      partsVariant = 'rich',
+      toolCallProps,
+      reasoningProps,
+      sourceListProps,
+      citationProps,
+      onOpenSource,
+      onApprovePlan,
+      onRejectPlan,
+      planProps,
       editing = false,
       onEditSubmit,
       onEditCancel,
@@ -652,6 +701,11 @@ export const AiMessageView = memo(
     const sources = message.parts.filter((p): p is AiSourcePart => p.type === 'source');
     const sourceIndex = new Map(sources.map((s, i) => [s.id, i + 1]));
     let sourcesShown = false;
+    const rich = partsVariant === 'rich';
+    const openSource = onOpenSource
+      ? (source: AiSourcePart) => onOpenSource(source, message)
+      : undefined;
+    const planDecisions = Boolean(onApprovePlan || onRejectPlan);
 
     const renderDefault = (part: AiPart, index: number): ReactNode => {
       switch (part.type) {
@@ -668,6 +722,29 @@ export const AiMessageView = memo(
             />
           );
         case 'reasoning':
+          if (rich)
+            return (
+              <AiReasoning
+                key={index}
+                locale={locale}
+                {...reasoningProps}
+                className={cx('mn-ai-message__thinking', reasoningProps?.className)}
+                part={part}
+                messages={{
+                  thinking: m.thinking,
+                  thought: m.thought,
+                  reasoningHidden: m.reasoningHidden,
+                  // A product's own "Thought for Ns" wording keeps working.
+                  ...(messagesProp?.thoughtFor
+                    ? {
+                        duration: (ms: number) => String(seconds(ms)),
+                        thoughtFor: (d: string) => m.thoughtFor(Number(d)),
+                      }
+                    : {}),
+                  ...reasoningProps?.messages,
+                }}
+              />
+            );
           return <Reasoning key={index} part={part} m={m} />;
         case 'tool-call':
           if (part.state === 'pending-approval' && approvals)
@@ -683,14 +760,55 @@ export const AiMessageView = memo(
                 onAlwaysAllow={onAlwaysAllowTool}
               />
             );
+          if (rich)
+            return (
+              <AiToolCall
+                key={part.id}
+                announce={announce}
+                toolLabels={toolApprovalProps?.toolLabels}
+                {...toolCallProps}
+                className={cx('mn-ai-message__tool-call', toolCallProps?.className)}
+                part={part}
+                messages={{
+                  ...toolCallProps?.messages,
+                  states: { ...m.toolStates, ...toolCallProps?.messages?.states },
+                }}
+              />
+            );
           return <ToolRow key={part.id} part={part} m={m} />;
         case 'source':
           if (sourcesShown) return null;
           sourcesShown = true;
+          if (rich)
+            return (
+              <AiSourceList
+                key="sources"
+                {...sourceListProps}
+                className={cx('mn-ai-message__source-list', sourceListProps?.className)}
+                sources={sources}
+                onOpen={openSource}
+                messages={{ heading: m.sources, ...sourceListProps?.messages }}
+              />
+            );
           return <Sources key="sources" sources={sources} idBase={idBase} heading={m.sources} />;
         case 'citation': {
           const n = sourceIndex.get(part.sourceId);
           if (n === undefined) return null;
+          if (rich) {
+            const source = sources[n - 1];
+            if (!source) return null;
+            return (
+              <AiCitation
+                key={part.id}
+                {...citationProps}
+                className={cx('mn-ai-message__cite', citationProps?.className)}
+                index={n}
+                source={source}
+                quote={part.quote}
+                onOpen={openSource}
+              />
+            );
+          }
           return (
             <a
               key={part.id}
@@ -725,7 +843,25 @@ export const AiMessageView = memo(
             />
           );
         case 'plan':
-          // Progress, not a request: AiPlan (with Approve and Reject) is for `renderPart`.
+          if (rich && planDecisions) {
+            // A plan whose steps already moved was approved before this render (history).
+            const decision =
+              planProps?.decision ??
+              part.decision ??
+              (part.steps.some((s) => s.state !== 'todo') ? 'approved' : undefined);
+            return (
+              <AiPlan
+                key={part.id ?? index}
+                {...planProps}
+                className={cx('mn-ai-message__plan-card', planProps?.className)}
+                part={part}
+                {...(decision ? { decision } : {})}
+                onApprove={(steps) => onApprovePlan?.(steps, part, message)}
+                onReject={() => onRejectPlan?.(part, message)}
+              />
+            );
+          }
+          // Progress, not a request: without plan handlers the steps are read-only.
           return (
             <AiChainOfSteps
               key={index}

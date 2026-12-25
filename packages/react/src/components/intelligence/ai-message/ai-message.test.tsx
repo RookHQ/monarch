@@ -57,8 +57,160 @@ const RICH: AiPart[] = [
 ];
 
 describe('AiMessageView', () => {
-  it('renders parts in order with the assistant layout and an AI prefix', async () => {
+  it('renders parts in order with the full components by default', async () => {
     const { container } = render(<AiMessageView message={assistant(RICH)} />);
+    const article = screen.getByRole('article');
+    expect(article).toHaveAttribute('data-role', 'assistant');
+    expect(screen.getByText('Assistant said:')).toHaveClass('mn-visually-hidden');
+    const order = Array.from(
+      container.querySelectorAll(
+        '.mn-ai-message__thinking, .mn-ai-message__text, .mn-ai-message__tool-call, .mn-ai-message__source-list, .mn-ai-message__cite, .mn-ai-message__file',
+      ),
+    ).map((el) => el.className.split(' ').find((c) => c.startsWith('mn-ai-message__')));
+    expect(order).toEqual([
+      'mn-ai-message__thinking',
+      'mn-ai-message__text',
+      'mn-ai-message__tool-call',
+      'mn-ai-message__source-list',
+      'mn-ai-message__cite',
+      'mn-ai-message__file',
+    ]);
+    // None of the compact rows is left.
+    expect(container.querySelector('.mn-ai-message__tool, .mn-ai-message__sources')).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it('a tool call is an AiToolCall: plain-words name, state, duration, input and output on expand', async () => {
+    const call: AiPart = {
+      type: 'tool-call',
+      id: 't1',
+      name: 'search_documents',
+      input: { query: 'launch' },
+      output: { hits: 3 },
+      state: 'succeeded',
+      startedAt: '2026-03-02T10:15:00.000Z',
+      endedAt: '2026-03-02T10:15:02.400Z',
+    };
+    const { rerender } = render(<AiMessageView message={assistant([call])} />);
+    const card = document.querySelector('.mn-ai-tool-call.mn-ai-message__tool-call')!;
+    expect(card).toHaveAttribute('data-state', 'succeeded');
+    expect(within(card as HTMLElement).getByText('Search documents')).toBeInTheDocument();
+    expect(card).toHaveTextContent('Done');
+    expect(card).toHaveTextContent('2s');
+    await userEvent.setup().click(within(card as HTMLElement).getByText('Search documents'));
+    expect(card.querySelectorAll('.mn-ai-tool-call__section-label')).toHaveLength(2);
+    expect(card).toHaveTextContent('"hits": 3');
+
+    // toolCallProps and translated states reach the card; approval labels are shared.
+    rerender(
+      <AiMessageView
+        message={assistant([call])}
+        messages={{ toolStates: { succeeded: 'Terminé' } }}
+        toolApprovalProps={{ toolLabels: { search_documents: 'Find files' } }}
+      />,
+    );
+    expect(screen.getByText('Find files')).toBeInTheDocument();
+    expect(screen.getByText('Terminé')).toBeInTheDocument();
+    rerender(
+      <AiMessageView
+        message={assistant([call])}
+        toolCallProps={{
+          describeTool: (p) => `Searched for ${(p.input as { query: string }).query}`,
+        }}
+      />,
+    );
+    expect(screen.getByText('Searched for launch')).toBeInTheDocument();
+  });
+
+  it('sources are an AiSourceList and a citation is an AiCitation card', async () => {
+    const onOpenSource = vi.fn();
+    const message = assistant([
+      ...RICH.slice(0, 5),
+      { type: 'citation', id: 'c1', sourceId: 's1', quote: 'Launch moved to May.' },
+    ]);
+    const { rerender } = render(<AiMessageView message={message} />);
+    const group = screen.getByRole('group', { name: 'Sources' });
+    const link = within(group).getByRole('link', { name: /Quarterly notes/ });
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+    expect(within(group).queryByRole('link', { name: /Unsafe link/ })).toBeNull();
+    const marker = screen.getByRole('button', { name: 'Source 1: Quarterly notes' });
+    expect(marker).toHaveClass('mn-ai-citation');
+    await userEvent.setup().click(marker);
+    expect(await screen.findByText('Launch moved to May.')).toBeInTheDocument();
+
+    rerender(<AiMessageView message={message} onOpenSource={onOpenSource} />);
+    await userEvent.setup().click(
+      within(screen.getByRole('group', { name: 'Sources' })).getByRole('button', {
+        name: 'Quarterly notes',
+      }),
+    );
+    expect(onOpenSource).toHaveBeenCalledWith(RICH[3], message);
+  });
+
+  it('reasoning is an AiReasoning disclosure and keeps a translated "Thought for" line', async () => {
+    const { rerender } = render(<AiMessageView message={assistant(RICH)} />);
+    const details = document.querySelector(
+      '.mn-ai-message__thinking details',
+    ) as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    await userEvent.setup().click(screen.getByText('Thought for 4s'));
+    expect(details.open).toBe(true);
+    rerender(
+      <AiMessageView
+        message={assistant(RICH)}
+        messages={{ thoughtFor: (s) => `Réflexion : ${s} s` }}
+      />,
+    );
+    expect(screen.getByText('Réflexion : 4 s')).toBeInTheDocument();
+    rerender(
+      <AiMessageView
+        message={assistant([{ type: 'reasoning', text: '', state: 'done', redacted: true }])}
+      />,
+    );
+    expect(screen.getByText('Reasoning hidden')).toBeInTheDocument();
+    expect(document.querySelector('details')).toBeNull();
+  });
+
+  it('a plan is an AiPlan with Approve and Reject once handlers are given', async () => {
+    const onApprovePlan = vi.fn();
+    const onRejectPlan = vi.fn();
+    const plan: AiPart = {
+      type: 'plan',
+      id: 'plan-1',
+      steps: [
+        { id: 'p1', label: 'Read the brief', state: 'todo' },
+        { id: 'p2', label: 'Draft the summary', state: 'todo' },
+      ],
+    };
+    const message = assistant([plan]);
+    const { rerender } = render(
+      <AiMessageView
+        message={message}
+        onApprovePlan={onApprovePlan}
+        onRejectPlan={onRejectPlan}
+        planProps={{ editable: false }}
+      />,
+    );
+    expect(document.querySelector('.mn-ai-plan.mn-ai-message__plan-card')).not.toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Approve plan' }));
+    expect(onApprovePlan).toHaveBeenCalledWith(plan.steps, plan, message);
+
+    // A plan the service marks as decided, or whose steps already run, shows no buttons.
+    const running = assistant([
+      { ...plan, steps: [{ id: 'p1', label: 'Read the brief', state: 'active' }] },
+    ]);
+    rerender(
+      <AiMessageView message={running} onApprovePlan={onApprovePlan} onRejectPlan={onRejectPlan} />,
+    );
+    expect(screen.queryByRole('button', { name: 'Approve plan' })).toBeNull();
+    expect(document.querySelector('.mn-ai-plan')).toHaveAttribute('data-decision', 'approved');
+    await expectNoA11yViolations();
+  });
+
+  it('compact: renders parts in order with the assistant layout and an AI prefix', async () => {
+    const { container } = render(
+      <AiMessageView partsVariant="compact" message={assistant(RICH)} />,
+    );
     const article = screen.getByRole('article');
     expect(article).toHaveClass('mn-ai-message');
     expect(article).toHaveAttribute('data-role', 'assistant');
@@ -85,8 +237,8 @@ describe('AiMessageView', () => {
     await expectNoA11yViolations();
   });
 
-  it('shows the tool call name, state and duration', () => {
-    render(<AiMessageView message={assistant(RICH)} />);
+  it('compact: shows the tool call name, state and duration', () => {
+    render(<AiMessageView partsVariant="compact" message={assistant(RICH)} />);
     const row = document.querySelector('.mn-ai-message__tool')!;
     expect(row).toHaveAttribute('data-state', 'succeeded');
     expect(row).toHaveTextContent('search_documents');
@@ -94,8 +246,8 @@ describe('AiMessageView', () => {
     expect(row).toHaveTextContent('2s');
   });
 
-  it('lists sources with safe links only and links citations to them', () => {
-    render(<AiMessageView message={assistant(RICH)} />);
+  it('compact: lists sources with safe links only and links citations to them', () => {
+    render(<AiMessageView partsVariant="compact" message={assistant(RICH)} />);
     const list = screen.getByRole('list', { name: 'Sources' });
     const link = within(list).getByRole('link', { name: 'Quarterly notes' });
     expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
@@ -107,8 +259,8 @@ describe('AiMessageView', () => {
     expect(document.querySelector('.mn-ai-message__file-size')).toHaveTextContent('2');
   });
 
-  it('reasoning is a closed <details> "Thought for Ns"; live label while streaming; redacted is hidden', async () => {
-    const { rerender } = render(<AiMessageView message={assistant(RICH)} />);
+  it('compact: reasoning is a closed <details> "Thought for Ns"; live label while streaming; redacted is hidden', async () => {
+    const { rerender } = render(<AiMessageView partsVariant="compact" message={assistant(RICH)} />);
     const details = document.querySelector(
       'details.mn-ai-message__reasoning',
     ) as HTMLDetailsElement;
@@ -120,6 +272,7 @@ describe('AiMessageView', () => {
 
     rerender(
       <AiMessageView
+        partsVariant="compact"
         message={assistant([{ type: 'reasoning', text: 'Checking', state: 'streaming' }])}
       />,
     );
@@ -129,6 +282,7 @@ describe('AiMessageView', () => {
     expect(screen.getByRole('article')).not.toHaveAttribute('aria-busy');
     rerender(
       <AiMessageView
+        partsVariant="compact"
         announce={false}
         message={assistant([{ type: 'reasoning', text: 'Checking', state: 'streaming' }])}
       />,
@@ -137,6 +291,7 @@ describe('AiMessageView', () => {
 
     rerender(
       <AiMessageView
+        partsVariant="compact"
         message={assistant([{ type: 'reasoning', text: '', state: 'done', redacted: true }])}
       />,
     );

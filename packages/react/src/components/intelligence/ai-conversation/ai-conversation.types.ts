@@ -114,7 +114,15 @@ export type AiEditProposalPart = {
 export type AiPlanStepState = 'todo' | 'active' | 'done' | 'skipped' | 'failed';
 export type AiPlanPart = {
   type: 'plan';
+  /** Stable id, so a decision or an update can name the plan. */
+  id?: string;
   steps: { id: string; label: string; state: AiPlanStepState }[];
+  /**
+   * Where the person is with the plan, when the service tracks it: `pending`
+   * waits for Approve or Reject. Without it AiMessageView treats a plan whose
+   * steps have started as approved.
+   */
+  decision?: 'pending' | 'approved' | 'rejected';
 };
 /** Generative UI: rendered only from an allow-listed registry of Monarch components. */
 export type AiUiPart = {

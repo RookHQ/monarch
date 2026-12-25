@@ -101,7 +101,8 @@ export default {
         'Parts render in model order; nothing is regrouped except sources, which form one numbered list at the first source.',
         'The person’s message is an end-aligned bubble; the assistant’s is full width under its avatar, marked with the Bot glyph (never sparkles).',
         'Model output is untrusted: links pass `isSafeUrl` and get `rel="noopener noreferrer nofollow"`; no raw HTML.',
-        'Every part type has a default: a plan is a read-only step list, and artifact, generative UI and edit-proposal parts render once `onOpenArtifact`, `uiRegistry` or `getEditHunks` is given. `renderPart` replaces any of them (an AiPlan to approve, accept and reject on an edit).',
+        'Every part type has a default, and the default is the full component: AiReasoning, AiToolCall (a plain-words name, never the raw tool id as the title), AiSourceList and the AiCitation card. A plan is a read-only step list, or an AiPlan with Approve and Reject once `onApprovePlan` or `onRejectPlan` is given. Artifact, generative UI and edit-proposal parts render once `onOpenArtifact`, `uiRegistry` or `getEditHunks` is given. `renderPart` replaces any of them.',
+        '`partsVariant="compact"` keeps the one-line rows for dense surfaces (a side panel, a log).',
       ],
     },
     apiReference: {
@@ -123,6 +124,12 @@ export default {
           values: ['user', 'assistant', 'system', 'tool'],
           description:
             'Layout, exposed as `data-role`: bubble, full width with header, or centred muted text.',
+        },
+        {
+          prop: 'partsVariant',
+          values: ['rich', 'compact'],
+          description:
+            'How reasoning, tool calls, sources, citations and plans are drawn: the full components (default) or one-line rows.',
         },
         {
           prop: 'actionsVisibility',
@@ -150,8 +157,9 @@ export default {
         },
         {
           name: 'Tool call',
-          attribute: 'data-state on .mn-ai-message__tool',
-          description: 'Name, state text and icon, and duration once known.',
+          attribute: 'data-state on .mn-ai-message__tool-call (compact: .mn-ai-message__tool)',
+          description:
+            'An AiToolCall: the tool in plain words, state text and icon, duration once known, input and output on expand. Compact shows one row.',
         },
       ],
     },
@@ -159,7 +167,8 @@ export default {
       items: [
         'Branch switcher "‹ 2 / 3 ›" calls `onBranch(index, message)`; ends are disabled.',
         'Error parts render AiErrorMessage from the part’s `code`; the provider text goes in its collapsed technical details. Retryable ones show Try again, calling `onRetry(message)`.',
-        'Citations link to their numbered source.',
+        'A citation marker opens a card with the source and the quoted passage; `onOpenSource` opens the source in the product instead of its URL. Compact citations link to their numbered source.',
+        'With `onApprovePlan` or `onRejectPlan` a plan can be edited, approved or rejected in place; a plan whose steps already started (or whose `decision` says so) shows no buttons.',
         '`renderPart` returning `undefined` keeps the default, `null` renders nothing.',
       ],
     },
@@ -184,7 +193,8 @@ export default {
       items: [
         'The AI-generated identification is the visually hidden prefix (`messages.assistantSaid`), one approach used everywhere.',
         'While streaming, the article gets `aria-busy="true"` when `announce={false}` (inside AiThread, which announces). With `announce` on, AiStreamingText marks only its own content busy, because a busy ancestor would silence its live region.',
-        'Reasoning uses native `<details>`/`<summary>`.',
+        'Reasoning and tool calls use native `<details>`/`<summary>`; a tool call’s state is an icon and text, never colour alone.',
+        'Tool calls follow the message’s `announce`: inside AiThread (which owns the one live region) they do not announce themselves.',
         'The avatar is decorative because the name is shown next to it; icons are hidden from assistive technology.',
         'Streamed text announces itself unless `announce={false}` (AiThread owns announcements). “Response complete” follows the whole reply, not the end of one text part.',
         'Model-written text has `dir="auto"`, so a right-to-left answer reads correctly in a left-to-right interface.',
@@ -243,6 +253,7 @@ export default {
         'avatar',
         'ai-artifact-card',
         'ai-chain-of-steps',
+        'ai-citation',
         'ai-conversation',
         'ai-edit-proposal',
         'ai-error-message',
@@ -250,16 +261,20 @@ export default {
         'ai-memory-chip',
         'ai-message-actions',
         'ai-message-branch',
+        'ai-plan',
+        'ai-reasoning',
+        'ai-source-list',
         'ai-streaming-text',
         'ai-tool-approval',
+        'ai-tool-call',
       ],
     },
     testing: {
       unit: [
         'Parts render in order; unknown types render nothing.',
-        'Tool row name, state and duration.',
-        'Sources with safe links only; citations link to them.',
-        'Reasoning details label, live label, redacted.',
+        'Default parts are the full components, in order: AiReasoning, AiToolCall (plain-words name, state, duration, input and output on expand), AiSourceList and the AiCitation card; `toolCallProps`, translated states and `onOpenSource` reach them.',
+        'A plan renders AiPlan with Approve and Reject when handlers are given, and no buttons once its steps started.',
+        'Compact: tool row name, state and duration; sources with safe links only, citations link to them; reasoning details label, live label, redacted.',
         'Actions wired by role; hidden while streaming; built-in Copy.',
         'Branch switcher label, callbacks, disabled ends.',
         'Edit mode keyboard: Enter, Shift+Enter, Escape without propagation.',
