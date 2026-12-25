@@ -130,7 +130,7 @@ enum InventoryExamples {
             "ai-permission-scope|Read-only",
             "ai-permission-scope|Editable, with a manage button",
             "ai-plan|Editable proposal",
-            "ai-plan|An approved plan, running",
+            "ai-plan|Approved and running",
             "ai-prompt-input|A chat on the mock transport (Stop, Escape, counter, saved draft)",
             "ai-prompt-input|Attachments from the picker, Paste and drops",
             "ai-prompt-input|Slash commands above the prompt",

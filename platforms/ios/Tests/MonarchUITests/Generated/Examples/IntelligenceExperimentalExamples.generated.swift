@@ -45,7 +45,7 @@ extension InventoryExamples {
         InventoryExample(id: "ai-multi-agent-roster", title: "List") { AnyView(AiMultiAgentRosterExample0()) },
         InventoryExample(id: "ai-multi-agent-roster", title: "A stack for a header") { AnyView(AiMultiAgentRosterExample1()) },
         InventoryExample(id: "ai-plan", title: "Editable proposal") { AnyView(AiPlanExample0()) },
-        InventoryExample(id: "ai-plan", title: "An approved plan, running") { AnyView(AiPlanExample1()) },
+        InventoryExample(id: "ai-plan", title: "Approved and running") { AnyView(AiPlanExample1()) },
         InventoryExample(id: "ai-question", title: "Pick one") { AnyView(AiQuestionExample0()) },
         InventoryExample(id: "ai-question", title: "Several questions, one at a time") { AnyView(AiQuestionExample1()) },
         InventoryExample(id: "ai-question", title: "Answered") { AnyView(AiQuestionExample2()) },
@@ -1425,16 +1425,29 @@ private struct AiPlanExample0: View {
     }
 }
 
-/// ai-plan: An approved plan, running
+/// ai-plan: Approved and running
 private struct AiPlanExample1: View {
     var body: some View {
         MonarchAiPlan(
             MonarchAiPlanPart(steps: [
-                MonarchAiPlanStep(id: "find", label: "Find the three open invoices", state: .done),
-                MonarchAiPlanStep(id: "send", label: "Send the reminders", state: .active),
+                MonarchAiPlanStep(
+                    id: "find",
+                    label: "Find the three open invoices",
+                    state: .done,
+                    startedAt: "2026-03-02T10:15:00.000Z",
+                    endedAt: "2026-03-02T10:15:23.000Z",
+                    detail: "3 invoices"
+                ),
+                MonarchAiPlanStep(id: "draft", label: "Draft a reminder for each customer", state: .active, startedAt: "2026-03-02T10:15:23.000Z"),
+                MonarchAiPlanStep(id: "send", label: "Send the reminders", isAwaitingApproval: true),
             ]),
-            decision: .approved
+            decision: .approved,
+            onPause: {},
+            onStop: {},
+            onApproveStep: { _ in },
+            onRejectStep: { _ in }
         )
+        .monarchNow(Date(timeIntervalSince1970: 1_772_446_565))
     }
 }
 
