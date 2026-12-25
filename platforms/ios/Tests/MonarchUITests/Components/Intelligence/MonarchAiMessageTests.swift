@@ -253,6 +253,15 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 }
             )
         },
+        Fixture("reasoning and tool calls gathered into one activity trace") {
+            utcTime(
+                MonarchAiMessage(
+                    answer,
+                    activityVariant: .trace,
+                    classifyTool: { call in .search(id: call.id, query: "overdue invoices", sourceCount: 2) }
+                )
+            )
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(
@@ -444,6 +453,42 @@ struct MonarchAiMessageTests {
             .question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.audience])),
         ]
         #expect(Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false) == [.part(0), .part(1)])
+    }
+
+    @Test("The trace variant gathers reasoning and tool calls into one trace where the first stood")
+    func activityTrace() {
+        func call(_ id: String, _ state: MonarchAiToolCallState = .succeeded) -> MonarchAiPart {
+            .toolCall(MonarchAiToolCallPart(id: id, name: "x", state: state))
+        }
+        let parts: [MonarchAiPart] = [
+            .text(MonarchAiTextPart(text: "Let me check.")),
+            .reasoning(MonarchAiReasoningPart(text: "Check the ledger.")),
+            call("a"), call("b"), call("c"),
+            call("d", .pendingApproval),
+            .text(MonarchAiTextPart(text: "Done.")),
+            call("e"),
+        ]
+        #expect(Tokens.tracedParts(parts) == [1, 2, 3, 4, 7])
+        #expect(
+            Tokens.blocks(
+                parts,
+                showsArtifacts: false,
+                drawsCustomParts: false,
+                handlesApproval: true,
+                toolGroupMinimum: 3,
+                tracesActivity: true
+            ) == [.part(0), .activity([1, 2, 3, 4, 7]), .part(5), .part(6)]
+        )
+        // Without the trace the three calls in a row fold into a group.
+        #expect(
+            Tokens.blocks(
+                parts,
+                showsArtifacts: false,
+                drawsCustomParts: false,
+                handlesApproval: true,
+                toolGroupMinimum: 3
+            ) == [.part(0), .part(1), .toolGroup([2, 3, 4]), .part(5), .part(6), .part(7)]
+        )
     }
 
     @Test("A finish notice follows a finished assistant reply cut short, filtered or refused")

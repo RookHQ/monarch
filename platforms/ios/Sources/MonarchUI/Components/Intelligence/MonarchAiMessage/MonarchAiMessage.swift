@@ -63,6 +63,7 @@ import SwiftUI
     private let isShareable: Bool
     private let announces: Bool
     private let partsVariant: MonarchAiMessagePartsVariant
+    private let activityVariant: MonarchAiMessageActivityVariant
     private let approvalsVariant: MonarchAiMessageApprovalsVariant
     private let approvalOptions: MonarchAiToolApprovalOptions
     private let toolGroupMinimum: Int
@@ -84,6 +85,7 @@ import SwiftUI
         (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?, _ scope: MonarchAiToolApprovalScope) -> Void)?
     private let onExpireTool: (@MainActor (_ toolCallID: String) -> Void)?
     private let describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)?
+    private let classifyTool: (@MainActor (MonarchAiToolCallPart) -> MonarchAiActivityItem?)?
     private let toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?
     private let onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)?
     private let onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)?
@@ -120,6 +122,8 @@ import SwiftUI
     ///   - isShareable: Shows Share.
     ///   - announces: Whether streaming text and errors are announced. Turn off when the conversation announces.
     ///   - partsVariant: Draws tool calls and plans with the full components, or as one-line rows.
+    ///   - activityVariant: Shows reasoning and tool calls where they happened, or gathered into one
+    ///     activity trace. Rich variant only.
     ///   - approvalsVariant: Shows several calls that wait for approval one card each, or one at a time in a queue.
     ///   - approvalOptions: What every approval card shows and offers: arguments, reason, risk and scopes.
     ///   - toolGroupMinimum: From how many tool calls in a row they fold into one line ("Ran 4 steps").
@@ -142,6 +146,8 @@ import SwiftUI
     ///     `approvalOptions.scopes` is empty). Called instead of `onApproveTool` when set. Shows approvals.
     ///   - onExpireTool: Called when the deadline of a call that waits for approval passes.
     ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
+    ///   - classifyTool: For the activity trace: turns a tool call into a typed line, such as a search or
+    ///     an edit. Return `nil` for a plain tool line.
     ///   - toolFileEdit: Reads the file a tool call changed, which draws the call as a file edit. Return
     ///     `nil` for other tools.
     ///   - errorOptionsForPart: Decides the error card's options for one error. Return `nil` for `errorOptions`.
@@ -169,6 +175,7 @@ import SwiftUI
         isShareable: Bool = false,
         announces: Bool = true,
         partsVariant: MonarchAiMessagePartsVariant = .rich,
+        activityVariant: MonarchAiMessageActivityVariant = .parts,
         approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked,
         approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
         toolGroupMinimum: Int = 3,
@@ -190,6 +197,7 @@ import SwiftUI
         )? = nil,
         onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil,
         describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
+        classifyTool: (@MainActor (MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil,
         toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
         errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
@@ -215,6 +223,7 @@ import SwiftUI
         self.isShareable = isShareable
         self.announces = announces
         self.partsVariant = partsVariant
+        self.activityVariant = activityVariant
         self.approvalsVariant = approvalsVariant
         self.approvalOptions = approvalOptions
         self.toolGroupMinimum = toolGroupMinimum
@@ -234,6 +243,7 @@ import SwiftUI
         self.onApproveToolScoped = onApproveToolScoped
         self.onExpireTool = onExpireTool
         self.describeTool = describeTool
+        self.classifyTool = classifyTool
         self.toolFileEdit = toolFileEdit
         self.errorOptionsForPart = errorOptionsForPart
         self.onApprovePlan = onApprovePlan
@@ -360,7 +370,8 @@ import SwiftUI
             drawsCustomParts: drawsCustomParts,
             queuesApprovals: handlesApproval && approvalsVariant == .queue,
             handlesApproval: handlesApproval,
-            toolGroupMinimum: partsVariant == .rich ? toolGroupMinimum : 0
+            toolGroupMinimum: partsVariant == .rich ? toolGroupMinimum : 0,
+            tracesActivity: partsVariant == .rich && activityVariant == .trace
         )
         return VStack(alignment: horizontalAlignment == .center ? .center : .leading, spacing: Tokens.spacing) {
             ForEach(blocks, id: \.self) { block in
@@ -404,6 +415,13 @@ import SwiftUI
                 onDeny: { call, reason in onDenyTool?(call.id, reason) },
                 onApprove: { call, input, scope in approve(call.id, input: input, scope: scope) }
             )
+        case .activity(let indices):
+            MonarchAiActivityTrace(
+                activityItems(indices),
+                toolLabels: toolLabels,
+                announces: announces,
+                labels: labels.activityTrace
+            )
         case .toolGroup(let indices):
             MonarchAiToolCallGroup(
                 indices.compactMap { index in
@@ -445,6 +463,16 @@ import SwiftUI
     private var openCitedSource: (@MainActor (MonarchAiSourcePart) -> Void)? {
         guard let onOpenSource else { return nil }
         return { source in onOpenSource(MonarchAiSourceListItem(source)) }
+    }
+
+    /// The lines of the activity trace, from the reasoning and tool calls at these part indices.
+    private func activityItems(_ indices: [Int]) -> [MonarchAiActivityItem] {
+        let classify = classifyTool
+        return MonarchAiActivityItem.items(
+            from: indices.map { message.parts[$0] },
+            toolLabels: toolLabels,
+            classifyTool: classify.map { classify in { call in classify(call) } }
+        )
     }
 
     /// Whether the app handles approvals, so a waiting call is drawn as an approval.
@@ -733,6 +761,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///   - isShareable: Shows Share.
     ///   - announces: Whether streaming text and errors are announced. Turn off when the conversation announces.
     ///   - partsVariant: Draws tool calls and plans with the full components, or as one-line rows.
+    ///   - activityVariant: Shows reasoning and tool calls where they happened, or gathered into one
+    ///     activity trace. Rich variant only.
     ///   - approvalsVariant: Shows several calls that wait for approval one card each, or one at a time in a queue.
     ///   - approvalOptions: What every approval card shows and offers: arguments, reason, risk and scopes.
     ///   - toolGroupMinimum: From how many tool calls in a row they fold into one line ("Ran 4 steps").
@@ -755,6 +785,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///     `approvalOptions.scopes` is empty). Called instead of `onApproveTool` when set. Shows approvals.
     ///   - onExpireTool: Called when the deadline of a call that waits for approval passes.
     ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
+    ///   - classifyTool: For the activity trace: turns a tool call into a typed line, such as a search or
+    ///     an edit. Return `nil` for a plain tool line.
     ///   - toolFileEdit: Reads the file a tool call changed, which draws the call as a file edit. Return
     ///     `nil` for other tools.
     ///   - errorOptionsForPart: Decides the error card's options for one error. Return `nil` for `errorOptions`.
@@ -780,6 +812,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         isShareable: Bool = false,
         announces: Bool = true,
         partsVariant: MonarchAiMessagePartsVariant = .rich,
+        activityVariant: MonarchAiMessageActivityVariant = .parts,
         approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked,
         approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
         toolGroupMinimum: Int = 3,
@@ -801,6 +834,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         )? = nil,
         onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil,
         describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
+        classifyTool: (@MainActor (MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil,
         toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
         errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
@@ -825,6 +859,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             isShareable: isShareable,
             announces: announces,
             partsVariant: partsVariant,
+            activityVariant: activityVariant,
             approvalsVariant: approvalsVariant,
             approvalOptions: approvalOptions,
             toolGroupMinimum: toolGroupMinimum,
@@ -844,6 +879,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             onApproveToolScoped: onApproveToolScoped,
             onExpireTool: onExpireTool,
             describeTool: describeTool,
+            classifyTool: classifyTool,
             toolFileEdit: toolFileEdit,
             errorOptionsForPart: errorOptionsForPart,
             onApprovePlan: onApprovePlan,

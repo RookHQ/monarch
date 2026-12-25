@@ -330,6 +330,7 @@ enum CatalogueRegistry {
                 CatalogueEntry(AiScrollAnchorSection.self),
                 CatalogueEntry(AiSettingsSectionSection.self),
                 CatalogueEntry(MonarchAiActionLogSection.self),
+                CatalogueEntry(MonarchAiActivityTraceSection.self),
                 CatalogueEntry(MonarchAiAgentAvatarSection.self),
                 CatalogueEntry(MonarchAiAgentCardSection.self),
                 CatalogueEntry(MonarchAiAgentPickerSection.self),

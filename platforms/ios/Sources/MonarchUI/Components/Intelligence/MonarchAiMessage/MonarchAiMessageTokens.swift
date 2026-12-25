@@ -51,6 +51,9 @@ enum MonarchAiMessageTokens {
         case approvalQueue([Int])
         /// Tool calls in a row, by part index, folded into one line.
         case toolGroup([Int])
+        /// All of the reply's reasoning and tool calls, by part index, as one activity trace where the
+        /// first of them stands.
+        case activity([Int])
     }
 
     /// The blocks of a message: every part in order, with the sources as one
@@ -65,9 +68,12 @@ enum MonarchAiMessageTokens {
         drawsCustomParts: Bool,
         queuesApprovals: Bool = false,
         handlesApproval: Bool = false,
-        toolGroupMinimum: Int = 0
+        toolGroupMinimum: Int = 0,
+        tracesActivity: Bool = false
     ) -> [Block] {
-        let folded = toolRuns(parts, handlesApproval: handlesApproval, minimum: toolGroupMinimum)
+        let traced = tracesActivity ? tracedParts(parts) : []
+        // What is in the trace is not also folded into a group.
+        let folded = tracesActivity ? [] : toolRuns(parts, handlesApproval: handlesApproval, minimum: toolGroupMinimum)
         // A queue is for several calls that wait; one call is its own card.
         let waiting = parts.indices.filter { index in
             if case .toolCall(let call) = parts[index] { return call.state == .pendingApproval }
@@ -83,6 +89,10 @@ enum MonarchAiMessageTokens {
         var blocks: [Block] = []
         var sourcesShown = false
         for (index, part) in parts.enumerated() {
+            if traced.contains(index) {
+                if traced.first == index { blocks.append(.activity(traced)) }
+                continue
+            }
             switch part {
             case .text(let text):
                 if !text.text.isEmpty || text.state == .streaming { blocks.append(.part(index)) }
@@ -115,6 +125,18 @@ enum MonarchAiMessageTokens {
             }
         }
         return blocks
+    }
+
+    /// The parts an activity trace gathers: every reasoning part and every tool call that does not wait
+    /// for approval, which keeps its own card.
+    static func tracedParts(_ parts: [MonarchAiPart]) -> [Int] {
+        parts.indices.filter { index in
+            switch parts[index] {
+            case .reasoning: true
+            case .toolCall(let call): call.state != .pendingApproval
+            default: false
+            }
+        }
     }
 
     /// The runs of tool calls in a row that fold into one line: `minimum` or more (never fewer than two),

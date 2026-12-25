@@ -15,6 +15,7 @@ enum FixtureRegistry {
         FixtureSet(MonarchAddressAutocompleteFixtures.self),
         FixtureSet(MonarchAgendaListFixtures.self),
         FixtureSet(MonarchAiActionLogFixtures.self),
+        FixtureSet(MonarchAiActivityTraceFixtures.self),
         FixtureSet(MonarchAiAgentAvatarFixtures.self),
         FixtureSet(MonarchAiAgentCardFixtures.self),
         FixtureSet(MonarchAiAgentPickerFixtures.self),

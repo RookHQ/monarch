@@ -43,6 +43,8 @@ import Foundation
     public var reasoning: MonarchAiReasoningLabels
     /// The strings of the tool calls.
     public var toolCall: MonarchAiToolCallLabels
+    /// The strings of the activity trace.
+    public var activityTrace: MonarchAiActivityTraceLabels
     /// The strings of a group of tool calls.
     public var toolGroup: MonarchAiToolCallGroupLabels
     /// The strings of the tool approvals.
@@ -88,6 +90,7 @@ import Foundation
     ///   - streamingText: The strings of the text parts.
     ///   - reasoning: The strings of the reasoning parts.
     ///   - toolCall: The strings of the tool calls.
+    ///   - activityTrace: The strings of the activity trace.
     ///   - toolGroup: The strings of a group of tool calls.
     ///   - toolApproval: The strings of the tool approvals.
     ///   - approvalQueue: The strings of the queue of approvals.
@@ -119,6 +122,7 @@ import Foundation
         streamingText: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(),
         reasoning: MonarchAiReasoningLabels = MonarchAiReasoningLabels(),
         toolCall: MonarchAiToolCallLabels = MonarchAiToolCallLabels(),
+        activityTrace: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels(),
         toolGroup: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(),
         toolApproval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
         approvalQueue: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(),
@@ -150,6 +154,7 @@ import Foundation
         self.streamingText = streamingText
         self.reasoning = reasoning
         self.toolCall = toolCall
+        self.activityTrace = activityTrace
         self.toolGroup = toolGroup
         self.toolApproval = toolApproval
         self.approvalQueue = approvalQueue

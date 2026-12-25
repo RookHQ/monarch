@@ -9,6 +9,9 @@ extension InventoryExamples {
     static let intelligenceExperimental: [InventoryExample] = [
         InventoryExample(id: "ai-action-log", title: "Log") { AnyView(AiActionLogExample0()) },
         InventoryExample(id: "ai-action-log", title: "Empty") { AnyView(AiActionLogExample1()) },
+        InventoryExample(id: "ai-activity-trace", title: "Finished") { AnyView(AiActivityTraceExample0()) },
+        InventoryExample(id: "ai-activity-trace", title: "Working") { AnyView(AiActivityTraceExample1()) },
+        InventoryExample(id: "ai-activity-trace", title: "From a message’s parts") { AnyView(AiActivityTraceExample2()) },
         InventoryExample(id: "ai-agent-builder", title: "Builder with a test chat") { AnyView(AiAgentBuilderExample0()) },
         InventoryExample(id: "ai-agent-card", title: "Full card") { AnyView(AiAgentCardExample0()) },
         InventoryExample(id: "ai-agent-card", title: "Compact, for a list") { AnyView(AiAgentCardExample1()) },
@@ -113,6 +116,74 @@ private struct AiActionLogExample0: View {
 private struct AiActionLogExample1: View {
     var body: some View {
         MonarchAiActionLog([])
+    }
+}
+
+/// ai-activity-trace: Finished
+private struct AiActivityTraceExample0: View {
+    var body: some View {
+        MonarchAiActivityTrace(
+            [
+                .reasoning(id: "r1", text: "The question is about last quarter, so start with the report and the forecast.", durationMs: 4000),
+                .search(
+                    id: "s1",
+                    query: "Q3 revenue report",
+                    sourceCount: 8,
+                    durationMs: 6000
+                ),
+                .step(
+                    id: "p1",
+                    label: "Read the two newest reports",
+                    detail: "14 pages",
+                    durationMs: 18_000
+                ),
+                .edit(
+                    id: "e1",
+                    path: "docs/launch/summary.md",
+                    additions: 12,
+                    deletions: 3,
+                    durationMs: 9000
+                ),
+                .tool(
+                    id: "t1",
+                    name: "send_summary",
+                    label: "Sent the summary to the team",
+                    durationMs: 5000
+                ),
+            ],
+            isExpanded: .constant(true)
+        )
+    }
+}
+
+/// ai-activity-trace: Working
+private struct AiActivityTraceExample1: View {
+    var body: some View {
+        MonarchAiActivityTrace([
+            .reasoning(id: "r1", text: "Start with the report.", durationMs: 4_000),
+            .search(id: "s1", query: "Q3 report", state: .running),
+        ])
+    }
+}
+
+/// ai-activity-trace: From a message’s parts
+private struct AiActivityTraceExample2: View {
+    var body: some View {
+        MonarchAiActivityTrace(
+            MonarchAiActivityItem.items(
+                from: [
+                    .reasoning(MonarchAiReasoningPart(text: "Check the ledger first.", durationMs: 2_000)),
+                    .toolCall(MonarchAiToolCallPart(id: "t1", name: "search_documents", input: ["query": "overdue invoices"], state: .succeeded)),
+                    .toolCall(MonarchAiToolCallPart(id: "t2", name: "send_email", state: .running)),
+                ],
+                classifyTool: { call in
+                    call.name == "search_documents"
+                        ? .search(id: call.id, query: call.input["query"]?.stringValue ?? "", sourceCount: 3)
+                        : nil
+                }
+            ),
+            isExpanded: .constant(true)
+        )
     }
 }
 

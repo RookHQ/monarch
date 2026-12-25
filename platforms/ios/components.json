@@ -1072,6 +1072,138 @@
     }
   },
   {
+    "id": "ai-activity-trace",
+    "name": "MonarchAiActivityTrace",
+    "title": "AiActivityTrace",
+    "family": "intelligence",
+    "category": "B",
+    "coverage": "build",
+    "kind": "wrapper",
+    "wrapsNative": "DisclosureGroup with MonarchDisclosureGroupStyle; the list is a VStack of rows (MonarchIcon, Text in a MonarchFlowLayout)",
+    "status": "experimental",
+    "layer": "components",
+    "since": "0.14.14",
+    "summary": "Everything the assistant did for one answer in one disclosure: its reasoning, the steps it took, what it searched for and the files it changed; closed it is one line, the current step while it works and then \"Worked for 42s\".",
+    "whenToUse": "Under or above an assistant reply that took several steps, when one quiet line is enough and the details should be one tap away. MonarchAiMessage draws it with activityVariant .trace.",
+    "whenNotToUse": "For a single tool call use MonarchAiToolCall, for a run of tool calls only use MonarchAiToolCallGroup, for only the reasoning use MonarchAiReasoning, and for a plan a person approves use MonarchAiPlan.",
+    "api": [
+      "init(_ items: [MonarchAiActivityItem], durationMs: Int? = nil, toolLabels: [String: String] = [:], isExpanded: Binding<Bool>? = nil, announces: Bool = true, labels: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())",
+      "struct MonarchAiActivityItem: Identifiable, Sendable, Hashable { id, kind, state, durationMs; init(id: String, kind: Kind, state: MonarchAiActivityState = .done, durationMs: Int? = nil); enum Kind { case reasoning(text: String, isRedacted: Bool), step(label: String, detail: String?), search(query: String, sourceCount: Int?), edit(MonarchAiToolFileEdit), tool(name: String, label: String?) } }",
+      "static func MonarchAiActivityItem.reasoning(id:text:isRedacted:state:durationMs:), .step(id:label:detail:state:durationMs:), .search(id:query:sourceCount:state:durationMs:), .edit(id:path:action:additions:deletions:state:durationMs:), .tool(id:name:label:state:durationMs:)",
+      "static func MonarchAiActivityItem.items(from parts: [MonarchAiPart], toolLabels: [String: String] = [:], classifyTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil) -> [MonarchAiActivityItem]",
+      "enum MonarchAiActivityState { case running, done, failed }",
+      "struct MonarchAiActivityTraceLabels { init(prefix: String? = nil, working: String? = nil, workedFor: ((String) -> String)? = nil, worked: String? = nil, failedCount: ((Int) -> String)? = nil, duration: ((Int) -> String)? = nil, list: String? = nil, thinking: String? = nil, thought: String? = nil, reasoningHidden: String? = nil, searching: ((String) -> String)? = nil, searched: ((String) -> String)? = nil, sources: ((Int) -> String)? = nil, fileAction: ((MonarchAiToolFileAction) -> String)? = nil, linesAdded: ((Int) -> String)? = nil, linesRemoved: ((Int) -> String)? = nil, state: ((MonarchAiActivityState) -> String)? = nil) }"
+    ],
+    "options": [
+      {
+        "name": "items",
+        "type": "[MonarchAiActivityItem]",
+        "default": "required",
+        "description": "What the assistant did, oldest first. Each line has an id, a kind (reasoning, step, search, edit or tool), a state and, once known, a duration."
+      },
+      {
+        "name": "durationMs",
+        "type": "Int?",
+        "default": "nil",
+        "description": "How long the whole thing took, in milliseconds, for the summary. The sum of the lines' durations by default."
+      },
+      {
+        "name": "toolLabels",
+        "type": "[String: String]",
+        "default": "[:]",
+        "description": "Display names by tool name, for tool lines without a label. Unlisted tools get a humanized name."
+      },
+      {
+        "name": "isExpanded",
+        "type": "Binding<Bool>?",
+        "default": "nil",
+        "description": "Whether the list is shown. Kept inside, closed at first, when nil."
+      },
+      {
+        "name": "announces",
+        "type": "Bool",
+        "default": "true",
+        "description": "Whether the summary is announced once the work ends. Turn it off when the conversation announces."
+      },
+      {
+        "name": "labels",
+        "type": "MonarchAiActivityTraceLabels",
+        "default": "MonarchAiActivityTraceLabels()",
+        "description": "Replacements for the built-in strings."
+      }
+    ],
+    "states": [
+      {
+        "name": "working",
+        "description": "Closed, the summary is the last running line and an ellipsis (\"Searching for “Q3 report”…\"), else \"Working…\", with the running symbol."
+      },
+      {
+        "name": "done",
+        "description": "The summary is \"Worked for 42s\" (or \"Worked\" without a duration) with the assistant symbol."
+      },
+      {
+        "name": "failed",
+        "description": "Once the work ended with failed lines the summary shows the failed symbol and \"1 failed\" in the danger colour."
+      },
+      {
+        "name": "open",
+        "description": "The list \"Activity\": \"Thought\", \"Thinking\" or \"Reasoning hidden\" with the reasoning text; \"Searched for “query”\" with \"8 sources\"; a step with its detail; \"Edited summary.md\" with \"+12\" and \"−3\"; a tool by its plain-words name. A running or failed line also says \"In progress\" or \"Failed\"; a finished line shows its duration."
+      }
+    ],
+    "appearance": "The subtle background role with a subtle border and the container shape, as MonarchAiToolCall. The assistant symbol uses the strong AI colour, other line symbols and the counts, durations and details the muted text colour, failures the strong danger colour, added lines the strong success colour. All are theme roles, so light, dark and both high-contrast themes follow.",
+    "platformNotes": "The web AiActivityTrace renders the same lines with the same strings. The web's item union is MonarchAiActivityItem with a Kind enum and one factory per kind; aiActivityFromParts and its classifyTool are MonarchAiActivityItem.items(from:toolLabels:classifyTool:). defaultOpen and onOpenChange are the isExpanded binding; locale comes from the SwiftUI environment. The web draws a spinner for a running line; iOS draws the same still running symbol as a running tool call, so nothing moves. Durations are formatted by the system (\"42s\", \"1m 5s\"). Android ships the same component with the same name.",
+    "accessibility": [
+      "The summary row is one button read as \"Assistant activity:\", the summary and the failures, with the value Expanded or Collapsed.",
+      "Each line is one element read as its text, its counts (\"8 sources\", \"12 lines added\", \"3 lines removed\"), its state in words, its duration and its detail; the symbols are decorative.",
+      "When the work ends the outcome is announced once (\"Worked for 42s\", or \"Worked for 42s, 1 failed\"); lines are never announced one by one. announces turns it off.",
+      "The list is a container named \"Activity\".",
+      "Nothing animates, so Reduce Motion has nothing to stop.",
+      "Model-written text keeps its own direction, and a file name is wrapped in directional isolates so a right-to-left name does not reorder the verb before it."
+    ],
+    "edgeCases": [
+      "An empty trace reads \"Worked\".",
+      "A given durationMs wins over the sum of the lines.",
+      "Redacted reasoning shows \"Reasoning hidden\" and never its text.",
+      "A running line shows no duration even when it has one.",
+      "From a message, a tool call that waits for approval is left out (it needs its own card), and plan steps that have not started or were skipped are left out."
+    ],
+    "tests": [
+      "MonarchAiActivityTraceTests",
+      "ComponentMatrixTests",
+      "InventoryExampleTests"
+    ],
+    "examples": [
+      {
+        "title": "Finished",
+        "code": "MonarchAiActivityTrace(\n    [\n        .reasoning(id: \"r1\", text: \"The question is about last quarter, so start with the report and the forecast.\", durationMs: 4000),\n        .search(\n            id: \"s1\",\n            query: \"Q3 revenue report\",\n            sourceCount: 8,\n            durationMs: 6000\n        ),\n        .step(\n            id: \"p1\",\n            label: \"Read the two newest reports\",\n            detail: \"14 pages\",\n            durationMs: 18_000\n        ),\n        .edit(\n            id: \"e1\",\n            path: \"docs/launch/summary.md\",\n            additions: 12,\n            deletions: 3,\n            durationMs: 9000\n        ),\n        .tool(\n            id: \"t1\",\n            name: \"send_summary\",\n            label: \"Sent the summary to the team\",\n            durationMs: 5000\n        ),\n    ],\n    isExpanded: .constant(true)\n)"
+      },
+      {
+        "title": "Working",
+        "code": "MonarchAiActivityTrace([\n    .reasoning(id: \"r1\", text: \"Start with the report.\", durationMs: 4_000),\n    .search(id: \"s1\", query: \"Q3 report\", state: .running),\n])"
+      },
+      {
+        "title": "From a message’s parts",
+        "code": "MonarchAiActivityTrace(\n    MonarchAiActivityItem.items(\n        from: [\n            .reasoning(MonarchAiReasoningPart(text: \"Check the ledger first.\", durationMs: 2_000)),\n            .toolCall(MonarchAiToolCallPart(id: \"t1\", name: \"search_documents\", input: [\"query\": \"overdue invoices\"], state: .succeeded)),\n            .toolCall(MonarchAiToolCallPart(id: \"t2\", name: \"send_email\", state: .running)),\n        ],\n        classifyTool: { call in\n            call.name == \"search_documents\"\n                ? .search(id: call.id, query: call.input[\"query\"]?.stringValue ?? \"\", sourceCount: 3)\n                : nil\n        }\n    ),\n    isExpanded: .constant(true)\n)"
+      }
+    ],
+    "webEquivalent": "AiActivityTrace",
+    "dependsOn": [
+      "ai-conversation",
+      "ai-tool-call",
+      "ai-reasoning",
+      "collapsible"
+    ],
+    "icons": {
+      "summary": "BotGlyph",
+      "reasoning": "BotGlyph",
+      "search": "SearchGlyph",
+      "step": "CheckGlyph",
+      "edit": "PencilGlyph",
+      "tool": "WrenchGlyph",
+      "failed": "ErrorGlyph"
+    }
+  },
+  {
     "id": "ai-agent-avatar",
     "name": "MonarchAiAgentAvatar",
     "title": "AiAgentAvatar",
@@ -8445,12 +8577,13 @@
     "whenToUse": "For each message of MonarchAiConversation's messages in a chat screen, so every part type is drawn the same way across Rook apps.",
     "whenNotToUse": "For person-to-person chat use MonarchMessageRow. For a single answer outside a conversation (a summary card, an inline insight) use MonarchAiSummaryCard or MonarchAiInsightCallout. For only the text of a reply use MonarchAiStreamingText.",
     "api": [
-      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolGroupMinimum: Int = 3, errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(), toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onRegenerate: (@MainActor () -> Void)? = nil, onEditSubmit: (@MainActor (String) -> Void)? = nil, onBranch: (@MainActor (Int) -> Void)? = nil, onRetry: (@MainActor () -> Void)? = nil, onResume: (@MainActor () -> Void)? = nil, onCancelQueued: (@MainActor () -> Void)? = nil, onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)? = nil, onApproveToolScoped: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?, _ scope: MonarchAiToolApprovalScope) -> Void)? = nil, onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil, describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil, errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil, onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil, onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil, onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)? = nil, onSkipQuestion: (@MainActor (_ questionID: String) -> Void)? = nil, onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil, onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil, onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor (URL) -> Void)? = nil, @ViewBuilder part: @escaping (MonarchAiPart) -> Part, @ViewBuilder more: () -> More)",
-      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolGroupMinimum: Int = 3, errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(), toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: …, onRegenerate: …, onEditSubmit: …, onBranch: …, onRetry: …, onResume: …, onCancelQueued: …, onApproveTool: …, onDenyTool: …, onAlwaysAllowTool: …, onApproveToolScoped: …, onExpireTool: …, describeTool: …, toolFileEdit: …, errorOptionsForPart: …, onApprovePlan: …, onRejectPlan: …, onAnswerQuestion: …, onSkipQuestion: …, onEditMemory: …, onForgetMemory: …, onOpenArtifact: …, onOpenSource: …, onOpenLink: …) where Part == EmptyView, More == EmptyView",
-      "MonarchAiMessageLabels.init(assistantSaid:youSaid:systemSaid:assistant:finishNotice:queued:cancelQueued:resume:plan:versions:previousVersion:nextVersion:versionOf:editLabel:save:cancel:streamingText:reasoning:toolCall:toolGroup:toolApproval:approvalQueue:planReview:question:sources:citation:attachment:memory:error:actions:), every string String? = nil, finishNotice (@Sendable (MonarchAiFinishReason) -> String?)? = nil, versionOf (@Sendable (Int, Int) -> String)? = nil, and the labels of each part's component with their defaults",
+      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, activityVariant: MonarchAiMessageActivityVariant = .parts, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolGroupMinimum: Int = 3, errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(), toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: (@MainActor (String) -> Void)? = nil, onRegenerate: (@MainActor () -> Void)? = nil, onEditSubmit: (@MainActor (String) -> Void)? = nil, onBranch: (@MainActor (Int) -> Void)? = nil, onRetry: (@MainActor () -> Void)? = nil, onResume: (@MainActor () -> Void)? = nil, onCancelQueued: (@MainActor () -> Void)? = nil, onApproveTool: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?) -> Void)? = nil, onDenyTool: (@MainActor (_ toolCallID: String, _ reason: String?) -> Void)? = nil, onAlwaysAllowTool: (@MainActor (_ toolName: String) -> Void)? = nil, onApproveToolScoped: (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?, _ scope: MonarchAiToolApprovalScope) -> Void)? = nil, onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil, describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, classifyTool: (@MainActor (MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = nil, toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil, errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil, onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil, onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil, onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)? = nil, onSkipQuestion: (@MainActor (_ questionID: String) -> Void)? = nil, onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil, onForgetMemory: (@MainActor (_ id: String) -> Void)? = nil, onOpenArtifact: (@MainActor (MonarchAiArtifactPart) -> Void)? = nil, onOpenSource: (@MainActor (MonarchAiSourceListItem) -> Void)? = nil, onOpenLink: (@MainActor (URL) -> Void)? = nil, @ViewBuilder part: @escaping (MonarchAiPart) -> Part, @ViewBuilder more: () -> More)",
+      "init(_ message: MonarchAiConversationMessage, agent: MonarchAiAgentRef? = nil, feedback: Binding<MonarchAiMessageFeedback?>? = nil, isReadingAloud: Binding<Bool>? = nil, isEditing: Binding<Bool>? = nil, showsTimestamp: Bool = true, showsActions: Bool = true, isCopyable: Bool = true, isShareable: Bool = false, announces: Bool = true, partsVariant: MonarchAiMessagePartsVariant = .rich, activityVariant: MonarchAiMessageActivityVariant = .parts, approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked, approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(), toolGroupMinimum: Int = 3, errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(), toolLabels: [String: String] = [:], labels: MonarchAiMessageLabels = MonarchAiMessageLabels(), onCopy: …, onRegenerate: …, onEditSubmit: …, onBranch: …, onRetry: …, onResume: …, onCancelQueued: …, onApproveTool: …, onDenyTool: …, onAlwaysAllowTool: …, onApproveToolScoped: …, onExpireTool: …, describeTool: …, classifyTool: …, toolFileEdit: …, errorOptionsForPart: …, onApprovePlan: …, onRejectPlan: …, onAnswerQuestion: …, onSkipQuestion: …, onEditMemory: …, onForgetMemory: …, onOpenArtifact: …, onOpenSource: …, onOpenLink: …) where Part == EmptyView, More == EmptyView",
+      "MonarchAiMessageLabels.init(assistantSaid:youSaid:systemSaid:assistant:finishNotice:queued:cancelQueued:resume:plan:versions:previousVersion:nextVersion:versionOf:editLabel:save:cancel:streamingText:reasoning:toolCall:activityTrace:toolGroup:toolApproval:approvalQueue:planReview:question:sources:citation:attachment:memory:error:actions:), every string String? = nil, finishNotice (@Sendable (MonarchAiFinishReason) -> String?)? = nil, versionOf (@Sendable (Int, Int) -> String)? = nil, and the labels of each part's component with their defaults",
       "enum MonarchAiMessagePartsVariant { case rich, compact }",
       "enum MonarchAiMessageApprovalsVariant { case stacked, queue }",
-      "struct MonarchAiMessageErrorOptions { init(detailsPlacement: MonarchAiErrorDetailsPlacement = .disclosure, title: String? = nil, message: String? = nil, announces: Bool = true, onEditPrompt: (@MainActor () -> Void)? = nil, onSwitchModel: (@MainActor () -> Void)? = nil, onNewConversation: (@MainActor () -> Void)? = nil, onSummarize: (@MainActor () -> Void)? = nil) }"
+      "struct MonarchAiMessageErrorOptions { init(detailsPlacement: MonarchAiErrorDetailsPlacement = .disclosure, title: String? = nil, message: String? = nil, announces: Bool = true, onEditPrompt: (@MainActor () -> Void)? = nil, onSwitchModel: (@MainActor () -> Void)? = nil, onNewConversation: (@MainActor () -> Void)? = nil, onSummarize: (@MainActor () -> Void)? = nil) }",
+      "enum MonarchAiMessageActivityVariant { case parts, trace }"
     ],
     "options": [
       {
@@ -8518,6 +8651,12 @@
         "type": "MonarchAiMessagePartsVariant",
         "default": ".rich",
         "description": "How tool calls and plans are drawn. rich uses MonarchAiToolCall (the tool in plain words, state, duration, input and output on expand) and, with a plan handler, MonarchAiPlan. compact keeps one quiet line per tool call and a read-only step list."
+      },
+      {
+        "name": "activityVariant",
+        "type": "MonarchAiMessageActivityVariant",
+        "default": ".parts",
+        "description": "parts shows reasoning and tool calls where they happened. trace gathers all of a reply's reasoning and tool calls into one MonarchAiActivityTrace line (\"Worked for 42s\") that opens, where the first of them stood. Rich variant only; a call that waits for approval keeps its own card."
       },
       {
         "name": "approvalsVariant",
@@ -8632,6 +8771,12 @@
         "type": "(@MainActor (MonarchAiToolCallPart) -> String?)?",
         "default": "nil",
         "description": "Builds a tool call card's one-line summary from the call, for example from its input. Return nil for the tool's label."
+      },
+      {
+        "name": "classifyTool",
+        "type": "(@MainActor (MonarchAiToolCallPart) -> MonarchAiActivityItem?)?",
+        "default": "nil",
+        "description": "For the activity trace: turns a tool call into a typed line, such as a search or an edit. Return nil for a plain tool line."
       },
       {
         "name": "toolFileEdit",
@@ -8772,6 +8917,10 @@
       {
         "name": "question",
         "description": "A question part is a MonarchAiQuestion card where it stands: answerable with onAnswerQuestion, else a read-only record that says \"Waiting for an answer\"."
+      },
+      {
+        "name": "activity trace",
+        "description": "With activityVariant .trace one MonarchAiActivityTrace stands where the first reasoning part or tool call was; the others are inside it and tool calls are not also folded into groups."
       }
     ],
     "appearance": "The person's bubble uses the muted background role with an extra-large radius and a small bottom trailing corner; the name uses the default text colour in the strong body style, the role and time the muted text colour in the caption style; the finish notice symbol uses the strong warning colour. Each part keeps its component's colours, all theme roles, so light, dark and both high-contrast themes follow.",
@@ -8841,7 +8990,8 @@
       "ai-citation",
       "ai-plan",
       "ai-tool-approval",
-      "ai-question"
+      "ai-question",
+      "ai-activity-trace"
     ],
     "icons": {
       "agent": "BotGlyph",
