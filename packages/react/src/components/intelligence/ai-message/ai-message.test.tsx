@@ -659,6 +659,57 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
     expect(container.querySelectorAll('.mn-ai-message__tool')).toHaveLength(3);
   });
 
+  it('a question part is an AiQuestion the person can answer; read-only without a handler', async () => {
+    const user = userEvent.setup();
+    const onAnswerQuestion = vi.fn();
+    const onSkipQuestion = vi.fn();
+    const question: AiPart = {
+      type: 'question',
+      id: 'q1',
+      state: 'pending',
+      questions: [
+        {
+          id: 'audience',
+          prompt: 'Who is it for?',
+          kind: 'single',
+          options: [
+            { id: 'team', label: 'The team' },
+            { id: 'client', label: 'The client' },
+          ],
+        },
+      ],
+    };
+    const message = assistant([question]);
+    const { rerender } = render(<AiMessageView message={message} />);
+    expect(document.querySelector('.mn-ai-question.mn-ai-message__question')).not.toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getAllByText('Waiting for an answer').length).toBeGreaterThan(0);
+
+    rerender(
+      <AiMessageView
+        message={message}
+        onAnswerQuestion={onAnswerQuestion}
+        onSkipQuestion={onSkipQuestion}
+      />,
+    );
+    await user.click(screen.getByRole('radio', { name: 'The client' }));
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(onAnswerQuestion).toHaveBeenCalledWith(
+      'q1',
+      [{ questionId: 'audience', optionIds: ['client'] }],
+      message,
+    );
+    rerender(
+      <AiMessageView
+        message={assistant([{ ...question, id: 'q2' }])}
+        onAnswerQuestion={onAnswerQuestion}
+        onSkipQuestion={onSkipQuestion}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(onSkipQuestion).toHaveBeenCalledWith('q2', expect.objectContaining({ id: 'a1' }));
+  });
+
   it('a call whose approval expired says so in its row', () => {
     render(
       <AiMessageView

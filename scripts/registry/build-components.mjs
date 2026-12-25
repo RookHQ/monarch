@@ -1780,6 +1780,7 @@ const EXPORT_GROUPS = [
       'aiComputerViewPointPosition',
     ],
   },
+  { id: 'ai-question', exports: ['AI_QUESTION_MESSAGES', 'AiQuestion'] },
 ];
 
 /**

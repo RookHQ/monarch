@@ -99,6 +99,14 @@ export {
   type AiToolCallRisk,
   type AiToolApprovalScope,
   type AiToolApprovalOutcome,
+  type AiQuestionKind,
+  type AiQuestionOption,
+  type AiQuestionItem,
+  type AiQuestionAnswer,
+  type AiQuestionPart,
+  type AiQuestionResponse,
+  pendingQuestions,
+  questionAnswerText,
   type AiResumeRequest,
   type AiErrorCode,
   type AiConversationMessages,
@@ -1156,3 +1164,9 @@ export {
   type UseAiRewriteOptions,
   type UseAiRewriteResult,
 } from '../components/intelligence/ai-ghost-text/index.js';
+export {
+  AI_QUESTION_MESSAGES,
+  AiQuestion,
+  type AiQuestionMessages,
+  type AiQuestionProps,
+} from '../components/intelligence/ai-question/index.js';

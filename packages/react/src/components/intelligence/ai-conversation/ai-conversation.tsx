@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  AiAgentRef,
-  AiFilePart,
-  AiMessage,
-  AiToolApprovalOutcome,
-  AiToolApprovalScope,
-  AiToolCallPart,
+import {
+  questionAnswerText,
+  type AiAgentRef,
+  type AiFilePart,
+  type AiMessage,
+  type AiQuestionAnswer,
+  type AiQuestionPart,
+  type AiToolApprovalOutcome,
+  type AiToolApprovalScope,
+  type AiToolCallPart,
 } from './ai-conversation.types.js';
 import type {
   AiMemoryEvent,
@@ -160,6 +163,16 @@ export interface UseAiConversationOptions {
    */
   onToolCall?: (call: AiToolCallPart, context: AiToolCallContext) => unknown;
   /**
+   * Called when the person answers or skips a `question` part, for transports
+   * without `respondToQuestion`. With neither, the answer is sent as the next
+   * user message (`questionAnswerText`).
+   */
+  onQuestionResponse?: (response: {
+    questionId: string;
+    answers: readonly AiQuestionAnswer[];
+    skipped: boolean;
+  }) => void;
+  /**
    * Approves or denies tool calls before anyone is asked, e.g. for tools the
    * person chose to "always allow". Return `ask` to show the approval card.
    */
@@ -264,6 +277,15 @@ export interface UseAiConversationResult {
    * told it was not approved, and the reply goes on.
    */
   expireTool: (toolCallId: string, outcome?: AiToolApprovalOutcome) => void;
+  /**
+   * Answers a `question` part the assistant asked: one entry per question. The
+   * part becomes `answered`, and the reply goes on through
+   * `transport.respondToQuestion`; without it the answer goes to
+   * `onQuestionResponse`, or is sent as the next user message.
+   */
+  answerQuestion: (questionId: string, answers: readonly AiQuestionAnswer[]) => void;
+  /** Skips a `question` part: it becomes `skipped` and the service is told so. */
+  skipQuestion: (questionId: string) => void;
   /**
    * Sends a client-side tool's result. Once every call of the reply has one,
    * the reply continues (trigger `tool-result`).
@@ -384,6 +406,10 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   );
   const [live, setLive] = useState<Live>(null);
   const [status, setStatusState] = useState<AiConversationStatus>('idle');
+  /** The latest `submit`, for callbacks defined before it. */
+  const submitRef = useRef<(text: string, options?: SendOptions) => Promise<void>>(() =>
+    Promise.resolve(),
+  );
   /** Tool names approved "for this session": later calls are not asked again. */
   const sessionAllowed = useRef(new Set<string>());
   const [error, setError] = useState<AiConversationError | null>(null);
@@ -657,12 +683,19 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     [generateId, runInto, setTree],
   );
 
-  /** Marks calls nobody will answer as cancelled, so the next request's history is consistent. */
+  /**
+   * Marks calls nobody will answer as cancelled and open questions as skipped
+   * (the person wrote something else instead), so the next request's history
+   * is consistent.
+   */
   const dropAwaitingResults = useCallback(() => {
     const base = treeRef.current;
     let next = base;
     for (const m of visiblePath(base)) {
-      if (!m.parts.some((p) => p.type === 'tool-call' && p.state === 'awaiting-result')) continue;
+      const open = (p: AiMessage['parts'][number]) =>
+        (p.type === 'tool-call' && p.state === 'awaiting-result') ||
+        (p.type === 'question' && p.state === 'pending');
+      if (!m.parts.some(open)) continue;
       const stored = base.nodes[m.id];
       if (!stored) continue;
       next = replaceNode(next, {
@@ -670,7 +703,9 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
         parts: stored.parts.map((p) =>
           p.type === 'tool-call' && p.state === 'awaiting-result'
             ? { ...p, state: 'cancelled' as const }
-            : p,
+            : p.type === 'question' && p.state === 'pending'
+              ? { ...p, state: 'skipped' as const }
+              : p,
         ),
       });
     }
@@ -832,6 +867,8 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
       next.id,
     ).catch(() => undefined);
   }, [online, queue, setQueue, status, submitNow]);
+
+  submitRef.current = submit;
 
   const send = useCallback(
     (text: string, sendOptions?: SendOptions) => {
@@ -1112,6 +1149,69 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     [respond],
   );
 
+  const respondToQuestionPart = useCallback(
+    (questionId: string, answers: readonly AiQuestionAnswer[], skipped: boolean) => {
+      const isQuestion = (p: AiMessage['parts'][number]): p is AiQuestionPart =>
+        p.type === 'question' && p.id === questionId;
+      // A question is answered once the reply that asked it has ended.
+      if (current.current?.draft?.parts.some(isQuestion)) return;
+      const base = treeRef.current;
+      const owner = visiblePath(base).find((m) => m.parts.some(isQuestion));
+      const stored = owner ? base.nodes[owner.id] : undefined;
+      const part = stored?.parts.find(isQuestion);
+      if (!stored || !part || part.state !== 'pending') return;
+      const given = skipped
+        ? part.questions.map((q) => ({ questionId: q.id, skipped: true }))
+        : part.questions.map(
+            (q) =>
+              answers.find((a) => a.questionId === q.id) ?? { questionId: q.id, skipped: true },
+          );
+      const patched: AiMessage = {
+        ...stored,
+        parts: stored.parts.map((p) =>
+          isQuestion(p)
+            ? {
+                ...p,
+                state: skipped ? ('skipped' as const) : ('answered' as const),
+                answers: given,
+              }
+            : p,
+        ),
+      };
+      setTree(replaceNode(base, patched));
+      const response = { questionId, answers: skipped ? [] : given, skipped };
+      const respondToQuestion = transportRef.current.respondToQuestion;
+      if (respondToQuestion) {
+        const messages = visiblePath(treeRef.current);
+        runInto(patched.id, (signal) =>
+          respondToQuestion.call(transportRef.current, {
+            ...response,
+            messages,
+            signal,
+            ...(conversationRef.current ? { conversationId: conversationRef.current } : {}),
+          }),
+        );
+        return;
+      }
+      if (opts.current.onQuestionResponse) {
+        opts.current.onQuestionResponse(response);
+        return;
+      }
+      // A plain chat service: the answer is the person's next message.
+      if (!skipped) submitRef.current(questionAnswerText(part, given)).catch(() => undefined);
+    },
+    [runInto, setTree],
+  );
+  const answerQuestion = useCallback(
+    (questionId: string, answers: readonly AiQuestionAnswer[]) =>
+      respondToQuestionPart(questionId, answers, false),
+    [respondToQuestionPart],
+  );
+  const skipQuestion = useCallback(
+    (questionId: string) => respondToQuestionPart(questionId, [], true),
+    [respondToQuestionPart],
+  );
+
   const resumeRun = useCallback(
     (messageId?: string) => {
       const resume = transportRef.current.resume;
@@ -1228,6 +1328,8 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     approveTool,
     denyTool,
     expireTool,
+    answerQuestion,
+    skipQuestion,
     submitToolResult,
     resumeRun,
     branchTo,

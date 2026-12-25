@@ -45,6 +45,7 @@ import {
   type AiPart,
   type AiPlanPart,
   type AiPlanStepState,
+  type AiQuestionAnswer,
   type AiReasoningPart,
   type AiSourcePart,
   type AiToolCallPart,
@@ -53,6 +54,7 @@ import {
 import { AiArtifactCard } from '../ai-artifact-card/index.js';
 import { AiCitation, type AiCitationProps } from '../ai-citation/index.js';
 import { AiPlan, type AiPlanProps, type AiPlanStep } from '../ai-plan/index.js';
+import { AiQuestion, type AiQuestionProps } from '../ai-question/index.js';
 import { AiReasoning, type AiReasoningProps } from '../ai-reasoning/index.js';
 import { AiSourceList, type AiSourceListProps } from '../ai-source-list/index.js';
 import {
@@ -405,6 +407,16 @@ export interface AiMessageViewProps extends Omit<
   onRejectPlan?: ((part: AiPlanPart, message: AiMessage) => void) | undefined;
   /** Extra AiPlan props: `editable`, `title`, `messages`… */
   planProps?: Partial<Omit<AiPlanProps, 'part' | 'onApprove' | 'onReject'>> | undefined;
+  /**
+   * Lets the person answer a `question` part the assistant asked, e.g.
+   * `conversation.answerQuestion`. Without it a question is shown read-only.
+   */
+  onAnswerQuestion?:
+    ((questionId: string, answers: AiQuestionAnswer[], message: AiMessage) => void) | undefined;
+  /** Called when the person skipped every question of a part, e.g. `conversation.skipQuestion`. */
+  onSkipQuestion?: ((questionId: string, message: AiMessage) => void) | undefined;
+  /** Extra AiQuestion props: `title`, `focusOnMount`, `messages`… */
+  questionProps?: Partial<Omit<AiQuestionProps, 'part' | 'onAnswer' | 'onSkip'>> | undefined;
   /** Shows an inline editor in place of the person's message. */
   editing?: boolean | undefined;
   /** Saves an edit (Enter or Save). */
@@ -725,6 +737,9 @@ export const AiMessageView = memo(
       onApprovePlan,
       onRejectPlan,
       planProps,
+      onAnswerQuestion,
+      onSkipQuestion,
+      questionProps,
       editing = false,
       onEditSubmit,
       onEditCancel,
@@ -982,6 +997,18 @@ export const AiMessageView = memo(
               collapsible={false}
               announce={false}
               messages={{ label: m.plan }}
+            />
+          );
+        case 'question':
+          return (
+            <AiQuestion
+              key={part.id}
+              readOnly={!onAnswerQuestion}
+              {...questionProps}
+              className={cx('mn-ai-message__question', questionProps?.className)}
+              part={part}
+              onAnswer={(answers) => onAnswerQuestion?.(part.id, answers, message)}
+              {...(onSkipQuestion ? { onSkip: () => onSkipQuestion(part.id, message) } : {})}
             />
           );
         case 'artifact':

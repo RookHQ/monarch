@@ -20,7 +20,8 @@ export interface AiMessageWiringOptions {
 /**
  * Wires AiMessageView to a `useAiConversation` result: regenerate, feedback,
  * branches, retry in place, resume after a dropped connection, cancel a
- * queued message, and approve, deny or expire tool calls. The callbacks
+ * queued message, approve, deny or expire tool calls, and answer or skip a
+ * question the assistant asked. The callbacks
  * keep their identity across renders (they read the latest conversation
  * through a ref), so memoised messages are not re-rendered while a reply
  * streams. Pass the result to AiThread as `messageProps`.
@@ -44,6 +45,8 @@ export function useAiMessageWiring(
       | 'onApproveTool'
       | 'onDenyTool'
       | 'onExpireTool'
+      | 'onAnswerQuestion'
+      | 'onSkipQuestion'
     > => ({
       onRegenerate: (m) => ref.current.regenerate(m.id),
       onFeedback: (f, m) => ref.current.setFeedback(m.id, f),
@@ -56,6 +59,8 @@ export function useAiMessageWiring(
         detail ? ref.current.approveTool(id, input, detail) : ref.current.approveTool(id, input),
       // Optional call: a hand-built conversation object may predate expiry.
       onExpireTool: (id) => ref.current.expireTool?.(id),
+      onAnswerQuestion: (id, answers) => ref.current.answerQuestion?.(id, answers),
+      onSkipQuestion: (id) => ref.current.skipQuestion?.(id),
       onDenyTool: (id, reason) => ref.current.denyTool(id, reason),
     }),
     [],

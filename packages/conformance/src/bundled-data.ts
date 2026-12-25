@@ -184,6 +184,7 @@ export const BUNDLED_COMPONENTS: readonly { readonly name: string; readonly stem
   { name: 'AiPromptToolbar', stem: 'ai-prompt-toolbar' },
   { name: 'AiPromptToolbarButton', stem: 'ai-prompt-toolbar-button' },
   { name: 'AiPromptToolbarToggle', stem: 'ai-prompt-toolbar-toggle' },
+  { name: 'AiQuestion', stem: 'ai-question' },
   { name: 'AiReasoning', stem: 'ai-reasoning' },
   { name: 'AiRelatedEntities', stem: 'ai-related-entities' },
   { name: 'AiResponseSkeleton', stem: 'ai-response-skeleton' },
