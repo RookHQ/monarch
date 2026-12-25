@@ -197,6 +197,8 @@ enum InventoryExamples {
             "ai-tool-approval|A destructive call",
             "ai-tool-call|Humanized summary with details",
             "ai-tool-call|A failed call, open",
+            "ai-tool-call|Chips, with a file edit",
+            "ai-tool-call|Several steps in one line",
             "ai-tool-result-card|Every kind",
             "ai-tool-result-card|An event booked",
             "ai-trace-view|A finished run",

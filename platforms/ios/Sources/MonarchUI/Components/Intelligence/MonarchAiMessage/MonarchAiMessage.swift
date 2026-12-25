@@ -32,7 +32,9 @@ import SwiftUI
 /// ``MonarchAiErrorMessage`` with Retry and Resume. Generative UI and edit
 /// proposals need the app's own views, so they are drawn by `part` and left
 /// out without it. `partsVariant: .compact` keeps a tool call to one line and
-/// a plan to its read-only steps, for dense places.
+/// a plan to its read-only steps, for dense places. Three or more tool calls
+/// in a row fold into one ``MonarchAiToolCallGroup`` line ("Ran 4 steps");
+/// `toolGroupMinimum` changes the number, and 0 never folds.
 ///
 /// An assistant message has a header with the agent's avatar, name, role and
 /// time. The person's message is a bubble at the trailing edge; a system
@@ -62,6 +64,7 @@ import SwiftUI
     private let partsVariant: MonarchAiMessagePartsVariant
     private let approvalsVariant: MonarchAiMessageApprovalsVariant
     private let approvalOptions: MonarchAiToolApprovalOptions
+    private let toolGroupMinimum: Int
     private let toolLabels: [String: String]
     private let labels: MonarchAiMessageLabels
     private let onCopy: (@MainActor (String) -> Void)?
@@ -78,6 +81,7 @@ import SwiftUI
         (@MainActor (_ toolCallID: String, _ input: MonarchAiJSON?, _ scope: MonarchAiToolApprovalScope) -> Void)?
     private let onExpireTool: (@MainActor (_ toolCallID: String) -> Void)?
     private let describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)?
+    private let toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?
     private let onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)?
     private let onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)?
     private let onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)?
@@ -113,6 +117,8 @@ import SwiftUI
     ///   - partsVariant: Draws tool calls and plans with the full components, or as one-line rows.
     ///   - approvalsVariant: Shows several calls that wait for approval one card each, or one at a time in a queue.
     ///   - approvalOptions: What every approval card shows and offers: arguments, reason, risk and scopes.
+    ///   - toolGroupMinimum: From how many tool calls in a row they fold into one line ("Ran 4 steps").
+    ///     0 never folds. A call that waits for approval is never folded away.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied text after each copy.
@@ -129,6 +135,8 @@ import SwiftUI
     ///     `approvalOptions.scopes` is empty). Called instead of `onApproveTool` when set. Shows approvals.
     ///   - onExpireTool: Called when the deadline of a call that waits for approval passes.
     ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
+    ///   - toolFileEdit: Reads the file a tool call changed, which draws the call as a file edit. Return
+    ///     `nil` for other tools.
     ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
     ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
     ///   - onEditMemory: Edits a memory by id.
@@ -152,6 +160,7 @@ import SwiftUI
         partsVariant: MonarchAiMessagePartsVariant = .rich,
         approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked,
         approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
+        toolGroupMinimum: Int = 3,
         toolLabels: [String: String] = [:],
         labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
@@ -169,6 +178,7 @@ import SwiftUI
         )? = nil,
         onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil,
         describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
+        toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
         onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
         onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil,
@@ -192,6 +202,7 @@ import SwiftUI
         self.partsVariant = partsVariant
         self.approvalsVariant = approvalsVariant
         self.approvalOptions = approvalOptions
+        self.toolGroupMinimum = toolGroupMinimum
         self.toolLabels = toolLabels
         self.labels = labels
         self.onCopy = onCopy
@@ -207,6 +218,7 @@ import SwiftUI
         self.onApproveToolScoped = onApproveToolScoped
         self.onExpireTool = onExpireTool
         self.describeTool = describeTool
+        self.toolFileEdit = toolFileEdit
         self.onApprovePlan = onApprovePlan
         self.onRejectPlan = onRejectPlan
         self.onEditMemory = onEditMemory
@@ -327,7 +339,9 @@ import SwiftUI
             message.parts,
             showsArtifacts: onOpenArtifact != nil,
             drawsCustomParts: drawsCustomParts,
-            queuesApprovals: handlesApproval && approvalsVariant == .queue
+            queuesApprovals: handlesApproval && approvalsVariant == .queue,
+            handlesApproval: handlesApproval,
+            toolGroupMinimum: partsVariant == .rich ? toolGroupMinimum : 0
         )
         return VStack(alignment: horizontalAlignment == .center ? .center : .leading, spacing: Tokens.spacing) {
             ForEach(blocks, id: \.self) { block in
@@ -370,6 +384,19 @@ import SwiftUI
                 onExpire: { call in onExpireTool?(call.id) },
                 onDeny: { call, reason in onDenyTool?(call.id, reason) },
                 onApprove: { call, input, scope in approve(call.id, input: input, scope: scope) }
+            )
+        case .toolGroup(let indices):
+            MonarchAiToolCallGroup(
+                indices.compactMap { index in
+                    if case .toolCall(let call) = message.parts[index] { return call }
+                    return nil
+                },
+                toolLabels: toolLabels,
+                announces: announces,
+                labels: labels.toolGroup,
+                callLabels: labels.toolCall,
+                describeTool: describeTool,
+                fileEdit: toolFileEdit
             )
         case .sources:
             MonarchAiSourceList(
@@ -491,6 +518,7 @@ import SwiftUI
             } else if partsVariant == .rich {
                 MonarchAiToolCall(
                     call,
+                    fileEdit: toolFileEdit?(call),
                     toolLabels: toolLabels,
                     announcesChanges: announces,
                     labels: labels.toolCall,
@@ -670,6 +698,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///   - partsVariant: Draws tool calls and plans with the full components, or as one-line rows.
     ///   - approvalsVariant: Shows several calls that wait for approval one card each, or one at a time in a queue.
     ///   - approvalOptions: What every approval card shows and offers: arguments, reason, risk and scopes.
+    ///   - toolGroupMinimum: From how many tool calls in a row they fold into one line ("Ran 4 steps").
+    ///     0 never folds. A call that waits for approval is never folded away.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied text after each copy.
@@ -686,6 +716,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///     `approvalOptions.scopes` is empty). Called instead of `onApproveTool` when set. Shows approvals.
     ///   - onExpireTool: Called when the deadline of a call that waits for approval passes.
     ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
+    ///   - toolFileEdit: Reads the file a tool call changed, which draws the call as a file edit. Return
+    ///     `nil` for other tools.
     ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
     ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
     ///   - onEditMemory: Edits a memory by id.
@@ -707,6 +739,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         partsVariant: MonarchAiMessagePartsVariant = .rich,
         approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked,
         approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
+        toolGroupMinimum: Int = 3,
         toolLabels: [String: String] = [:],
         labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
@@ -724,6 +757,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         )? = nil,
         onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil,
         describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
+        toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
         onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
         onEditMemory: (@MainActor (_ id: String, _ text: String) -> Void)? = nil,
@@ -746,6 +780,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             partsVariant: partsVariant,
             approvalsVariant: approvalsVariant,
             approvalOptions: approvalOptions,
+            toolGroupMinimum: toolGroupMinimum,
             toolLabels: toolLabels,
             labels: labels,
             onCopy: onCopy,
@@ -761,6 +796,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             onApproveToolScoped: onApproveToolScoped,
             onExpireTool: onExpireTool,
             describeTool: describeTool,
+            toolFileEdit: toolFileEdit,
             onApprovePlan: onApprovePlan,
             onRejectPlan: onRejectPlan,
             onEditMemory: onEditMemory,

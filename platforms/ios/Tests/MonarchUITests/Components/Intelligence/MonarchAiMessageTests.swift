@@ -197,6 +197,29 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 onExpireTool: { _ in }
             )
         },
+        Fixture("four tool calls folded into one line, one a file edit") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        answer.parts[1],
+                        .toolCall(MonarchAiToolCallPart(id: "t2", name: "read_file", state: .succeeded)),
+                        .toolCall(MonarchAiToolCallPart(id: "t3", name: "edit_file", state: .succeeded)),
+                        .toolCall(MonarchAiToolCallPart(id: "t4", name: "send_email", state: .running)),
+                        .text(MonarchAiTextPart(text: "Sending the summary.", state: .streaming)),
+                    ]
+                ),
+                toolFileEdit: {
+                    $0.name == "edit_file" ? MonarchAiToolFileEdit(path: "summary.md", additions: 12) : nil
+                }
+            )
+        },
+        Fixture("grouping off: every tool call is its own card") {
+            MonarchAiMessage(
+                message(.assistant, [answer.parts[1], answer.parts[1], answer.parts[1]]),
+                toolGroupMinimum: 0
+            )
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(
@@ -343,6 +366,41 @@ struct MonarchAiMessageTests {
         #expect(
             Tokens.blocks(one, showsArtifacts: false, drawsCustomParts: false, queuesApprovals: true)
                 == [.part(0), .part(1)]
+        )
+    }
+
+    @Test("Three or more tool calls in a row fold into one group; a call that waits for a decision stays out")
+    func toolGroups() {
+        func call(_ id: String, _ state: MonarchAiToolCallState = .succeeded) -> MonarchAiPart {
+            .toolCall(MonarchAiToolCallPart(id: id, name: "x", state: state))
+        }
+        let text = MonarchAiPart.text(MonarchAiTextPart(text: "Then"))
+        let parts = [call("a"), call("b"), call("c"), text, call("d"), call("e")]
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 3) == [[0, 1, 2]])
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 2) == [[0, 1, 2], [4, 5]])
+        // 1 still needs two calls to make a group; 0 never folds.
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 1) == [[0, 1, 2], [4, 5]])
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 0).isEmpty)
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false, toolGroupMinimum: 3)
+                == [.toolGroup([0, 1, 2]), .part(3), .part(4), .part(5)]
+        )
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false)
+                == [.part(0), .part(1), .part(2), .part(3), .part(4), .part(5)]
+        )
+        // A call that waits for approval the app handles is never folded away, and it ends the run.
+        let waiting = [call("a"), call("b"), call("c", .pendingApproval), call("d"), call("e"), call("f")]
+        #expect(Tokens.toolRuns(waiting, handlesApproval: true, minimum: 3) == [[3, 4, 5]])
+        #expect(Tokens.toolRuns(waiting, handlesApproval: false, minimum: 3) == [[0, 1, 2, 3, 4, 5]])
+        #expect(
+            Tokens.blocks(
+                waiting,
+                showsArtifacts: false,
+                drawsCustomParts: false,
+                handlesApproval: true,
+                toolGroupMinimum: 3
+            ) == [.part(0), .part(1), .part(2), .toolGroup([3, 4, 5])]
         )
     }
 

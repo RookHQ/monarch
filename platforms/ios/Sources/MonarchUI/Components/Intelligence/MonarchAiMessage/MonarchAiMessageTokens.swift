@@ -49,6 +49,8 @@ enum MonarchAiMessageTokens {
         case sources
         /// Every tool call that waits for approval, by part index, as one queue where the first one stands.
         case approvalQueue([Int])
+        /// Tool calls in a row, by part index, folded into one line.
+        case toolGroup([Int])
     }
 
     /// The blocks of a message: every part in order, with the sources as one
@@ -61,8 +63,11 @@ enum MonarchAiMessageTokens {
         _ parts: [MonarchAiPart],
         showsArtifacts: Bool,
         drawsCustomParts: Bool,
-        queuesApprovals: Bool = false
+        queuesApprovals: Bool = false,
+        handlesApproval: Bool = false,
+        toolGroupMinimum: Int = 0
     ) -> [Block] {
+        let folded = toolRuns(parts, handlesApproval: handlesApproval, minimum: toolGroupMinimum)
         // A queue is for several calls that wait; one call is its own card.
         let waiting = parts.indices.filter { index in
             if case .toolCall(let call) = parts[index] { return call.state == .pendingApproval }
@@ -98,7 +103,9 @@ enum MonarchAiMessageTokens {
             case .ui, .editProposal:
                 if drawsCustomParts { blocks.append(.part(index)) }
             case .toolCall:
-                if queued.first == index {
+                if let run = folded.first(where: { $0.contains(index) }) {
+                    if run.first == index { blocks.append(.toolGroup(run)) }
+                } else if queued.first == index {
                     blocks.append(.approvalQueue(queued))
                 } else if !queued.contains(index) {
                     blocks.append(.part(index))
@@ -108,6 +115,27 @@ enum MonarchAiMessageTokens {
             }
         }
         return blocks
+    }
+
+    /// The runs of tool calls in a row that fold into one line: `minimum` or more (never fewer than two),
+    /// none when `minimum` is 0. A call that waits for a decision the app handles ends a run and stays out.
+    static func toolRuns(_ parts: [MonarchAiPart], handlesApproval: Bool, minimum: Int) -> [[Int]] {
+        guard minimum > 0 else { return [] }
+        var runs: [[Int]] = []
+        var run: [Int] = []
+        func close() {
+            if run.count >= max(2, minimum) { runs.append(run) }
+            run = []
+        }
+        for (index, part) in parts.enumerated() {
+            if case .toolCall(let call) = part, !(call.state == .pendingApproval && handlesApproval) {
+                run.append(index)
+            } else {
+                close()
+            }
+        }
+        close()
+        return runs
     }
 
     /// Whether the reply as a whole is finished: no text or reasoning

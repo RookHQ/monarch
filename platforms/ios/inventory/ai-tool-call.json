@@ -14,8 +14,14 @@
   "whenToUse": "For each tool-call part of an assistant message, when people should see what the assistant did; and in audit or debugging views where the raw arguments and results must be inspectable.",
   "whenNotToUse": "Not while the call waits for a decision: show an approval (MonarchAiPermissionScope or the app's approval card) instead. Not to show the result as a thing, such as a created record, which is MonarchAiToolResultCard.",
   "api": [
-    "init(_ part: MonarchAiToolCallPart, summary: String? = nil, systemImage: String? = nil, toolLabels: [String: String] = [:], isExpanded: Binding<Bool>? = nil, announcesChanges: Bool = true, maxValueLength: Int = 4000, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil)",
-    "MonarchAiToolCallLabels.init(state:formatDuration:input:output:error:tool:empty:stateChanged:showMore:truncated:approvalOutcome:)"
+    "init(_ part: MonarchAiToolCallPart, summary: String? = nil, systemImage: String? = nil, variant: MonarchAiToolCallVariant = .card, fileEdit: MonarchAiToolFileEdit? = nil, toolLabels: [String: String] = [:], isExpanded: Binding<Bool>? = nil, announcesChanges: Bool = true, maxValueLength: Int = 4000, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil)",
+    "MonarchAiToolCallLabels.init(state:formatDuration:input:output:error:tool:empty:stateChanged:showMore:truncated:approvalOutcome:fileAction:linesAdded:linesRemoved:)",
+    "enum MonarchAiToolCallVariant { case card, chip }",
+    "struct MonarchAiToolFileEdit { init(path: String, action: MonarchAiToolFileAction = .edited, additions: Int? = nil, deletions: Int? = nil) }",
+    "enum MonarchAiToolFileAction { case created, edited, deleted, renamed }",
+    "struct MonarchAiFileEditChip: View { init(_ path: String, action: MonarchAiToolFileAction = .edited, additions: Int? = nil, deletions: Int? = nil, state: MonarchAiToolCallState = .succeeded, announcesChanges: Bool = false, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels()) }",
+    "struct MonarchAiToolCallGroup: View { init(_ parts: [MonarchAiToolCallPart], summary: String? = nil, itemVariant: MonarchAiToolCallVariant = .card, toolLabels: [String: String] = [:], isExpanded: Binding<Bool>? = nil, announces: Bool = true, labels: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(), callLabels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil, fileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil) }",
+    "struct MonarchAiToolCallGroupLabels { init(ran: (@Sendable (Int) -> String)? = nil, running: (@Sendable (Int, Int, String) -> String)? = nil, waiting: String? = nil, failed: (@Sendable (Int) -> String)? = nil, steps: String? = nil, formatDuration: (@Sendable (TimeInterval) -> String)? = nil) }"
   ],
   "options": [
     {
@@ -35,6 +41,18 @@
       "type": "String?",
       "default": "nil",
       "description": "Replaces the wrench symbol before the title. Decorative."
+    },
+    {
+      "name": "variant",
+      "type": "MonarchAiToolCallVariant",
+      "default": ".card",
+      "description": "card is the card that opens, with the input and output. chip is one line for dense places: the icon, the summary, the state (in words unless it is done) and the duration, with no details to open."
+    },
+    {
+      "name": "fileEdit",
+      "type": "MonarchAiToolFileEdit?",
+      "default": "nil",
+      "description": "Marks the call as a file edit: the title becomes \"Edited plan.md\" (the verb and the last segment of the path) with the lines added and removed, under a pencil. summary and describeTool still win."
     },
     {
       "name": "toolLabels",
@@ -113,24 +131,42 @@
     {
       "name": "approval ended",
       "description": "A call whose approval ended without a decision (approvalOutcome on a call that no longer waits) shows a clock and \"Approval expired\", \"Approval timed out\" or \"Approval failed\" instead of a bare \"Cancelled\"."
+    },
+    {
+      "name": "chip",
+      "description": "One line in the subtle fill with a border: the tool symbol, the title, the state symbol, the state in words unless the call is done, and the duration."
+    },
+    {
+      "name": "file edit",
+      "description": "A pencil, \"Edited plan.md\" (Created, Edited, Deleted or Renamed), \"+12\" in the strong success colour and \"−3\" in the strong danger colour."
+    },
+    {
+      "name": "group",
+      "description": "MonarchAiToolCallGroup folds calls into one line that opens: \"Ran 4 steps\" with a check, \"Running step 2 of 4: Search documents\" while a call runs, \"Waiting for you\" while one waits for approval, \"1 failed\" in the danger colour, and the total time once nothing runs."
     }
   ],
   "appearance": "A card on the subtle background with the subtle border; the tool icon uses the AI tool role, the state is a small status badge in its tone, the duration and notes are muted text and the error is the strong danger role. Every colour is a theme role, so it follows light, dark and both high-contrast themes.",
-  "platformNotes": "The web uses <details>/<summary>; iOS uses the standard DisclosureGroup in the Monarch style, so the header is a button with an expanded or collapsed value. The running state shows a symbol instead of the web's spinner. Values are MonarchAiJSON, pretty-printed with sorted keys; the web keeps the key order of the object. The web renders input and output only while open; SwiftUI also builds the content only when the group is open. The summary is a String, not arbitrary content.",
+  "platformNotes": "The web uses <details>/<summary>; iOS uses the standard DisclosureGroup in the Monarch style, so the header is a button with an expanded or collapsed value. The running state shows a symbol instead of the web's spinner. Values are MonarchAiJSON, pretty-printed with sorted keys; the web keeps the key order of the object. The web renders input and output only while open; SwiftUI also builds the content only when the group is open. The summary is a String, not arbitrary content. The web's fileEdit prop also takes a function; on iOS MonarchAiToolCall takes the value and MonarchAiToolCallGroup and MonarchAiMessage take the function (fileEdit, toolFileEdit). The web's toolCallProps of the group are its toolLabels, callLabels, describeTool and fileEdit; defaultOpen is the isExpanded binding. The web draws a spinner for a running group; iOS uses the same still running symbol as the running state of a call.",
   "accessibility": [
     "The summary row is one button read as the title, the state and the duration, with the value Expanded or Collapsed.",
     "State icons are decorative; the state is always a word as well as a tone.",
     "A change of state after the card appears is announced as \"<tool>: <state>\"; the first state is not announced, and announcesChanges turns announcements off.",
     "The error line is read as \"Error: message\".",
     "The input and output blocks are named Input and Output through MonarchAiCodeBlock, with a Copy button.",
-    "The header and Show all are at least 44 points high."
+    "The header and Show all are at least 44 points high.",
+    "A chip is one element read as the title, the lines of a file edit (\"12 lines added\", \"3 lines removed\"), the state unless the call is done, and the duration.",
+    "A group's summary row is one button read as the summary, the failures and the total time; when the last step ends the outcome is announced once (\"Ran 4 steps\", or \"Ran 4 steps, 1 failed\") and the steps do not announce themselves. The open list is a container named \"Steps\".",
+    "A file name is wrapped in directional isolates, so a right-to-left name does not reorder the verb before it."
   ],
   "edgeCases": [
     "A call without input and output shows \"No details yet.\" when open.",
     "While arguments stream, inputText stands in for an empty input.",
     "A string that holds JSON is re-indented; text that only starts with a brace is shown as it is.",
     "Times that cannot be read, or an end before the start, show no duration.",
-    "A long title wraps; the state badge and duration move under it."
+    "A long title wraps; the state badge and duration move under it.",
+    "A path ending in a separator shows its last folder; Windows separators are understood.",
+    "A group of one call reads \"Ran 1 step\". The total time adds only the calls that have both times and is hidden while a call runs.",
+    "MonarchAiFileEditChip stands for no tool call: its state is succeeded unless you pass one, and it announces nothing unless asked."
   ],
   "tests": [
     "MonarchAiToolCallTests",
@@ -151,6 +187,14 @@
       "title": "A failed call, open",
       "setup": "@State private var isExpanded = true",
       "code": "MonarchAiToolCall(\n    MonarchAiToolCallPart(id: \"call-2\", name: \"send_email\", input: [\"to\": \"ada@example.com\"], state: .failed, error: \"The mail server refused the message.\"),\n    toolLabels: [\"send_email\": \"Send an email\"],\n    isExpanded: $isExpanded\n)"
+    },
+    {
+      "title": "Chips, with a file edit",
+      "code": "VStack(alignment: .leading) {\n    MonarchAiToolCall(\n        MonarchAiToolCallPart(id: \"c1\", name: \"search_documents\", state: .running),\n        variant: .chip\n    )\n    MonarchAiToolCall(\n        MonarchAiToolCallPart(id: \"c2\", name: \"edit_file\", state: .succeeded),\n        variant: .chip,\n        fileEdit: MonarchAiToolFileEdit(path: \"docs/plan.md\", additions: 12, deletions: 3)\n    )\n    MonarchAiFileEditChip(\"notes/summary.md\", action: .created, additions: 40)\n}"
+    },
+    {
+      "title": "Several steps in one line",
+      "code": "MonarchAiToolCallGroup(\n    [\n        MonarchAiToolCallPart(id: \"g1\", name: \"search_documents\", state: .succeeded, startedAt: \"2026-03-02T09:00:00Z\", endedAt: \"2026-03-02T09:00:02Z\"),\n        MonarchAiToolCallPart(id: \"g2\", name: \"read_file\", state: .succeeded, startedAt: \"2026-03-02T09:00:02Z\", endedAt: \"2026-03-02T09:00:05Z\"),\n        MonarchAiToolCallPart(id: \"g3\", name: \"edit_file\", state: .succeeded),\n        MonarchAiToolCallPart(id: \"g4\", name: \"send_email\", state: .failed, error: \"The mail server did not answer.\"),\n    ],\n    fileEdit: { $0.name == \"edit_file\" ? MonarchAiToolFileEdit(path: \"docs/plan.md\", additions: 12, deletions: 3) : nil }\n)"
     }
   ],
   "webEquivalent": "AiToolCall",
@@ -164,6 +208,7 @@
     "tool": "WrenchGlyph",
     "state.succeeded": "CheckGlyph",
     "copy": "CopyGlyph",
-    "state.approvalEnded": "ClockGlyph"
+    "state.approvalEnded": "ClockGlyph",
+    "fileEdit": "PencilGlyph"
   }
 }
