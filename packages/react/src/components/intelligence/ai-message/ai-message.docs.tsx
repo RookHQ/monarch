@@ -166,7 +166,7 @@ export default {
     interaction: {
       items: [
         'Branch switcher "‹ 2 / 3 ›" calls `onBranch(index, message)`; ends are disabled.',
-        'Error parts render AiErrorMessage from the part’s `code`; the provider text goes in its collapsed technical details. Retryable ones show Try again, calling `onRetry(message)`.',
+        'Error parts render AiErrorMessage from the part’s `code`; the provider text goes in its collapsed technical details, or becomes the description with `errorMessageProps={{ detailsPlacement: "description" }}`. `errorMessageProps` also replaces the title and description per kind (`messages.titles`, `messages.descriptions`) and adds the other actions; pass a function to decide per error. Retryable ones show Try again, calling `onRetry(message)`.',
         'A citation marker opens a card with the source and the quoted passage; `onOpenSource` opens the source in the product instead of its URL. Compact citations link to their numbered source.',
         'With `onApprovePlan` or `onRejectPlan` a plan can be edited, approved or rejected in place; a plan whose steps already started (or whose `decision` says so) shows no buttons.',
         '`renderPart` returning `undefined` keeps the default, `null` renders nothing.',
@@ -278,7 +278,7 @@ export default {
         'Actions wired by role; hidden while streaming; built-in Copy.',
         'Branch switcher label, callbacks, disabled ends.',
         'Edit mode keyboard: Enter, Shift+Enter, Escape without propagation.',
-        'Error part retry; renderPart override.',
+        'Error part retry; `errorMessageProps` (object or function) reach the error card; renderPart override.',
         'A pending tool call renders AiToolApproval when `onApproveTool` or `onDenyTool` is set; `awaiting-result` is labelled.',
         'Finish notices for `length`, `content-filter` and `refusal`; the retry countdown comes from `retryAfterMs`.',
         'Error parts are announced once, not again when the message remounts; model text has `dir="auto"`.',

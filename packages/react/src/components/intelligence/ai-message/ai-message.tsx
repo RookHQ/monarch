@@ -58,7 +58,7 @@ import { AiSourceList, type AiSourceListProps } from '../ai-source-list/index.js
 import { AiToolCall, type AiToolCallProps } from '../ai-tool-call/index.js';
 import { AiChainOfSteps, type AiStepState } from '../ai-chain-of-steps/index.js';
 import { AiEditProposal, type AiEditHunk } from '../ai-edit-proposal/index.js';
-import { AiErrorMessage } from '../ai-error-message/index.js';
+import { AiErrorMessage, type AiErrorMessageProps } from '../ai-error-message/index.js';
 import { AiGenerativeUi, type AiUiAction, type AiUiRegistry } from '../ai-generative-ui/index.js';
 import {
   AiMessageActions,
@@ -323,6 +323,16 @@ export interface AiMessageViewProps extends Omit<
     | Partial<Omit<AiToolApprovalProps, 'part' | 'onApprove' | 'onDeny' | 'onAlwaysAllow'>>
     | undefined;
   /**
+   * Extra AiErrorMessage props for error parts: `detailsPlacement="description"`
+   * to show the service's own message as the description, `messages` to
+   * replace the title and description per kind, `onEditPrompt`,
+   * `onNewConversation`… A function gets the part, to decide per error.
+   */
+  errorMessageProps?:
+    | AiMessageErrorProps
+    | ((part: AiErrorPart, message: AiMessage) => AiMessageErrorProps | undefined)
+    | undefined;
+  /**
    * How reasoning, tool calls, sources, citations and plans are drawn.
    * `rich` (default) uses the full components: AiReasoning, AiToolCall (a
    * plain-words name, state, duration and the input and output on expand),
@@ -368,6 +378,9 @@ export interface AiMessageViewProps extends Omit<
       })
     | undefined;
 }
+
+/** The AiErrorMessage props AiMessageView passes through; it sets `code` and `details` from the part. */
+export type AiMessageErrorProps = Partial<Omit<AiErrorMessageProps, 'code' | 'details'>>;
 
 /** How AiMessageView draws reasoning, tool calls, sources, citations and plans. */
 export type AiMessagePartsVariant = 'rich' | 'compact';
@@ -490,8 +503,10 @@ function ErrorPart({
   onRetry,
   onResume,
   resumeLabel,
+  extra,
 }: {
   part: AiErrorPart;
+  extra?: AiMessageErrorProps | undefined;
   onRetry?: () => void;
   onResume?: () => void;
   resumeLabel: string;
@@ -502,18 +517,22 @@ function ErrorPart({
   }, [part]);
   return (
     <AiErrorMessage
-      className="mn-ai-message__error"
+      {...extra}
+      className={cx('mn-ai-message__error', extra?.className)}
       code={part.code}
       details={part.message}
-      announce={first}
+      announce={first && extra?.announce !== false}
       {...(part.retryAfterMs ? { retryAfter: Math.ceil(part.retryAfterMs / 1000) } : {})}
       {...(onRetry ? { onRetry } : {})}
       {...(onResume
         ? {
             actions: (
-              <Button size="sm" className="mn-ai-message__resume" onClick={onResume}>
-                {resumeLabel}
-              </Button>
+              <>
+                <Button size="sm" className="mn-ai-message__resume" onClick={onResume}>
+                  {resumeLabel}
+                </Button>
+                {extra?.actions}
+              </>
             ),
           }
         : {})}
@@ -644,6 +663,7 @@ export const AiMessageView = memo(
       onDenyTool,
       onAlwaysAllowTool,
       toolApprovalProps,
+      errorMessageProps,
       partsVariant = 'rich',
       toolCallProps,
       reasoningProps,
@@ -828,6 +848,11 @@ export const AiMessageView = memo(
               key={index}
               part={part}
               resumeLabel={m.resume}
+              extra={
+                typeof errorMessageProps === 'function'
+                  ? errorMessageProps(part, message)
+                  : errorMessageProps
+              }
               {...(part.retryable && onRetry ? { onRetry: () => onRetry(message) } : {})}
               {...(part.resumable && onResume ? { onResume: () => onResume(message) } : {})}
             />

@@ -414,6 +414,40 @@ describe('AiMessageView', () => {
     expect(onRetry).toHaveBeenCalledWith(msg);
   });
 
+  it('errorMessageProps reach the error card: own copy per kind and the service message as the description', () => {
+    const msg = assistant([
+      { type: 'error', code: 'network', message: 'The gateway timed out.', retryable: true },
+    ]);
+    const onEditPrompt = vi.fn();
+    const { rerender } = render(
+      <AiMessageView
+        message={msg}
+        errorMessageProps={{
+          detailsPlacement: 'description',
+          messages: { titles: { network: 'We lost the connection' } },
+          onEditPrompt,
+        }}
+      />,
+    );
+    expect(screen.getByText('We lost the connection')).toBeInTheDocument();
+    expect(document.querySelector('.mn-ai-error-message__description')).toHaveTextContent(
+      'The gateway timed out.',
+    );
+    expect(document.querySelector('.mn-ai-error-message details')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+    expect(onEditPrompt).toHaveBeenCalled();
+
+    // A function decides per error part.
+    const perPart = vi.fn(() => ({ title: 'Custom title' }));
+    rerender(<AiMessageView message={msg} errorMessageProps={perPart} />);
+    expect(perPart).toHaveBeenCalledWith(msg.parts[0], msg);
+    expect(screen.getByText('Custom title')).toBeInTheDocument();
+    // Default behaviour is unchanged: the service text sits under Technical details.
+    expect(document.querySelector('.mn-ai-error-message details')).toHaveTextContent(
+      'The gateway timed out.',
+    );
+  });
+
   it('renderPart overrides a part, returns undefined for the default, null for nothing', () => {
     render(
       <AiMessageView

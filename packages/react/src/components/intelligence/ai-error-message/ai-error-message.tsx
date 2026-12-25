@@ -112,6 +112,9 @@ const ICON: Partial<Record<AiErrorKind, ReactNode>> = {
   'tool-failure': <WrenchGlyph />,
 };
 
+/** Where AiErrorMessage shows `details`: collapsed, or as the description. */
+export type AiErrorDetailsPlacement = 'disclosure' | 'description';
+
 type ActionId = 'retry' | 'editPrompt' | 'switchModel' | 'newConversation' | 'summarize';
 
 /** Action order per kind; the first available one is the primary button. */
@@ -142,6 +145,14 @@ export interface AiErrorMessageProps extends Omit<HTMLAttributes<HTMLDivElement>
    * preformatted text.
    */
   details?: ReactNode | undefined;
+  /**
+   * Where `details` goes. `disclosure` (default) keeps it collapsed under
+   * "Technical details". `description` shows it as the description, in place
+   * of the kind's default text, for a service that already writes messages
+   * people can read. A `description` prop still wins, and then `details`
+   * stays in the disclosure.
+   */
+  detailsPlacement?: AiErrorDetailsPlacement;
   /**
    * Seconds until a retry is allowed (a `Retry-After` header, say). Retry is
    * disabled and counts down ("Try again in 12s") until then.
@@ -211,6 +222,7 @@ export const AiErrorMessage = forwardRef<HTMLDivElement, AiErrorMessageProps>(
       title,
       description,
       details,
+      detailsPlacement = 'disclosure',
       retryAfter,
       onRetry,
       onEditPrompt,
@@ -245,7 +257,16 @@ export const AiErrorMessage = forwardRef<HTMLDivElement, AiErrorMessageProps>(
       if (announce) setAlerting(true);
     }, [announce]);
     const shownTitle = title ?? messages.titles[kind];
-    const shownDescription = description ?? messages.descriptions[kind];
+    // The service's own message stands in for the default description when asked to.
+    const detailsAsDescription =
+      detailsPlacement === 'description' &&
+      description === undefined &&
+      details !== undefined &&
+      details !== null &&
+      details !== '';
+    const shownDescription = detailsAsDescription
+      ? details
+      : (description ?? messages.descriptions[kind]);
 
     // Announce "You can try again now" once, when a countdown finishes.
     useEffect(() => {
@@ -286,7 +307,14 @@ export const AiErrorMessage = forwardRef<HTMLDivElement, AiErrorMessageProps>(
             <p id={titleId} className="mn-ai-error-message__title">
               {shownTitle}
             </p>
-            <div className="mn-ai-error-message__description">{shownDescription}</div>
+            <div
+              className="mn-ai-error-message__description"
+              // Written by the service, in whatever language it answers in.
+              dir={detailsAsDescription ? 'auto' : undefined}
+              data-source={detailsAsDescription ? 'service' : undefined}
+            >
+              {shownDescription}
+            </div>
           </div>
           {announce ? (
             <div role="alert" className="mn-visually-hidden mn-ai-error-message__alert">
@@ -323,11 +351,13 @@ export const AiErrorMessage = forwardRef<HTMLDivElement, AiErrorMessageProps>(
           {!onRetry && waiting ? (
             <p className="mn-ai-error-message__countdown">{messages.retryIn(left)}</p>
           ) : null}
-          {details ? (
+          {details && !detailsAsDescription ? (
             <details className="mn-ai-error-message__details">
               <summary className="mn-ai-error-message__summary">{messages.details}</summary>
               {typeof details === 'string' ? (
-                <pre className="mn-ai-error-message__details-body">{details}</pre>
+                <pre className="mn-ai-error-message__details-body" dir="auto">
+                  {details}
+                </pre>
               ) : (
                 <div className="mn-ai-error-message__details-body">{details}</div>
               )}

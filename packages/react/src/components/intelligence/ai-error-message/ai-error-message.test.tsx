@@ -234,6 +234,44 @@ describe('AiErrorMessage', () => {
     await expectNoA11yViolations();
   });
 
+  it('shows the service message as the description when asked, without a disclosure', () => {
+    const { rerender } = render(
+      <AiErrorMessage
+        code="rate_limit_exceeded"
+        details="Your workspace reached its daily limit."
+        detailsPlacement="description"
+      />,
+    );
+    const description = document.querySelector('.mn-ai-error-message__description')!;
+    expect(description).toHaveTextContent('Your workspace reached its daily limit.');
+    expect(description).toHaveAttribute('dir', 'auto');
+    // The kind still gives the title; its default description is replaced.
+    expect(screen.getByText('Too many requests')).toBeInTheDocument();
+    expect(screen.queryByText(/handling a lot of requests/)).toBeNull();
+    expect(document.querySelector('details')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Your workspace reached its daily limit.');
+
+    // An explicit description wins, and the details go back under the disclosure.
+    rerender(
+      <AiErrorMessage
+        code="rate_limit_exceeded"
+        description="Try again in an hour."
+        details="Your workspace reached its daily limit."
+        detailsPlacement="description"
+      />,
+    );
+    expect(document.querySelector('.mn-ai-error-message__description')).toHaveTextContent(
+      'Try again in an hour.',
+    );
+    expect(document.querySelector('details')).not.toBeNull();
+
+    // Nothing from the service: the default description stays.
+    rerender(<AiErrorMessage code="rate_limit_exceeded" detailsPlacement="description" />);
+    expect(document.querySelector('.mn-ai-error-message__description')).toHaveTextContent(
+      /handling a lot of requests/,
+    );
+  });
+
   it('renders extra actions after the built-in ones', () => {
     render(
       <AiErrorMessage
