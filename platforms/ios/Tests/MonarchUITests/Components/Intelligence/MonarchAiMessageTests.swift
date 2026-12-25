@@ -235,6 +235,24 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 )
             }
         },
+        Fixture("errors: the service's message as the description, and options per error") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        .error(MonarchAiErrorPart(code: "rate-limit", message: "رجاءً حاول لاحقًا", isRetryable: true)),
+                        .error(MonarchAiErrorPart(code: "context-overflow", message: "too_long", isRetryable: false)),
+                    ]
+                ),
+                errorOptions: MonarchAiMessageErrorOptions(detailsPlacement: .description),
+                onRetry: {},
+                errorOptionsForPart: { error in
+                    error.code == "context-overflow"
+                        ? MonarchAiMessageErrorOptions(title: "This chat is full", onNewConversation: {})
+                        : nil
+                }
+            )
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(

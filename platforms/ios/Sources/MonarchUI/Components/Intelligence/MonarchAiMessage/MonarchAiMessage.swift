@@ -66,6 +66,8 @@ import SwiftUI
     private let approvalsVariant: MonarchAiMessageApprovalsVariant
     private let approvalOptions: MonarchAiToolApprovalOptions
     private let toolGroupMinimum: Int
+    private let errorOptions: MonarchAiMessageErrorOptions
+    private let errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)?
     private let toolLabels: [String: String]
     private let labels: MonarchAiMessageLabels
     private let onCopy: (@MainActor (String) -> Void)?
@@ -122,6 +124,8 @@ import SwiftUI
     ///   - approvalOptions: What every approval card shows and offers: arguments, reason, risk and scopes.
     ///   - toolGroupMinimum: From how many tool calls in a row they fold into one line ("Ran 4 steps").
     ///     0 never folds. A call that waits for approval is never folded away.
+    ///   - errorOptions: What the error card of an error part shows: the service's own message as the
+    ///     description, another title or description, and the actions that can fix it.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied text after each copy.
@@ -140,6 +144,7 @@ import SwiftUI
     ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
     ///   - toolFileEdit: Reads the file a tool call changed, which draws the call as a file edit. Return
     ///     `nil` for other tools.
+    ///   - errorOptionsForPart: Decides the error card's options for one error. Return `nil` for `errorOptions`.
     ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
     ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
     ///   - onAnswerQuestion: Answers a question the assistant asked, with one answer per question.
@@ -167,6 +172,7 @@ import SwiftUI
         approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked,
         approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
         toolGroupMinimum: Int = 3,
+        errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(),
         toolLabels: [String: String] = [:],
         labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
@@ -185,6 +191,7 @@ import SwiftUI
         onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil,
         describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
         toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
+        errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
         onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
         onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)? = nil,
@@ -211,6 +218,7 @@ import SwiftUI
         self.approvalsVariant = approvalsVariant
         self.approvalOptions = approvalOptions
         self.toolGroupMinimum = toolGroupMinimum
+        self.errorOptions = errorOptions
         self.toolLabels = toolLabels
         self.labels = labels
         self.onCopy = onCopy
@@ -227,6 +235,7 @@ import SwiftUI
         self.onExpireTool = onExpireTool
         self.describeTool = describeTool
         self.toolFileEdit = toolFileEdit
+        self.errorOptionsForPart = errorOptionsForPart
         self.onApprovePlan = onApprovePlan
         self.onRejectPlan = onRejectPlan
         self.onAnswerQuestion = onAnswerQuestion
@@ -548,13 +557,22 @@ import SwiftUI
             )
             .environment(\.monarchLowercaseKilobyte, true)
         case .error(let error):
+            let options = errorOptionsForPart?(error) ?? errorOptions
             MonarchAiErrorMessage(
                 MonarchAiErrorKind(code: error.code),
-                message: error.message,
+                title: options.title,
+                message: options.message,
+                // The service's text: behind "Technical details", or the description when asked.
+                details: error.message.isEmpty ? nil : error.message,
+                detailsPlacement: options.detailsPlacement,
                 retryAfter: Tokens.retryAfter(error),
-                announces: announces,
+                announces: announces && options.announces,
                 labels: labels.error,
                 onRetry: error.isRetryable ? onRetry : nil,
+                onEditPrompt: options.onEditPrompt,
+                onSwitchModel: options.onSwitchModel,
+                onNewConversation: options.onNewConversation,
+                onSummarize: options.onSummarize,
                 actions: {
                     if error.isResumable, let onResume {
                         Button(labels.resume ?? MonarchAiMessageStrings.resume, systemImage: Tokens.resumeSymbol) {
@@ -719,6 +737,8 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///   - approvalOptions: What every approval card shows and offers: arguments, reason, risk and scopes.
     ///   - toolGroupMinimum: From how many tool calls in a row they fold into one line ("Ran 4 steps").
     ///     0 never folds. A call that waits for approval is never folded away.
+    ///   - errorOptions: What the error card of an error part shows: the service's own message as the
+    ///     description, another title or description, and the actions that can fix it.
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied text after each copy.
@@ -737,6 +757,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
     ///   - describeTool: Builds a tool call's one-line summary from the call. Return `nil` for the tool's label.
     ///   - toolFileEdit: Reads the file a tool call changed, which draws the call as a file edit. Return
     ///     `nil` for other tools.
+    ///   - errorOptionsForPart: Decides the error card's options for one error. Return `nil` for `errorOptions`.
     ///   - onApprovePlan: Approves a plan, with the steps as the person left them. Shows the plan as ``MonarchAiPlan``.
     ///   - onRejectPlan: Rejects a plan. Shows the plan as ``MonarchAiPlan``.
     ///   - onAnswerQuestion: Answers a question the assistant asked, with one answer per question.
@@ -762,6 +783,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         approvalsVariant: MonarchAiMessageApprovalsVariant = .stacked,
         approvalOptions: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
         toolGroupMinimum: Int = 3,
+        errorOptions: MonarchAiMessageErrorOptions = MonarchAiMessageErrorOptions(),
         toolLabels: [String: String] = [:],
         labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
@@ -780,6 +802,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
         onExpireTool: (@MainActor (_ toolCallID: String) -> Void)? = nil,
         describeTool: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
         toolFileEdit: (@MainActor (MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = nil,
+        errorOptionsForPart: (@MainActor (MonarchAiErrorPart) -> MonarchAiMessageErrorOptions?)? = nil,
         onApprovePlan: (@MainActor (_ steps: [MonarchAiPlanStep], _ plan: MonarchAiPlanPart) -> Void)? = nil,
         onRejectPlan: (@MainActor (_ plan: MonarchAiPlanPart) -> Void)? = nil,
         onAnswerQuestion: (@MainActor (_ questionID: String, _ answers: [MonarchAiQuestionAnswer]) -> Void)? = nil,
@@ -805,6 +828,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             approvalsVariant: approvalsVariant,
             approvalOptions: approvalOptions,
             toolGroupMinimum: toolGroupMinimum,
+            errorOptions: errorOptions,
             toolLabels: toolLabels,
             labels: labels,
             onCopy: onCopy,
@@ -821,6 +845,7 @@ extension MonarchAiMessage where Part == EmptyView, More == EmptyView {
             onExpireTool: onExpireTool,
             describeTool: describeTool,
             toolFileEdit: toolFileEdit,
+            errorOptionsForPart: errorOptionsForPart,
             onApprovePlan: onApprovePlan,
             onRejectPlan: onRejectPlan,
             onAnswerQuestion: onAnswerQuestion,

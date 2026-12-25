@@ -14,11 +14,12 @@
   "whenToUse": "In place of, or under, an assistant message whose turn failed.",
   "whenNotToUse": "Not for a status that is not a failed turn: use MonarchBanner. Not for a request that was blocked or adjusted for safety with guidance, which is AiSafetyNotice.",
   "api": [
-    "init(_ kind: MonarchAiErrorKind = .unknown, title: String? = nil, message: String? = nil, details: String? = nil, retryAfter: TimeInterval? = nil, isRetrying: Bool = false, announces: Bool = true, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (@MainActor () -> Void)? = nil, onEditPrompt: (@MainActor () -> Void)? = nil, onSwitchModel: (@MainActor () -> Void)? = nil, onNewConversation: (@MainActor () -> Void)? = nil, onSummarize: (@MainActor () -> Void)? = nil)",
+    "init(_ kind: MonarchAiErrorKind = .unknown, title: String? = nil, message: String? = nil, details: String? = nil, detailsPlacement: MonarchAiErrorDetailsPlacement = .disclosure, retryAfter: TimeInterval? = nil, isRetrying: Bool = false, announces: Bool = true, labels: MonarchAiErrorMessageLabels = MonarchAiErrorMessageLabels(), onRetry: (@MainActor () -> Void)? = nil, onEditPrompt: (@MainActor () -> Void)? = nil, onSwitchModel: (@MainActor () -> Void)? = nil, onNewConversation: (@MainActor () -> Void)? = nil, onSummarize: (@MainActor () -> Void)? = nil)",
     "init(_ kind:, …the same parameters…, @ViewBuilder actions: () -> Actions)",
     "enum MonarchAiErrorKind { case rateLimit, contextOverflow, safetyBlock, network, toolFailure, unknown }",
     "MonarchAiErrorKind.init(code: String?)",
-    "MonarchAiErrorMessageLabels.init(tone: String? = nil, retry: String? = nil, retryIn: (@Sendable (Int) -> String)? = nil, retryReady: String? = nil, editPrompt: String? = nil, switchModel: String? = nil, newConversation: String? = nil, summarize: String? = nil, details: String? = nil)"
+    "MonarchAiErrorMessageLabels.init(tone: String? = nil, retry: String? = nil, retryIn: (@Sendable (Int) -> String)? = nil, retryReady: String? = nil, editPrompt: String? = nil, switchModel: String? = nil, newConversation: String? = nil, summarize: String? = nil, details: String? = nil)",
+    "enum MonarchAiErrorDetailsPlacement { case disclosure, description }"
   ],
   "options": [
     {
@@ -44,6 +45,12 @@
       "type": "String?",
       "default": "nil",
       "description": "Technical information, shown as selectable code behind a disclosure."
+    },
+    {
+      "name": "detailsPlacement",
+      "type": "MonarchAiErrorDetailsPlacement",
+      "default": ".disclosure",
+      "description": "Where details goes. disclosure keeps it collapsed under \"Technical details\". description shows it as the description, in place of the kind's built-in text, for a service that already writes messages people can read. A message still wins, and then details stays behind the disclosure."
     },
     {
       "name": "retryAfter",
@@ -122,6 +129,10 @@
     {
       "name": "details expanded",
       "description": "The technical details are shown in a bordered box."
+    },
+    {
+      "name": "service message as description",
+      "description": "With detailsPlacement .description and no message, the details text is the description and there is no Technical details disclosure."
     }
   ],
   "appearance": "The same surface as MonarchBanner: the subtle fill and the border of the tone, the strong role of the tone for the icon, default text for the title and muted text for the description. The first action is a primary button, the others secondary.",
@@ -132,14 +143,16 @@
     "The title and message are announced once, at high priority, when the card appears, unless announces is false.",
     "\"You can try again now.\" is announced when a countdown ends.",
     "The tone is an icon and a spoken name as well as a colour. The raw error code is never shown or spoken.",
-    "While retrying, the retry button reads \"Loading\" as its value."
+    "While retrying, the retry button reads \"Loading\" as its value.",
+    "The service's text keeps its own direction: a right-to-left message reads correctly in a left-to-right interface, and the announcement reads the text that is shown."
   ],
   "edgeCases": [
     "Without handlers and without extra actions there is no action row.",
     "onSummarize is ignored unless the kind is contextOverflow.",
     "A non-positive or infinite retryAfter is no countdown.",
     "A code that matches several rules takes the first: rate limit, then context, safety, tool, network.",
-    "Long titles, messages and details wrap; details keep their line breaks."
+    "Long titles, messages and details wrap; details keep their line breaks.",
+    "With detailsPlacement .description and empty or missing details, the kind's built-in description is shown."
   ],
   "tests": [
     "MonarchAiErrorMessageTests",

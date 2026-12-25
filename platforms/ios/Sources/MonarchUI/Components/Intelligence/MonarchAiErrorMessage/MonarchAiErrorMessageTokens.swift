@@ -93,6 +93,37 @@ enum MonarchAiErrorMessageTokens {
         max(0, Int(deadline.timeIntervalSince(now).rounded(.up)))
     }
 
+    /// Whether the service's own text stands in for the description: asked for, no `message` given, and
+    /// there is text to show.
+    static func showsDetailsAsMessage(
+        _ details: String?,
+        message: String?,
+        placement: MonarchAiErrorDetailsPlacement
+    ) -> Bool {
+        placement == .description && message == nil && details?.isEmpty == false
+    }
+
+    /// The description shown: the service's text when it stands in, else `message`, else the kind's.
+    static func shownMessage(
+        _ message: String?,
+        details: String?,
+        placement: MonarchAiErrorDetailsPlacement,
+        kind: MonarchAiErrorKind
+    ) -> String {
+        if showsDetailsAsMessage(details, message: message, placement: placement), let details { return details }
+        return message ?? MonarchAiErrorMessageStrings.message(kind)
+    }
+
+    /// The text behind "Technical details", or `nil` when there is none or it is shown as the description.
+    static func shownDetails(
+        _ details: String?,
+        message: String?,
+        placement: MonarchAiErrorDetailsPlacement
+    ) -> String? {
+        guard let details, !details.isEmpty else { return nil }
+        return showsDetailsAsMessage(details, message: message, placement: placement) ? nil : details
+    }
+
     /// What is announced when the card appears: the title, then the message.
     static func announcement(title: String, message: String) -> String {
         [title, message].filter { !$0.isEmpty }.joined(separator: " ")
