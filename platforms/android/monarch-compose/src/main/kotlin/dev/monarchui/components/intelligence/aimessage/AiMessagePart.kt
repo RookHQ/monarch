@@ -47,6 +47,7 @@ import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceListIte
 import dev.monarchui.components.intelligence.aistreamingtext.MonarchAiStreamingText
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApproval
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCall
+import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallGroup
 import dev.monarchui.internal.monarchFormatBytes
 import dev.monarchui.internal.monarchString
 
@@ -127,6 +128,20 @@ private fun AiMessageQuestion(part: MonarchAiQuestionPart, context: AiMessagePar
     )
 }
 
+/** Several tool calls in a row, folded into one line that opens. */
+@Composable
+internal fun AiMessageToolGroup(parts: List<MonarchAiToolCallPart>, context: AiMessagePartContext) {
+    MonarchAiToolCallGroup(
+        parts = parts,
+        toolLabels = context.toolLabels,
+        announces = context.announces,
+        labels = context.labels.toolGroup,
+        toolCallLabels = context.labels.toolCall,
+        describeTool = context.describeTool,
+        fileEdit = context.toolFileEdit,
+    )
+}
+
 @Composable
 private fun AiMessageSources(context: AiMessagePartContext) {
     MonarchAiSourceList(
@@ -172,6 +187,7 @@ private fun AiMessageToolCall(part: MonarchAiToolCallPart, context: AiMessagePar
             announcesChanges = context.announces,
             labels = context.labels.toolCall,
             describeTool = context.describeTool,
+            fileEdit = context.toolFileEdit,
         )
     } else {
         MonarchAiToolCall(

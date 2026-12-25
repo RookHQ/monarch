@@ -14,6 +14,7 @@ import dev.monarchui.components.intelligence.aireasoning.MonarchAiReasoningLabel
 import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceListLabels
 import dev.monarchui.components.intelligence.aistreamingtext.MonarchAiStreamingTextLabels
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalLabels
+import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallGroupLabels
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallLabels
 
 /**
@@ -48,6 +49,7 @@ import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallLabels
  * @property actions the labels of the `MonarchAiMessageActions` under the message.
  * @property planCard the labels of a plan shown as a `MonarchAiPlan`, when the message has a plan handler.
  * @property question the labels of each question part's `MonarchAiQuestion`.
+ * @property toolGroup the labels of a run of tool calls folded into a `MonarchAiToolCallGroup`.
  */
 @Immutable
 public class MonarchAiMessageLabels(
@@ -78,4 +80,5 @@ public class MonarchAiMessageLabels(
     public val actions: MonarchAiMessageActionsLabels = MonarchAiMessageActionsLabels(),
     public val planCard: MonarchAiPlanLabels = MonarchAiPlanLabels(),
     public val question: MonarchAiQuestionLabels = MonarchAiQuestionLabels(),
+    public val toolGroup: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(),
 )

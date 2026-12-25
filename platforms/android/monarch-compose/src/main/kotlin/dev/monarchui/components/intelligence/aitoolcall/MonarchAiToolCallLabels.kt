@@ -23,6 +23,10 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallSta
  * @property collapsed the state TalkBack reads on the header while the details are hidden, "Collapsed".
  * @property approvalOutcome the state text of a call whose approval ended without a decision: "Approval expired",
  * "Approval timed out", "Approval failed". Return `null` to keep the built-in text.
+ * @property fileAction the verb before a file name on a file edit: "Created", "Edited", "Deleted", "Renamed".
+ * Return `null` to keep the built-in verb.
+ * @property linesAdded read by TalkBack for `+12`, "12 lines added".
+ * @property linesRemoved read by TalkBack for `−3`, "3 lines removed".
  */
 @Immutable
 public class MonarchAiToolCallLabels(
@@ -39,4 +43,7 @@ public class MonarchAiToolCallLabels(
     public val expanded: String? = null,
     public val collapsed: String? = null,
     public val approvalOutcome: ((MonarchAiToolApprovalOutcome) -> String?)? = null,
+    public val fileAction: ((MonarchAiToolFileAction) -> String?)? = null,
+    public val linesAdded: ((count: Int) -> String)? = null,
+    public val linesRemoved: ((count: Int) -> String)? = null,
 )

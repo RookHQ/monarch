@@ -54,6 +54,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
@@ -61,6 +62,7 @@ import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageAc
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageActions
 import dev.monarchui.components.intelligence.aimessagebranch.MonarchAiMessageBranch
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
+import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolFileEdit
 import dev.monarchui.components.intelligence.aiusermessageedit.MonarchAiUserMessageEdit
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
@@ -154,6 +156,11 @@ private typealias Tokens = MonarchAiMessageTokens
  * read-only.
  * @param onSkipQuestion called with the id of a question part when the person skipped every question of it, for
  * example `conversation::skipQuestion`. Without it [onAnswerQuestion] gets the skipped answers.
+ * @param toolGroupThreshold from how many tool calls in a row they fold into one `MonarchAiToolCallGroup` line
+ * ("Ran 4 steps") that opens. `0` never groups. Only in the rich variant; a call waiting for approval is never
+ * folded away.
+ * @param toolFileEdit marks a tool call of the rich variant as a file edit ("Edited plan.md +12 −3"). Return
+ * `null` for other tools.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -214,6 +221,8 @@ public fun MonarchAiMessage(
     onExpireTool: ((toolCallId: String) -> Unit)? = null,
     onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null,
     onSkipQuestion: ((questionId: String) -> Unit)? = null,
+    toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
+    toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -254,6 +263,8 @@ public fun MonarchAiMessage(
         onExpireTool = onExpireTool,
         onAnswerQuestion = onAnswerQuestion,
         onSkipQuestion = onSkipQuestion,
+        toolGroupThreshold = toolGroupThreshold,
+        toolFileEdit = toolFileEdit,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued
@@ -347,11 +358,28 @@ private fun AiMessageParts(
     renderPart: ((part: MonarchAiPart, index: Int) -> (@Composable () -> Unit)?)?,
     context: AiMessagePartContext,
 ) {
+    val customs = parts.mapIndexed { index, part -> renderPart?.invoke(part, index) }
+    // Runs of tool calls fold into one line; a call that needs a decision stays out.
+    val runs = Tokens.toolRuns(parts.size, if (context.rich) context.toolGroupThreshold else 0) { index ->
+        val part = parts[index]
+        part is MonarchAiToolCallPart && customs[index] == null &&
+            !(part.state == MonarchAiToolCallState.PendingApproval && context.approvals)
+    }
+    var folded = 0
     parts.forEachIndexed { index, part ->
+        val end = runs[index]
         key(index) {
-            val custom = renderPart?.invoke(part, index)
-            if (custom != null) custom() else AiMessagePart(part, index, context)
+            val custom = customs[index]
+            when {
+                custom != null -> custom()
+                end != null -> {
+                    val run = parts.subList(index, end).filterIsInstance<MonarchAiToolCallPart>()
+                    AiMessageToolGroup(run, context)
+                }
+                index >= folded -> AiMessagePart(part, index, context)
+            }
         }
+        if (end != null) folded = end
     }
 }
 

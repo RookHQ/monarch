@@ -83,6 +83,29 @@ internal object MonarchAiMessageTokens {
     fun planDecision(part: MonarchAiPlanPart): MonarchAiPlanDecision? =
         MonarchAiPlanDecision.Approved.takeIf { part.steps.any { it.state != MonarchAiPlanStepState.Todo } }
 
+    /**
+     * The runs of tool calls that fold into one group: for the index where a run starts, the index after its
+     * end. A run is [threshold] or more parts in a row (never fewer than two) that are [foldable]; a threshold
+     * of 0 never groups.
+     */
+    fun toolRuns(count: Int, threshold: Int, foldable: (index: Int) -> Boolean): Map<Int, Int> {
+        if (threshold <= 0) return emptyMap()
+        val runs = LinkedHashMap<Int, Int>()
+        var index = 0
+        while (index < count) {
+            var end = index
+            while (end < count && foldable(end)) end++
+            if (end - index >= maxOf(MIN_RUN, threshold)) runs[index] = end
+            index = maxOf(end, index + 1)
+        }
+        return runs
+    }
+
+    private const val MIN_RUN = 2
+
+    /** The default number of tool calls in a row that fold into a group. */
+    const val DEFAULT_TOOL_GROUP_THRESHOLD: Int = 3
+
     /** Whether the person's message is still waiting to be sent. */
     fun queued(message: MonarchAiConversationMessage): Boolean =
         message.role == MonarchAiRole.User && message.queued

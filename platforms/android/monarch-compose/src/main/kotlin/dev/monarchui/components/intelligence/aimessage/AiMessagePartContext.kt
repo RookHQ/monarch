@@ -15,6 +15,7 @@ import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
+import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolFileEdit
 
 /** What the parts of one MonarchAiMessage need from it: callbacks, registries and labels. */
 internal class AiMessagePartContext(
@@ -48,7 +49,12 @@ internal class AiMessagePartContext(
     val onExpireTool: ((toolCallId: String) -> Unit)? = null,
     val onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null,
     val onSkipQuestion: ((questionId: String) -> Unit)? = null,
+    val toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
+    val toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
 ) {
+    /** Whether a tool call that waits for approval shows its approval card. */
+    val approvals: Boolean get() = onApproveTool != null || onDenyTool != null
+
     /** Whether tool calls and plans use the full components. */
     val rich: Boolean get() = partsVariant == MonarchAiMessagePartsVariant.Rich
 

@@ -92,6 +92,10 @@ import java.text.NumberFormat
  * a monospace face, then the state word and the duration.
  * @param describeTool builds the summary from the call, for example from its input. Return `null` to fall back to
  * the tool's label.
+ * @param variant `Card` is the card that opens; `Chip` is one line for dense places: icon, summary, state and
+ * duration, with no details to open and read as one element.
+ * @param fileEdit marks the call as a file edit: the summary becomes "Edited plan.md" with the lines added and
+ * removed, under a pencil. Return `null` for other tools.
  */
 @Composable
 public fun MonarchAiToolCall(
@@ -109,6 +113,8 @@ public fun MonarchAiToolCall(
     labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(),
     describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
     compact: Boolean = false,
+    variant: MonarchAiToolCallVariant = MonarchAiToolCallVariant.Card,
+    fileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
 ) {
     val tokens = MonarchAiToolCallTokens
     var expandedInside by rememberSaveable { mutableStateOf(false) }
@@ -117,25 +123,36 @@ public fun MonarchAiToolCall(
         if (expanded == null) expandedInside = it
         onExpandedChange?.invoke(it)
     }
-    val label = tokens.label(part.name, toolLabels)
-    val title = summary ?: describeTool?.invoke(part) ?: label
-    val ended = tokens.approvalOutcome(part)
-    val stateText = if (ended != null) {
-        labels.approvalOutcome?.invoke(ended) ?: stringResource(tokens.approvalOutcomeText(ended))
-    } else {
-        labels.state?.invoke(part.state) ?: stringResource(tokens.stateText(part.state))
+    val view = aiToolCallView(
+        part = part,
+        title = summary ?: describeTool?.invoke(part),
+        toolLabels = toolLabels,
+        edit = fileEdit?.invoke(part),
+        icon = icon,
+        stateIcon = stateIcon,
+        labels = labels,
+    )
+    val announcement = stateAnnouncement(part.state, view.label, view.stateText, labels).takeIf { announcesChanges }
+    if (variant == MonarchAiToolCallVariant.Chip) {
+        Column(modifier = modifier) {
+            AiToolCallChip(part, view)
+            // Always present, so a new state is announced as a change of this live region.
+            Box(
+                Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (!announcement.isNullOrEmpty()) contentDescription = announcement
+                },
+            )
+        }
+        return
     }
-    // The clock for an approval nobody decided, as on the web; an app's own state icons are kept.
-    val clock: @Composable (MonarchAiToolCallState) -> Unit = { MonarchDefaultIcons.Clock() }
-    val stateMark = if (ended != null && stateIcon === MonarchDefaultIcons.toolCallState) clock else stateIcon
-    val announcement = stateAnnouncement(part.state, label, stateText, labels).takeIf { announcesChanges }
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .monarchSurface(tokens.cardColors(MonarchTheme.colors), MonarchTheme.shapes.md),
         ) {
-            ToolCallHeader(part, title, stateText, open, setOpen, icon, stateMark, toggleIcon, labels, compact)
+            ToolCallHeader(part, view, open, setOpen, toggleIcon, labels, compact)
             AnimatedVisibility(
                 visible = open,
                 enter = expandVertically(MonarchTheme.motion.spec()) + fadeIn(MonarchTheme.motion.spec()),
@@ -174,16 +191,17 @@ public fun MonarchAiToolCall(
 @Composable
 private fun ToolCallHeader(
     part: MonarchAiToolCallPart,
-    title: String,
-    stateText: String,
+    view: AiToolCallView,
     open: Boolean,
     setOpen: (Boolean) -> Unit,
-    icon: (@Composable () -> Unit)?,
-    stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)?,
     toggleIcon: (@Composable () -> Unit)?,
     labels: MonarchAiToolCallLabels,
     compact: Boolean,
 ) {
+    val title = view.title
+    val stateText = view.stateText
+    val icon = view.icon
+    val stateIcon = view.stateIcon
     val tokens = MonarchAiToolCallTokens
     val colors = MonarchTheme.colors
     val state = if (open) {
@@ -196,7 +214,7 @@ private fun ToolCallHeader(
         animationSpec = MonarchTheme.motion.spec(),
         label = "tool call toggle",
     )
-    val duration = tokens.duration(part)?.let { durationText(it, labels) }
+    val duration = view.duration
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -240,6 +258,7 @@ private fun ToolCallHeader(
                     }
                 }
                 Text(text = title, style = MonarchTheme.typography.code, color = colors.textDefault)
+                AiToolCallLines(view)
                 Text(text = stateText, style = MonarchTheme.typography.caption, color = colors.textMuted)
                 if (duration != null) {
                     Text(text = duration, style = MonarchTheme.typography.caption, color = colors.textMuted)
@@ -263,6 +282,13 @@ private fun ToolCallHeader(
                         size = MonarchStatusBadgeSize.Sm,
                     )
                 }
+                // Read as words: "12 lines added", not "plus 12".
+                if (view.added != null || view.removed != null) Row(
+                    modifier = Modifier.clearAndSetSemantics {
+                        text = AnnotatedString(listOfNotNull(view.addedSpoken, view.removedSpoken).joinToString(", "))
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
+                ) { AiToolCallLines(view) }
                 if (duration != null) {
                     Text(text = duration, style = MonarchTheme.typography.caption, color = colors.textMuted)
                 }
@@ -271,9 +297,10 @@ private fun ToolCallHeader(
     }
 }
 
+/** A duration as the tool call writes it: "0.4s" under a second, "12s" under a minute, then "2m 05s". */
 @Composable
-private fun durationText(millis: Long, labels: MonarchAiToolCallLabels): String {
-    labels.formatDuration?.let { return it(millis) }
+internal fun aiToolCallDurationText(millis: Long, format: ((millis: Long) -> String)?): String {
+    format?.let { return it(millis) }
     val (seconds, minutes, rest) = MonarchAiToolCallTokens.durationParts(millis)
     if (seconds != null) {
         val locale = LocalConfiguration.current.locales[0]
