@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { createRef } from 'react';
 import { expectNoA11yViolations } from '../../../../test/a11y.js';
 import type { AiToolCallPart } from '../ai-conversation/index.js';
 import {
+  AiFileEditChip,
   AiToolCall,
+  AiToolCallGroup,
+  fileBaseName,
   formatToolValue,
+  toolCallGroupState,
   humanizeToolName,
   toolCallDuration,
   toolLabel,
@@ -185,5 +189,129 @@ describe('AiToolCall', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull());
     expect(truncateToolText('abc', 0)).toEqual({ text: 'abc', truncated: false });
     expect(truncateToolText('a\nbcdefgh', 8)).toEqual({ text: 'a\nbcdefg', truncated: true });
+  });
+});
+
+describe('AiToolCall chip and file edits', () => {
+  it('the chip is one line: plain-words name, state and duration, no details to open', async () => {
+    const { rerender } = render(<AiToolCall variant="chip" data-testid="chip" part={part()} />);
+    const chip = screen.getByTestId('chip');
+    expect(chip).toHaveAttribute('data-variant', 'chip');
+    expect(chip).toHaveTextContent('Search documents');
+    expect(chip).toHaveTextContent('12s');
+    expect(chip.querySelector('details')).toBeNull();
+    // A finished call keeps its state for screen readers only.
+    expect(within(chip).getByText('Done')).toHaveClass('mn-visually-hidden');
+    rerender(
+      <AiToolCall variant="chip" data-testid="chip" part={part({ state: 'failed', error: 'x' })} />,
+    );
+    expect(within(screen.getByTestId('chip')).getByText('Failed')).not.toHaveClass(
+      'mn-visually-hidden',
+    );
+    await expectNoA11yViolations();
+  });
+
+  it('a file edit says what happened to which file, with lines added and removed in words', () => {
+    render(
+      <AiToolCall
+        variant="chip"
+        data-testid="chip"
+        part={part({ name: 'write_file', input: { path: 'docs/launch/plan.md' } })}
+        fileEdit={(p) => ({
+          path: (p.input as { path: string }).path,
+          additions: 12,
+          deletions: 1,
+        })}
+      />,
+    );
+    const chip = screen.getByTestId('chip');
+    expect(chip).toHaveAttribute('data-file-edit');
+    expect(chip).toHaveTextContent('Edited plan.md');
+    expect(chip.querySelector('[title="docs/launch/plan.md"]')).not.toBeNull();
+    expect(within(chip).getByText('12 lines added')).toHaveClass('mn-visually-hidden');
+    expect(within(chip).getByText('1 line removed')).toHaveClass('mn-visually-hidden');
+    expect(chip).toHaveTextContent('+12');
+    expect(chip).toHaveTextContent('−1');
+    expect(fileBaseName('a\\b\\c.txt')).toBe('c.txt');
+    expect(fileBaseName('plan.md')).toBe('plan.md');
+    expect(fileBaseName('docs/folder/')).toBe('folder');
+  });
+
+  it('AiFileEditChip stands alone, with its own action and translated verb', () => {
+    const { container } = render(
+      <AiFileEditChip
+        path="src/app.ts"
+        action="created"
+        additions={40}
+        messages={{ fileActions: { created: 'Créé' } }}
+      />,
+    );
+    expect(container.firstChild).toHaveTextContent('Créé app.ts');
+    expect(container.firstChild).toHaveTextContent('+40');
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    expect(renderToString(<AiFileEditChip path="a.md" />)).toContain('Edited');
+  });
+});
+
+describe('AiToolCallGroup', () => {
+  const calls = [
+    part({ id: 'a' }),
+    part({ id: 'b', name: 'read_page', startedAt: undefined, endedAt: undefined }),
+    part({ id: 'c', name: 'write_file' }),
+    part({ id: 'd', name: 'send_summary' }),
+  ];
+
+  it('folds the calls into "Ran 4 steps" with the total time and expands to each call', async () => {
+    const user = userEvent.setup();
+    render(<AiToolCallGroup data-testid="group" parts={calls} />);
+    const group = screen.getByTestId('group');
+    expect(group).toHaveAttribute('data-state', 'done');
+    expect(group).toHaveTextContent('Ran 4 steps');
+    expect(group).toHaveTextContent('36s');
+    expect(screen.queryByRole('list')).toBeNull();
+    await user.click(screen.getByText('Ran 4 steps'));
+    const list = screen.getByRole('list', { name: 'Steps' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(list).getByText('Read page')).toBeInTheDocument();
+    // The steps do not each bring a live region; the group speaks for them.
+    expect(list.querySelector('[role="status"]')).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it('names the current step while running, counts failures, and says the outcome once', () => {
+    const running = [
+      calls[0]!,
+      part({ id: 'b', name: 'read_page', state: 'running', endedAt: undefined }),
+      part({ id: 'c', name: 'write_file', state: 'running', endedAt: undefined }),
+    ];
+    const { rerender } = render(
+      <AiToolCallGroup
+        data-testid="group"
+        parts={running}
+        toolCallProps={{ toolLabels: { read_page: 'Read the page' } }}
+      />,
+    );
+    const group = screen.getByTestId('group');
+    expect(group).toHaveAttribute('data-state', 'running');
+    expect(group).toHaveTextContent('Running step 2 of 3: Read the page');
+    expect(screen.getByRole('status')).toHaveTextContent('');
+    rerender(
+      <AiToolCallGroup
+        data-testid="group"
+        parts={[calls[0]!, calls[1]!, part({ id: 'c', state: 'failed', error: 'No access' })]}
+      />,
+    );
+    expect(group).toHaveAttribute('data-state', 'failed');
+    expect(group).toHaveTextContent('Ran 3 steps');
+    expect(group).toHaveTextContent('1 failed');
+    expect(screen.getByRole('status')).toHaveTextContent('Ran 3 steps, 1 failed');
+    expect(toolCallGroupState([part({ state: 'pending-approval' })])).toBe('waiting');
+  });
+
+  it('can show its steps as chips, open from the start, and renders on the server', () => {
+    render(<AiToolCallGroup parts={calls} defaultOpen itemVariant="chip" />);
+    expect(document.querySelectorAll('.mn-ai-tool-call[data-variant="chip"]')).toHaveLength(4);
+    const html = renderToString(<AiToolCallGroup parts={calls} />);
+    expect(html).toContain('Ran 4 steps');
   });
 });

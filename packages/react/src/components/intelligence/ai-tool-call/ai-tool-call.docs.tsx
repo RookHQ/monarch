@@ -1,6 +1,8 @@
 import {
+  AiFileEditChip,
   AiMessageView,
   AiToolCall,
+  AiToolCallGroup,
   type AiMessage,
   type AiToolCallPart,
 } from '@rookcom/monarch-react/ai';
@@ -23,6 +25,37 @@ const SEARCH: AiToolCallPart = {
   output: fixture.data.output,
   endedAt: fixture.data.endedAt,
 };
+
+const GROUP: AiToolCallPart[] = [
+  SEARCH,
+  {
+    type: 'tool-call',
+    id: 'g2',
+    name: 'read_page',
+    input: { url: 'https://example.com/q3' },
+    state: 'succeeded',
+    startedAt: '2026-03-02T10:00:02.000Z',
+    endedAt: '2026-03-02T10:00:05.000Z',
+  },
+  {
+    type: 'tool-call',
+    id: 'g3',
+    name: 'write_file',
+    input: { path: 'docs/launch/plan.md' },
+    state: 'succeeded',
+    startedAt: '2026-03-02T10:00:05.000Z',
+    endedAt: '2026-03-02T10:00:06.000Z',
+  },
+  {
+    type: 'tool-call',
+    id: 'g4',
+    name: 'send_summary',
+    input: { to: 'team' },
+    state: 'succeeded',
+    startedAt: '2026-03-02T10:00:06.000Z',
+    endedAt: '2026-03-02T10:00:08.000Z',
+  },
+];
 
 const STATES: AiToolCallPart[] = [
   { ...STARTED, id: 's1', state: 'pending-approval' },
@@ -91,8 +124,19 @@ export default {
     },
     typedProperties: { source: 'typescript' },
     variants: {
-      items: [],
-      notes: ['No visual variants. The look follows `part.state`, exposed as `data-state`.'],
+      items: [
+        {
+          prop: 'variant',
+          values: ['card', 'chip'],
+          description:
+            'The collapsible card with input and output (default), or a one-line chip for dense places. Exposed as `data-variant`.',
+        },
+      ],
+      notes: [
+        'The look follows `part.state`, exposed as `data-state`.',
+        '`fileEdit` turns either variant into a file edit: “Edited plan.md +12 −3” under a pencil icon (`data-file-edit`). AiFileEditChip is the same chip without a tool call behind it.',
+        'AiToolCallGroup folds several calls into one line (“Ran 4 steps”) and expands to the calls; AiMessageView uses it from three calls in a row.',
+      ],
     },
     states: {
       items: [
@@ -151,6 +195,8 @@ export default {
         'State icons are `aria-hidden`; the state word carries the meaning.',
         'A hidden polite `role="status"` announces state changes; turn it off with `announce={false}` when a thread already announces them.',
         'The error line is prefixed with a hidden “Error:”.',
+        'The chip keeps its state in words: visible unless the call is done, visually hidden then. Lines added and removed are read as “12 lines added”, “3 lines removed”; the sign, not the colour, carries the meaning.',
+        'AiToolCallGroup is a `<details>` whose summary reads “Ran 4 steps” (or the current step); it announces the outcome once when the last step ends, and its steps do not announce themselves.',
         'Input and output blocks are named “Input” and “Output” through AiCodeBlock.',
       ],
     },
@@ -185,6 +231,31 @@ export default {
                 <AiToolCall key={part.id} part={part} describeTool={describeSearch} />
               ))}
             </>
+          ),
+        },
+        {
+          title: 'Chips, with a file edit',
+          render: () => (
+            <>
+              <AiToolCall variant="chip" part={SEARCH} describeTool={describeSearch} />
+              <AiFileEditChip path="docs/launch/plan.md" additions={12} deletions={3} />
+              <AiFileEditChip path="docs/launch/old-notes.md" action="deleted" />
+            </>
+          ),
+        },
+        {
+          title: 'Several steps in one line',
+          stack: true,
+          render: () => (
+            <AiToolCallGroup
+              parts={GROUP}
+              toolCallProps={{
+                fileEdit: (part) =>
+                  part.name === 'write_file'
+                    ? { path: (part.input as { path: string }).path, additions: 12, deletions: 3 }
+                    : undefined,
+              }}
+            />
           ),
         },
         {
@@ -234,6 +305,8 @@ export default {
         'Every state has a text label; state changes are announced, the initial one is not.',
         'Message overrides, prop and ref forwarding.',
         'A call whose approval expired or timed out says so instead of “Cancelled”.',
+        'Chip variant: one line, state in words unless done, no details; a file edit shows the verb, the file name with the full path as title, and lines added and removed in words; AiFileEditChip stands alone.',
+        'AiToolCallGroup: “Ran 4 steps” with the total time, expands to the calls, names the current step while running, counts failures and announces the outcome once; chips as items; SSR.',
         'Streams raw argument text (`inputText`) before the input is parsed; `awaiting-result` has its own label.',
         'Truncates long values with “Show all” and formats a value only when it changes.',
       ],

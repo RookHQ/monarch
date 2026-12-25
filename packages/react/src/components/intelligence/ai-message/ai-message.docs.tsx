@@ -103,6 +103,7 @@ export default {
         'Model output is untrusted: links pass `isSafeUrl` and get `rel="noopener noreferrer nofollow"`; no raw HTML.',
         'Every part type has a default, and the default is the full component: AiReasoning, AiToolCall (a plain-words name, never the raw tool id as the title), AiSourceList and the AiCitation card. A plan is a read-only step list, or an AiPlan with Approve and Reject once `onApprovePlan` or `onRejectPlan` is given. Artifact, generative UI and edit-proposal parts render once `onOpenArtifact`, `uiRegistry` or `getEditHunks` is given. `renderPart` replaces any of them.',
         '`partsVariant="compact"` keeps the one-line rows for dense surfaces (a side panel, a log).',
+        'Three or more tool calls in a row fold into one AiToolCallGroup line (“Ran 4 steps”) that expands to the calls, so a reply that took many steps stays short. `toolGroupMin` changes the threshold (`0` never groups); a call waiting for approval is never folded away.',
       ],
     },
     apiReference: {
@@ -280,6 +281,7 @@ export default {
         'Edit mode keyboard: Enter, Shift+Enter, Escape without propagation.',
         'Error part retry; `errorMessageProps` (object or function) reach the error card; renderPart override.',
         'A pending tool call renders AiToolApproval when `onApproveTool` or `onDenyTool` is set; `awaiting-result` is labelled.',
+        'Three or more tool calls in a row fold into one group; two stay cards; text between calls starts a new run; a waiting call stays out; `toolGroupMin` tunes or turns it off; compact never groups.',
         '`approvalsVariant="queue"` shows several waiting calls one at a time; the chosen scope reaches `onApproveTool`; a call whose approval expired says so.',
         'Finish notices for `length`, `content-filter` and `refusal`; the retry countdown comes from `retryAfterMs`.',
         'Error parts are announced once, not again when the message remounts; model text has `dir="auto"`.',

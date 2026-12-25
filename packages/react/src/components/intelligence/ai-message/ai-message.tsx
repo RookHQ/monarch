@@ -55,7 +55,12 @@ import { AiCitation, type AiCitationProps } from '../ai-citation/index.js';
 import { AiPlan, type AiPlanProps, type AiPlanStep } from '../ai-plan/index.js';
 import { AiReasoning, type AiReasoningProps } from '../ai-reasoning/index.js';
 import { AiSourceList, type AiSourceListProps } from '../ai-source-list/index.js';
-import { AiToolCall, type AiToolCallProps } from '../ai-tool-call/index.js';
+import {
+  AiToolCall,
+  AiToolCallGroup,
+  type AiToolCallGroupProps,
+  type AiToolCallProps,
+} from '../ai-tool-call/index.js';
 import { AiChainOfSteps, type AiStepState } from '../ai-chain-of-steps/index.js';
 import { AiEditProposal, type AiEditHunk } from '../ai-edit-proposal/index.js';
 import { AiErrorMessage, type AiErrorMessageProps } from '../ai-error-message/index.js';
@@ -371,6 +376,14 @@ export interface AiMessageViewProps extends Omit<
   partsVariant?: AiMessagePartsVariant | undefined;
   /** Extra AiToolCall props for `rich` tool calls: `toolLabels`, `describeTool`, `icon`, `messages`… */
   toolCallProps?: Partial<Omit<AiToolCallProps, 'part'>> | undefined;
+  /**
+   * From how many tool calls in a row they fold into one AiToolCallGroup line
+   * ("Ran 4 steps", expandable). Default 3; `0` never groups. `rich` only. A
+   * call waiting for approval is never folded away.
+   */
+  toolGroupMin?: number | undefined;
+  /** Extra AiToolCallGroup props: `defaultOpen`, `itemVariant`, `messages`… */
+  toolGroupProps?: Partial<Omit<AiToolCallGroupProps, 'parts' | 'toolCallProps'>> | undefined;
   /** Extra AiReasoning props for `rich` reasoning: `defaultOpen`, `messages`… */
   reasoningProps?: Partial<Omit<AiReasoningProps, 'part'>> | undefined;
   /** Extra AiSourceList props for `rich` sources: `collapseAfter`, `numbered`, `messages`… */
@@ -701,6 +714,8 @@ export const AiMessageView = memo(
       errorMessageProps,
       partsVariant = 'rich',
       toolCallProps,
+      toolGroupMin = 3,
+      toolGroupProps,
       reasoningProps,
       sourceListProps,
       citationProps,
@@ -1004,11 +1019,56 @@ export const AiMessageView = memo(
       }
     };
 
-    const content = message.parts.map((part, index) => {
-      if (renderPart) {
-        const custom = renderPart(part, index, message);
-        if (custom !== undefined) return <Fragment key={`custom-${index}`}>{custom}</Fragment>;
+    const customs = message.parts.map((part, index) =>
+      renderPart ? renderPart(part, index, message) : undefined,
+    );
+    // Runs of tool calls fold into one line; a call that needs a decision stays out.
+    const foldable = (part: AiPart, index: number): part is AiToolCallPart =>
+      rich &&
+      toolGroupMin > 0 &&
+      part.type === 'tool-call' &&
+      customs[index] === undefined &&
+      !(part.state === 'pending-approval' && approvals);
+    const groupAt = new Map<number, AiToolCallPart[]>();
+    const folded = new Set<number>();
+    for (let i = 0; i < message.parts.length; i++) {
+      const run: AiToolCallPart[] = [];
+      let j = i;
+      for (; j < message.parts.length; j++) {
+        const p = message.parts[j] as AiPart;
+        if (!foldable(p, j)) break;
+        run.push(p);
       }
+      if (run.length >= Math.max(2, toolGroupMin)) {
+        groupAt.set(i, run);
+        for (let k = i + 1; k < j; k++) folded.add(k);
+      }
+      if (j > i) i = j - 1;
+    }
+
+    const content = message.parts.map((part, index) => {
+      const custom = customs[index];
+      if (custom !== undefined) return <Fragment key={`custom-${index}`}>{custom}</Fragment>;
+      if (folded.has(index)) return null;
+      const run = groupAt.get(index);
+      if (run)
+        return (
+          <AiToolCallGroup
+            key={`tools-${run[0]?.id}`}
+            announce={announce}
+            {...toolGroupProps}
+            className={cx('mn-ai-message__tool-group', toolGroupProps?.className)}
+            parts={run}
+            toolCallProps={{
+              toolLabels: toolApprovalProps?.toolLabels,
+              ...toolCallProps,
+              messages: {
+                ...toolCallProps?.messages,
+                states: { ...m.toolStates, ...toolCallProps?.messages?.states },
+              },
+            }}
+          />
+        );
       return renderDefault(part, index);
     });
 

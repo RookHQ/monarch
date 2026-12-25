@@ -611,6 +611,54 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
     expect(onApproveTool).toHaveBeenCalledWith('event', undefined, message, { scope: 'session' });
   });
 
+  it('folds three or more tool calls in a row into one group; fewer stay cards; a waiting call stays out', async () => {
+    const call = (id: string, name: string): AiPart => ({
+      type: 'tool-call',
+      id,
+      name,
+      input: {},
+      state: 'succeeded',
+    });
+    const three = [call('a', 'search_documents'), call('b', 'read_page'), call('c', 'write_file')];
+    const { container, rerender } = render(<AiMessageView message={assistant(three)} />);
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(1);
+    expect(container.querySelectorAll('.mn-ai-message__tool-call')).toHaveLength(0);
+    await userEvent.setup().click(screen.getByText('Ran 3 steps'));
+    expect(screen.getByText('Read page')).toBeInTheDocument();
+
+    // Two in a row stay as cards; text between calls starts a new run.
+    rerender(
+      <AiMessageView
+        message={assistant([
+          three[0]!,
+          three[1]!,
+          { type: 'text', text: 'Then', state: 'done' },
+          three[2]!,
+        ])}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(0);
+    expect(container.querySelectorAll('.mn-ai-message__tool-call')).toHaveLength(3);
+
+    // A call that needs a decision is never folded away.
+    rerender(
+      <AiMessageView
+        message={assistant([...three, { ...pending, id: 'p' }])}
+        onApproveTool={() => {}}
+      />,
+    );
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+
+    // Grouping can be turned off or tuned, and compact never groups.
+    rerender(<AiMessageView message={assistant(three)} toolGroupMin={0} />);
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(0);
+    rerender(<AiMessageView message={assistant(three.slice(0, 2))} toolGroupMin={2} />);
+    expect(container.querySelectorAll('.mn-ai-message__tool-group')).toHaveLength(1);
+    rerender(<AiMessageView message={assistant(three)} partsVariant="compact" />);
+    expect(container.querySelectorAll('.mn-ai-message__tool')).toHaveLength(3);
+  });
+
   it('a call whose approval expired says so in its row', () => {
     render(
       <AiMessageView

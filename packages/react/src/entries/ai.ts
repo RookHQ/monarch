@@ -286,6 +286,18 @@ export {
   AiToolCall,
   type AiToolCallMessages,
   type AiToolCallProps,
+  type AiToolCallVariant,
+  type AiToolFileAction,
+  type AiToolFileEdit,
+  fileBaseName,
+  AiFileEditChip,
+  type AiFileEditChipProps,
+  AI_TOOL_CALL_GROUP_MESSAGES,
+  AiToolCallGroup,
+  toolCallGroupState,
+  type AiToolCallGroupMessages,
+  type AiToolCallGroupProps,
+  type AiToolCallGroupState,
   truncateToolText,
 } from '../components/intelligence/ai-tool-call/index.js';
 export {
