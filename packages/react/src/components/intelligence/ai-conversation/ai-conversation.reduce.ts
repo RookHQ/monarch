@@ -158,6 +158,18 @@ export function applyStreamEvent(message: AiMessage, event: AiStreamEvent): AiMe
             p.type === 'question' && p.id === incoming.id ? { ...p, ...incoming } : p,
           ),
         };
+      // A plan sent again (its steps moved on) replaces the first, so progress shows in place.
+      if (
+        incoming.type === 'plan' &&
+        incoming.id !== undefined &&
+        message.parts.some((p) => p.type === 'plan' && p.id === incoming.id)
+      )
+        return {
+          ...message,
+          parts: message.parts.map((p) =>
+            p.type === 'plan' && p.id === incoming.id ? { ...p, ...incoming } : p,
+          ),
+        };
       const parts = [...message.parts];
       closeLast(parts, 'text');
       parts.push(incoming);

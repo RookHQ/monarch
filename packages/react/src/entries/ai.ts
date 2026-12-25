@@ -174,6 +174,7 @@ export {
   type AiMessagePartsVariant,
   type AiMessageApprovalsVariant,
   type AiMessageErrorProps,
+  type AiMessagePlanProps,
   type AiMessagePropsInput,
   type AiMessageWiringOptions,
 } from '../components/intelligence/ai-message/index.js';
@@ -284,6 +285,8 @@ export {
   type AiPlanDecision,
   type AiPlanMessages,
   type AiPlanProps,
+  type AiPlanRunState,
+  planRunState,
 } from '../components/intelligence/ai-plan/index.js';
 export {
   humanizeToolName,

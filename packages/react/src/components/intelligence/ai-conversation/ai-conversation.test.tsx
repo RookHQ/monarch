@@ -1312,6 +1312,34 @@ describe('useAiConversation: client tools, retry, attachments, resume', () => {
     ).toBe('Who is it for? The client\nAnything else? Skipped');
   });
 
+  it('a plan sent again with the same id replaces the first, so progress shows in place', () => {
+    const base: AiMessage = { id: 'a', role: 'assistant', parts: [], createdAt: 'now' };
+    const first = applyStreamEvent(base, {
+      type: 'part',
+      part: { type: 'plan', id: 'p', steps: [{ id: 's', label: 'Send', state: 'todo' }] },
+    });
+    const next = applyStreamEvent(first, {
+      type: 'part',
+      part: {
+        type: 'plan',
+        id: 'p',
+        runState: 'running',
+        steps: [{ id: 's', label: 'Send', state: 'active', awaitingApproval: true }],
+      },
+    });
+    expect(next.parts).toHaveLength(1);
+    expect(next.parts[0]).toMatchObject({
+      runState: 'running',
+      steps: [{ state: 'active', awaitingApproval: true }],
+    });
+    // Plans without an id are separate parts, as before.
+    const two = applyStreamEvents(base, [
+      { type: 'part', part: { type: 'plan', steps: [] } },
+      { type: 'part', part: { type: 'plan', steps: [] } },
+    ]);
+    expect(two.parts).toHaveLength(2);
+  });
+
   it('answerQuestion marks the part and continues the same reply through respondToQuestion', async () => {
     const responses: AiQuestionResponse[] = [];
     const transport: AiTransport = {

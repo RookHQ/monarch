@@ -130,9 +130,25 @@ export type AiEditProposalPart = {
 export type AiPlanStepState = 'todo' | 'active' | 'done' | 'skipped' | 'failed';
 export type AiPlanPart = {
   type: 'plan';
-  /** Stable id, so a decision or an update can name the plan. */
+  /** Stable id, so a decision or an update can name the plan. A plan sent again with the same id replaces the first. */
   id?: string;
-  steps: { id: string; label: string; state: AiPlanStepState }[];
+  steps: {
+    id: string;
+    label: string;
+    state: AiPlanStepState;
+    /** ISO 8601 times, for the elapsed time of a running step and the duration of a finished one. */
+    startedAt?: string;
+    endedAt?: string;
+    /** One more line under the step once it runs: a result, a count, why it failed. */
+    detail?: string;
+    /** The step does not start (or go on) until the person says so. AiPlan shows the gate. */
+    awaitingApproval?: boolean;
+  }[];
+  /**
+   * Whether the approved plan is running, paused or stopped by the person.
+   * Without it the plan counts as running until every step has ended.
+   */
+  runState?: 'running' | 'paused' | 'stopped';
   /**
    * Where the person is with the plan, when the service tracks it: `pending`
    * waits for Approve or Reject. Without it AiMessageView treats a plan whose

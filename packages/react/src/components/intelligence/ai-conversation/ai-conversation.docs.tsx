@@ -243,6 +243,7 @@ export default {
         'Send/stream/finish with onFinish; empty prompts ignored; stop keeps partial text.',
         'Regenerate and branchTo; editAndResend forks and sends only the visible history.',
         'Tool approval continues the reply; denial marks the call denied.',
+        'A plan sent again with the same id replaces the first.',
         'Question parts: appended, replaced by id, cancelled when the reply is stopped; `answerQuestion` continues the same reply through `respondToQuestion`; without it the response goes to `onQuestionResponse` or is sent as the next message; writing something else closes an open question as skipped.',
         'A `session` scope approves later calls of the same tool without asking, never a destructive one; `expireTool` marks the call, tells the service and blocks a late approval.',
         'Transport errors set status and an error part; agent and conversation id carry over.',

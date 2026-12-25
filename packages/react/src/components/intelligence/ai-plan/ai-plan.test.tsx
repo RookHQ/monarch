@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { createRef, useState } from 'react';
 import { expectNoA11yViolations } from '../../../../test/a11y.js';
 import type { AiPlanPart } from '../ai-conversation/index.js';
-import { AiPlan } from './index.js';
+import { AiPlan, planRunState } from './index.js';
 
 const part: AiPlanPart = {
   type: 'plan',
@@ -177,6 +177,177 @@ describe('AiPlan', () => {
     );
     expect(screen.getByRole('group', { name: 'Plan proposé' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approuver' })).toBeInTheDocument();
+  });
+
+  const running: AiPlanPart = {
+    type: 'plan',
+    id: 'plan-1',
+    steps: [
+      {
+        id: 's1',
+        label: 'Collect the figures',
+        state: 'done',
+        startedAt: '2026-03-02T10:00:00.000Z',
+        endedAt: '2026-03-02T10:00:12.000Z',
+        detail: '14 rows',
+      },
+      {
+        id: 's2',
+        label: 'Compare with the forecast',
+        state: 'active',
+        startedAt: '2026-03-02T10:00:12.000Z',
+      },
+      { id: 's3', label: 'Send the summary', state: 'todo' },
+    ],
+  };
+
+  it('an approved plan runs in the same card: state, position, step times and Pause, Resume, Stop', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.setSystemTime(new Date('2026-03-02T10:00:42.000Z'));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const onPause = vi.fn();
+      const onResume = vi.fn();
+      const onStop = vi.fn();
+      const { rerender } = render(
+        <AiPlan
+          data-testid="plan"
+          part={running}
+          decision="approved"
+          onPause={onPause}
+          onResume={onResume}
+          onStop={onStop}
+        />,
+      );
+      const plan = screen.getByTestId('plan');
+      expect(plan).toHaveAttribute('data-run', 'running');
+      const bar = plan.querySelector('.mn-ai-plan__run')!;
+      expect(bar).toHaveTextContent('Working');
+      expect(bar).toHaveTextContent('Step 2 of 3');
+      // 42 seconds since the first step started.
+      expect(bar).toHaveTextContent('0:42');
+      const items = screen.getAllByRole('listitem');
+      expect(items[0]).toHaveTextContent('0:12');
+      expect(items[0]).toHaveTextContent('14 rows');
+      expect(items[1]).toHaveTextContent('0:30');
+      // The clocks tick, and are not live regions.
+      act(() => vi.advanceTimersByTime(3000));
+      expect(items[1]).toHaveTextContent('0:33');
+      for (const timer of screen.getAllByRole('timer'))
+        expect(timer).toHaveAttribute('aria-live', 'off');
+      await expectNoA11yViolations();
+
+      await user.click(screen.getByRole('button', { name: 'Pause' }));
+      expect(onPause).toHaveBeenCalledTimes(1);
+      rerender(
+        <AiPlan
+          data-testid="plan"
+          part={{ ...running, runState: 'paused' }}
+          decision="approved"
+          onPause={onPause}
+          onResume={onResume}
+          onStop={onStop}
+        />,
+      );
+      expect(plan).toHaveAttribute('data-run', 'paused');
+      // The card's own status; the step list keeps a second one for step starts.
+      expect(plan.querySelector(':scope > [role="status"]')).toHaveTextContent('Paused');
+      await user.click(screen.getByRole('button', { name: 'Resume' }));
+      expect(onResume).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByRole('button', { name: 'Stop' }));
+      expect(onStop).toHaveBeenCalledTimes(1);
+      rerender(
+        <AiPlan
+          data-testid="plan"
+          part={running}
+          runState="stopped"
+          decision="approved"
+          onStop={onStop}
+        />,
+      );
+      expect(plan).toHaveAttribute('data-run', 'stopped');
+      expect(bar).toHaveTextContent('Stopped');
+      expect(screen.queryByRole('button')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a step that needs a go-ahead puts the run in "Waiting for you" with Continue and Skip', async () => {
+    const user = userEvent.setup();
+    const onApproveStep = vi.fn();
+    const onRejectStep = vi.fn();
+    const gated: AiPlanPart = {
+      ...running,
+      steps: [
+        running.steps[0]!,
+        { ...running.steps[1]!, state: 'done', endedAt: '2026-03-02T10:00:20.000Z' },
+        { ...running.steps[2]!, awaitingApproval: true },
+      ],
+    };
+    const { rerender } = render(<AiPlan data-testid="plan" part={running} decision="approved" />);
+    rerender(
+      <AiPlan
+        data-testid="plan"
+        part={gated}
+        decision="approved"
+        onApproveStep={onApproveStep}
+        onRejectStep={onRejectStep}
+      />,
+    );
+    const plan = screen.getByTestId('plan');
+    expect(plan).toHaveAttribute('data-run', 'waiting');
+    expect(plan.querySelector('.mn-ai-plan__run')).toHaveTextContent('Waiting for you');
+    expect(plan.querySelector(':scope > [role="status"]')).toHaveTextContent(
+      'Waiting for you: Send the summary',
+    );
+    const step = screen.getAllByRole('listitem')[2]!;
+    expect(step).toHaveTextContent('Needs your go-ahead');
+    await user.click(within(step).getByRole('button', { name: 'Continue' }));
+    expect(onApproveStep).toHaveBeenCalledWith(gated.steps[2]);
+    await user.click(within(step).getByRole('button', { name: 'Skip this step' }));
+    expect(onRejectStep).toHaveBeenCalledWith(gated.steps[2]);
+    await expectNoA11yViolations();
+  });
+
+  it('planRunState: done, failed, waiting, paused, stopped and running', () => {
+    const step = (state: AiPlanPart['steps'][number]['state'], extra = {}) => ({
+      id: state,
+      label: state,
+      state,
+      ...extra,
+    });
+    expect(planRunState({ steps: [step('done'), step('skipped')] })).toBe('done');
+    expect(planRunState({ steps: [step('done'), step('failed')] })).toBe('failed');
+    expect(planRunState({ steps: [step('todo', { awaitingApproval: true })] })).toBe('waiting');
+    expect(planRunState({ steps: [step('active')], runState: 'paused' })).toBe('paused');
+    expect(planRunState({ steps: [step('active')], runState: 'stopped' })).toBe('stopped');
+    expect(planRunState({ steps: [step('active')] })).toBe('running');
+    // A finished plan shows its total time and no controls.
+    render(
+      <AiPlan
+        data-testid="done"
+        decision="approved"
+        onStop={() => {}}
+        part={{
+          type: 'plan',
+          steps: [
+            {
+              id: 'a',
+              label: 'One',
+              state: 'done',
+              startedAt: '2026-03-02T10:00:00.000Z',
+              endedAt: '2026-03-02T10:01:05.000Z',
+            },
+          ],
+        }}
+      />,
+    );
+    const done = screen.getByTestId('done');
+    expect(done).toHaveAttribute('data-run', 'done');
+    expect(done.querySelector('.mn-ai-plan__run')).toHaveTextContent('Finished');
+    expect(done.querySelector('.mn-ai-plan__run')).toHaveTextContent('1:05');
+    expect(within(done).queryByRole('button')).toBeNull();
   });
 
   it('renders on the server', () => {

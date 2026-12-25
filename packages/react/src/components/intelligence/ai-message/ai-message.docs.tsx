@@ -276,7 +276,7 @@ export default {
       unit: [
         'Parts render in order; unknown types render nothing.',
         'Default parts are the full components, in order: AiReasoning, AiToolCall (plain-words name, state, duration, input and output on expand), AiSourceList and the AiCitation card; `toolCallProps`, translated states and `onOpenSource` reach them.',
-        'A plan renders AiPlan with Approve and Reject when handlers are given, and no buttons once its steps started.',
+        'A plan renders AiPlan with Approve and Reject when handlers are given, and no buttons once its steps started; `planProps` as a function reach the running plan with its part.',
         'Compact: tool row name, state and duration; sources with safe links only, citations link to them; reasoning details label, live label, redacted.',
         'Actions wired by role; hidden while streaming; built-in Copy.',
         'Branch switcher label, callbacks, disabled ends.',

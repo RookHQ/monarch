@@ -405,8 +405,15 @@ export interface AiMessageViewProps extends Omit<
   onApprovePlan?: ((steps: AiPlanStep[], part: AiPlanPart, message: AiMessage) => void) | undefined;
   /** Called by Reject on a plan. */
   onRejectPlan?: ((part: AiPlanPart, message: AiMessage) => void) | undefined;
-  /** Extra AiPlan props: `editable`, `title`, `messages`… */
-  planProps?: Partial<Omit<AiPlanProps, 'part' | 'onApprove' | 'onReject'>> | undefined;
+  /**
+   * Extra AiPlan props: `editable`, `title`, `messages`, and the controls of a
+   * running plan (`onPause`, `onResume`, `onStop`, `onApproveStep`,
+   * `onRejectStep`). A function gets the plan part, to act on that plan.
+   */
+  planProps?:
+    | AiMessagePlanProps
+    | ((part: AiPlanPart, message: AiMessage) => AiMessagePlanProps | undefined)
+    | undefined;
   /**
    * Lets the person answer a `question` part the assistant asked, e.g.
    * `conversation.answerQuestion`. Without it a question is shown read-only.
@@ -435,6 +442,9 @@ export interface AiMessageViewProps extends Omit<
 
 /** The AiErrorMessage props AiMessageView passes through; it sets `code` and `details` from the part. */
 export type AiMessageErrorProps = Partial<Omit<AiErrorMessageProps, 'code' | 'details'>>;
+
+/** The AiPlan props AiMessageView passes through. */
+export type AiMessagePlanProps = Partial<Omit<AiPlanProps, 'part' | 'onApprove' | 'onReject'>>;
 
 /** How AiMessageView shows several tool calls waiting for approval. */
 export type AiMessageApprovalsVariant = 'stacked' | 'queue';
@@ -968,15 +978,16 @@ export const AiMessageView = memo(
         case 'plan':
           if (rich && planDecisions) {
             // A plan whose steps already moved was approved before this render (history).
+            const plan = typeof planProps === 'function' ? planProps(part, message) : planProps;
             const decision =
-              planProps?.decision ??
+              plan?.decision ??
               part.decision ??
               (part.steps.some((s) => s.state !== 'todo') ? 'approved' : undefined);
             return (
               <AiPlan
                 key={part.id ?? index}
-                {...planProps}
-                className={cx('mn-ai-message__plan-card', planProps?.className)}
+                {...plan}
+                className={cx('mn-ai-message__plan-card', plan?.className)}
                 part={part}
                 {...(decision ? { decision } : {})}
                 onApprove={(steps) => onApprovePlan?.(steps, part, message)}

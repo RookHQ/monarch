@@ -710,6 +710,27 @@ describe('AiMessageView: tool approval, finish reasons, RTL', () => {
     expect(onSkipQuestion).toHaveBeenCalledWith('q2', expect.objectContaining({ id: 'a1' }));
   });
 
+  it('planProps as a function reach the running plan with its part', async () => {
+    const onStop = vi.fn();
+    const plan: AiPart = {
+      type: 'plan',
+      id: 'plan-1',
+      decision: 'approved',
+      steps: [{ id: 'p1', label: 'Read the brief', state: 'active' }],
+    };
+    const message = assistant([plan]);
+    render(
+      <AiMessageView
+        message={message}
+        onApprovePlan={() => {}}
+        planProps={(part) => ({ onStop: () => onStop(part.id) })}
+      />,
+    );
+    expect(document.querySelector('.mn-ai-plan')).toHaveAttribute('data-run', 'running');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Stop' }));
+    expect(onStop).toHaveBeenCalledWith('plan-1');
+  });
+
   it('a call whose approval expired says so in its row', () => {
     render(
       <AiMessageView
