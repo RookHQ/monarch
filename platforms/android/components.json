@@ -14087,7 +14087,7 @@
     "whenToUse": "For the text of an assistant message while it streams and after it finishes, or any growing Markdown string such as a live summary.",
     "whenNotToUse": "When the text is complete and will not change, MonarchAiMarkdown is enough. For text people type use MonarchRichTextEditor or MonarchMessageComposer.",
     "api": [
-      "@Composable fun MonarchAiStreamingText(text: String, streaming: Boolean, modifier: Modifier = Modifier, announces: Boolean = true, announceComplete: Boolean = true, showCaret: Boolean = true, showLinkHosts: Boolean = true, onOpenLink: ((url: String) -> Unit)? = null, image: (@Composable (url: String, alt: String) -> Unit)? = null, codeBlock: (@Composable (language: String, code: String, complete: Boolean) -> Unit)? = null, labels: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), markdownLabels: MonarchAiMarkdownLabels = MonarchAiMarkdownLabels())",
+      "@Composable fun MonarchAiStreamingText(text: String, streaming: Boolean, modifier: Modifier = Modifier, announces: Boolean = true, announceComplete: Boolean = true, showCaret: Boolean = true, showLinkHosts: Boolean = true, onOpenLink: ((url: String) -> Unit)? = null, image: (@Composable (url: String, alt: String) -> Unit)? = null, codeBlock: (@Composable (language: String, code: String, complete: Boolean) -> Unit)? = null, labels: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(), markdownLabels: MonarchAiMarkdownLabels = MonarchAiMarkdownLabels(), smooth: Boolean = false, smoothRate: Int = 60, smoothFade: Boolean = false)",
       "class MonarchAiStreamingTextLabels(complete: String? = null, codeBlock: String? = null, table: String? = null)"
     ],
     "options": [
@@ -14162,6 +14162,24 @@
         "type": "MonarchAiMarkdownLabels",
         "default": "MonarchAiMarkdownLabels()",
         "description": "Passed to MonarchAiMarkdown as its labels."
+      },
+      {
+        "name": "smooth",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Evens out bursty chunks into a steady reveal that catches up with a burst in about half a second. Only what is drawn changes: the final text and what is announced are the same. Instant when the person has removed animations, and for text that was never streaming."
+      },
+      {
+        "name": "smoothRate",
+        "type": "Int",
+        "default": "60",
+        "description": "The least characters a second the smooth reveal shows."
+      },
+      {
+        "name": "smoothFade",
+        "type": "Boolean",
+        "default": "false",
+        "description": "Fades a new block in softly while the reveal is smooth."
       }
     ],
     "states": [
@@ -14180,6 +14198,10 @@
       {
         "name": "footnotes",
         "description": "An answer with footnote syntax is drawn as one MonarchAiMarkdown, so footnote numbers run across the whole answer."
+      },
+      {
+        "name": "smooth",
+        "description": "The text is revealed at a steady rate instead of in bursts; the caret stays until the reveal has caught up."
       }
     ],
     "appearance": "The text is MonarchAiMarkdown's: default text role, headings, code blocks and tables as there. The caret is a 2dp bar in the solid AI role. All colors are theme roles, so light, dark and both high-contrast themes follow.",
@@ -14190,17 +14212,20 @@
       "When streaming stops, the rest of the text and \"Response complete\" are announced; with announceComplete false the end is held until it is true.",
       "Text that was never streamed here is not announced, and announces false turns announcements off.",
       "The caret is hidden from TalkBack.",
-      "Each block keeps MonarchAiMarkdown's semantics: headings, task states and table positions; text wraps at font scale 2.0."
+      "Each block keeps MonarchAiMarkdown's semantics: headings, task states and table positions; text wraps at font scale 2.0.",
+      "With smooth the announcer still reads complete sentences of the whole text received, not of the part drawn so far; under reduced motion the reveal and the fade are immediate."
     ],
     "edgeCases": [
       "A table header that has no delimiter row yet is not shown, so it never flashes as a paragraph of pipes.",
       "An unfinished link shows its text until the closing bracket of its target arrives.",
       "A regenerated answer that does not start with the previous text starts the announcements over.",
       "Text that changes in the middle rather than growing is parsed again from the start; finished blocks then get new identities.",
-      "Empty text while streaming shows only the caret."
+      "Empty text while streaming shows only the caret.",
+      "A text that is replaced by a shorter one while smooth is shown at once."
     ],
     "tests": [
       "MonarchAiStreamingTextTest",
+      "MonarchAiStreamingTextSmoothTest",
       "ComponentMatrixTest",
       "InventoryExamplesTest",
       "ComponentPreviewsTest"
