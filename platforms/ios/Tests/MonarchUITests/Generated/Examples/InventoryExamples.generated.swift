@@ -191,6 +191,7 @@ enum InventoryExamples {
             "ai-tone-picker|With a custom tone",
             "ai-tone-picker|Compact, with your own tones",
             "ai-tool-approval|Send an email",
+            "ai-tool-approval|A plain Yes or No",
             "ai-tool-approval|A destructive call",
             "ai-tool-call|Humanized summary with details",
             "ai-tool-call|A failed call, open",

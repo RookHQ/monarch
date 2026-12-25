@@ -64,6 +64,31 @@ enum MonarchAiToolApprovalFixtures: ComponentFixtures {
                     onApprove: { _ in }
                 )
             },
+            Fixture("a plain yes or no: no arguments, reason, risk or eyebrow") {
+                MonarchAiToolApproval(
+                    email,
+                    summary: "Send the weekly report now?",
+                    showsArguments: false,
+                    allowsReason: false,
+                    showsRisk: false,
+                    labels: MonarchAiToolApprovalLabels(eyebrow: "", approve: "Yes", deny: "No"),
+                    onDeny: { _ in },
+                    onApprove: { _ in }
+                )
+            },
+            Fixture("an argument without a value, custom stand-in") {
+                MonarchAiToolApproval(
+                    MonarchAiToolCallPart(
+                        id: "call-6",
+                        name: "create_event",
+                        input: ["title": "Review", "room": .null],
+                        state: .pendingApproval
+                    ),
+                    labels: MonarchAiToolApprovalLabels(emptyValue: "Not set"),
+                    onDeny: { _ in },
+                    onApprove: { _ in }
+                )
+            },
             Fixture("long title and values") {
                 MonarchAiToolApproval(
                     MonarchAiToolCallPart(
@@ -214,6 +239,38 @@ struct MonarchAiToolApprovalTests {
         )
     }
 
+    @Test("An empty eyebrow or risk text shows nothing; the hidden risk badge is not read")
+    func hiddenParts() {
+        let none = MonarchAiToolApprovalLabels()
+        #expect(Tokens.eyebrow(none) == "Approval needed")
+        #expect(Tokens.eyebrow(MonarchAiToolApprovalLabels(eyebrow: "")) == nil)
+        #expect(Tokens.eyebrow(MonarchAiToolApprovalLabels(eyebrow: "Check")) == "Check")
+        #expect(Tokens.shownRisk(.high, isShown: true, labels: none) == "High risk")
+        #expect(Tokens.shownRisk(.high, isShown: false, labels: none) == nil)
+        #expect(Tokens.shownRisk(.high, isShown: true, labels: MonarchAiToolApprovalLabels(risk: { _ in "" })) == nil)
+        #expect(Tokens.headerLabel(eyebrow: nil, title: "Send email", risk: nil) == "Send email")
+        #expect(Tokens.headerLabel(eyebrow: nil, title: "Send email", risk: "Low risk") == "Send email, Low risk")
+    }
+
+    @Test("Edit arguments needs the arguments on screen")
+    func editing() {
+        #expect(Tokens.offersEditing(isEditable: true, showsArguments: true))
+        #expect(!Tokens.offersEditing(isEditable: true, showsArguments: false))
+        #expect(!Tokens.offersEditing(isEditable: false, showsArguments: true))
+    }
+
+    @Test("The stand-in for a missing value is a dash and can be replaced")
+    func emptyValue() {
+        let custom = MonarchAiToolApprovalLabels(emptyValue: "Not set")
+        #expect(Tokens.emptyValue(MonarchAiToolApprovalLabels()) == "—")
+        #expect(Tokens.emptyValue(custom) == "Not set")
+        #expect(Tokens.readable(.null) == "—")
+        #expect(Tokens.readable(.null, empty: "Not set") == "Not set")
+        #expect(Tokens.readable(["a", .null], empty: "none") == "a, none")
+        let pairs = Tokens.arguments(["room": .null], argumentLabels: [:], empty: Tokens.emptyValue(custom))
+        #expect(pairs?.first?.value == "Not set")
+    }
+
     @Test("Built-in strings resolve")
     func strings() {
         let all =
@@ -226,6 +283,7 @@ struct MonarchAiToolApprovalTests {
                 MonarchAiToolApprovalStrings.reason, MonarchAiToolApprovalStrings.alwaysAllow,
                 MonarchAiToolApprovalStrings.approved, MonarchAiToolApprovalStrings.denied,
                 MonarchAiToolApprovalStrings.cancelled, MonarchAiToolApprovalStrings.announce("x"),
+                MonarchAiToolApprovalStrings.emptyValue,
             ] + MonarchAiToolCallRisk.allCases.map(MonarchAiToolApprovalStrings.risk)
         for string in all {
             #expect(!string.hasPrefix("monarch."))

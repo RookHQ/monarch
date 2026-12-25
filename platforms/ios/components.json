@@ -13438,8 +13438,8 @@
     "whenToUse": "In an assistant conversation, for each tool-call part in the pending-approval state, before the app runs the tool.",
     "whenNotToUse": "After the decision, to show what ran, use MonarchAiToolCall. To grant an assistant standing permissions use MonarchAiPermissionScope. For a confirmation that is not about a tool call use a confirmationDialog.",
     "api": [
-      "init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void)",
-      "MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:), every parameter optional"
+      "init(_ part: MonarchAiToolCallPart, summary: String? = nil, consequence: String? = nil, risk: MonarchAiToolCallRisk? = nil, toolLabels: [String: String] = [:], argumentLabels: [String: String] = [:], argumentOrder: [String] = [], isEditable: Bool = true, showsArguments: Bool = true, allowsReason: Bool = true, showsRisk: Bool = true, focusesOnAppear: Bool = false, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), onAlwaysAllow: (@MainActor (String) -> Void)? = nil, onDeny: @escaping @MainActor (String?) -> Void, onApprove: @escaping @MainActor (MonarchAiJSON?) -> Void)",
+      "MonarchAiToolApprovalLabels.init(eyebrow:risk:consequence:arguments:noArguments:emptyValue:approve:deny:editArguments:discardEdits:argumentsJSON:invalidJSON:addReason:reason:alwaysAllow:approved:denied:cancelled:announce:), every parameter optional"
     ],
     "options": [
       {
@@ -13483,6 +13483,24 @@
         "type": "Bool",
         "default": "true",
         "description": "Offers Edit arguments, a JSON editor."
+      },
+      {
+        "name": "showsArguments",
+        "type": "Bool",
+        "default": "true",
+        "description": "Shows the arguments section. Turn off for a plain confirmation that only asks the question in summary; Edit arguments goes with it."
+      },
+      {
+        "name": "allowsReason",
+        "type": "Bool",
+        "default": "true",
+        "description": "Offers Add a reason for a denial."
+      },
+      {
+        "name": "showsRisk",
+        "type": "Bool",
+        "default": "true",
+        "description": "Shows the risk badge. The risk still decides the tone, the consequence line and where focus goes."
       },
       {
         "name": "focusesOnAppear",
@@ -13547,6 +13565,10 @@
       {
         "name": "no arguments",
         "description": "\"No arguments.\" in muted text."
+      },
+      {
+        "name": "plain confirmation",
+        "description": "With showsArguments, allowsReason and showsRisk off and an empty eyebrow, the card is the question and the two buttons, which labels can rename to Yes and No."
       }
     ],
     "appearance": "A Monarch card on the surface colour with an extra-small elevation. The header icon and consequence use the strong warning or danger roles by risk, the eyebrow and keys are muted text, the risk is a subtle badge in its tone, and the outcome uses the strong success or danger role or muted text. All colours are theme roles, so light, dark and both high-contrast themes follow.",
@@ -13558,13 +13580,17 @@
       "Each argument is one element read as its label and value.",
       "The JSON and reason fields are labelled through MonarchFormField; the JSON error is text with an icon and is announced.",
       "The risk and the outcome are words with icons, not only colours.",
-      "Every button and the checkbox are at least 44 points."
+      "Every button and the checkbox are at least 44 points.",
+      "The header is read as the eyebrow, the title and the risk; an eyebrow replaced by an empty string and a hidden risk badge are left out of what is read."
     ],
     "edgeCases": [
       "A string input that is not an object is shown as code; a nested value is shown as pretty JSON.",
       "Approving with the editor open but unchanged passes nil, like the web.",
       "A part whose state is not pendingApproval shows its outcome at once and is not announced.",
-      "Long titles and values wrap; the buttons wrap onto more rows at large text sizes."
+      "Long titles and values wrap; the buttons wrap onto more rows at large text sizes.",
+      "An argument with no value shows a dash, or labels.emptyValue.",
+      "An empty labels.eyebrow shows no eyebrow line; a risk name replaced by an empty string shows no badge.",
+      "With showsArguments off, isEditable has no effect."
     ],
     "tests": [
       "MonarchAiToolApprovalTests",
@@ -13578,6 +13604,10 @@
         "webExample": "Send an email",
         "template": "MonarchAiToolApproval(\n    MonarchAiToolCallPart(\n        id: {{call.id}},\n        name: {{call.name}},\n        input: [\n            \"to\": [{{call.to.0}}, {{call.to.1}}, {{call.to.2}}],\n            \"subject\": {{call.subject}},\n            \"body\": {{call.body}},\n        ],\n        state: .pendingApproval\n    ),\n    summary: {{summary}},\n    argumentOrder: [\"to\", \"subject\", \"body\"],\n    onAlwaysAllow: { _ in },\n    onDeny: { _ in },\n    onApprove: { _ in }\n)",
         "code": "MonarchAiToolApproval(\n    MonarchAiToolCallPart(\n        id: \"send-1\",\n        name: \"send_email\",\n        input: [\n            \"to\": [\"alex@example.test\", \"kim@example.test\", \"sam@example.test\"],\n            \"subject\": \"Weekly update\",\n            \"body\": \"Hi all, the weekly update is attached.\",\n        ],\n        state: .pendingApproval\n    ),\n    summary: \"Send email to 3 people\",\n    argumentOrder: [\"to\", \"subject\", \"body\"],\n    onAlwaysAllow: { _ in },\n    onDeny: { _ in },\n    onApprove: { _ in }\n)"
+      },
+      {
+        "title": "A plain Yes or No",
+        "code": "MonarchAiToolApproval(\n    MonarchAiToolCallPart(\n        id: \"send-1\",\n        name: \"send_email\",\n        input: [\"to\": [\"alex@example.test\", \"kim@example.test\", \"sam@example.test\"]],\n        state: .pendingApproval\n    ),\n    summary: \"Send the weekly update to 3 people?\",\n    showsArguments: false,\n    allowsReason: false,\n    showsRisk: false,\n    labels: MonarchAiToolApprovalLabels(eyebrow: \"\", approve: \"Yes\", deny: \"No\"),\n    onDeny: { _ in },\n    onApprove: { _ in }\n)"
       },
       {
         "title": "A destructive call",

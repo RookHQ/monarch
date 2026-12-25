@@ -62,7 +62,8 @@ extension InventoryExamples {
         InventoryExample(id: "ai-thread", title: "Older history, a custom message and the offline notice") { AnyView(AiThreadExample1()) },
         InventoryExample(id: "ai-thread", title: "A welcome while the conversation is empty") { AnyView(AiThreadExample2()) },
         InventoryExample(id: "ai-tool-approval", title: "Send an email") { AnyView(AiToolApprovalExample0()) },
-        InventoryExample(id: "ai-tool-approval", title: "A destructive call") { AnyView(AiToolApprovalExample1()) },
+        InventoryExample(id: "ai-tool-approval", title: "A plain Yes or No") { AnyView(AiToolApprovalExample1()) },
+        InventoryExample(id: "ai-tool-approval", title: "A destructive call") { AnyView(AiToolApprovalExample2()) },
         InventoryExample(id: "ai-trace-view", title: "A finished run") { AnyView(AiTraceViewExample0()) },
         InventoryExample(id: "ai-trace-view", title: "Errors only, with a running span") { AnyView(AiTraceViewExample1()) },
         InventoryExample(id: "ai-voice-input", title: "Scripted demo (works without a microphone)") { AnyView(AiVoiceInputExample0()) },
@@ -1896,8 +1897,29 @@ private struct AiToolApprovalExample0: View {
     }
 }
 
-/// ai-tool-approval: A destructive call
+/// ai-tool-approval: A plain Yes or No
 private struct AiToolApprovalExample1: View {
+    var body: some View {
+        MonarchAiToolApproval(
+            MonarchAiToolCallPart(
+                id: "send-1",
+                name: "send_email",
+                input: ["to": ["alex@example.test", "kim@example.test", "sam@example.test"]],
+                state: .pendingApproval
+            ),
+            summary: "Send the weekly update to 3 people?",
+            showsArguments: false,
+            allowsReason: false,
+            showsRisk: false,
+            labels: MonarchAiToolApprovalLabels(eyebrow: "", approve: "Yes", deny: "No"),
+            onDeny: { _ in },
+            onApprove: { _ in }
+        )
+    }
+}
+
+/// ai-tool-approval: A destructive call
+private struct AiToolApprovalExample2: View {
     var body: some View {
         MonarchAiToolApproval(
             MonarchAiToolCallPart(id: "call-2", name: "delete_records", input: ["count": 12], state: .pendingApproval, risk: .destructive),

@@ -4,9 +4,10 @@ import Foundation
 ///
 /// Every property is `nil` by default, which keeps the built-in string.
 @_spi(Experimental) public struct MonarchAiToolApprovalLabels: Sendable {
-    /// The small label above the title. Built in: "Approval needed".
+    /// The small label above the title. Built in: "Approval needed". An empty string shows nothing.
     public var eyebrow: String?
     /// The risk badge text. Built in: "Low risk", "Medium risk", "High risk", "Can’t be undone".
+    /// An empty string shows no badge.
     public var risk: (@Sendable (MonarchAiToolCallRisk) -> String)?
     /// The consequence line when no `consequence` is passed; `nil` shows none.
     /// Built in: "This can’t be undone once it runs." for destructive calls only.
@@ -15,6 +16,8 @@ import Foundation
     public var arguments: String?
     /// Shown when the call has no arguments. Built in: "No arguments."
     public var noArguments: String?
+    /// Stands in for an argument that has no value. Built in: "—".
+    public var emptyValue: String?
     /// The approve button. Built in: "Approve".
     public var approve: String?
     /// The deny button. Built in: "Deny".
@@ -50,6 +53,7 @@ import Foundation
     ///   - consequence: The consequence line when no `consequence` is passed.
     ///   - arguments: The heading of the arguments.
     ///   - noArguments: Shown when the call has no arguments.
+    ///   - emptyValue: Stands in for an argument that has no value.
     ///   - approve: The approve button.
     ///   - deny: The deny button.
     ///   - editArguments: Opens the editor of the arguments.
@@ -69,6 +73,7 @@ import Foundation
         consequence: (@Sendable (MonarchAiToolCallRisk) -> String?)? = nil,
         arguments: String? = nil,
         noArguments: String? = nil,
+        emptyValue: String? = nil,
         approve: String? = nil,
         deny: String? = nil,
         editArguments: String? = nil,
@@ -88,6 +93,7 @@ import Foundation
         self.consequence = consequence
         self.arguments = arguments
         self.noArguments = noArguments
+        self.emptyValue = emptyValue
         self.approve = approve
         self.deny = deny
         self.editArguments = editArguments

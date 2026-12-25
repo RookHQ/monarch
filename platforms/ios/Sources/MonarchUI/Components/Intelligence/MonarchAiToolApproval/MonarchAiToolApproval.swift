@@ -2,7 +2,9 @@ import SwiftUI
 
 /// The approval card for a tool call the assistant wants to run, such as
 /// "Send email to 3 people" or "Delete 12 records": what it will do, its
-/// arguments, the risk, and Approve and Deny.
+/// arguments, the risk, and Approve and Deny. Each of the arguments, the
+/// risk badge, Edit arguments and Add a reason can be turned off, down to a
+/// plain confirmation.
 ///
 /// ```swift
 /// MonarchAiToolApproval(
@@ -38,6 +40,9 @@ import SwiftUI
     private let argumentLabels: [String: String]
     private let argumentOrder: [String]
     private let isEditable: Bool
+    private let showsArguments: Bool
+    private let allowsReason: Bool
+    private let showsRisk: Bool
     private let focusesOnAppear: Bool
     private let labels: MonarchAiToolApprovalLabels
     private let onAlwaysAllow: (@MainActor (String) -> Void)?
@@ -64,7 +69,11 @@ import SwiftUI
     ///   - toolLabels: Display names by tool name. Unlisted tools get a humanized name.
     ///   - argumentLabels: Labels for argument keys, such as `["to": "Recipients"]`. Unlisted keys are humanized.
     ///   - argumentOrder: The argument keys to show first, in this order. The other keys follow, sorted.
-    ///   - isEditable: Offers Edit arguments.
+    ///   - isEditable: Offers Edit arguments. Without the arguments on screen there is nothing to edit.
+    ///   - showsArguments: Shows the arguments. Turn off for a plain confirmation that only asks the question
+    ///     in `summary`; the editor goes with it.
+    ///   - allowsReason: Offers Add a reason for a denial.
+    ///   - showsRisk: Shows the risk badge.
     ///   - focusesOnAppear: Moves VoiceOver focus into the card when it appears.
     ///   - labels: Replacements for the built-in strings.
     ///   - onAlwaysAllow: Shows "Always allow this tool". When ticked, called
@@ -81,6 +90,9 @@ import SwiftUI
         argumentLabels: [String: String] = [:],
         argumentOrder: [String] = [],
         isEditable: Bool = true,
+        showsArguments: Bool = true,
+        allowsReason: Bool = true,
+        showsRisk: Bool = true,
         focusesOnAppear: Bool = false,
         labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(),
         onAlwaysAllow: (@MainActor (String) -> Void)? = nil,
@@ -95,6 +107,9 @@ import SwiftUI
         self.argumentLabels = argumentLabels
         self.argumentOrder = argumentOrder
         self.isEditable = isEditable
+        self.showsArguments = showsArguments
+        self.allowsReason = allowsReason
+        self.showsRisk = showsRisk
         self.focusesOnAppear = focusesOnAppear
         self.labels = labels
         self.onAlwaysAllow = onAlwaysAllow
@@ -119,7 +134,9 @@ import SwiftUI
                 if let line = Tokens.consequence(consequence, risk: risk, labels: labels) {
                     consequenceLine(line)
                 }
-                argumentsView
+                if showsArguments {
+                    argumentsView
+                }
                 if isResolved {
                     outcomeLine(Tokens.outcome(part.state, decision: decision))
                 } else {
@@ -133,19 +150,23 @@ import SwiftUI
     }
 
     private var header: some View {
-        let eyebrow = labels.eyebrow ?? MonarchAiToolApprovalStrings.eyebrow
-        let riskName = Tokens.riskName(risk, labels: labels)
+        let eyebrow = Tokens.eyebrow(labels)
+        let riskName = Tokens.shownRisk(risk, isShown: showsRisk, labels: labels)
         return HStack(alignment: .firstTextBaseline, spacing: Tokens.buttonSpacing) {
             MonarchIcon(systemName: Tokens.warningSymbol)
                 .foregroundStyle(theme.colors[role: Tokens.accent(risk)])
             VStack(alignment: .leading, spacing: Tokens.tightSpacing) {
-                Text(eyebrow)
-                    .monarchTextStyle(.caption)
-                    .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                if let eyebrow {
+                    Text(eyebrow)
+                        .monarchTextStyle(.caption)
+                        .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                }
                 Text(title)
                     .monarchTextStyle(.subheading)
                     .foregroundStyle(theme.colors.textDefault)
-                MonarchBadge(riskName, tone: Tokens.tone(risk))
+                if let riskName {
+                    MonarchBadge(riskName, tone: Tokens.tone(risk))
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -175,8 +196,12 @@ import SwiftUI
                 Text(labels.noArguments ?? MonarchAiToolApprovalStrings.noArguments)
                     .monarchTextStyle(.body)
                     .foregroundStyle(theme.colors[role: Tokens.secondaryText])
-            } else if let arguments = Tokens.arguments(part.input, argumentLabels: argumentLabels, order: argumentOrder)
-            {
+            } else if let arguments = Tokens.arguments(
+                part.input,
+                argumentLabels: argumentLabels,
+                order: argumentOrder,
+                empty: Tokens.emptyValue(labels)
+            ) {
                 ForEach(arguments, id: \.key) { argument in
                     VStack(alignment: .leading, spacing: 0) {
                         Text(argument.label)
@@ -190,7 +215,7 @@ import SwiftUI
                     .accessibilityElement(children: .combine)
                 }
             } else {
-                Text(Tokens.readable(part.input))
+                Text(Tokens.readable(part.input, empty: Tokens.emptyValue(labels)))
                     .monarchTextStyle(.code)
                     .foregroundStyle(theme.colors.textDefault)
                     .textSelection(.enabled)
@@ -236,7 +261,7 @@ import SwiftUI
                 .toggleStyle(.monarchCheckbox)
         }
         MonarchFlowLayout(spacing: Tokens.buttonSpacing) {
-            if isEditable {
+            if Tokens.offersEditing(isEditable: isEditable, showsArguments: showsArguments) {
                 Button(
                     isEditing
                         ? labels.discardEdits ?? MonarchAiToolApprovalStrings.discardEdits
@@ -246,7 +271,7 @@ import SwiftUI
                 }
                 .buttonStyle(.monarch(.ghost, size: Tokens.buttonSize))
             }
-            if !isReasonOpen {
+            if allowsReason, !isReasonOpen {
                 Button(labels.addReason ?? MonarchAiToolApprovalStrings.addReason) { isReasonOpen = true }
                     .buttonStyle(.monarch(.ghost, size: Tokens.buttonSize))
             }

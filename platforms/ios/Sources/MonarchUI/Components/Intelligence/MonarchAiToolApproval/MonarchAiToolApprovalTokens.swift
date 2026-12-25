@@ -64,6 +64,30 @@ enum MonarchAiToolApprovalTokens {
         }
     }
 
+    /// The small label above the title, or `nil` when it is replaced by an empty string.
+    static func eyebrow(_ labels: MonarchAiToolApprovalLabels) -> String? {
+        let text = labels.eyebrow ?? MonarchAiToolApprovalStrings.eyebrow
+        return text.isEmpty ? nil : text
+    }
+
+    /// The risk badge text, or `nil` when the badge is hidden or its text is replaced by an empty string.
+    static func shownRisk(_ risk: MonarchAiToolCallRisk, isShown: Bool, labels: MonarchAiToolApprovalLabels) -> String?
+    {
+        guard isShown else { return nil }
+        let text = riskName(risk, labels: labels)
+        return text.isEmpty ? nil : text
+    }
+
+    /// Whether Edit arguments is offered: without the arguments on screen there is nothing to edit.
+    static func offersEditing(isEditable: Bool, showsArguments: Bool) -> Bool {
+        isEditable && showsArguments
+    }
+
+    /// What stands in for an argument that has no value.
+    static func emptyValue(_ labels: MonarchAiToolApprovalLabels) -> String {
+        labels.emptyValue ?? MonarchAiToolApprovalStrings.emptyValue
+    }
+
     /// The badge text of a risk.
     static func riskName(_ risk: MonarchAiToolCallRisk, labels: MonarchAiToolApprovalLabels) -> String {
         labels.risk?(risk) ?? MonarchAiToolApprovalStrings.risk(risk)
@@ -150,18 +174,18 @@ enum MonarchAiToolApprovalTokens {
         labels.announce?(title) ?? MonarchAiToolApprovalStrings.announce(title)
     }
 
-    /// What VoiceOver reads for the header: the eyebrow, the title and the risk.
-    static func headerLabel(eyebrow: String, title: String, risk: String) -> String {
-        [eyebrow, title, risk].joined(separator: ", ")
+    /// What VoiceOver reads for the header: the eyebrow, the title and the risk, without the ones not shown.
+    static func headerLabel(eyebrow: String?, title: String, risk: String?) -> String {
+        [eyebrow, title, risk].compactMap { $0 }.joined(separator: ", ")
     }
 
     // MARK: Arguments
 
     /// A value as readable text: strings as they are, numbers and booleans
-    /// as text, flat arrays joined with commas, anything else as JSON, null as a dash.
-    static func readable(_ value: MonarchAiJSON) -> String {
+    /// as text, flat arrays joined with commas, anything else as JSON, null as `empty` (a dash by default).
+    static func readable(_ value: MonarchAiJSON, empty: String = MonarchAiToolApprovalStrings.emptyValue) -> String {
         switch value {
-        case .null: return "—"
+        case .null: return empty
         case .string(let text): return text
         case .bool(let flag): return flag ? "true" : "false"
         case .number(let number):
@@ -173,7 +197,7 @@ enum MonarchAiToolApprovalTokens {
                 default: true
                 }
             }
-            if isFlat { return items.map(readable).joined(separator: ", ") }
+            if isFlat { return items.map { readable($0, empty: empty) }.joined(separator: ", ") }
             return MonarchAiToolCallTokens.formatted(value).text
         case .object: return MonarchAiToolCallTokens.formatted(value).text
         }
@@ -184,7 +208,8 @@ enum MonarchAiToolApprovalTokens {
     static func arguments(
         _ input: MonarchAiJSON,
         argumentLabels: [String: String],
-        order: [String] = []
+        order: [String] = [],
+        empty: String = MonarchAiToolApprovalStrings.emptyValue
     ) -> [Argument]? {
         guard case .object(let members) = input else { return nil }
         let first = order.filter { members[$0] != nil }
@@ -193,7 +218,7 @@ enum MonarchAiToolApprovalTokens {
             Argument(
                 key: key,
                 label: argumentLabels[key] ?? MonarchAiToolCallTokens.humanizedName(key),
-                value: readable(members[key] ?? .null)
+                value: readable(members[key] ?? .null, empty: empty)
             )
         }
     }

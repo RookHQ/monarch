@@ -9,6 +9,7 @@ enum MonarchAiToolApprovalStrings {
     static var eyebrow: String { string("eyebrow") }
     static var arguments: String { string("arguments") }
     static var noArguments: String { string("noArguments") }
+    static var emptyValue: String { string("emptyValue") }
     static var approve: String { string("approve") }
     static var deny: String { string("deny") }
     static var editArguments: String { string("editArguments") }
