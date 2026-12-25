@@ -21,6 +21,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--mn-space-4);
+  position: relative;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -49,6 +50,7 @@
 }
 .mn-sidebar-nav__item {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--mn-space-2-5);
@@ -78,6 +80,27 @@
 .mn-sidebar-nav__item:hover {
   background: var(--mn-color-bg-muted);
   color: var(--mn-color-text-default);
+}
+/* One hover fill glides from row to row (internal/glide.tsx). Rows keep their own fill for
+   touch, keyboards and until the page is interactive. */
+.mn-sidebar-nav__glide {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 0;
+  border-radius: var(--mn-radius-md);
+  background: var(--mn-color-bg-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--mn-duration-base) var(--mn-ease-standard),
+    opacity var(--mn-duration-fast) var(--mn-ease-standard);
+}
+[data-glide] > .mn-sidebar-nav__glide {
+  opacity: 1;
+}
+[data-glide] .mn-sidebar-nav__item:hover:not([data-active]) {
+  background: transparent;
 }
 .mn-sidebar-nav__item[data-active] {
   background: var(--mn-color-accent-subtle);
@@ -195,6 +218,9 @@
 }
 
 @media (forced-colors: active) {
+  .mn-sidebar-nav__glide {
+    display: none;
+  }
   .mn-sidebar-nav__item[data-active] {
     border: 1px solid Highlight;
     color: Highlight;
@@ -209,6 +235,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mn-sidebar-nav__item,
+  .mn-sidebar-nav__glide,
   .mn-sidebar-nav__chevron {
     transition: none;
   }

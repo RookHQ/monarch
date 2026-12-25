@@ -1,0 +1,221 @@
+/* AiSelectionActions: a bar beside selected text. The root wraps the text; the panel is a
+   popover, or a bar at the bottom of the screen on a phone (data-docked). The phase is in
+   data-status (idle, working, failed, answer, proposal, accepted). */
+.mn-ai-selection-actions {
+  position: relative;
+  min-inline-size: 0;
+}
+/* The selection as it was, kept while focus is in the panel. Over the text, so it also shows
+   inside a field, which paints its own background. */
+.mn-ai-selection-actions__marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mn-ai-selection-actions__marks > span {
+  position: absolute;
+  border-radius: var(--mn-radius-xs);
+  background: color-mix(in srgb, var(--mn-color-text-default) 14%, transparent);
+}
+.mn-ai-selection-actions[data-status='working'] .mn-ai-selection-actions__marks {
+  animation: mn-shimmer var(--mn-duration-shimmer) var(--mn-ease-standard) infinite;
+}
+/* One mark at a time: the browser's own gives way to ours. */
+.mn-ai-selection-actions[data-marked] .mn-ai-selection-actions__content ::selection {
+  background: transparent;
+}
+
+.mn-ai-selection-actions__panel.mn-popover {
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 1rem);
+  padding: var(--mn-space-1);
+  border-color: var(--mn-color-border-default);
+  border-radius: var(--mn-shape-action);
+}
+.mn-ai-selection-actions__panel:focus {
+  outline: none;
+}
+.mn-ai-selection-actions__panel:focus-visible {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+}
+.mn-ai-selection-actions__phase {
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-selection-actions__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--mn-space-1);
+  margin: 0;
+}
+.mn-ai-selection-actions__panel[data-status='idle'] .mn-ai-selection-actions__bar {
+  min-inline-size: min(24rem, calc(100vw - 2rem));
+}
+.mn-ai-selection-actions__field {
+  flex: 1 1 9rem;
+  min-inline-size: 0;
+  block-size: var(--mn-control-sm);
+  padding-block: 0;
+  padding-inline: var(--mn-space-3) var(--mn-space-2);
+  border: 0;
+  border-radius: var(--mn-shape-action);
+  background: transparent;
+  color: var(--mn-color-text-default);
+  font: inherit;
+  font-size: var(--mn-text-sm);
+  outline: none;
+}
+.mn-ai-selection-actions__field::placeholder {
+  color: var(--mn-color-text-subtle);
+  opacity: 1;
+}
+/* The caret shows where typing goes; the soft fill shows it before anything is typed. */
+.mn-ai-selection-actions__field:focus-visible {
+  background: var(--mn-color-bg-muted);
+}
+/* Empty, the field follows the interface's direction; then dir="auto" follows what is typed. */
+.mn-ai-selection-actions__field:placeholder-shown {
+  direction: inherit;
+}
+.mn-ai-selection-actions__quick {
+  display: flex;
+  align-items: center;
+  gap: var(--mn-space-0-5);
+  padding-inline-start: var(--mn-space-1);
+  border-inline-start: 1px solid var(--mn-color-border-subtle);
+}
+.mn-ai-selection-actions__quick .mn-button {
+  color: var(--mn-color-text-default);
+  font-size: var(--mn-text-sm);
+}
+.mn-ai-selection-actions__menu.mn-menu {
+  max-block-size: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+/* On a phone the list scrolls sooner, so the selected text above it stays in view. */
+.mn-ai-selection-actions__menu.mn-menu[data-docked] {
+  max-block-size: min(var(--radix-dropdown-menu-content-available-height), 40vh);
+}
+.mn-ai-selection-actions__note {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mn-space-2);
+  min-block-size: var(--mn-control-sm);
+  padding-inline: var(--mn-space-3) var(--mn-space-2);
+  font-size: var(--mn-text-sm);
+}
+.mn-ai-selection-actions__note > svg {
+  flex: none;
+}
+.mn-ai-selection-actions__note[data-tone='danger'] > svg {
+  color: var(--mn-color-danger-strong);
+}
+.mn-ai-selection-actions__note[data-tone='success'] > svg {
+  color: var(--mn-color-success-strong);
+}
+
+/* A suggestion or an answer: words above, decisions below, on the same two edges. */
+.mn-ai-selection-actions__panel[data-status='proposal'].mn-popover,
+.mn-ai-selection-actions__panel[data-status='answer'].mn-popover {
+  inline-size: min(26rem, calc(100vw - 1rem));
+  padding: var(--mn-space-4);
+  border-radius: var(--mn-shape-overlay);
+}
+.mn-ai-selection-actions__result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mn-space-4);
+}
+.mn-ai-selection-actions__text {
+  max-block-size: min(16rem, 40vh);
+  overflow-y: auto;
+  border-radius: var(--mn-radius-xs);
+  font-size: var(--mn-text-sm);
+  line-height: var(--mn-leading-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.mn-ai-selection-actions__text:focus-visible {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: var(--mn-space-1);
+}
+.mn-ai-selection-actions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mn-space-1) var(--mn-space-2);
+}
+/* The change is decided as a whole here, so no part of it is marked as the current one. */
+.mn-ai-selection-actions__diff .mn-ai-inline-diff__change[data-active] {
+  box-shadow: none;
+  cursor: inherit;
+}
+/* A ghost button's label, not its invisible box, lines up with the text above. */
+.mn-ai-selection-actions__actions > .mn-button[data-variant='ghost']:first-child {
+  margin-inline-start: calc(var(--mn-space-2-5) * -1);
+}
+.mn-ai-selection-actions__actions
+  > .mn-ai-selection-actions__end.mn-button[data-variant='ghost'][data-size] {
+  margin-inline-start: auto;
+}
+
+/* On a phone: across the bottom of the screen, above the on-screen keyboard. The popover's
+   positioned wrapper is the only thing that can be fixed there, so it is told to. */
+[data-radix-popper-content-wrapper]:has(> .mn-ai-selection-actions__panel[data-docked]) {
+  inset: auto 0 0 !important;
+  min-inline-size: 0 !important;
+  inline-size: auto !important;
+  transform: none !important;
+}
+.mn-ai-selection-actions__panel[data-docked].mn-popover {
+  box-sizing: border-box;
+  inline-size: auto;
+  max-inline-size: none;
+  margin-inline: var(--mn-space-2);
+  margin-block-end: calc(
+    var(--mn-keyboard-inset, 0px) + max(var(--mn-space-2), env(safe-area-inset-bottom, 0px))
+  );
+}
+.mn-ai-selection-actions__panel[data-docked][data-status='idle'] .mn-ai-selection-actions__bar {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+.mn-ai-selection-actions__panel[data-docked] .mn-ai-selection-actions__quick {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  padding-inline-start: var(--mn-space-0-5);
+  border: 0;
+}
+.mn-ai-selection-actions__panel[data-docked] .mn-ai-selection-actions__quick > .mn-icon-button {
+  margin-inline-start: auto;
+}
+
+@media (pointer: coarse) {
+  /* 16px keeps iOS from zooming the page when the field takes focus. */
+  .mn-ai-selection-actions__field {
+    block-size: 2.75rem;
+    font-size: var(--mn-text-base);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-ai-selection-actions__phase,
+  .mn-ai-selection-actions[data-status='working'] .mn-ai-selection-actions__marks {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .mn-ai-selection-actions__marks > span {
+    border: 1px solid Highlight;
+    background: transparent;
+  }
+  .mn-ai-selection-actions__field:focus-visible {
+    outline: var(--mn-focus-ring-width) solid Highlight;
+  }
+  .mn-ai-selection-actions__quick {
+    border-color: CanvasText;
+  }
+  .mn-ai-selection-actions__note > svg {
+    color: CanvasText;
+  }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AiAssistantPanel,
+  type AiAssistantTab,
   AiLauncher,
   messageText,
   mockTransport,
@@ -52,6 +53,59 @@ function LauncherDemo() {
           context={fixture.data.context}
         />
       </div>
+    </div>
+  );
+}
+
+const OPEN_TABS: AiAssistantTab[] = [
+  { id: 'venue', title: 'Venue options' },
+  { id: 'invites', title: 'Invite list', state: 'working' },
+];
+
+function TabsDemo() {
+  const venue = useAiConversation({
+    transport,
+    initialMessages: [
+      {
+        id: 'v1',
+        role: 'user',
+        createdAt: '2026-05-04T09:00:00Z',
+        parts: [{ type: 'text', text: 'Which halls are free on 12 May?', state: 'done' }],
+      },
+      {
+        id: 'v2',
+        role: 'assistant',
+        createdAt: '2026-05-04T09:00:20Z',
+        parts: [
+          {
+            type: 'text',
+            text: 'Two are free: **Harbour Hall**, for 80 people, and **The Loft**, for 45.',
+            state: 'done',
+          },
+        ],
+      },
+    ],
+  });
+  const other = useAiConversation({ transport });
+  const [tabs, setTabs] = useState(OPEN_TABS);
+  const [active, setActive] = useState('venue');
+  return (
+    <div style={{ height: 420, width: '100%', maxWidth: '28rem' }}>
+      <AiAssistantPanel
+        placement="inline"
+        conversation={active === 'venue' ? venue : other}
+        title="Assistant"
+        open
+        onOpenChange={() => {}}
+        tabs={tabs}
+        activeTab={active}
+        onTabChange={setActive}
+        onNewConversation={() => {
+          const id = `new-${tabs.length}`;
+          setTabs([...tabs, { id, title: 'New chat' }]);
+          setActive(id);
+        }}
+      />
     </div>
   );
 }
@@ -223,6 +277,7 @@ export default {
           stack: true,
           render: () => <LauncherDemo />,
         },
+        { title: 'Several conversations as tabs', stack: true, render: () => <TabsDemo /> },
         { title: 'Docked to the viewport, minimizable', render: () => <FixedDemo /> },
       ],
     },
@@ -261,6 +316,7 @@ export default {
         'Escape stops a running reply instead of closing.',
         'Minimize / expand, with focus back to the input.',
         'Modal sheet with Tab wrap below 640px (mocked matchMedia).',
+        'Conversation tabs: a named tablist over the panel, arrow keys, Home and End, the state read with the title, and New conversation.',
         '`keepMounted={false}`, `side` and strings.',
         'Attached files go to `conversation.submit` (uploaded by its `uploadFile`); a refused attachment keeps the prompt and files.',
         'Tool calls waiting for approval show Approve and Deny in place; retry asks again in place; message callbacks keep their identity across renders.',

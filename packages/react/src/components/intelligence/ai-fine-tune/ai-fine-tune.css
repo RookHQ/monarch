@@ -1,0 +1,324 @@
+/* AiFineTune: a compact inspector. A suggested field has data-suggested, a stronger line and its
+   old value under it. The card is not an `mn-ai` container itself: at its normal width of about
+   20rem it would always be "narrow". It follows the screen and the AI surface it sits in. */
+.mn-ai-fine-tune {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: var(--mn-shape-surface);
+  background: var(--mn-color-bg-surface);
+  color: var(--mn-color-text-default);
+  font-size: var(--mn-text-sm);
+  line-height: var(--mn-leading-snug);
+}
+.mn-ai-fine-tune:focus {
+  outline: none;
+}
+.mn-ai-fine-tune:focus-visible {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: 2px;
+}
+.mn-ai-fine-tune__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-space-1) var(--mn-space-2);
+  padding: var(--mn-space-3) var(--mn-space-4);
+}
+.mn-ai-fine-tune__title {
+  flex: 1 1 6rem;
+  min-inline-size: 0;
+  margin: 0;
+  font-weight: var(--mn-weight-semibold);
+  overflow-wrap: anywhere;
+}
+/* The text of the last quiet button ends on the card's inner edge. */
+.mn-ai-fine-tune__history {
+  display: flex;
+  flex: none;
+  margin-inline-end: calc(-1 * (var(--mn-space-2) + 1px));
+}
+
+.mn-ai-fine-tune__section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--mn-space-2);
+  padding: var(--mn-space-3) var(--mn-space-4) var(--mn-space-4);
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+}
+.mn-ai-fine-tune__section-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--mn-text-xs);
+  font-weight: var(--mn-weight-medium);
+  overflow-wrap: anywhere;
+}
+.mn-ai-fine-tune__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+.mn-ai-fine-tune__field:not([data-kind='number']) {
+  grid-column: 1 / -1;
+}
+.mn-ai-fine-tune__row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mn-space-2);
+  min-block-size: var(--mn-control-sm);
+}
+.mn-ai-fine-tune__label {
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  overflow-wrap: anywhere;
+}
+.mn-ai-fine-tune__control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+.mn-ai-fine-tune__control > .mn-segmented-control {
+  box-sizing: border-box;
+}
+.mn-ai-fine-tune__control > .mn-switch {
+  justify-self: end;
+}
+.mn-ai-fine-tune__color {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mn-space-2);
+}
+.mn-ai-fine-tune__swatch {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 1px solid var(--mn-color-border-strong);
+  border-radius: var(--mn-radius-full);
+}
+
+/* One box: the label to drag, the number, the unit. The NumberInput inside has no box of its own. */
+.mn-ai-fine-tune__number {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+  border: 1px solid var(--mn-color-border-input);
+  border-radius: var(--mn-shape-field);
+  background: var(--mn-color-bg-surface);
+  transition: border-color var(--mn-duration-fast) var(--mn-ease-standard);
+}
+.mn-ai-fine-tune__number:hover {
+  border-color: var(--mn-color-text-subtle);
+}
+.mn-ai-fine-tune__number:has([aria-invalid='true']) {
+  border-color: var(--mn-color-danger-strong);
+}
+.mn-ai-fine-tune__number:focus-within {
+  border-color: var(--mn-color-focus-ring);
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: 0;
+}
+.mn-ai-fine-tune__number > .mn-number-input {
+  display: contents;
+}
+.mn-ai-fine-tune__number .mn-number-input__control {
+  flex: 1 1 2.5rem;
+  inline-size: auto;
+  block-size: calc(var(--mn-control-sm) - 2px);
+  border: 0;
+  background: transparent;
+}
+.mn-ai-fine-tune__number .mn-number-input__control:focus-within {
+  outline: none;
+}
+.mn-ai-fine-tune__number .mn-number-input__input {
+  padding-inline: var(--mn-space-1) var(--mn-space-2-5);
+  text-align: end;
+}
+/* A problem is said inside the box, under the number. */
+.mn-ai-fine-tune__number .mn-number-input__message {
+  flex: 1 0 100%;
+  order: 1;
+  box-sizing: border-box;
+  padding: 0 var(--mn-space-2-5) var(--mn-space-1-5);
+}
+.mn-ai-fine-tune__drag {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  max-inline-size: 60%;
+  min-block-size: calc(var(--mn-control-sm) - 2px);
+  padding-inline: var(--mn-space-2-5) var(--mn-space-1);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  overflow-wrap: anywhere;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mn-ai-fine-tune__drag:hover {
+  color: var(--mn-color-text-default);
+}
+.mn-ai-fine-tune__unit {
+  flex: none;
+  margin-inline-start: calc(-1 * var(--mn-space-1-5));
+  padding-inline-end: var(--mn-space-2-5);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+}
+
+/* -- Suggestions ------------------------------------------------------------------------------ */
+.mn-ai-fine-tune__field[data-suggested] .mn-ai-fine-tune__number:not(:focus-within),
+.mn-ai-fine-tune__field[data-suggested] .mn-input:not(:focus) {
+  border-color: var(--mn-color-text-default);
+}
+.mn-ai-fine-tune__suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--mn-space-1);
+  min-inline-size: 0;
+  padding-block-start: var(--mn-space-1);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-fine-tune__bot {
+  display: inline-flex;
+  flex: none;
+}
+.mn-ai-fine-tune__was {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* Small enough that a number's old value and both buttons fit under half a card. */
+.mn-ai-fine-tune__suggestion .mn-button {
+  flex: none;
+  inline-size: 1.5rem;
+  min-inline-size: 0;
+  block-size: 1.5rem;
+}
+.mn-ai-fine-tune__review {
+  display: grid;
+  gap: var(--mn-space-2);
+  padding: var(--mn-space-3) var(--mn-space-4);
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-fine-tune__note,
+.mn-ai-fine-tune__count {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mn-ai-fine-tune__review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-space-2);
+}
+.mn-ai-fine-tune__count {
+  flex: 1 1 6rem;
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.mn-ai-fine-tune__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-space-1);
+  margin-inline-start: auto;
+}
+.mn-ai-fine-tune__ask {
+  display: flex;
+  gap: var(--mn-space-2);
+  margin: 0;
+  padding: var(--mn-space-3) var(--mn-space-4);
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+}
+.mn-ai-fine-tune__ask > .mn-input {
+  flex: 1 1 0;
+  inline-size: auto;
+}
+.mn-ai-fine-tune__ask > .mn-button {
+  flex: none;
+}
+
+@media (max-width: 30rem) {
+  .mn-ai-fine-tune__section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The same rules when the AI surface the card sits in is narrow. Keep both blocks identical:
+   test/ai-container-queries.test.ts compares them. */
+@container mn-ai (max-width: 30rem) {
+  .mn-ai-fine-tune__section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .mn-ai-fine-tune__number .mn-number-input__control,
+  .mn-ai-fine-tune__drag {
+    min-block-size: calc(2.75rem - 2px);
+  }
+  .mn-ai-fine-tune__row .mn-input,
+  .mn-ai-fine-tune__ask > .mn-input,
+  .mn-ai-fine-tune .mn-button {
+    min-block-size: 2.75rem;
+  }
+  .mn-ai-fine-tune__suggestion .mn-button {
+    min-inline-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-ai-fine-tune__suggestion,
+  .mn-ai-fine-tune__review {
+    animation: none;
+  }
+  .mn-ai-fine-tune__number {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mn-ai-fine-tune,
+  .mn-ai-fine-tune__section,
+  .mn-ai-fine-tune__review,
+  .mn-ai-fine-tune__ask {
+    border-color: CanvasText;
+  }
+  .mn-ai-fine-tune__number {
+    border-color: FieldText;
+    background: Field;
+  }
+  .mn-ai-fine-tune__number:has([aria-invalid='true']),
+  .mn-ai-fine-tune__field[data-suggested] .mn-ai-fine-tune__number,
+  .mn-ai-fine-tune__field[data-suggested] .mn-input {
+    border-width: 2px;
+  }
+  .mn-ai-fine-tune__number:focus-within,
+  .mn-ai-fine-tune:focus-visible {
+    outline-color: Highlight;
+  }
+  .mn-ai-fine-tune__drag,
+  .mn-ai-fine-tune__unit {
+    color: FieldText;
+  }
+  /* The swatch is the information: keep its own colour. */
+  .mn-ai-fine-tune__swatch {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+}

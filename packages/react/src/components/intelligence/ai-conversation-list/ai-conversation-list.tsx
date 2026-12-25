@@ -11,6 +11,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
+import { Glide, useGlide } from '../../../internal/glide.js';
 import { dayKey, type DayInput } from '../../../internal/day-groups.js';
 import {
   MoreGlyph,
@@ -254,6 +255,7 @@ export const AiConversationList = forwardRef<HTMLElement, AiConversationListProp
     const [announcement, setAnnouncement] = useState('');
     const [renaming, setRenaming] = useState<string | null>(null);
     const [draft, setDraft] = useState('');
+    const groupsRef = useGlide<HTMLDivElement>('.mn-ai-conversation-list__item');
     const rows = useRef(new Map<string, HTMLButtonElement>());
     const searchRef = useRef<HTMLInputElement>(null);
     const renameInput = useRef<HTMLInputElement>(null);
@@ -447,7 +449,8 @@ export const AiConversationList = forwardRef<HTMLElement, AiConversationListProp
           </div>
         ) : null}
 
-        <div className="mn-ai-conversation-list__groups">
+        <div ref={groupsRef} className="mn-ai-conversation-list__groups">
+          <Glide className="mn-ai-conversation-list__glide" />
           {conversations.length === 0 ? (
             <p className="mn-ai-conversation-list__empty">{m.empty}</p>
           ) : groups.length === 0 ? (

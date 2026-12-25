@@ -1,0 +1,736 @@
+/* AiFlow: an automation on a canvas. The layout is CSS: a column of steps, and two equal
+   columns under a condition, so nothing is measured to draw it. Connectors are hairlines on
+   the slots between steps. In a space narrower than 40rem it is one column, no canvas. */
+.mn-ai-flow {
+  --_card: 20rem;
+  --_gap: var(--mn-space-6);
+  --_line: var(--mn-color-border-strong);
+
+  container: mn-ai-flow / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--mn-color-border-subtle);
+  border-radius: var(--mn-shape-surface);
+  background: var(--mn-color-bg-canvas);
+  color: var(--mn-color-text-default);
+  font-size: var(--mn-text-sm);
+}
+.mn-ai-flow__view {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  max-block-size: min(44rem, 85vh);
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mn-color-border-default) transparent;
+}
+.mn-ai-flow[style*='height'] > .mn-ai-flow__view,
+.mn-ai-flow[style*='block-size'] > .mn-ai-flow__view {
+  max-block-size: none;
+}
+.mn-ai-flow__view[data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
+.mn-ai-flow__canvas {
+  zoom: var(--mn-ai-flow-zoom, 1);
+  display: grid;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  min-block-size: 100%;
+  justify-items: center;
+  align-items: start;
+  background-image: radial-gradient(circle, var(--mn-color-border-strong) 1px, transparent 1px);
+  background-position: 50% 0;
+  background-size: 1.25rem 1.25rem;
+}
+/* The padding belongs to the steps, so "fit" measures it with them. */
+.mn-ai-flow__steps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: var(--mn-space-8) var(--mn-space-12);
+  padding-inline: var(--mn-space-6);
+}
+.mn-ai-flow__list,
+.mn-ai-flow__branches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mn-ai-flow__list,
+.mn-ai-flow__item,
+.mn-ai-flow__block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/* --- Steps --- */
+.mn-ai-flow__card {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: var(--_card);
+  max-inline-size: 100%;
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: var(--mn-shape-surface);
+  background: var(--mn-color-bg-surface);
+  box-shadow: var(--mn-shadow-xs);
+  transition:
+    border-color var(--mn-duration-fast) var(--mn-ease-standard),
+    box-shadow var(--mn-duration-fast) var(--mn-ease-standard);
+}
+.mn-ai-flow__card:hover {
+  border-color: var(--mn-color-border-strong);
+}
+.mn-ai-flow__card[data-selected] {
+  border-color: var(--mn-color-border-strong);
+  box-shadow: var(--mn-shadow-md);
+}
+.mn-ai-flow__row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mn-space-3);
+  padding: var(--mn-space-3);
+}
+.mn-ai-flow__tile {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--mn-radius-lg);
+  background: var(--mn-color-bg-muted);
+  color: var(--mn-color-text-default);
+}
+.mn-ai-flow__icon {
+  display: inline-flex;
+}
+.mn-ai-flow__icon > svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+.mn-ai-flow__tile[data-handle] {
+  cursor: grab;
+  touch-action: none;
+}
+.mn-ai-flow__grip {
+  position: absolute;
+  color: var(--mn-color-text-muted);
+  opacity: 0;
+}
+.mn-ai-flow__grip,
+.mn-ai-flow__tile[data-handle] > .mn-ai-flow__icon {
+  transition: opacity var(--mn-duration-fast) var(--mn-ease-standard);
+}
+@media (hover: hover) {
+  .mn-ai-flow__tile[data-handle]:hover > .mn-ai-flow__grip {
+    opacity: 1;
+  }
+  .mn-ai-flow__tile[data-handle]:hover > .mn-ai-flow__icon {
+    opacity: 0;
+  }
+}
+.mn-ai-flow__head {
+  display: grid;
+  flex: 1;
+  gap: var(--mn-space-0-5);
+  min-inline-size: 0;
+  min-block-size: 2.25rem;
+  align-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+}
+/* The whole row opens the step, and the ring goes round the whole card. */
+.mn-ai-flow__head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--mn-shape-surface) - 1px);
+}
+.mn-ai-flow__head:focus-visible::after {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: 2px;
+}
+.mn-ai-flow__title {
+  font-weight: var(--mn-weight-medium);
+  line-height: var(--mn-leading-snug);
+  overflow-wrap: anywhere;
+}
+.mn-ai-flow__line {
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  line-height: var(--mn-leading-normal);
+  overflow-wrap: anywhere;
+}
+.mn-ai-flow__missing {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--mn-space-1);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  line-height: var(--mn-leading-normal);
+}
+.mn-ai-flow__missing > svg {
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-block-start: 0.125rem;
+  color: var(--mn-color-warning-strong);
+}
+/* Conditions: "If" and "and" in a column of their own, so the fields line up. */
+.mn-ai-flow__test {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  line-height: var(--mn-leading-normal);
+}
+.mn-ai-flow__word,
+.mn-ai-flow__words {
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-flow__words {
+  overflow-wrap: anywhere;
+}
+.mn-ai-flow__words > b {
+  color: var(--mn-color-text-default);
+  font-weight: var(--mn-weight-medium);
+}
+.mn-ai-flow__more {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-block: var(--mn-space-1);
+  margin-inline-end: calc(var(--mn-space-1) * -1);
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-flow__status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mn-space-1);
+  min-block-size: 2.25rem;
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+}
+.mn-ai-flow__status > svg,
+.mn-ai-flow__status > .mn-spinner[data-size] {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+.mn-ai-flow__status[data-state='done'] > svg {
+  color: var(--mn-color-success-strong);
+}
+.mn-ai-flow__status[data-state='failed'] > svg {
+  color: var(--mn-color-danger-strong);
+}
+.mn-ai-flow__status[data-state='running'],
+.mn-ai-flow__status[data-state='failed'] {
+  color: var(--mn-color-text-default);
+}
+.mn-ai-flow__card[data-run='waiting'],
+.mn-ai-flow__card[data-run='skipped'] {
+  box-shadow: none;
+}
+.mn-ai-flow__card[data-run='skipped'] .mn-ai-flow__title,
+.mn-ai-flow__card[data-run='skipped'] .mn-ai-flow__words > b,
+.mn-ai-flow__card[data-run='skipped'] .mn-ai-flow__tile {
+  color: var(--mn-color-text-muted);
+}
+
+/* --- An open step --- */
+.mn-ai-flow__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mn-space-3);
+  margin-inline: var(--mn-space-3);
+  padding-block: var(--mn-space-3) var(--mn-space-4);
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-flow__detail:empty {
+  display: none;
+}
+.mn-ai-flow__detail .mn-native-select,
+.mn-ai-flow__detail .mn-input {
+  inline-size: 100%;
+}
+/* No card inside the card: conditions are rows with a hairline between them. */
+.mn-ai-flow__conditions .mn-condition-editor__row {
+  padding: 0 0 var(--mn-space-3);
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+}
+.mn-ai-flow__conditions .mn-condition-editor__field {
+  flex: 1 1 calc(100% - 3rem);
+}
+.mn-ai-flow__conditions .mn-condition-editor__operator,
+.mn-ai-flow__conditions .mn-condition-editor__value {
+  flex: 1 1 7rem;
+}
+.mn-ai-flow__conditions .mn-condition-editor__remove {
+  order: 1;
+}
+.mn-ai-flow__conditions .mn-condition-editor__operator,
+.mn-ai-flow__conditions .mn-condition-editor__value {
+  order: 2;
+}
+.mn-ai-flow__outcome {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mn-space-3);
+  margin: 0;
+  color: var(--mn-color-text-muted);
+  line-height: var(--mn-leading-normal);
+  overflow-wrap: anywhere;
+}
+.mn-ai-flow__duration {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.mn-ai-flow__facts {
+  display: grid;
+  gap: var(--mn-space-2);
+  margin: 0;
+}
+.mn-ai-flow__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mn-space-4);
+}
+.mn-ai-flow__facts dt {
+  flex: none;
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-flow__facts dd {
+  min-inline-size: 0;
+  margin: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+/* --- Between steps --- */
+.mn-ai-flow__slot {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  block-size: 2rem;
+}
+.mn-ai-flow[data-editable] .mn-ai-flow__slot {
+  block-size: 3.25rem;
+}
+.mn-ai-flow__slot::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 0.5px);
+  inline-size: 1px;
+  background: var(--_line);
+}
+/* The last one leads nowhere yet: the line stops at its button. */
+.mn-ai-flow__steps > .mn-ai-flow__slot:last-child:not(:only-child)::before {
+  inset-block-end: 50%;
+}
+.mn-ai-flow__add.mn-button {
+  --_h: 1.5rem;
+
+  position: relative;
+  box-shadow: none;
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-flow__add .mn-button__icon > svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+.mn-ai-flow__add.mn-button:hover,
+.mn-ai-flow__add.mn-button[data-state='open'] {
+  --_border: var(--mn-color-border-strong);
+
+  color: var(--mn-color-text-default);
+}
+.mn-ai-flow__menu.mn-menu {
+  max-block-size: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+
+/* --- Two branches --- */
+.mn-ai-flow__branches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--_gap);
+  position: relative;
+  padding-block-start: var(--mn-space-4);
+}
+.mn-ai-flow__branches::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 0.5px);
+  inline-size: 1px;
+  block-size: var(--mn-space-4);
+  background: var(--_line);
+}
+.mn-ai-flow__branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: var(--_card);
+  padding-block-start: var(--mn-space-4);
+}
+.mn-ai-flow__branch::before,
+.mn-ai-flow__branches[data-joins] > .mn-ai-flow__branch::after {
+  content: '';
+  position: absolute;
+  inset-inline: calc(50% - 0.5px) calc(var(--_gap) / -2);
+  block-size: var(--mn-space-4);
+  box-sizing: border-box;
+  border: 0 solid var(--_line);
+}
+.mn-ai-flow__branch::before {
+  inset-block-start: 0;
+  border-block-start-width: 1px;
+  border-inline-start-width: 1px;
+  border-start-start-radius: var(--mn-radius-lg);
+}
+.mn-ai-flow__branch:last-child::before {
+  inset-inline: calc(var(--_gap) / -2) calc(50% - 0.5px);
+  border-inline-width: 0 1px;
+  border-start-start-radius: 0;
+  border-start-end-radius: var(--mn-radius-lg);
+}
+/* The branches meet again when something follows. The shorter one reaches down to the other. */
+.mn-ai-flow__branches[data-joins] > .mn-ai-flow__branch {
+  padding-block-end: var(--mn-space-4);
+}
+.mn-ai-flow__fill {
+  flex: 1 0 var(--mn-space-2);
+  inline-size: 1px;
+  background: var(--_line);
+}
+.mn-ai-flow[data-editable] .mn-ai-flow__fill {
+  flex-basis: 0;
+}
+.mn-ai-flow__branches[data-joins] > .mn-ai-flow__branch::after {
+  inset-block-end: 0;
+  border-block-end-width: 1px;
+  border-inline-start-width: 1px;
+  border-end-start-radius: var(--mn-radius-lg);
+}
+.mn-ai-flow__branches[data-joins] > .mn-ai-flow__branch:last-child::after {
+  inset-inline: calc(var(--_gap) / -2) calc(50% - 0.5px);
+  border-inline-width: 0 1px;
+  border-end-start-radius: 0;
+  border-end-end-radius: var(--mn-radius-lg);
+}
+.mn-ai-flow__label {
+  position: relative;
+  z-index: 1;
+  padding: var(--mn-space-0-5) var(--mn-space-2-5);
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: var(--mn-shape-action);
+  background: var(--mn-color-bg-surface);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  font-weight: var(--mn-weight-medium);
+}
+.mn-ai-flow__nothing {
+  margin: 0;
+  padding-block: var(--mn-space-3);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+}
+
+/* --- No trigger, loading, not loaded --- */
+.mn-ai-flow__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mn-space-2);
+  box-sizing: border-box;
+  inline-size: var(--_card);
+  max-inline-size: 100%;
+  min-block-size: 3.75rem;
+  margin: 0;
+  padding: var(--mn-space-3);
+  border: 1px dashed var(--mn-color-border-input);
+  border-radius: var(--mn-shape-surface);
+  background: var(--mn-color-bg-surface);
+  color: var(--mn-color-text-default);
+  font: inherit;
+  font-weight: var(--mn-weight-medium);
+}
+p.mn-ai-flow__empty {
+  color: var(--mn-color-text-muted);
+}
+button.mn-ai-flow__empty {
+  cursor: pointer;
+}
+button.mn-ai-flow__empty:hover {
+  background: var(--mn-color-bg-subtle);
+}
+button.mn-ai-flow__empty:focus-visible {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: 2px;
+}
+.mn-ai-flow__ghost {
+  display: grid;
+  flex: 1;
+  gap: var(--mn-space-2);
+  align-self: center;
+}
+.mn-ai-flow__ghost > .mn-skeleton {
+  inline-size: 60%;
+  block-size: 0.625rem;
+}
+.mn-ai-flow__ghost > .mn-skeleton:last-child {
+  inline-size: 85%;
+}
+.mn-ai-flow__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: var(--mn-space-2);
+  padding: var(--mn-space-12) var(--mn-space-4);
+}
+.mn-ai-flow__error > .mn-button {
+  margin-inline-start: var(--mn-space-2);
+}
+
+/* --- On top of the canvas --- */
+.mn-ai-flow__zoom,
+.mn-ai-flow__undo {
+  position: absolute;
+  inset-block-end: var(--mn-space-3);
+  display: flex;
+  align-items: center;
+  padding: var(--mn-space-0-5);
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: var(--mn-shape-action);
+  background: var(--mn-color-bg-raised);
+  box-shadow: var(--mn-shadow-sm);
+}
+.mn-ai-flow__zoom {
+  inset-inline-end: var(--mn-space-3);
+}
+.mn-ai-flow__percent {
+  min-inline-size: 2.75rem;
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.mn-ai-flow__undo {
+  inset-inline-start: var(--mn-space-3);
+  gap: var(--mn-space-1);
+  max-inline-size: calc(100% - 13rem);
+  padding-inline-start: var(--mn-space-3);
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-flow__undo > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* --- Dragging --- */
+.mn-ai-flow[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+.mn-ai-flow[data-dragging] .mn-ai-flow__tile {
+  cursor: grabbing;
+}
+.mn-ai-flow__block[data-dragging] {
+  position: relative;
+  z-index: var(--mn-z-raised);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.mn-ai-flow__block[data-dragging] > .mn-ai-flow__card {
+  box-shadow: var(--mn-shadow-lg);
+}
+.mn-ai-flow__slot[data-target]::after {
+  content: '';
+  position: absolute;
+  inline-size: min(var(--_card), 100%);
+  block-size: 1.75rem;
+  box-sizing: border-box;
+  border: 1px dashed var(--mn-color-text-muted);
+  border-radius: var(--mn-shape-action);
+  background: var(--mn-color-bg-muted);
+}
+.mn-ai-flow__slot[data-target] > .mn-ai-flow__add {
+  visibility: hidden;
+}
+
+/* --- One column --- */
+@container mn-ai-flow (max-width: 40rem) {
+  .mn-ai-flow__view {
+    max-block-size: none;
+    overflow: visible;
+  }
+  .mn-ai-flow__canvas {
+    zoom: 1;
+    inline-size: auto;
+  }
+  .mn-ai-flow__steps {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding-block: var(--mn-space-4);
+    padding-inline: var(--mn-space-4);
+  }
+  .mn-ai-flow__list,
+  .mn-ai-flow__item,
+  .mn-ai-flow__block {
+    align-items: stretch;
+    inline-size: 100%;
+  }
+  .mn-ai-flow__card,
+  .mn-ai-flow__empty {
+    inline-size: 100%;
+  }
+  .mn-ai-flow__zoom {
+    display: none;
+  }
+  .mn-ai-flow__undo {
+    position: sticky;
+    align-self: flex-start;
+    max-inline-size: calc(100% - 2 * var(--mn-space-4));
+    margin: 0 var(--mn-space-4) var(--mn-space-4);
+    inset-inline-start: auto;
+  }
+  /* A branch is set in, on a line that runs down from its condition. */
+  .mn-ai-flow__branches {
+    display: block;
+    padding: 0;
+  }
+  .mn-ai-flow__branches::before,
+  .mn-ai-flow__fill,
+  .mn-ai-flow__branches[data-joins] > .mn-ai-flow__branch:last-child::after {
+    display: none;
+  }
+  .mn-ai-flow__branches[data-joins] > .mn-ai-flow__branch,
+  .mn-ai-flow__branch {
+    align-items: stretch;
+    min-inline-size: 0;
+    padding-block: var(--mn-space-3) 0;
+    padding-inline-start: var(--mn-space-5);
+  }
+  .mn-ai-flow__branch::before,
+  .mn-ai-flow__branch:last-child::before {
+    inset-inline: var(--mn-space-2) auto;
+    inline-size: var(--mn-space-3);
+    block-size: 1.5rem;
+    border-width: 0;
+    border-block-end-width: 1px;
+    border-inline-start-width: 1px;
+    border-radius: 0;
+    border-end-start-radius: var(--mn-radius-md);
+  }
+  .mn-ai-flow__branches > .mn-ai-flow__branch:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: var(--mn-space-2) auto;
+    block-size: auto;
+    inline-size: 1px;
+    border: 0;
+    border-radius: 0;
+    background: var(--_line);
+  }
+  .mn-ai-flow__label {
+    align-self: flex-start;
+  }
+  /* A branch starts at its label and ends at its last step: no line runs past either. */
+  .mn-ai-flow__branch
+    > .mn-ai-flow__list
+    > .mn-ai-flow__item:first-child
+    > .mn-ai-flow__slot::before {
+    display: none;
+  }
+  .mn-ai-flow__branch > .mn-ai-flow__slot::before {
+    inset-block-end: 50%;
+  }
+  .mn-ai-flow__branch > .mn-ai-flow__label + .mn-ai-flow__slot::before {
+    display: none;
+  }
+  .mn-ai-flow:not([data-editable])
+    .mn-ai-flow__branch
+    > .mn-ai-flow__list
+    > .mn-ai-flow__item:first-child
+    > .mn-ai-flow__slot {
+    block-size: var(--mn-space-2);
+  }
+  .mn-ai-flow__nothing {
+    padding-block: var(--mn-space-2) 0;
+    padding-inline-start: var(--mn-space-2-5);
+  }
+}
+
+@media (pointer: coarse) {
+  .mn-ai-flow__add.mn-button {
+    --_h: 1.75rem;
+  }
+  .mn-ai-flow__detail .mn-input,
+  .mn-ai-flow__detail select {
+    min-block-size: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-ai-flow__card,
+  .mn-ai-flow__grip,
+  .mn-ai-flow__tile[data-handle] > .mn-ai-flow__icon {
+    transition: none;
+  }
+  .mn-ai-flow__detail,
+  .mn-ai-flow__undo {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .mn-ai-flow {
+    --_line: CanvasText;
+
+    border-color: CanvasText;
+  }
+  .mn-ai-flow__canvas {
+    background-image: none;
+  }
+  .mn-ai-flow__card,
+  .mn-ai-flow__empty,
+  .mn-ai-flow__label {
+    border-color: CanvasText;
+  }
+  .mn-ai-flow__card[data-selected] {
+    border-color: Highlight;
+  }
+  .mn-ai-flow__head:focus-visible::after,
+  button.mn-ai-flow__empty:focus-visible {
+    outline-color: Highlight;
+  }
+  .mn-ai-flow__status > svg,
+  .mn-ai-flow__missing > svg {
+    color: CanvasText;
+  }
+}

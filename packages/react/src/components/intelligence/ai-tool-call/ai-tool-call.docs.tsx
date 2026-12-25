@@ -210,7 +210,7 @@ export default {
     },
     theme: {
       items: [
-        'Card: `--mn-color-bg-subtle` with `--mn-color-border-subtle`; the tool icon uses `--mn-color-ai-tool`.',
+        'The line has no box; the chip uses `--mn-color-bg-subtle` with `--mn-color-border-default`; the tool icon uses `--mn-color-ai-tool`.',
         'State icons: success, danger and warning strong tokens; denied and cancelled use muted text.',
         'Forced colours: CanvasText borders and icons; Highlight focus ring.',
         'The chevron flips in RTL; its rotation is removed under reduced motion.',

@@ -11,21 +11,19 @@
 }
 .mn-ai-thinking-indicator__label {
   min-width: 0;
-  padding-inline: var(--mn-space-1);
-  margin-inline: calc(var(--mn-space-1) * -1);
-  border-radius: var(--mn-radius-xs);
   overflow-wrap: anywhere;
 }
-.mn-ai-thinking-indicator[data-variant='shimmer'] .mn-ai-thinking-indicator__label {
-  /* A soft band of the AI thinking tint sweeps behind the text; the text
-     colour never changes, so contrast holds through the animation. */
+.mn-ai-thinking-indicator:is([data-variant='shimmer'], [data-variant='turn'])
+  .mn-ai-thinking-indicator__label {
+  /* Light passes through the words. Both ends of the sweep are text colours that
+     pass contrast, and `color` stays set for forced colours and print. */
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   background-image: linear-gradient(
     90deg,
-    transparent 0%,
-    transparent 30%,
-    var(--mn-color-ai-thinking) 50%,
-    transparent 70%,
-    transparent 100%
+    var(--mn-color-text-muted) 40%,
+    var(--mn-color-text-default) 50%,
+    var(--mn-color-text-muted) 60%
   );
   background-size: 250% 100%;
   background-repeat: no-repeat;
@@ -45,6 +43,37 @@
   animation: mn-ai-thinking-indicator-pulse var(--mn-duration-shimmer) var(--mn-ease-standard)
     infinite;
 }
+/* The turn mark: the rounded square that stands for an agent makes a quarter turn,
+   rests, and turns again, while its centre breathes. Transform and opacity only. */
+.mn-ai-thinking-indicator__turn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+  margin-inline-end: var(--mn-space-0-5);
+  color: var(--mn-color-text-default);
+}
+.mn-ai-thinking-indicator__turn::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--mn-radius-xs);
+  animation: mn-ai-thinking-indicator-turn var(--mn-duration-shimmer) var(--mn-ease-standard)
+    infinite;
+}
+.mn-ai-thinking-indicator__turn::after {
+  content: '';
+  inline-size: 0.25rem;
+  block-size: 0.25rem;
+  border-radius: var(--mn-radius-full);
+  background: currentColor;
+  animation: mn-ai-thinking-indicator-breathe var(--mn-duration-shimmer) var(--mn-ease-standard)
+    infinite;
+}
 .mn-ai-thinking-indicator__elapsed {
   color: var(--mn-color-text-subtle);
   font-variant-numeric: tabular-nums;
@@ -52,8 +81,13 @@
 /* JS mirror of the media queries below (data-static). */
 .mn-ai-thinking-indicator[data-static] .mn-ai-thinking-indicator__label,
 .mn-ai-thinking-indicator[data-static] .mn-ai-thinking-indicator__mark {
+  -webkit-text-fill-color: currentColor;
   animation: none;
   background-image: none;
+}
+.mn-ai-thinking-indicator[data-static] .mn-ai-thinking-indicator__turn::before,
+.mn-ai-thinking-indicator[data-static] .mn-ai-thinking-indicator__turn::after {
+  animation: none;
 }
 
 @keyframes mn-ai-thinking-indicator-shimmer {
@@ -62,6 +96,27 @@
   }
   to {
     background-position: 0% 0;
+  }
+}
+@keyframes mn-ai-thinking-indicator-turn {
+  0%,
+  15% {
+    transform: rotate(0deg);
+  }
+  65%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+@keyframes mn-ai-thinking-indicator-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  40% {
+    opacity: 0.4;
+    transform: scale(0.6);
   }
 }
 @keyframes mn-ai-thinking-indicator-pulse {
@@ -76,10 +131,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mn-ai-thinking-indicator__label,
-  .mn-ai-thinking-indicator[data-variant='shimmer'] .mn-ai-thinking-indicator__label,
+  .mn-ai-thinking-indicator[data-variant] .mn-ai-thinking-indicator__label,
   .mn-ai-thinking-indicator__mark {
+    -webkit-text-fill-color: currentColor;
     animation: none;
     background-image: none;
+  }
+  .mn-ai-thinking-indicator__turn::before,
+  .mn-ai-thinking-indicator__turn::after {
+    animation: none;
   }
 }
 @media (forced-colors: active) {
@@ -88,10 +148,18 @@
     color: CanvasText;
   }
   .mn-ai-thinking-indicator__label,
-  .mn-ai-thinking-indicator[data-variant='shimmer'] .mn-ai-thinking-indicator__label,
+  .mn-ai-thinking-indicator[data-variant] .mn-ai-thinking-indicator__label,
   .mn-ai-thinking-indicator__mark {
+    -webkit-text-fill-color: currentColor;
     animation: none;
     background: none;
+  }
+  .mn-ai-thinking-indicator__turn {
+    color: CanvasText;
+  }
+  .mn-ai-thinking-indicator__turn::after {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
   .mn-ai-thinking-indicator__mark {
     border: 1px solid CanvasText;

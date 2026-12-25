@@ -14,7 +14,7 @@ import {
 import { cx } from '../../../internal/cx.js';
 import { useKeyboardInset } from '../../../internal/keyboard-inset.js';
 import { ownsOpenPopup } from '../../../internal/dismiss.js';
-import { ChevronDownGlyph, CloseGlyph } from '../../../internal/icons.js';
+import { ChevronDownGlyph, CloseGlyph, PlusGlyph } from '../../../internal/icons.js';
 import { Button, IconButton } from '../../actions/button/index.js';
 import { AiAgentAvatar } from '../ai-agent-avatar/index.js';
 import type {
@@ -31,6 +31,18 @@ import {
   type AiPromptSubmitDetails,
 } from '../ai-prompt-input/index.js';
 
+/** What a conversation in the background is doing. */
+export type AiAssistantTabState = 'working' | 'waiting' | 'unread';
+
+/** One open conversation, shown as a tab in the header. */
+export interface AiAssistantTab {
+  id: string;
+  /** A few words, e.g. "Venue options". */
+  title: string;
+  /** Marks a conversation that works, waits for the person or has a new reply. */
+  state?: AiAssistantTabState | undefined;
+}
+
 /** Every string AiAssistantPanel shows or announces. English defaults. */
 export interface AiAssistantPanelMessages {
   close: string;
@@ -46,6 +58,12 @@ export interface AiAssistantPanelMessages {
   starters: string;
   /** Name used for the header avatar when there is no agent. */
   assistant: string;
+  /** Accessible name of the conversation tabs. Default "Conversations". */
+  conversations: string;
+  /** Label of the button that starts another conversation. Default "New conversation". */
+  newConversation: string;
+  /** Read after a tab's title, e.g. "Working". */
+  tabStates: Record<AiAssistantTabState, string>;
 }
 
 const DEFAULT_MESSAGES: AiAssistantPanelMessages = {
@@ -57,6 +75,9 @@ const DEFAULT_MESSAGES: AiAssistantPanelMessages = {
   welcome: 'How can I help?',
   starters: 'Suggested prompts',
   assistant: 'Assistant',
+  conversations: 'Conversations',
+  newConversation: 'New conversation',
+  tabStates: { working: 'Working', waiting: 'Waiting for you', unread: 'New reply' },
 };
 
 /** One context chip: what the assistant can see on the current page. */
@@ -80,6 +101,18 @@ export interface AiAssistantPanelProps extends Omit<
   title: ReactNode;
   /** The agent shown in the header and on replies. Default: `conversation.agent`. */
   agent?: AiAgentRef | undefined;
+  /**
+   * The open conversations, as tabs in the header. The panel shows one
+   * conversation: change `conversation` when `onTabChange` is called. With
+   * tabs the title names the panel for assistive technology only.
+   */
+  tabs?: readonly AiAssistantTab[] | undefined;
+  /** The `id` of the tab in view. */
+  activeTab?: string | undefined;
+  /** Called when the person picks another tab. */
+  onTabChange?: ((id: string) => void) | undefined;
+  /** Shows a "New conversation" button in the header. */
+  onNewConversation?: (() => void) | undefined;
   /** Chips that show what the assistant can see on the current page. */
   context?: readonly AiAssistantContextItem[] | undefined;
   /** Whether the panel is shown. */
@@ -145,7 +178,11 @@ export interface AiAssistantPanelProps extends Omit<
       >
     | undefined;
   /** Strings, for localisation. */
-  messages?: Partial<AiAssistantPanelMessages> | undefined;
+  messages?:
+    | (Partial<Omit<AiAssistantPanelMessages, 'tabStates'>> & {
+        tabStates?: Partial<Record<AiAssistantTabState, string>> | undefined;
+      })
+    | undefined;
 }
 
 const COMPACT_QUERY = '(max-width: 639.98px)';
@@ -194,6 +231,10 @@ export const AiAssistantPanel = forwardRef<HTMLElement, AiAssistantPanelProps>(
       conversation,
       title,
       agent: agentProp,
+      tabs,
+      activeTab,
+      onTabChange,
+      onNewConversation,
       context,
       open,
       onOpenChange,
@@ -220,7 +261,11 @@ export const AiAssistantPanel = forwardRef<HTMLElement, AiAssistantPanelProps>(
     },
     ref,
   ) {
-    const m = { ...DEFAULT_MESSAGES, ...messagesProp };
+    const m = {
+      ...DEFAULT_MESSAGES,
+      ...messagesProp,
+      tabStates: { ...DEFAULT_MESSAGES.tabStates, ...messagesProp?.tabStates },
+    };
     const autoId = useId();
     const id = idProp ?? `mn-ai-assistant-panel-${autoId.replace(/:/g, '')}`;
     const titleId = `${id}-title`;
@@ -357,6 +402,34 @@ export const AiAssistantPanel = forwardRef<HTMLElement, AiAssistantPanelProps>(
       ));
 
     const name = agent?.name;
+    const tabbed = Boolean(tabs?.length);
+    const tabIndex = Math.max(0, tabs?.findIndex((t) => t.id === activeTab) ?? 0);
+    const tabId = (tab: AiAssistantTab) => `${id}-tab-${tab.id}`;
+    const onTabKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+      if (!tabs) return;
+      const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+      const last = tabs.length - 1;
+      const to =
+        e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')
+          ? index === last
+            ? 0
+            : index + 1
+          : e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')
+            ? index === 0
+              ? last
+              : index - 1
+            : e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? last
+                : null;
+      const tab = to === null ? undefined : tabs[to];
+      if (!tab) return;
+      e.preventDefault();
+      const next = e.currentTarget.parentElement?.children[to ?? 0];
+      if (next instanceof HTMLElement) next.focus();
+      onTabChange?.(tab.id);
+    };
 
     return (
       // A non-modal dialog beside the page; modal (aria-modal) below 640px.
@@ -391,16 +464,59 @@ export const AiAssistantPanel = forwardRef<HTMLElement, AiAssistantPanelProps>(
             />
           </span>
           <div className="mn-ai-assistant-panel__heading">
-            <h2 id={titleId} className="mn-ai-assistant-panel__title">
+            <h2
+              id={titleId}
+              className={tabbed ? 'mn-visually-hidden' : 'mn-ai-assistant-panel__title'}
+            >
               {title}
             </h2>
-            {name || agent?.role ? (
+            {tabs && tabbed ? (
+              <div
+                role="tablist"
+                aria-label={m.conversations}
+                className="mn-ai-assistant-panel__tabs"
+              >
+                {tabs.map((tab, i) => (
+                  <button
+                    key={tab.id}
+                    id={tabId(tab)}
+                    type="button"
+                    role="tab"
+                    className="mn-ai-assistant-panel__tab"
+                    aria-label={tab.state ? `${tab.title}, ${m.tabStates[tab.state]}` : undefined}
+                    aria-selected={i === tabIndex}
+                    aria-controls={bodyId}
+                    tabIndex={i === tabIndex ? 0 : -1}
+                    data-state={tab.state}
+                    onClick={() => onTabChange?.(tab.id)}
+                    onKeyDown={(e) => onTabKeyDown(e, i)}
+                  >
+                    <span className="mn-ai-assistant-panel__tab-title" dir="auto">
+                      {tab.title}
+                    </span>
+                    {tab.state ? (
+                      <span className="mn-ai-assistant-panel__tab-dot" aria-hidden />
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {!tabbed && (name || agent?.role) ? (
               <p className="mn-ai-assistant-panel__agent">
                 {[name, agent?.role].filter(Boolean).join(' · ')}
               </p>
             ) : null}
           </div>
           <div className="mn-ai-assistant-panel__actions">
+            {onNewConversation ? (
+              <IconButton
+                size="sm"
+                label={m.newConversation}
+                icon={<PlusGlyph />}
+                className="mn-ai-assistant-panel__new"
+                onClick={onNewConversation}
+              />
+            ) : null}
             {headerActions}
             <IconButton
               size="sm"
@@ -420,7 +536,14 @@ export const AiAssistantPanel = forwardRef<HTMLElement, AiAssistantPanelProps>(
             />
           </div>
         </header>
-        <div id={bodyId} className="mn-ai-assistant-panel__body" hidden={minimized}>
+        <div
+          id={bodyId}
+          className="mn-ai-assistant-panel__body"
+          hidden={minimized}
+          {...(tabs?.[tabIndex]
+            ? { role: 'tabpanel', 'aria-labelledby': tabId(tabs[tabIndex]) }
+            : {})}
+        >
           {context?.length ? (
             <ul className="mn-ai-assistant-panel__context" aria-label={m.context}>
               {context.map((c, i) => (

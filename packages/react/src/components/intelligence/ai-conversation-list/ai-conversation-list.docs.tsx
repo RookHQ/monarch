@@ -150,7 +150,7 @@ export default {
     },
     theme: {
       items: [
-        'Hover: `--mn-color-bg-subtle`; active row: `--mn-color-accent-subtle` with `--mn-color-accent-strong` text.',
+        'Hover: `--mn-color-bg-subtle`; active row: `--mn-color-bg-muted`. With a mouse the hover fill glides from row to row; it moves at once under reduced motion.',
         'Group headings and previews: `--mn-color-text-muted`.',
         'In forced colours the active row is outlined in Highlight and menu buttons are always visible.',
       ],

@@ -141,7 +141,7 @@ export default {
     },
     theme: {
       items: [
-        'Running step icon in `--mn-color-ai-strong` with a `--mn-color-ai-thinking` shimmer (`--mn-duration-shimmer`); static `--mn-color-ai-subtle` under reduced motion.',
+        'Running step icon in `--mn-color-ai-strong` and light passing through its label (`--mn-color-text-muted` to `--mn-color-text-default`, `--mn-duration-shimmer`); still under reduced motion.',
         'Done in `--mn-color-success-strong`, failed in `--mn-color-danger-strong`, pending and skipped in muted text.',
         'Forced colours use CanvasText throughout.',
       ],

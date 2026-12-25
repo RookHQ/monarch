@@ -398,6 +398,40 @@ describe('AiToolApproval', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
+  it('offers Ask again only once nobody decided', async () => {
+    const user = userEvent.setup();
+    const onAskAgain = vi.fn();
+    const props = { onApprove: vi.fn(), onDeny: vi.fn(), onAskAgain };
+    const { rerender } = render(<AiToolApproval {...props} part={part()} />);
+    expect(screen.queryByRole('button', { name: 'Ask again' })).toBeNull();
+    for (const outcome of ['expired', 'timed-out', 'failed'] as const) {
+      const ended = part({ approvalOutcome: outcome });
+      rerender(<AiToolApproval {...props} part={ended} />);
+      // Nothing is waiting any more, so nothing says that approval is needed.
+      expect(screen.queryByText('Approval needed')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Ask again' }));
+      expect(onAskAgain).toHaveBeenLastCalledWith(ended);
+    }
+    await expectNoA11yViolations();
+    rerender(<AiToolApproval {...props} part={part({ state: 'denied' })} />);
+    expect(screen.queryByRole('button', { name: 'Ask again' })).toBeNull();
+  });
+
+  it('says why it asks and what that rests on', async () => {
+    render(
+      <AiToolApproval
+        part={part()}
+        description="Two people asked about this."
+        evidence={[{ id: 'a', text: 'Where is my refund?', source: 'Support, Tuesday' }]}
+        onApprove={vi.fn()}
+        onDeny={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('group')).toHaveAccessibleDescription('Two people asked about this.');
+    expect(screen.getByRole('listitem')).toHaveTextContent('Where is my refund?Support, Tuesday');
+    await expectNoA11yViolations();
+  });
+
   it('the approve shortcut works for low and medium risk only', async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn();
@@ -480,6 +514,35 @@ describe('AiToolApprovalQueue', () => {
       'destructive',
     );
     await expectNoA11yViolations();
+  });
+
+  it('shows what waits behind, and brings it forward on click with focus kept', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <AiToolApprovalQueue
+        data-testid="queue"
+        parts={calls}
+        onApprove={() => {}}
+        onDeny={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Show approval 2 of 3: Create event' }),
+    ).toHaveTextContent('Create event');
+    await user.click(screen.getByRole('button', { name: 'Show approval 3 of 3: Delete records' }));
+    expect(screen.getByRole('group', { name: 'Delete records' })).toBeInTheDocument();
+    expect(screen.getByTestId('queue')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: /^Show approval/ })).toBeNull();
+    rerender(
+      <AiToolApprovalQueue
+        showWaiting={false}
+        index={0}
+        parts={calls}
+        onApprove={() => {}}
+        onDeny={() => {}}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /^Show approval/ })).toBeNull();
   });
 
   it('a decision brings the next request into view and keeps focus in the queue, not on Approve', async () => {

@@ -370,7 +370,7 @@ export const AiQuestion = forwardRef<HTMLDivElement, AiQuestionProps>(function A
       data-state={state}
       data-kind={pending ? question?.kind : undefined}
     >
-      <div className="mn-ai-question__header">
+      <div className="mn-ai-question__header" data-eyebrow={m.eyebrow ? '' : undefined}>
         <span className="mn-ai-question__icon" aria-hidden>
           <HelpGlyph />
         </span>

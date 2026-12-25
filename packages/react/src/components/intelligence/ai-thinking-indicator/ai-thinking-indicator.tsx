@@ -21,13 +21,14 @@ const DEFAULT_MESSAGES: AiThinkingIndicatorMessages = {
   },
 };
 
-export type AiThinkingIndicatorVariant = 'shimmer' | 'mark';
+export type AiThinkingIndicatorVariant = 'shimmer' | 'mark' | 'turn';
 
 export interface AiThinkingIndicatorProps extends HTMLAttributes<HTMLDivElement> {
   /**
-   * `shimmer` (default) sweeps a soft band across the label; `mark` shows a
-   * gently pulsing assistant (bot) mark before a still label. Both become
-   * static under reduced motion and in forced colours.
+   * `shimmer` (default) passes light through the label; `turn` adds a small
+   * square that makes a quarter turn and rests, for a calm loader on its own;
+   * `mark` shows a gently pulsing assistant (bot) mark before a still label.
+   * All become static under reduced motion and in forced colours.
    */
   variant?: AiThinkingIndicatorVariant;
   /**
@@ -79,7 +80,7 @@ function useStaticMotion() {
 
 /**
  * Shows that the assistant is working before its first token arrives: a
- * "Thinking…" label with a soft shimmer (or a pulsing bot mark) and, after a
+ * "Thinking…" label with light passing through it (or a mark before it) and, after a
  * few seconds, how long it has been thinking.
  */
 export const AiThinkingIndicator = forwardRef<HTMLDivElement, AiThinkingIndicatorProps>(
@@ -131,6 +132,8 @@ export const AiThinkingIndicator = forwardRef<HTMLDivElement, AiThinkingIndicato
           <span className="mn-ai-thinking-indicator__mark" aria-hidden>
             <BotGlyph />
           </span>
+        ) : variant === 'turn' ? (
+          <span className="mn-ai-thinking-indicator__turn" aria-hidden />
         ) : null}
         <span className="mn-ai-thinking-indicator__label" aria-hidden>
           {text}

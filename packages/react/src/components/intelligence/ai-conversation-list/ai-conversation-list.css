@@ -18,6 +18,7 @@
   justify-content: flex-start;
 }
 .mn-ai-conversation-list__groups {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--mn-space-4);
@@ -46,6 +47,7 @@
 }
 .mn-ai-conversation-list__item {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   min-inline-size: 0;
@@ -53,6 +55,27 @@
 }
 .mn-ai-conversation-list__item:hover {
   background: var(--mn-color-bg-subtle);
+}
+/* One hover fill glides from row to row (internal/glide.tsx). Rows keep their own fill for
+   touch, keyboards and until the page is interactive. */
+.mn-ai-conversation-list__glide {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 0;
+  border-radius: var(--mn-radius-md);
+  background: var(--mn-color-bg-subtle);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--mn-duration-base) var(--mn-ease-standard),
+    opacity var(--mn-duration-fast) var(--mn-ease-standard);
+}
+[data-glide] > .mn-ai-conversation-list__glide {
+  opacity: 1;
+}
+[data-glide] .mn-ai-conversation-list__item:hover:not([data-active]) {
+  background: transparent;
 }
 .mn-ai-conversation-list__item[data-active] {
   background: var(--mn-color-bg-muted);
@@ -138,7 +161,7 @@
   outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
   outline-offset: 1px;
 }
-.mn-ai-conversation-list__more {
+.mn-ai-conversation-list__groups > .mn-ai-conversation-list__more {
   margin-block-start: var(--mn-space-2);
   margin-inline: var(--mn-space-2);
 }
@@ -161,7 +184,15 @@
     min-block-size: 2.75rem;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .mn-ai-conversation-list__glide {
+    transition: none;
+  }
+}
 @media (forced-colors: active) {
+  .mn-ai-conversation-list__glide {
+    display: none;
+  }
   .mn-ai-conversation-list__item[data-active] {
     outline: 2px solid Highlight;
     outline-offset: -2px;

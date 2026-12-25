@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@rookcom/monarch-react';
-import { AiSourcePreview, type AiSourcePart } from '@rookcom/monarch-react/ai';
+import {
+  AiPassageList,
+  AiSourcePreview,
+  type AiPassage,
+  type AiSourcePart,
+} from '@rookcom/monarch-react/ai';
 import type { ComponentDocs } from '../../../internal/component-docs.js';
 // The scenario of the primary example, shared with iOS and Android (CROSS-PLATFORM.md section 8).
 import fixture from './ai-source-preview.fixture.json';
@@ -57,6 +62,54 @@ function RecordDemo() {
   );
 }
 
+const PASSAGES: AiPassage[] = [
+  {
+    id: 'p1',
+    title: 'Answering requests',
+    text: 'Requests are answered within two working days. Urgent issues go to the on-call queue, which answers within two hours.',
+    size: '264 words',
+    source: handbook,
+  },
+  {
+    id: 'p2',
+    title: 'Handing over at the end of a shift',
+    text: 'Open requests are handed over with a short note: what was asked, what has been tried, and who is waiting for an answer.',
+    size: '118 words',
+    source: { type: 'source', id: 's2', title: 'On-call guide', kind: 'doc', product: 'Docs' },
+  },
+  {
+    id: 'p3',
+    title: 'Ticket 1042',
+    text: 'The customer asked twice before the ticket had an owner. The first answer came after three working days.',
+    size: '64 words',
+    source: { type: 'source', id: 's3', title: 'Ticket 1042', kind: 'record', product: 'Helpdesk' },
+  },
+];
+
+function PassagesDemo() {
+  const [passage, setPassage] = useState<AiPassage>();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <AiPassageList
+        passages={PASSAGES}
+        onOpen={(next) => {
+          setPassage(next);
+          setOpen(true);
+        }}
+      />
+      {passage ? (
+        <AiSourcePreview
+          source={passage.source}
+          quote={passage.text}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export default {
   id: 'ai-source-preview',
   title: 'AiSourcePreview',
@@ -86,6 +139,7 @@ export default {
       source: 'typescript',
       notes: [
         'The ref goes to the sheet content (`role="dialog"`). Other SheetContent props (`side`, `size`, `busy`…) pass through.',
+        '`AiPassageList` lists the passages the assistant found before it answered: title, `size`, text and source. `onOpen(passage)` opens the source here; without it a safe URL opens in a new tab. `loading` shows placeholders.',
         '`findQuoteRange(text, quote)` is exported: it finds the quote ignoring case and whitespace differences.',
       ],
     },
@@ -169,6 +223,11 @@ export default {
       items: [
         { title: 'Document text with a quote', stage: true, render: () => <TextDemo /> },
         { title: 'Record with its own mark', render: () => <RecordDemo /> },
+        {
+          title: 'Passages found, each opening its source',
+          stack: true,
+          render: () => <PassagesDemo />,
+        },
       ],
     },
     doDont: {
@@ -190,7 +249,7 @@ export default {
     },
     dependencies: {
       packages: ['react'],
-      components: ['sheet', 'button', 'ai-citation'],
+      components: ['sheet', 'button', 'skeleton', 'ai-citation'],
     },
     testing: {
       unit: [
@@ -200,6 +259,7 @@ export default {
         'Quote shown separately when not found; unsafe URLs not linked.',
         'Node content and the empty state.',
         '`findQuoteRange`.',
+        'AiPassageList: size, text, safe links, `onOpen` by keyboard, looking and nothing found.',
       ],
       axe: true,
       ssr: true,

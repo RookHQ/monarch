@@ -19,6 +19,7 @@ import {
   CloseGlyph,
   DashGlyph,
   ErrorGlyph,
+  HelpGlyph,
   WarningGlyph,
 } from '../../../internal/icons.js';
 import { Button } from '../../actions/button/index.js';
@@ -80,6 +81,8 @@ export interface AiToolApprovalMessages {
   announce: (title: string) => string;
   /** Shown once the deadline passed before anyone decided. Default "Expired". */
   expired: string;
+  /** Asks for a new request once nobody decided in time. Default "Ask again". */
+  askAgain: string;
   /** Shown when the service stopped waiting for a decision. Default "Timed out". */
   timedOut: string;
   /** Shown when the decision could not be carried out. Default "Couldn’t be completed". */
@@ -136,6 +139,7 @@ export const AI_TOOL_APPROVAL_MESSAGES: AiToolApprovalMessages = {
   cancelled: 'Cancelled',
   announce: (title) => `Approval needed: ${title}`,
   expired: 'Expired',
+  askAgain: 'Ask again',
   timedOut: 'Timed out',
   failed: 'Couldn’t be completed',
   outcomeDetails: {
@@ -205,6 +209,15 @@ const RISK_TONE = {
   destructive: 'danger',
 } as const;
 
+/** One thing the assistant points to when it explains why it asks. */
+export interface AiToolApprovalEvidence {
+  id: string;
+  /** What it says, e.g. a line of the message. */
+  text: ReactNode;
+  /** Where it is from, e.g. "Support, Tuesday". */
+  source?: ReactNode;
+}
+
 export interface AiToolApprovalProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
   'title' | 'part'
@@ -236,6 +249,16 @@ export interface AiToolApprovalProps extends Omit<
   describe?: ((part: AiToolCallPart) => ReactNode | undefined) | undefined;
   /** What happens if this is approved. Default: `messages.consequences[risk]`. */
   consequence?: ReactNode;
+  /**
+   * Why the assistant asks, in a sentence, under the title: "Three people
+   * asked about late refunds this week. I can’t see payments yet."
+   */
+  description?: ReactNode;
+  /**
+   * What the reason rests on, as a short list under the description, e.g. the
+   * messages it read. Keep it to two or three.
+   */
+  evidence?: readonly AiToolApprovalEvidence[] | undefined;
   /** Display names per tool name; unlisted tools get a humanized name. */
   toolLabels?: Readonly<Record<string, string>> | undefined;
   /** Labels for argument keys, e.g. `{ to: 'Recipients' }`. Unlisted keys are humanized. */
@@ -260,6 +283,11 @@ export interface AiToolApprovalProps extends Omit<
   expiresAt?: string | number | Date | undefined;
   /** Called once when the countdown reaches zero, e.g. `conversation.expireTool(part.id)`. */
   onExpire?: (() => void) | undefined;
+  /**
+   * Shows "Ask again" once the request expired, timed out or failed, so there
+   * is always one way forward. Send a new request (a new `part.id`) from it.
+   */
+  onAskAgain?: ((part: AiToolCallPart) => void) | undefined;
   /**
    * How the approval ended when nobody decided. Default:
    * `part.approvalOutcome`. The card shows it and offers no buttons.
@@ -365,6 +393,8 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       risk = 'medium',
       describe,
       consequence,
+      description,
+      evidence,
       toolLabels,
       argumentLabels,
       editable: editableProp = true,
@@ -373,6 +403,7 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       showRisk = true,
       expiresAt,
       onExpire,
+      onAskAgain,
       outcome: outcomeProp,
       scopes,
       approveShortcut = false,
@@ -403,6 +434,7 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
     const id = useId();
     const titleId = `${id}-title`;
     const consequenceId = `${id}-consequence`;
+    const descriptionId = `${id}-description`;
     const rootRef = useRef<HTMLDivElement | null>(null);
     const denyRef = useRef<HTMLButtonElement>(null);
     const approveRef = useRef<HTMLButtonElement>(null);
@@ -423,6 +455,11 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       ended ??
       decision ??
       (part.state === 'denied' ? 'denied' : part.state === 'cancelled' ? 'cancelled' : 'approved');
+
+    const unanswered =
+      resolved && (outcome === 'expired' || outcome === 'timed-out' || outcome === 'failed')
+        ? outcome
+        : null;
 
     // The deadline: a visible countdown, announced at a few moments only.
     const deadline = toTime(expiresAt ?? part.approvalExpiresAt);
@@ -568,7 +605,12 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
         ref={(node) => setRefs(node, ref, rootRef)}
         role="group"
         aria-labelledby={titleId}
-        aria-describedby={consequenceText ? consequenceId : undefined}
+        aria-describedby={
+          cx(
+            description ? descriptionId : null,
+            consequenceText && !resolved ? consequenceId : null,
+          ) || undefined
+        }
         tabIndex={resolved ? -1 : undefined}
         {...rest}
         onKeyDown={(e) => {
@@ -588,19 +630,42 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
         data-risk={risk}
         data-state={resolved ? outcome : 'pending'}
       >
-        <div className="mn-ai-tool-approval__header">
-          <span className="mn-ai-tool-approval__icon" aria-hidden>
-            <WarningGlyph />
-          </span>
+        <div
+          className="mn-ai-tool-approval__header"
+          data-eyebrow={resolved || messages.eyebrow ? '' : undefined}
+        >
+          {resolved ? null : (
+            <span className="mn-ai-tool-approval__icon" aria-hidden>
+              {risk === 'low' ? <HelpGlyph /> : <WarningGlyph />}
+            </span>
+          )}
           <div className="mn-ai-tool-approval__heading">
-            {messages.eyebrow ? (
+            {/* Once it is over, how it ended takes the place of "Approval needed". */}
+            {resolved ? (
+              <p className="mn-ai-tool-approval__outcome" data-outcome={outcome}>
+                <span className="mn-ai-tool-approval__outcome-icon" aria-hidden>
+                  {outcome === 'approved' ? (
+                    <CheckGlyph />
+                  ) : outcome === 'denied' ? (
+                    <CloseGlyph />
+                  ) : outcome === 'expired' || outcome === 'timed-out' ? (
+                    <ClockGlyph />
+                  ) : outcome === 'failed' ? (
+                    <ErrorGlyph />
+                  ) : (
+                    <DashGlyph />
+                  )}
+                </span>
+                {outcome === 'timed-out' ? messages.timedOut : messages[outcome]}
+              </p>
+            ) : messages.eyebrow ? (
               <p className="mn-ai-tool-approval__eyebrow">{messages.eyebrow}</p>
             ) : null}
             <p id={titleId} className="mn-ai-tool-approval__title">
               {title}
             </p>
           </div>
-          {showRisk && messages.risks[risk] ? (
+          {showRisk && !resolved && messages.risks[risk] ? (
             <Badge className="mn-ai-tool-approval__risk" tone={RISK_TONE[risk]} size="sm">
               {messages.risks[risk]}
             </Badge>
@@ -618,7 +683,27 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
           </p>
         ) : null}
 
-        {consequenceText ? (
+        {description ? (
+          <p id={descriptionId} className="mn-ai-tool-approval__description" dir="auto">
+            {description}
+          </p>
+        ) : null}
+        {evidence?.length ? (
+          <ul className="mn-ai-tool-approval__evidence">
+            {evidence.map((item) => (
+              <li key={item.id} className="mn-ai-tool-approval__evidence-item">
+                <span className="mn-ai-tool-approval__evidence-text" dir="auto">
+                  {item.text}
+                </span>
+                {item.source ? (
+                  <span className="mn-ai-tool-approval__evidence-source">{item.source}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {consequenceText && !resolved ? (
           <p id={consequenceId} className="mn-ai-tool-approval__consequence">
             <WarningGlyph className="mn-ai-tool-approval__consequence-icon" />
             <span>{consequenceText}</span>
@@ -652,38 +737,32 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
         ) : null}
 
         {resolved ? (
-          <div className="mn-ai-tool-approval__result">
-            <p className="mn-ai-tool-approval__outcome" data-outcome={outcome}>
-              <span className="mn-ai-tool-approval__outcome-icon" aria-hidden>
-                {outcome === 'approved' ? (
-                  <CheckGlyph />
-                ) : outcome === 'denied' ? (
-                  <CloseGlyph />
-                ) : outcome === 'expired' || outcome === 'timed-out' ? (
-                  <ClockGlyph />
-                ) : outcome === 'failed' ? (
-                  <ErrorGlyph />
-                ) : (
-                  <DashGlyph />
-                )}
-              </span>
-              {outcome === 'timed-out' ? messages.timedOut : messages[outcome]}
-            </p>
-            {outcome === 'expired' || outcome === 'timed-out' || outcome === 'failed' ? (
-              <>
-                {messages.outcomeDetails[outcome] ? (
+          unanswered ? (
+            <div className="mn-ai-tool-approval__result">
+              <div className="mn-ai-tool-approval__outcome-text">
+                {messages.outcomeDetails[unanswered] ? (
                   <p className="mn-ai-tool-approval__outcome-detail">
-                    {messages.outcomeDetails[outcome]}
+                    {messages.outcomeDetails[unanswered]}
                   </p>
                 ) : null}
-                {outcome === 'failed' && part.error ? (
+                {unanswered === 'failed' && part.error ? (
                   <p className="mn-ai-tool-approval__outcome-detail" dir="auto">
                     {part.error}
                   </p>
                 ) : null}
-              </>
-            ) : null}
-          </div>
+              </div>
+              {onAskAgain ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="mn-ai-tool-approval__ask-again"
+                  onClick={() => onAskAgain(part)}
+                >
+                  {messages.askAgain}
+                </Button>
+              ) : null}
+            </div>
+          ) : null
         ) : (
           <>
             {editing ? (

@@ -7,6 +7,15 @@ import fixture from './ai-agent-avatar.fixture.json';
 const research = fixture.data.agent;
 const writer = { id: 'writer', name: 'Writing agent', codename: 'Quill' };
 
+const TEAM = [
+  { id: 'planning', name: 'Planning agent' },
+  { id: 'research', name: 'Research agent' },
+  { id: 'travel', name: 'Travel agent' },
+  { id: 'support', name: 'Support agent' },
+  { id: 'reports', name: 'Reports agent' },
+  { id: 'calendar', name: 'Calendar agent' },
+];
+
 export default {
   id: 'ai-agent-avatar',
   title: 'AiAgentAvatar',
@@ -28,7 +37,7 @@ export default {
       items: [
         'Agents are rounded squares with a Bot badge; people are circles. The difference holds even without colour.',
         'State is in the accessible name and, with `showState`, in visible text; the ring only reinforces it.',
-        'Only the working ring moves, and it stops under reduced motion.',
+        'Only a working agent moves: the ring pulses, or with `look="tiles"` the tiles turn one after another. Both stop under reduced motion.',
         'Without an image the face shows initials from the codename or name on the AI tint, so agents stay distinguishable.',
       ],
     },
@@ -47,6 +56,12 @@ export default {
           values: ['xs', 'sm', 'md', 'lg', 'xl', 'number'],
           description:
             '20, 24, 32 (default), 40 and 56px, or any pixel size. At `xs` the Bot badge is hidden; the shape and tint carry the identity.',
+        },
+        {
+          prop: 'look',
+          values: ['initials', 'tiles'],
+          description:
+            'What shows without an image. `tiles` draws four flat shapes chosen from `agent.id`: the same agent always looks the same, and two agents rarely look alike. Exposed as `data-look`.',
         },
         {
           prop: 'showState',
@@ -109,6 +124,7 @@ export default {
       items: [
         'Face on `--mn-color-ai-subtle` with `--mn-color-ai-strong` initials and an `--mn-color-ai-border` edge; badge on `--mn-color-ai-solid`.',
         'Rings: `--mn-color-ai-solid` (working, `--mn-duration-shimmer` pulse), `--mn-color-warning-strong` dashed (waiting), `--mn-color-danger-strong` (error).',
+        'Tiles: one tone per agent from the data tokens (never the violet ones) or neutral ink, mixed into `--mn-color-bg-surface` for the ground and the second ink. Flat, no gradients.',
         'Forced colours draw the face, badge and ring in CanvasText.',
       ],
     },
@@ -132,6 +148,30 @@ export default {
               <AiAgentAvatar agent={writer} size="lg" state="working" showState />
               <AiAgentAvatar agent={writer} size="lg" state="waiting" showState />
               <AiAgentAvatar agent={writer} size="lg" state="error" showState />
+            </>
+          ),
+        },
+        {
+          title: 'A look of its own',
+          render: () => (
+            <>
+              {TEAM.map((agent) => (
+                <AiAgentAvatar key={agent.id} agent={agent} size="xl" look="tiles" />
+              ))}
+            </>
+          ),
+        },
+        {
+          title: 'Tiles: every state and size',
+          render: () => (
+            <>
+              <AiAgentAvatar agent={writer} size="lg" look="tiles" showState />
+              <AiAgentAvatar agent={writer} size="lg" look="tiles" state="working" showState />
+              <AiAgentAvatar agent={writer} size="lg" look="tiles" state="waiting" showState />
+              <AiAgentAvatar agent={writer} size="lg" look="tiles" state="error" showState />
+              {fixture.data.sizes.map((size) => (
+                <AiAgentAvatar key={size} agent={writer} look="tiles" size={size as 'xs'} />
+              ))}
             </>
           ),
         },
@@ -169,6 +209,7 @@ export default {
       unit: [
         'Accessible name "Research agent, AI agent" plus the state when not idle; ref and props forwarding.',
         'Visible state text with `showState`; decorative mode hides the picture but still reads a non-idle state.',
+        'Tiles: the same id gives the same pattern, different ids differ, an image wins, and the name is unchanged.',
         'Image with empty alt that falls back to initials on error; codename initials; numeric size; translated strings.',
       ],
       axe: true,

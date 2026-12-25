@@ -6,6 +6,14 @@ import fixture from './ai-code-block.fixture.json';
 
 const SNIPPET = fixture.data.code;
 
+const SNIPPET_BEFORE = `import { formatDate } from './dates';
+
+// Show the due date.
+export function dueLabel(task: { due: string }) {
+  return formatDate(task.due);
+}
+`;
+
 const DIFF = `--- a/settings.json
 +++ b/settings.json
 @@ -1,4 +1,4 @@
@@ -66,6 +74,7 @@ export default {
         'AiCodeBlock forwards its ref to the root `<div>`.',
         '`tokenizeCode(code, language)` returns `{ type, text }[]` tokens (`keyword`, `string`, `comment`, `number`, `tag`, `attr`, `property`, `plain`); `resolveCodeLanguage(id)` says which grammar applies, or null.',
         '`codeLanguageName(id)` gives the header name ("ts" → "TypeScript"). `AI_CODE_BLOCK_MESSAGES` holds the English defaults.',
+        '`previousCode` adds a Code / Changes switch with the number of lines added and removed; `view`, `defaultView` and `onViewChange` control it. Long unchanged parts are folded.',
         'Highlighted languages: js, jsx, ts, tsx, json, python, bash/sh, css/scss, html/xml/svg, sql, go and rust (with common aliases).',
       ],
     },
@@ -161,6 +170,7 @@ export default {
     },
     theme: {
       items: [
+        'RTL: the header follows the page; code itself always reads left to right.',
         'Surfaces use `--mn-color-bg-subtle` and `--mn-color-bg-muted`; syntax colours use the status "strong" tokens and `--mn-color-ai-strong`, which keep text contrast in every theme.',
         'Diffs use `--mn-color-ai-diff-add`, `--mn-color-ai-diff-remove` and their `-strong` variants.',
         'Logical properties throughout, so the header mirrors in right-to-left layouts (the code itself stays left-to-right as written).',
@@ -177,6 +187,20 @@ export default {
               language={fixture.data.language}
               filename={fixture.data.filename}
               lineNumbers
+            />
+          ),
+        },
+        {
+          title: 'Code and changes in one block',
+          stack: true,
+          render: () => (
+            <AiCodeBlock
+              code={SNIPPET}
+              previousCode={SNIPPET_BEFORE}
+              language={fixture.data.language}
+              filename={fixture.data.filename}
+              lineNumbers
+              defaultView="changes"
             />
           ),
         },
@@ -224,7 +248,7 @@ export default {
     },
     dependencies: {
       packages: ['react'],
-      components: ['button', 'copy-button'],
+      components: ['button', 'copy-button', 'segmented-control'],
       notes: ['Tokens: `--mn-font-mono`, `--mn-color-ai-diff-*`, `--mn-color-ai-strong`.'],
     },
     testing: {

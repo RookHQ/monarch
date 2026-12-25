@@ -79,6 +79,67 @@
   display: none;
 }
 
+/* look="tiles": four flat shapes chosen from the agent's id. Two inks on one ground, all
+   from one tone, so agents differ by shape first and by colour second. */
+.mn-ai-agent-avatar[data-look='tiles'] {
+  --_tone: var(--mn-color-text-default);
+}
+.mn-ai-agent-avatar[data-tone='1'] {
+  --_tone: var(--mn-color-data-1);
+}
+.mn-ai-agent-avatar[data-tone='2'] {
+  --_tone: var(--mn-color-data-2);
+}
+.mn-ai-agent-avatar[data-tone='3'] {
+  --_tone: var(--mn-color-data-4);
+}
+.mn-ai-agent-avatar[data-tone='4'] {
+  --_tone: color-mix(in oklab, var(--mn-color-data-1) 45%, var(--mn-color-success-solid));
+}
+.mn-ai-agent-avatar[data-tone='5'] {
+  --_tone: color-mix(in oklab, var(--mn-color-data-2) 55%, var(--mn-color-data-4));
+}
+.mn-ai-agent-avatar[data-look='tiles'] .mn-ai-agent-avatar__face {
+  border: 0;
+  background: none;
+}
+.mn-ai-agent-avatar__tiles {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.mn-ai-agent-avatar__ground {
+  fill: color-mix(in oklab, var(--_tone) 18%, var(--mn-color-bg-surface));
+}
+.mn-ai-agent-avatar__tile {
+  transform-origin: 10px 10px;
+}
+.mn-ai-agent-avatar__tile > [data-ink='1'] {
+  fill: var(--_tone);
+}
+.mn-ai-agent-avatar__tile > [data-ink='2'] {
+  fill: color-mix(in oklab, var(--_tone) 58%, var(--mn-color-bg-surface));
+}
+/* The pattern is the identity: the Bot badge only comes back for a state that needs a person. */
+.mn-ai-agent-avatar[data-look='tiles']:is([data-state='idle'], [data-state='working'])
+  .mn-ai-agent-avatar__badge {
+  display: none;
+}
+/* Working: each tile makes a quarter turn in its turn, then all rest. No ring is needed. */
+.mn-ai-agent-avatar[data-look='tiles'][data-state='working'] .mn-ai-agent-avatar__tile {
+  animation: mn-ai-agent-avatar-turn calc(var(--mn-duration-shimmer) * 2) var(--mn-ease-standard)
+    infinite;
+}
+.mn-ai-agent-avatar__tile[data-step='1'] {
+  animation-delay: calc(var(--mn-duration-fast) * 2);
+}
+.mn-ai-agent-avatar__tile[data-step='3'] {
+  animation-delay: calc(var(--mn-duration-fast) * 4);
+}
+.mn-ai-agent-avatar__tile[data-step='2'] {
+  animation-delay: calc(var(--mn-duration-fast) * 6);
+}
+
 /* State ring, drawn outside the face so the picture never shifts. */
 .mn-ai-agent-avatar__picture::before {
   content: '';
@@ -98,6 +159,10 @@
 }
 .mn-ai-agent-avatar[data-state='error'] .mn-ai-agent-avatar__picture::before {
   border-color: var(--mn-color-danger-strong);
+}
+.mn-ai-agent-avatar[data-look='tiles'][data-state='working'] .mn-ai-agent-avatar__picture::before {
+  border-color: transparent;
+  animation: none;
 }
 .mn-ai-agent-avatar[data-state='error'] .mn-ai-agent-avatar__badge {
   background: var(--mn-color-danger-solid);
@@ -120,6 +185,20 @@
   color: var(--mn-color-danger-strong);
 }
 
+@keyframes mn-ai-agent-avatar-turn {
+  0%,
+  8% {
+    transform: rotate(0deg);
+  }
+  30%,
+  50% {
+    transform: rotate(90deg);
+  }
+  72%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
 @keyframes mn-ai-agent-avatar-pulse {
   0%,
   100% {
@@ -135,9 +214,26 @@
   .mn-ai-agent-avatar[data-state='working'] .mn-ai-agent-avatar__picture::before {
     animation: none;
   }
+  .mn-ai-agent-avatar[data-look='tiles'][data-state='working'] .mn-ai-agent-avatar__tile {
+    animation: none;
+  }
+  /* Nothing turns, so the still ring says it works. */
+  .mn-ai-agent-avatar[data-look='tiles'][data-state='working']
+    .mn-ai-agent-avatar__picture::before {
+    border-color: var(--mn-color-ai-solid);
+  }
 }
 
 @media (forced-colors: active) {
+  .mn-ai-agent-avatar__ground {
+    fill: Canvas;
+  }
+  .mn-ai-agent-avatar__tile > [data-ink] {
+    fill: CanvasText;
+  }
+  .mn-ai-agent-avatar[data-look='tiles'] .mn-ai-agent-avatar__face {
+    border: 1px solid CanvasText;
+  }
   .mn-ai-agent-avatar__face {
     border-color: CanvasText;
     color: CanvasText;

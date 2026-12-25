@@ -161,7 +161,7 @@ export default {
     theme: {
       items: [
         'Summary in `--mn-color-text-muted`; chevron and Bot glyph in `--mn-color-ai-strong`.',
-        'Shimmer band in `--mn-color-ai-thinking` over `--mn-duration-shimmer`.',
+        'While it streams, light passes through the label from `--mn-color-text-muted` to `--mn-color-text-default` over `--mn-duration-shimmer`.',
         'Body rule in `--mn-color-ai-border`. Forced colours use CanvasText.',
       ],
     },

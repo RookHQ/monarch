@@ -13,7 +13,6 @@
 }
 .mn-ai-tool-approval[data-state]:not([data-state='pending']) {
   border-color: var(--mn-color-border-subtle);
-  background: var(--mn-color-bg-subtle);
 }
 .mn-ai-tool-approval:focus-visible {
   outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
@@ -24,6 +23,20 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--mn-space-2) var(--mn-space-3);
+}
+/* With a small label above the title, the icon belongs to the label, so the title, the details
+   and the buttons share one edge. */
+.mn-ai-tool-approval__header[data-eyebrow] {
+  position: relative;
+}
+.mn-ai-tool-approval__header[data-eyebrow] .mn-ai-tool-approval__icon {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  margin-block-start: 1px;
+}
+.mn-ai-tool-approval__header[data-eyebrow] .mn-ai-tool-approval__eyebrow {
+  padding-inline-start: calc(1rem + var(--mn-space-1-5));
 }
 .mn-ai-tool-approval__icon {
   display: inline-flex;
@@ -46,6 +59,7 @@
   color: var(--mn-color-text-muted);
   font-size: var(--mn-text-xs);
   font-weight: var(--mn-weight-medium);
+  line-height: var(--mn-leading-normal);
 }
 .mn-ai-tool-approval__title {
   margin: 0;
@@ -53,17 +67,59 @@
   line-height: var(--mn-leading-snug);
   overflow-wrap: anywhere;
 }
-.mn-ai-tool-approval__risk {
+.mn-ai-tool-approval__eyebrow + .mn-ai-tool-approval__title,
+.mn-ai-tool-approval__outcome + .mn-ai-tool-approval__title {
+  margin-block-start: var(--mn-space-1);
+}
+/* Words, not a tinted box: the icon beside the label already carries the colour. */
+.mn-ai-tool-approval__risk.mn-badge {
   flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.mn-ai-tool-approval:not([data-risk='destructive']) .mn-ai-tool-approval__risk.mn-badge {
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-tool-approval__description {
+  margin: 0;
+  color: var(--mn-color-text-muted);
+  line-height: var(--mn-leading-normal);
+  overflow-wrap: anywhere;
+}
+/* What the reason rests on: quiet rows between hairlines, no box inside the card. */
+.mn-ai-tool-approval__evidence {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--mn-color-border-subtle);
+  list-style: none;
+}
+.mn-ai-tool-approval__evidence-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mn-space-0-5) var(--mn-space-3);
+  padding-block: var(--mn-space-2);
+}
+.mn-ai-tool-approval__evidence-item + .mn-ai-tool-approval__evidence-item {
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+}
+.mn-ai-tool-approval__evidence-text {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.mn-ai-tool-approval__evidence-source {
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
 }
 .mn-ai-tool-approval__consequence {
   display: flex;
   align-items: flex-start;
   gap: var(--mn-space-2);
   margin: 0;
-  padding: var(--mn-space-2) var(--mn-space-3);
-  border-radius: var(--mn-radius-md);
-  background: var(--mn-color-bg-subtle);
   color: var(--mn-color-text-default);
   font-weight: var(--mn-weight-medium);
 }
@@ -129,16 +185,22 @@
   flex-wrap: wrap;
   gap: var(--mn-space-2);
 }
+/* Quiet buttons have no box, so their words line up with the text above. */
+.mn-ai-tool-approval__secondary {
+  margin-inline-start: calc(var(--mn-space-2-5) * -1);
+}
 .mn-ai-tool-approval__primary {
   margin-inline-start: auto;
 }
 .mn-ai-tool-approval__outcome {
   display: inline-flex;
   align-items: center;
-  gap: var(--mn-space-1);
+  gap: var(--mn-space-1-5);
   margin: 0;
   color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
   font-weight: var(--mn-weight-medium);
+  line-height: var(--mn-leading-normal);
 }
 .mn-ai-tool-approval__outcome[data-outcome='approved'] .mn-ai-tool-approval__outcome-icon {
   color: var(--mn-color-success-strong);
@@ -146,10 +208,27 @@
 .mn-ai-tool-approval__outcome-icon {
   display: inline-flex;
 }
+.mn-ai-tool-approval__outcome:is([data-outcome='expired'], [data-outcome='timed-out'])
+  .mn-ai-tool-approval__outcome-icon {
+  color: var(--mn-color-warning-strong);
+}
 .mn-ai-tool-approval__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-space-3);
+  min-inline-size: 0;
+}
+.mn-ai-tool-approval__outcome-text {
   display: grid;
+  flex: 1 1 14rem;
   gap: var(--mn-space-1);
   min-inline-size: 0;
+}
+.mn-ai-tool-approval__ask-again {
+  flex: none;
+  margin-inline-start: auto;
 }
 .mn-ai-tool-approval__outcome[data-outcome='failed'] .mn-ai-tool-approval__outcome-icon {
   color: var(--mn-color-danger-strong);
@@ -185,7 +264,83 @@
   font-size: var(--mn-text-xs);
   text-align: end;
 }
-/* Several approvals, one at a time. */
+/* Several approvals, one at a time. The next two wait in sight behind the card in view: each
+   shows its title on the edge it leaves uncovered, and brings its request forward. */
+.mn-ai-tool-approval-queue__stack {
+  display: grid;
+  min-inline-size: 0;
+}
+.mn-ai-tool-approval-queue__stack > .mn-ai-tool-approval {
+  position: relative;
+  z-index: 2;
+}
+.mn-ai-tool-approval-queue__waiting {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mn-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 3.25rem;
+  margin-block-start: calc(var(--mn-shape-surface) * -1);
+  margin-inline: var(--mn-space-3);
+  padding: 0 var(--mn-space-4) var(--mn-space-2);
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: 0 0 var(--mn-shape-surface) var(--mn-shape-surface);
+  background: var(--mn-color-bg-subtle);
+  color: var(--mn-color-text-muted);
+  font: inherit;
+  font-size: var(--mn-text-xs);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform var(--mn-duration-base) var(--mn-ease-standard),
+    color var(--mn-duration-fast) var(--mn-ease-standard);
+}
+.mn-ai-tool-approval-queue__waiting + .mn-ai-tool-approval-queue__waiting {
+  z-index: 0;
+  margin-inline: var(--mn-space-6);
+}
+.mn-ai-tool-approval-queue__waiting:hover {
+  color: var(--mn-color-text-default);
+  transform: translateY(0.125rem);
+}
+.mn-ai-tool-approval-queue__waiting:focus-visible {
+  z-index: 3;
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: -2px;
+}
+.mn-ai-tool-approval-queue__waiting-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: var(--mn-weight-medium);
+  line-height: var(--mn-leading-normal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The next request comes forward from behind. */
+.mn-ai-tool-approval-queue[data-moved] .mn-ai-tool-approval-queue__stack > .mn-ai-tool-approval {
+  animation: mn-ai-tool-approval-forward var(--mn-duration-base) var(--mn-ease-enter);
+}
+@keyframes mn-ai-tool-approval-forward {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-ai-tool-approval-queue__waiting {
+    transition: none;
+  }
+  .mn-ai-tool-approval-queue__waiting:hover {
+    transform: none;
+  }
+  .mn-ai-tool-approval-queue[data-moved] .mn-ai-tool-approval-queue__stack > .mn-ai-tool-approval {
+    animation: none;
+  }
+}
 .mn-ai-tool-approval-queue {
   display: grid;
   gap: var(--mn-space-2);
@@ -231,8 +386,11 @@
     border-color: CanvasText;
   }
   .mn-ai-tool-approval__consequence {
-    border: 1px solid CanvasText;
     color: CanvasText;
+  }
+  .mn-ai-tool-approval-queue__waiting {
+    border-color: ButtonText;
+    color: ButtonText;
   }
   .mn-ai-tool-approval__icon,
   .mn-ai-tool-approval__outcome-icon,
