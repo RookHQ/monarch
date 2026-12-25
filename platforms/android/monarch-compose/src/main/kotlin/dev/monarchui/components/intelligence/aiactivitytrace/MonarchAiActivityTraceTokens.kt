@@ -48,12 +48,9 @@ internal object MonarchAiActivityTraceTokens {
     fun total(items: List<MonarchAiActivityItem>, durationMs: Long?): Long? = durationMs
         ?: items.mapNotNull { it.durationMs }.takeIf { it.isNotEmpty() }?.sum()
 
-    /** The colour of a line's icon: danger once failed, the thinking colour for reasoning, else the tool colour. */
-    fun iconColor(item: MonarchAiActivityItem, colors: MonarchColors): Color = when {
-        item.state == MonarchAiActivityState.Failed -> colors.dangerStrong
-        item is MonarchAiActivityItem.Reasoning -> colors.aiThinking
-        else -> colors.aiTool
-    }
+    /** The colour of a line's icon: danger once failed, else the quiet tool colour. */
+    fun iconColor(item: MonarchAiActivityItem, colors: MonarchColors): Color =
+        if (item.state == MonarchAiActivityState.Failed) colors.dangerStrong else colors.aiTool
 
     /** The colour of the summary's icon. */
     fun summaryIconColor(state: AiActivityTraceState, colors: MonarchColors): Color =

@@ -72,7 +72,7 @@ internal class AiActivityTexts(
 
     /** "1 failed". */
     fun failed(count: Int): String = labels.failedCount?.invoke(count)
-        ?: resources.getString(R.string.monarch_aiactivitytrace_failed_count, count)
+        ?: resources.getQuantityString(R.plurals.monarch_aiactivitytrace_failed_count, count, count)
 
     /** The summary once the work ended: "Worked for 42s", or "Worked". */
     private fun done(total: Long?): String = if (total == null) {

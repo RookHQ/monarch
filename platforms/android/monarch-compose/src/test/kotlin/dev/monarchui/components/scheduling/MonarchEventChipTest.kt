@@ -18,7 +18,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monarchui.components.scheduling.eventchip.MonarchEventChip
 import dev.monarchui.components.scheduling.eventchip.MonarchEventChipStatus
@@ -189,12 +188,6 @@ class MonarchEventChipTest {
         val wrapped = rule.onNodeWithTag("chip").fetchSemanticsNode().size.height
         // Twice the font size on one line would be twice as high; wrapping makes it higher still.
         assertTrue(wrapped > oneLine * 2, "Expected the title to wrap: $oneLine then $wrapped")
-    }
-
-    @Test
-    fun theBarIsAtTheStartEdgeInBothDirections() {
-        assertEquals(0f, MonarchEventChipTokens.barStart(200f, 3f, LayoutDirection.Ltr))
-        assertEquals(197f, MonarchEventChipTokens.barStart(200f, 3f, LayoutDirection.Rtl))
     }
 
     @Test

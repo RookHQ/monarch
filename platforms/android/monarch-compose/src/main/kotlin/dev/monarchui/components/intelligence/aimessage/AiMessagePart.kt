@@ -12,6 +12,7 @@ import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
+import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.files.attachmentchip.MonarchAttachmentChip
 import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityItem
 import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityTrace
@@ -132,6 +133,7 @@ private fun AiMessageQuestion(part: MonarchAiQuestionPart, context: AiMessagePar
 }
 
 /** Everything the reply did, gathered into one line that opens. */
+@OptIn(ExperimentalMonarchApi::class)
 @Composable
 internal fun AiMessageActivity(parts: List<MonarchAiPart>, context: AiMessagePartContext) {
     MonarchAiActivityTrace(
@@ -250,8 +252,9 @@ private fun AiMessagePlan(part: MonarchAiPlanPart, context: AiMessagePartContext
     }
 }
 
+/** A citation whose source the message knows, as a small numbered marker. */
 @Composable
-private fun AiMessageCitation(part: MonarchAiCitationPart, context: AiMessagePartContext) {
+internal fun AiMessageCitation(part: MonarchAiCitationPart, context: AiMessagePartContext) {
     val number = context.sourceNumbers[part.sourceId] ?: return
     val source = context.sources.firstOrNull { it.id == part.sourceId } ?: return
     MonarchAiCitation(
@@ -272,6 +275,7 @@ private fun AiMessageCitation(part: MonarchAiCitationPart, context: AiMessagePar
 @Composable
 private fun AiMessageError(part: MonarchAiErrorPart, context: AiMessagePartContext) {
     val resume = context.onResume.takeIf { part.resumable }
+    val retry = context.onRetry.takeIf { part.retryable }
     val resumeLabel = monarchString(context.labels.resume, R.string.monarch_aimessage_resume)
     var shown by rememberSaveable(part.code, part.message) { mutableStateOf(false) }
     val announce = remember(part.code, part.message) { context.announces && !shown }
@@ -286,9 +290,17 @@ private fun AiMessageError(part: MonarchAiErrorPart, context: AiMessagePartConte
         retryAfterMillis = part.retryAfterMs,
         announce = announce,
         labels = context.labels.error,
-        onRetry = context.onRetry.takeIf { part.retryable },
+        onRetry = retry,
         actions = resume?.let { onResume ->
-            { MonarchButton(text = resumeLabel, onClick = onResume, size = MonarchButtonSize.Sm) }
+            {
+                // Secondary as the card's first action, ghost after Try again.
+                MonarchButton(
+                    text = resumeLabel,
+                    onClick = onResume,
+                    variant = if (retry == null) MonarchButtonVariant.Secondary else MonarchButtonVariant.Ghost,
+                    size = MonarchButtonSize.Sm,
+                )
+            }
         },
     )
 }

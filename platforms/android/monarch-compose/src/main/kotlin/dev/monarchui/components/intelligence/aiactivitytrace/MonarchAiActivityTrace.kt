@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
+import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.R
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.internal.MonarchDefaultIcons
@@ -73,6 +74,7 @@ import dev.monarchui.theme.MonarchTheme
  * @param toolLabels display names per tool name, for tool lines without a label.
  * @param labels replacements for the built-in strings.
  */
+@ExperimentalMonarchApi
 @Composable
 public fun MonarchAiActivityTrace(
     items: List<MonarchAiActivityItem>,

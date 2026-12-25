@@ -13,9 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -23,7 +20,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.R
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
 import dev.monarchui.components.typography.tabularnumberstyle.MonarchTabularNumberStyle
@@ -248,13 +244,7 @@ private fun DiffLine(
             .fillMaxWidth()
             .clip(shape)
             .background(colors.container, shape)
-            .drawBehind {
-                val width = tokens.BarWidth.toPx()
-                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-                drawRect(colors.bar, topLeft = Offset(x, 0f), size = Size(width, size.height))
-            }
-            .padding(start = tokens.ItemPadding + tokens.BarWidth, end = tokens.ItemPadding)
-            .padding(vertical = tokens.ItemPadding)
+            .padding(tokens.ItemPadding)
             .clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(tokens.LineGap),
     ) {

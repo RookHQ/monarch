@@ -20,6 +20,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -37,6 +38,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprova
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRisk
 import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolCallTokens
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
@@ -244,7 +246,9 @@ private fun AiToolApprovalHeader(
             color = colors.textDefault,
         )
         val riskText = risk?.let { labels.risk?.invoke(it) ?: stringResource(tokens.riskText(it)) }
-        if (risk != null && !riskText.isNullOrEmpty()) MonarchBadge(text = riskText, tone = tokens.tone(risk))
+        if (risk != null && !riskText.isNullOrEmpty()) MonarchCalmPill {
+            MonarchBadge(text = riskText, tone = tokens.tone(risk))
+        }
     }
 }
 
@@ -328,7 +332,7 @@ private fun aiToolApprovalStatus(
         mark == null -> null
         custom != null -> custom(mark)
         mark >= SecondsPerMinute -> stringResource(R.string.monarch_aitoolapproval_expires_soon_minute)
-        else -> stringResource(R.string.monarch_aitoolapproval_expires_soon_seconds, mark)
+        else -> pluralStringResource(R.plurals.monarch_aitoolapproval_expires_soon_seconds, mark, mark)
     }
 }
 

@@ -1,6 +1,9 @@
+@file:OptIn(ExperimentalMonarchApi::class)
+
 package dev.monarchui.components.intelligence.aiactivitytrace
 
 import androidx.compose.runtime.Composable
+import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.internal.preview.MonarchPreviews
 import dev.monarchui.internal.preview.PreviewFrame
 

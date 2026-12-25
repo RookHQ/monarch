@@ -121,7 +121,7 @@ public fun MonarchAiHandoff(
                     .border(tokens.LineWidth, border, MonarchTheme.shapes.surface)
                     .padding(horizontal = tokens.HorizontalPadding, vertical = tokens.VerticalPadding),
                 horizontalArrangement = Arrangement.spacedBy(tokens.BodyGap),
-                verticalAlignment = if (lines) Alignment.CenterVertically else Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Pictures(from, fromImage, to, arrowIcon)
                 Column(verticalArrangement = Arrangement.spacedBy(tokens.TextGap)) {

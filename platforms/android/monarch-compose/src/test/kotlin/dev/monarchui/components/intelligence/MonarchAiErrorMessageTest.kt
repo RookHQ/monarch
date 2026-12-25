@@ -248,10 +248,11 @@ class MonarchAiErrorMessageTest {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             val warning = MonarchAiErrorMessageTokens.colors(MonarchAiErrorKind.RateLimit, c)
-            assertEquals(c.warningSubtle, warning.container, theme.id)
-            assertEquals(c.warningBorder, warning.border, theme.id)
+            assertEquals(c.bgSubtle, warning.container, theme.id)
+            assertEquals(c.borderSubtle, warning.border, theme.id)
+            assertEquals(c.warningStrong, warning.content, theme.id)
             val danger = MonarchAiErrorMessageTokens.colors(MonarchAiErrorKind.Network, c)
-            assertEquals(c.dangerSubtle, danger.container, theme.id)
+            assertEquals(c.bgSubtle, danger.container, theme.id)
             assertEquals(c.dangerStrong, danger.content, theme.id)
         }
     }

@@ -94,7 +94,7 @@ private fun ask(vararg questions: MonarchAiQuestionItem, title: String? = "Befor
 
 /** A modifier that lets a tall card scroll, so every part can be reached. */
 @Composable
-private fun scrolling(): Modifier = Modifier.verticalScroll(rememberScrollState())
+private fun Modifier.scrolling(): Modifier = verticalScroll(rememberScrollState())
 
 internal object MonarchAiQuestionFixtures : ComponentFixtures {
     override val id = "ai-question"
@@ -135,7 +135,7 @@ class MonarchAiQuestionTest {
     fun nothingIsChosenAtFirstAndOneChoiceIsSentWithItsId() {
         val sent = mutableListOf<List<MonarchAiQuestionAnswer>>()
         rule.setMonarchContent {
-            MonarchAiQuestion(part = ask(Audience), onAnswer = { sent += it }, modifier = scrolling())
+            MonarchAiQuestion(part = ask(Audience), onAnswer = { sent += it }, modifier = Modifier.scrolling())
         }
         rule.onNodeWithText("The assistant asks").assertExists()
         rule.onNodeWithText("Before I draft the update").assertExists()
@@ -158,7 +158,7 @@ class MonarchAiQuestionTest {
             MonarchAiQuestion(
                 part = ask(Audience),
                 onAnswer = { sent += it },
-                modifier = scrolling(),
+                modifier = Modifier.scrolling(),
                 onSkip = { skipped++ },
             )
         }
@@ -172,7 +172,7 @@ class MonarchAiQuestionTest {
     fun withoutOnSkipTheSkippedAnswersAreSent() {
         val sent = mutableListOf<List<MonarchAiQuestionAnswer>>()
         rule.setMonarchContent {
-            MonarchAiQuestion(part = ask(Audience), onAnswer = { sent += it }, modifier = scrolling())
+            MonarchAiQuestion(part = ask(Audience), onAnswer = { sent += it }, modifier = Modifier.scrolling())
         }
         rule.onNodeWithText("Send answer").performScrollTo().performClick()
         assertEquals(listOf(listOf(MonarchAiQuestionAnswer("audience", skipped = true))), sent)
@@ -182,7 +182,7 @@ class MonarchAiQuestionTest {
     fun severalQuestionsShowOneAtATimeWithBackAndNext() {
         val sent = mutableListOf<List<MonarchAiQuestionAnswer>>()
         rule.setMonarchContent {
-            MonarchAiQuestion(part = ask(Channels, Date), onAnswer = { sent += it }, modifier = scrolling())
+            MonarchAiQuestion(part = ask(Channels, Date), onAnswer = { sent += it }, modifier = Modifier.scrolling())
         }
         rule.onNodeWithText("1 of 2").assertExists()
         rule.onNodeWithText("Back").assertDoesNotExist()
@@ -220,7 +220,11 @@ class MonarchAiQuestionTest {
     @Test
     fun aRequiredChoiceAsksForAnOption() {
         rule.setMonarchContent {
-            MonarchAiQuestion(part = ask(Audience.copy(required = true)), onAnswer = {}, modifier = scrolling())
+            MonarchAiQuestion(
+                part = ask(Audience.copy(required = true)),
+                onAnswer = {},
+                modifier = Modifier.scrolling(),
+            )
         }
         rule.onNodeWithText("Skip").assertDoesNotExist()
         rule.onNodeWithText("Send answer").performScrollTo().performClick()
@@ -254,7 +258,7 @@ class MonarchAiQuestionTest {
     @Test
     fun theButtonsAreFullTargetsAndTheTextIsNotCut() {
         rule.setMonarchContent(fontScale = LargestFontScale) {
-            MonarchAiQuestion(part = ask(Audience), onAnswer = {}, modifier = scrolling())
+            MonarchAiQuestion(part = ask(Audience), onAnswer = {}, modifier = Modifier.scrolling())
         }
         rule.onNodeWithText("Skip").assertTouchTargetAtLeast48dp(rule.density)
         rule.onNodeWithText("Send answer").assertTouchTargetAtLeast48dp(rule.density)
@@ -348,7 +352,7 @@ class MonarchAiQuestionTest {
         rule.setMonarchContent {
             MonarchAiMessage(
                 message = reply(ask(Audience)),
-                modifier = scrolling(),
+                modifier = Modifier.scrolling(),
                 showActions = false,
                 onAnswerQuestion = { id, answers -> answered += "$id ${answers.single().optionIds}" },
             )

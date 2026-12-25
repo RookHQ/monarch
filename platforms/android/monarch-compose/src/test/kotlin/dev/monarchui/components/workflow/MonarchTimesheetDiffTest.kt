@@ -209,7 +209,6 @@ class MonarchTimesheetDiffTest {
             val removed = MonarchTimesheetDiffTokens.colors(colors, TimesheetDiffKind.Removed)
             val changed = MonarchTimesheetDiffTokens.colors(colors, TimesheetDiffKind.Changed)
             assertEquals(colors.successSubtle, added.container)
-            assertEquals(colors.successSolid, added.bar)
             assertEquals(colors.successStrong, added.delta)
             assertEquals(colors.dangerSubtle, removed.container)
             assertEquals(colors.warningSubtle, changed.container)

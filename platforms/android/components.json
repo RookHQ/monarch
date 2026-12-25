@@ -1277,7 +1277,7 @@
         "description": "A small MonarchEmptyState, \"No AI activity yet.\"."
       }
     ],
-    "appearance": "Rows separated by subtle dividers on the surface behind the log. The name in default text, the badge outlined in neutral, the action in default text (muted once undone), the time in muted caption text, links in the link color and failures in the strong danger color. The same roles in dark and both high-contrast themes.",
+    "appearance": "Rows separated by subtle dividers on the surface behind the log. The name in default text, a neutral badge, the action in default text (muted once undone), the time in muted caption text, links in the link color and failures in the strong danger color. The same roles in dark and both high-contrast themes.",
     "platformNotes": "A product pattern, experimental until a Rook app adopts it, built only from Monarch parts. Names and parameters follow iOS: entries, now, pageSize, labels and one onUndo handler that receives the entry id (the web has an onUndo per entry); isUndoable and isUndone are undoable and undone, and onUndo is a suspending function, Compose's equivalent of async throws. The rows are a Column, not a LazyColumn, so the log can sit in a screen or a panel that scrolls, as on iOS; long logs page with Show more. The web's href is url; components do not navigate, so onOpenTarget lets the app route it and the default opens a safe URL through LocalUriHandler. The web marks the actor kind with visually hidden brackets; Android shows the \"AI agent\" badge and TalkBack reads it in brackets. The web moves focus to the first revealed row after Show more; Android leaves focus on the button's place. Relative times use android.icu.text.RelativeDateTimeFormatter in the given or configured locale; the web's locale prop is locale. Monarch bundles no icons, so the failure text has no icon. The agent's picture is agentImage: Painter? because Monarch loads no images.",
     "accessibility": [
       "Each entry is one TalkBack element read as \"Research agent (AI agent) added a summary to Quarterly report\", built by a tested pure function, so the actor is never mistaken for a person.",
@@ -1348,7 +1348,7 @@
     "whenToUse": "Under or above an assistant reply that took several steps, when one quiet line is enough and the details should be one tap away. MonarchAiMessage draws it with activityVariant = Trace.",
     "whenNotToUse": "For a single tool call use MonarchAiToolCall, for a run of tool calls only use MonarchAiToolCallGroup, for only the reasoning use MonarchAiReasoning, for a plan a person approves use MonarchAiPlan, and for a debugging view with spans and timings use MonarchAiTraceView.",
     "api": [
-      "@Composable fun MonarchAiActivityTrace(items: List<MonarchAiActivityItem>, modifier: Modifier = Modifier, durationMs: Long? = null, expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, initiallyExpanded: Boolean = false, announces: Boolean = true, toolLabels: Map<String, String> = emptyMap(), labels: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())",
+      "@ExperimentalMonarchApi @Composable fun MonarchAiActivityTrace(items: List<MonarchAiActivityItem>, modifier: Modifier = Modifier, durationMs: Long? = null, expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, initiallyExpanded: Boolean = false, announces: Boolean = true, toolLabels: Map<String, String> = emptyMap(), labels: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())",
       "sealed interface MonarchAiActivityItem { val id: String; val state: MonarchAiActivityState; val durationMs: Long?; companion object { fun fromParts(parts: List<MonarchAiPart>, toolLabels: Map<String, String> = emptyMap(), classifyTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null): List<MonarchAiActivityItem> } }",
       "data class MonarchAiActivityItem.Reasoning(id: String, text: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, redacted: Boolean = false)",
       "data class MonarchAiActivityItem.Step(id: String, label: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, detail: String? = null)",
@@ -1420,7 +1420,7 @@
         "description": "The list: each line with the icon of its kind, its text, its numbers (8 sources, +12 −3), its duration, and under it the reasoning text or the detail of a step."
       }
     ],
-    "appearance": "No surface of its own. The summary is a muted label with the chevron and an icon in the tool colour; lines are body text with muted captions, icons in the tool colour (the thinking colour for reasoning), lines added in the success strong colour, lines removed and failures in the danger strong colour. The same roles apply in light, dark and both high-contrast themes.",
+    "appearance": "No surface of its own. The summary is a muted label with the chevron and an icon in the tool colour; lines are body text with muted captions, icons in the tool colour, lines added in the success strong colour, lines removed and failures in the danger strong colour. The same roles apply in light, dark and both high-contrast themes.",
     "platformNotes": "The web is a native details element with defaultOpen; here expanded and onExpandedChange control the list, or initiallyExpanded while the trace keeps the state. The web messages object is MonarchAiActivityTraceLabels. aiActivityFromParts is MonarchAiActivityItem.fromParts, with classifyTool as its last parameter. The web shows the full path of an edited file as a tooltip; touch has none, so only the file name is shown. Text takes its own direction, as the web dir=\"auto\".",
     "accessibility": [
       "The summary is one button named Assistant activity: and the summary, with expand and collapse actions and the state Expanded or Collapsed; it is at least 48dp tall.",
@@ -1446,18 +1446,25 @@
         "title": "Finished",
         "fixture": "ai-activity-trace",
         "webExample": "Finished",
-        "template": "MonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.{{items.0.kind|pascal}}(\n            id = {{items.0.id}},\n            text = {{items.0.text}},\n            durationMs = {{items.0.durationMs}},\n        ),\n        MonarchAiActivityItem.{{items.1.kind|pascal}}(\n            id = {{items.1.id}},\n            query = {{items.1.query}},\n            durationMs = {{items.1.durationMs}},\n            sourceCount = {{items.1.sourceCount}},\n        ),\n        MonarchAiActivityItem.{{items.2.kind|pascal}}(\n            id = {{items.2.id}},\n            label = {{items.2.label}},\n            durationMs = {{items.2.durationMs}},\n            detail = {{items.2.detail}},\n        ),\n        MonarchAiActivityItem.{{items.3.kind|pascal}}(\n            id = {{items.3.id}},\n            path = {{items.3.path}},\n            durationMs = {{items.3.durationMs}},\n            additions = {{items.3.additions}},\n            deletions = {{items.3.deletions}},\n        ),\n        MonarchAiActivityItem.{{items.4.kind|pascal}}(\n            id = {{items.4.id}},\n            name = {{items.4.name}},\n            durationMs = {{items.4.durationMs}},\n            label = {{items.4.label}},\n        ),\n    ),\n    initiallyExpanded = true,\n)",
-        "code": "MonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            durationMs = 6000,\n            sourceCount = 8,\n        ),\n        MonarchAiActivityItem.Step(\n            id = \"p1\",\n            label = \"Read the two newest reports\",\n            durationMs = 18_000,\n            detail = \"14 pages\",\n        ),\n        MonarchAiActivityItem.Edit(\n            id = \"e1\",\n            path = \"docs/launch/summary.md\",\n            durationMs = 9000,\n            additions = 12,\n            deletions = 3,\n        ),\n        MonarchAiActivityItem.Tool(\n            id = \"t1\",\n            name = \"send_summary\",\n            durationMs = 5000,\n            label = \"Sent the summary to the team\",\n        ),\n    ),\n    initiallyExpanded = true,\n)"
+        "template": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.{{items.0.kind|pascal}}(\n            id = {{items.0.id}},\n            text = {{items.0.text}},\n            durationMs = {{items.0.durationMs}},\n        ),\n        MonarchAiActivityItem.{{items.1.kind|pascal}}(\n            id = {{items.1.id}},\n            query = {{items.1.query}},\n            durationMs = {{items.1.durationMs}},\n            sourceCount = {{items.1.sourceCount}},\n        ),\n        MonarchAiActivityItem.{{items.2.kind|pascal}}(\n            id = {{items.2.id}},\n            label = {{items.2.label}},\n            durationMs = {{items.2.durationMs}},\n            detail = {{items.2.detail}},\n        ),\n        MonarchAiActivityItem.{{items.3.kind|pascal}}(\n            id = {{items.3.id}},\n            path = {{items.3.path}},\n            durationMs = {{items.3.durationMs}},\n            additions = {{items.3.additions}},\n            deletions = {{items.3.deletions}},\n        ),\n        MonarchAiActivityItem.{{items.4.kind|pascal}}(\n            id = {{items.4.id}},\n            name = {{items.4.name}},\n            durationMs = {{items.4.durationMs}},\n            label = {{items.4.label}},\n        ),\n    ),\n    initiallyExpanded = true,\n)",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            durationMs = 6000,\n            sourceCount = 8,\n        ),\n        MonarchAiActivityItem.Step(\n            id = \"p1\",\n            label = \"Read the two newest reports\",\n            durationMs = 18_000,\n            detail = \"14 pages\",\n        ),\n        MonarchAiActivityItem.Edit(\n            id = \"e1\",\n            path = \"docs/launch/summary.md\",\n            durationMs = 9000,\n            additions = 12,\n            deletions = 3,\n        ),\n        MonarchAiActivityItem.Tool(\n            id = \"t1\",\n            name = \"send_summary\",\n            durationMs = 5000,\n            label = \"Sent the summary to the team\",\n        ),\n    ),\n    initiallyExpanded = true,\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi"
+        ]
       },
       {
         "title": "Working",
-        "code": "MonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            state = MonarchAiActivityState.Running,\n        ),\n    ),\n)"
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            state = MonarchAiActivityState.Running,\n        ),\n    ),\n)",
+        "imports": [
+          "dev.monarchui.ExperimentalMonarchApi"
+        ]
       },
       {
         "title": "From a message’s parts",
         "setup": "val parts = listOf(\n    MonarchAiReasoningPart(\"Find the newest report first.\", durationMs = 3000),\n    MonarchAiToolCallPart(\n        id = \"c1\",\n        name = \"search_documents\",\n        input = MonarchAiJSON.Object(mapOf(\"query\" to MonarchAiJSON.Text(\"newest report\"))),\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:04.000Z\",\n    ),\n    MonarchAiToolCallPart(\n        id = \"c2\",\n        name = \"write_file\",\n        state = MonarchAiToolCallState.Failed,\n        startedAt = \"2026-03-02T10:00:04.000Z\",\n        endedAt = \"2026-03-02T10:00:05.000Z\",\n    ),\n)",
-        "code": "MonarchAiActivityTrace(\n    items = MonarchAiActivityItem.fromParts(parts) { part ->\n        when (part.name) {\n            \"search_documents\" -> MonarchAiActivityItem.Search(\n                id = part.id,\n                query = part.input[\"query\"]?.stringValue.orEmpty(),\n                sourceCount = 5,\n            )\n            \"write_file\" -> MonarchAiActivityItem.Edit(\n                id = part.id,\n                path = \"notes/summary.md\",\n                state = MonarchAiActivityState.Failed,\n            )\n            else -> null\n        }\n    },\n    initiallyExpanded = true,\n)",
+        "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = MonarchAiActivityItem.fromParts(parts) { part ->\n        when (part.name) {\n            \"search_documents\" -> MonarchAiActivityItem.Search(\n                id = part.id,\n                query = part.input[\"query\"]?.stringValue.orEmpty(),\n                sourceCount = 5,\n            )\n            \"write_file\" -> MonarchAiActivityItem.Edit(\n                id = part.id,\n                path = \"notes/summary.md\",\n                state = MonarchAiActivityState.Failed,\n            )\n            else -> null\n        }\n    },\n    initiallyExpanded = true,\n)",
         "imports": [
+          "dev.monarchui.ExperimentalMonarchApi",
           "dev.monarchui.components.intelligence.aiconversation.*"
         ]
       }
@@ -2162,7 +2169,7 @@
       },
       {
         "name": "running",
-        "description": "\"Running\" instead of a duration, and a bar that fades into the AI thinking color."
+        "description": "\"Running\" instead of a duration, and a bar that ends at now."
       },
       {
         "name": "error",
@@ -2177,7 +2184,7 @@
         "description": "\"No events yet\" under the totals."
       }
     ],
-    "appearance": "Bars use the AI solid color for model calls, the AI tool color for tools, info solid for hand-offs and danger solid for errors, on a muted track. Totals are strong body text in tabular figures with muted captions. All colors are theme roles, so dark and both high-contrast themes follow.",
+    "appearance": "Bars use the subtle text color for model calls, the strong border color for tools, info solid for hand-offs and danger solid for errors, on a muted track. Totals are strong body text in tabular figures with muted captions. All colors are theme roles, so dark and both high-contrast themes follow.",
     "platformNotes": "Same parameters as iOS, with Android types: times are epoch milliseconds, counts and costs are Long, and the view is a nullable mode with onModeChange instead of a Binding. Bars are drawn on a Canvas inside each event's row, so the bar, the header and the details form one row for touch and TalkBack. The web draws a moving shimmer on running bars; Android draws a still gradient, so there is nothing to stop when animations are removed. The web's detail is any React node; on Android it is text. The axis shows three ticks instead of five, for phone widths. Costs below one unit keep up to four decimals, so a model call of a fraction of a cent does not read as zero.",
     "accessibility": [
       "The trace is a traversal group named \"Agent run\"; the visible heading has the heading role.",
@@ -3275,7 +3282,7 @@
     "category": "B",
     "coverage": "build",
     "kind": "wrapper",
-    "wrapsNative": "androidx.compose.foundation.layout.Column around any form control, with Modifier.drawBehind for the marker bar, an androidx.compose.foundation.layout.FlowRow of MonarchAiGeneratedBadge, MonarchAiConfidenceMeter and Text, and MonarchButton for Accept and Clear",
+    "wrapsNative": "androidx.compose.foundation.layout.Column around any form control, with an androidx.compose.foundation.layout.FlowRow of MonarchAiGeneratedBadge, MonarchAiConfidenceMeter and Text, and MonarchButton for Accept and Clear",
     "status": "available",
     "layer": "components",
     "since": "0.1.0",
@@ -3376,7 +3383,7 @@
     "states": [
       {
         "name": "suggested",
-        "description": "A bar in the AI border color at the start edge; \"AI suggested\", the confidence badge, the source, and Accept and Clear."
+        "description": "\"AI suggested\", the confidence badge, the source, and Accept and Clear."
       },
       {
         "name": "accepted",
@@ -3395,14 +3402,14 @@
         "description": "Accept and Clear are disabled."
       }
     ],
-    "appearance": "The status line uses the AI generated badge and the confidence badge as they are elsewhere, with the muted caption text. The marker bar uses the AI border role. All colors are theme roles, so dark and both high-contrast themes follow.",
-    "platformNotes": "Same parameters as iOS with Android types (Float confidence, epoch milliseconds) and an added enabled. The web tints the input itself with the AI subtle background and border; a Compose control's inner field cannot be restyled from outside, so Android draws a bar in the AI border color at the start edge while suggested, as iOS does. The web notices typing through the input event and calls onEdit; Compose has no such event for any control, so the app sets edited in its own onValueChange (see the example). The web moves focus back to the control after Accept and Clear; Android announces the result instead.",
+    "appearance": "The status line uses the AI generated badge and the confidence badge as they are elsewhere, with the muted caption text. All colors are theme roles, so dark and both high-contrast themes follow.",
+    "platformNotes": "Same parameters as iOS with Android types (Float confidence, epoch milliseconds) and an added enabled. The web tints the input itself with the AI subtle background and border; a Compose control's inner field cannot be restyled from outside, so on Android the badge and the status line under the control mark the suggestion, as on iOS. The web notices typing through the input event and calls onEdit; Compose has no such event for any control, so the app sets edited in its own onValueChange (see the example). The web moves focus back to the control after Accept and Clear; Android announces the result instead.",
     "accessibility": [
       "The control keeps its own label, value and role.",
       "The status line is one merged TalkBack element read after the control, made of the badge, the confidence and the source text.",
       "Accept and Clear are buttons named with the field, such as \"Accept suggested Company\", with 48dp touch targets.",
       "After Accept or Clear, \"Suggestion accepted\" or \"Suggestion cleared\" is announced through a polite live region.",
-      "The suggested state is in words (the badge), so the marker bar's color is not the only signal."
+      "The suggested state is in words (the badge), so no color carries it."
     ],
     "edgeCases": [
       "A long source wraps onto its own line.",
@@ -3563,7 +3570,7 @@
     "states": [
       {
         "name": "button",
-        "description": "The title with an info badge \"2 running\" (or a neutral \"1 queued\") and a warning badge \"1 needs you\"."
+        "description": "The title with a neutral badge \"2 running\" (or a neutral \"1 queued\") and a warning badge \"1 needs you\"."
       },
       {
         "name": "needs you",
@@ -4049,7 +4056,7 @@
       },
       {
         "name": "open",
-        "description": "A MonarchPopover card on the raised background with the heading, the favicon and title, the meta line (kind, site, product), the quote on the subtle background with a strong start bar, and the action."
+        "description": "A MonarchPopover card on the raised background with the heading, the favicon and title, the meta line (kind, site, product), the quote in muted text on the muted background, and the action."
       },
       {
         "name": "open source",
@@ -4064,7 +4071,7 @@
         "description": "Without onOpen and without a safe address the card has no button or link."
       }
     ],
-    "appearance": "The marker is caption text in the link color. The card is MonarchPopover's raised surface with its border and shadow, the heading in the subheading style, the title in the strong body style, the meta line in the caption style in the muted text color, and the quote on the subtle background with a bar in the strong border color. All colors are theme roles, so light, dark and both high-contrast themes follow.",
+    "appearance": "The marker is caption text in the link color. The card is MonarchPopover's raised surface with its border and shadow, the heading in the subheading style, the title in the strong body style, the meta line in the caption style in the muted text color, and the quote in muted text on the muted background with rounded corners. All colors are theme roles, so light, dark and both high-contrast themes follow.",
     "platformNotes": "Same names as iOS, except that iOS's isPresented binding is expanded with onExpandedChange. The web opens the card on hover and focus after a delay and pins it on click; a phone has no hover, so a tap opens and closes it and openDelay and closeDelay are not offered. A Compose Text cannot contain a control, so the marker sits after the sentence in a Row or FlowRow instead of inside the text run. The favicon is a Painter the app loads (Monarch has no image loader); without it a letter tile is shown where iOS shows a kind symbol, because Monarch bundles no icons. Relative addresses, which the web resolves against the page, are not opened.",
     "accessibility": [
       "The marker is one element with the button role named \"Source <n>: <title>\"; the brackets are not read.",
@@ -4256,7 +4263,7 @@
       },
       {
         "name": "selected",
-        "description": "The selected claim's header has the accent subtle fill and an accent bar at its start, and is marked selected for TalkBack."
+        "description": "The selected claim's header has the muted fill, and is marked selected for TalkBack."
       },
       {
         "name": "needs checking",
@@ -4271,13 +4278,13 @@
         "description": "The summary reads \"No claims\", the filter is hidden and a line says there are no claims to check."
       }
     ],
-    "appearance": "The heading in the subheading style with a muted summary, Material 3 segmented buttons for the filter, claim headers in the strong body style with success, warning, danger or neutral badges, and passages as quotations on the subtle fill with a bar in the success or danger border color by stance. Stance words use the success or danger strong color. All are theme roles, so light, dark and both high-contrast themes follow.",
+    "appearance": "The heading in the subheading style with a muted summary, Material 3 segmented buttons for the filter, claim headers in the strong body style with muted badges whose icon and text take the success, warning or danger color, and passages as muted quotations on the subtle fill. Stance words use the success or danger strong color. All are theme roles, so light, dark and both high-contrast themes follow.",
     "platformNotes": "The parity map names a LazyColumn of claims; the claims are a plain Column, because the view sits under an answer inside the app's scrolling conversation or in a sheet, where a LazyColumn without a fixed height cannot be measured. Each claim is a disclosure with MonarchCollapsible's semantics (button, Expanded or Collapsed, expand and collapse actions), drawn by the component because MonarchCollapsible's header takes only a text label and the support badge must stay visible while the claim is closed. The web filter is its SegmentedControl with counts; Android uses the Material 3 segmented buttons with the count in the label. The web opens a safe link in a new tab and lets onOpenSource prevent it; Android opens the address outside the app only when there is no onOpenSource. The web's arrow, Home and End keys between claims are TalkBack's own navigation here. The web's controlled and uncontrolled pairs (expandedIds, filter, selectedClaimId) are nullable values that the view keeps when null. publishedAt is publishedMillis in epoch milliseconds, formatted in the device locale in UTC; the web's locale prop is the device locale. Monarch bundles no icons, so the support and expand icons are slots. iOS has no AiClaimSources yet. The composable is experimental: an AI panel that waits for a Rook app to adopt it.",
     "accessibility": [
       "The heading has the heading semantics; the claims are a traversal group named by the heading, and each claim's passages a group named \"Passages for: <claim>\".",
       "Each claim header is one button that reads the claim, its support level and its number of passages, with the state Expanded or Collapsed, the expand and collapse actions and a touch target of at least 48dp.",
       "The selected claim is marked selected, not only coloured.",
-      "Support levels and stances are words; the badge colors and quote bars only repeat them.",
+      "Support levels and stances are words; the badge and stance colors only repeat them.",
       "Open source and Copy quote are named with the source, such as \"Open source from Q3 report\", so the actions of each passage are told apart.",
       "A filter change is announced through a polite live region; the first filter is not announced.",
       "Text wraps at the largest font size; the support and expand icons are hidden from TalkBack."
@@ -4710,7 +4717,7 @@
       },
       {
         "name": "waiting for you",
-        "description": "A warning banner with \"The assistant needs you to continue\" and the reason; Take over is the primary button."
+        "description": "A neutral banner with a warning icon, \"The assistant needs you to continue\" and the reason; Take over is the primary button."
       },
       {
         "name": "taken over",
@@ -4734,10 +4741,10 @@
       },
       {
         "name": "log",
-        "description": "Each action with its kind and time, its label, and its detail or \"Hidden\"; the selected one has the accent fill and a bar at its start."
+        "description": "Each action with its kind and time, its label, and its detail or \"Hidden\"; the selected one has the muted fill and a semibold label."
       }
     ],
-    "appearance": "The status uses the strong body style, coloured by the success, danger or warning strong role where it has one and always written out. The banners are MonarchCalloutBanner in the info, neutral and warning tones; the controls are small MonarchButtons (Take over or Hand back primary when they are the expected step, Stop danger). The screen box has the muted fill and default border; markers use the AI solid and accent solid roles and the pointer the default text role outlined with the surface role. Light, dark and both high-contrast themes follow from the theme roles.",
+    "appearance": "The status uses the strong body style, coloured by the success, danger or warning strong role where it has one and always written out. The banners are MonarchCalloutBanner on neutral surfaces, with the tone in the icon; the controls are small MonarchButtons (Take over or Hand back primary when they are the expected step, Stop danger). The screen box has the muted fill and default border; markers use the AI solid and accent solid roles and the pointer the default text role outlined with the surface role. Light, dark and both high-contrast themes follow from the theme roles.",
     "platformNotes": "The web shows the screen beside the log on wide screens; on a phone the controls come first so they stay in reach, then the screen, then the log. The web zooms nothing; Android opens the screenshot in MonarchLightbox (pinch, double tap and zoom buttons), the native pattern for a picture to inspect, without the markers. The web forwards the person's pointer and keys to the remote screen while taken over (onPointer, onKey, role application); Android offers no remote input surface, because a pixel-level target has no TalkBack equivalent: the app shows its own remote-control screen when the person takes over. The web plays a MediaStream in a video element; Android takes the live picture as a slot. Screenshots are Painters the app loads, times are epoch milliseconds. The web moves focus to the button that replaced the one used; Android leaves focus to TalkBack, which reads the new button. The parity map lists ai-action-log as a dependency; MonarchAiActionLog is a product-wide audit list with undo, so this view has its own log with kinds, points, privacy and selection, as the web does. iOS has not built this component yet.",
     "accessibility": [
       "The view is a traversal group named \"Assistant browser view\" (or computer).",
@@ -4883,18 +4890,18 @@
     "states": [
       {
         "name": "low",
-        "description": "\"Needs check\" in the low-confidence color on a danger-subtle capsule; the bar fill in the low-confidence color."
+        "description": "\"Needs check\" in the low-confidence color on a muted capsule; the bar fill in the low-confidence color."
       },
       {
         "name": "medium",
-        "description": "\"Medium confidence\" in the medium-confidence color on a warning-subtle capsule."
+        "description": "\"Medium confidence\" in the medium-confidence color on a muted capsule."
       },
       {
         "name": "high",
-        "description": "\"High confidence\" in the high-confidence color on a success-subtle capsule."
+        "description": "\"High confidence\" in the high-confidence color on a muted capsule."
       }
     ],
-    "appearance": "The badge is a capsule with the subtle fill and border of the danger, warning or success role and the confidence role of the band for the icon and label; the percentage is in muted text. The bar is a muted track filled with the confidence role of the band, with the label above and the explanation in muted text below.",
+    "appearance": "The badge is a borderless capsule with the muted fill and the confidence role of the band for the icon and label; the percentage is in muted text. The bar is a muted track filled with the confidence role of the band, with the label above and the explanation in muted text below.",
     "platformNotes": "The web shows the badge's explanation in a tooltip on hover and focus; touch has no tooltip, so for the badge the explanation is only read by TalkBack. Use the bar when sighted people must read it. The web draws its own band glyphs; Monarch for Android bundles no icons, so the icon is a slot and the band is always in words. The web's small badge uses an 11px size; Android uses the caption role at both sizes and tightens the padding, as iOS does. The web's aiConfidenceLevel function is MonarchAiConfidenceLevel.of. Built-in strings are replaced through one labels value. The value is a Float, as Material 3 progress is.",
     "accessibility": [
       "The badge is one TalkBack element read as \"Needs check, 42% confidence\", then the explanation.",
@@ -5511,7 +5518,7 @@
     "states": [
       {
         "name": "ok",
-        "description": "Below warningAt: no notice; the single bar is the accent color and the summarize button is a ghost button."
+        "description": "Below warningAt: no notice; the single bar is the solid assistant color and the summarize button is a ghost button."
       },
       {
         "name": "warning",
@@ -5538,7 +5545,7 @@
         "description": "Bar and share as one button with a 48dp target; the share takes the strong warning or danger color when not ok, and the full meter opens in a popover."
       }
     ],
-    "appearance": "The name in the label style and the summary in the caption style in the muted text color, over a bar on the muted background filled with the accent, warning or danger solid color, or the chart palette for parts. Notices are MonarchInlineNotice in the warning and danger tones. All colors are theme roles, so light, dark and both high-contrast themes follow.",
+    "appearance": "The name in the label style and the summary in the caption style in the muted text color, over a bar on the muted background filled with the solid assistant color, or the warning or danger solid color near the limit, or the chart palette for parts. Notices are MonarchInlineNotice on the neutral surface with a warning or danger icon. All colors are theme roles, so light, dark and both high-contrast themes follow.",
     "platformNotes": "Same names as iOS; counts are Long because MonarchAiUsage counts tokens as Long on Android. The web's useAiContextUsage hook and its token estimator are not offered: pass used and approximate, or the usage the latest message reported. The web hides the header in its compact form; Android, like iOS, keeps the details one tap away in a MonarchPopover. Monarch bundles no icons, so the notice carries the state in words and the compact form shows no tone icon; its share changes color and its spoken state is the full summary. The web cycles the five data colors for a sixth part; Android follows MonarchStackedProportionBar and draws the sixth part and later in neutral, as iOS does.",
     "accessibility": [
       "The header and the single bar are one TalkBack element read as \"Context window\" and the summary, for example \"45,000 of 128,000 tokens (35%)\", with the range of a progress bar.",
@@ -5980,7 +5987,7 @@
         "name": "activeId",
         "type": "String?",
         "default": "null",
-        "description": "The open conversation, marked with a start bar, a bold title, a subtle fill and the selected state."
+        "description": "The open conversation, marked with a bold title, a muted fill and the selected state."
       },
       {
         "name": "searchable",
@@ -6056,7 +6063,7 @@
       },
       {
         "name": "active",
-        "description": "The open row has a start bar in the accent color, a bold title, the subtle background and the selected state."
+        "description": "The open row has a bold title, a rounded muted fill and the selected state."
       },
       {
         "name": "empty",
@@ -6083,12 +6090,12 @@
         "description": "An AlertDialog asking Delete “title”?, with Delete conversation in the strong danger color and Cancel."
       }
     ],
-    "appearance": "Group headings in the label style in the muted text color on the surface background, titles in the body style (strong for the open one) and previews in the caption style in the muted text color. The open row has the subtle background and an accent start bar. Dialogs are Material 3 on the raised background. All colors are theme roles, so light, dark and both high-contrast themes follow.",
+    "appearance": "Group headings in the label style in the muted text color on the surface background, titles in the body style (strong for the open one) and previews in the caption style in the muted text color. The open row has a rounded muted fill. Dialogs are Material 3 on the raised background. All colors are theme roles, so light, dark and both high-contrast themes follow.",
     "platformNotes": "Same names as iOS, except that the time is nowMillis with an IANA zone id instead of a Date with a Calendar, and isSearchable is searchable. Search is a MonarchSearchBar at the top of the list instead of the system search field of a NavigationStack. iOS swipe actions and the context menu become a long press, an optional menu button (Monarch bundles no icons, so its icon is the app's) and TalkBack custom actions. Rename uses a Material 3 AlertDialog with a text field instead of the web's inline field; the web's arrow keys, F2 and Delete key are not offered. onDelete is synchronous; the web can keep its dialog open on a promise.",
     "accessibility": [
       "The list is named \"Conversation history\"; group headings have the heading semantics.",
       "Each row is one element with the button role, read as its title and preview; the open conversation also has the selected state.",
-      "The open row is marked by a start bar, a bold title and a fill as well as the selected state, not by color alone.",
+      "The open row is marked by a bold title and a fill as well as the selected state, not by color alone.",
       "Rename, Pin or Unpin and Delete are TalkBack custom actions on the row, and a long press opens them in a menu.",
       "The optional menu button is named \"More actions for <title>\" and has a 48dp target.",
       "After a local search changes, the number of matching conversations is announced through a polite live region.",
@@ -6357,10 +6364,10 @@
       },
       {
         "name": "high",
-        "description": "A warning MonarchInlineNotice: the warning subtle fill with the text and icon in the warning strong color."
+        "description": "A neutral MonarchInlineNotice with the icon in the warning strong color."
       }
     ],
-    "appearance": "Low uses the muted text role and the AI strong role for the icon; medium the default text role and the info strong role for the icon; high the warning subtle fill and the warning strong role, as MonarchInlineNotice draws it. All roles come from the theme, so light, dark and both high-contrast themes follow.",
+    "appearance": "Low uses the muted text role and the AI strong role for the icon; medium the default text role and the info strong role for the icon; high a neutral MonarchInlineNotice with the icon in the warning strong role. All roles come from the theme, so light, dark and both high-contrast themes follow.",
     "platformNotes": "Same three risks and wording as the web and iOS. The web draws a bot, information and warning glyph; Monarch for Android bundles no icons, so the icon is an optional slot and the text carries the meaning. The web marks the element with role note, which has no TalkBack equivalent; on Android it is one merged text element. Wording is replaced per call through text, or for every call through the string resources monarch_aidisclaimer_low, _medium and _high, rather than a messages object. Because every parameter is optional, modifier comes first, before risk and text, following the Compose API guidelines; iOS takes text first.",
     "accessibility": [
       "The icon and the text are one TalkBack element, read as the text; the icon is hidden.",
@@ -6674,11 +6681,11 @@
       },
       {
         "name": "change accepted",
-        "description": "\"Accepted\" in the strong success color; the removed text turns subtle and the added text plain, still underlined."
+        "description": "\"Accepted\" in the strong success color; the removed text turns subtle and the added text plain."
       },
       {
         "name": "change rejected",
-        "description": "\"Rejected\" in the muted color; the original text is plain without the strike and the proposed text subtle, still underlined."
+        "description": "\"Rejected\" in the muted color; the original text is plain without the strike and the proposed text subtle and struck through."
       },
       {
         "name": "applied",
@@ -6697,14 +6704,14 @@
         "description": "A change whose text is the same shows it with \"(No change)\"."
       }
     ],
-    "appearance": "A card on the surface color with the default border and a 3dp start accent in the AI border role; each change on the subtle background with the subtle border. Removed words use the AI diff-remove fill and strong text and are struck through; added words use the AI diff-add fill and strong text and are underlined. Light, dark and both high-contrast themes follow the roles.",
+    "appearance": "A card on the surface color with the default border; the changes are separated by subtle lines. Removed words use the AI diff-remove fill and strong text and are struck through; added words use the AI diff-add fill and strong text. Light, dark and both high-contrast themes follow the roles.",
     "platformNotes": "The web takes the title as a node; here it is a String. The web's word tokens keep inner apostrophes in one word and group neighbouring changes; this component reuses MonarchDiffViewer's word diff, which splits at apostrophes, so a changed contraction can show a smaller change, as on iOS. The web moves keyboard focus to the next undecided change; Compose requests input focus on the next Accept button with a FocusRequester; buttons take focus only outside touch mode (keyboard), TalkBack focus is not moved, and the announcement says what changed. The web and iOS show check and cross glyphs; Monarch for Android bundles no icons, so they are the optional statusIcon slot. Decisions are kept with rememberSaveable per part id. The part is the conversation model's MonarchAiEditProposalPart. Marked experimental because it is a domain composite that no Rook app has adopted yet.",
     "accessibility": [
       "The card is a traversal group; its title is a heading.",
       "Each change is one TalkBack element read as its name, its decision, then the diff with \"Deleted:\" and \"Inserted:\" before removed and added words.",
       "Per-change buttons are named with the change, for example \"Accept, Change 2 of 3\".",
       "After a decision the result is announced through a polite live region (\"Change accepted. 1 left.\") and input focus is requested on the next undecided change's Accept button, which takes effect with a keyboard (outside touch mode).",
-      "Removed text is struck through and added text underlined, and decisions are written words, so nothing depends on color.",
+      "Removed text is struck through and added text is not, and decisions are written words, so nothing depends on color.",
       "Buttons are MonarchButton with 48dp touch targets; text wraps at font scale 2.0."
     ],
     "edgeCases": [
@@ -6917,8 +6924,8 @@
         "description": "With detailsPlacement = Description the details are the description and there is no disclosure."
       }
     ],
-    "appearance": "The surface of MonarchBanner: the subtle fill and the border of the warning or danger tone, the strong role of the tone for the icon, default text for the title and muted text for the description. The first action is a primary button, the others secondary. The details box is the surface role with the default border.",
-    "platformNotes": "The parity map names MonarchBanner, but the banner takes one action and no extra content, so the card is drawn with the same tone palette and looks the same. The web's code prop is MonarchAiErrorKind.fromCode. title and message are Strings, and details is a String shown in code type. The many built-in strings are replaced through one labels value, as on iOS. The web draws action and kind glyphs; Monarch for Android bundles no icons, so the kind icon is a slot and the actions are text. The actions wrap in a FlowRow. retryAfter is milliseconds, as AiErrorPart's retryAfterMs; the countdown starts when the card appears and is updated every half second. The web announces through role=alert filled after mounting; Android fills an assertive live region after the first frame.",
+    "appearance": "A neutral card: the subtle background and the subtle border, the strong role of the warning or danger tone for the icon only, default text for the title and muted text for the description. The first action is a secondary button, the others ghost buttons. The details box is the surface role with the default border.",
+    "platformNotes": "The parity map names MonarchBanner, but the banner takes one action and no extra content, so the card is drawn on its own. The web's code prop is MonarchAiErrorKind.fromCode. title and message are Strings, and details is a String shown in code type. The many built-in strings are replaced through one labels value, as on iOS. The web draws action and kind glyphs; Monarch for Android bundles no icons, so the kind icon is a slot and the actions are text. The actions wrap in a FlowRow. retryAfter is milliseconds, as AiErrorPart's retryAfterMs; the countdown starts when the card appears and is updated every half second. The web announces through role=alert filled after mounting; Android fills an assertive live region after the first frame.",
     "accessibility": [
       "The tone name, title and message are one TalkBack element, read as \"Warning\" or \"Error\", then the title, then the message.",
       "Each action is a separate button with a 48dp touch target; the details disclosure header is 48dp high.",
@@ -7520,7 +7527,7 @@
     "states": [
       {
         "name": "generated, assisted",
-        "description": "A solid border."
+        "description": "No border."
       },
       {
         "name": "edited",
@@ -7535,7 +7542,7 @@
         "description": "Looks the same; TalkBack reads the model and time after the label."
       }
     ],
-    "appearance": "A capsule in the subtle AI fill with the AI border and the strong AI role for the icon and the text, in every theme. The edited kind has a dashed border.",
+    "appearance": "A capsule in the subtle AI fill without a border (outlined in the high contrast themes) and the strong AI role for the icon and the text, in every theme. The edited kind has a dashed border.",
     "platformNotes": "It is not built on MonarchBadge, because that has no AI colors, no dashed border and no provenance; it uses the badge's type and weight so the two line up. The web shows the model and time in a tooltip on hover and focus; touch has no tooltip, so on Android they are read by TalkBack after the label and never shown, as on iOS. The web's tooltip prop takes arbitrary content; detail is a String. The web and iOS draw the AI bot glyph; Monarch for Android bundles no icons, so the glyph is the icon slot, and iconOnly without an icon shows the label. Both sizes use the caption type role, because Monarch has no smaller one; Sm has less padding and a smaller icon box. The date is epoch milliseconds, formatted with android.icu.text.DateFormat in the configuration locale.",
     "accessibility": [
       "One TalkBack element whose content description is the label, then the provenance line when there is one.",
@@ -8327,7 +8334,7 @@
         "description": "Without onAccept and onReject the changes can be stepped through but not decided."
       }
     ],
-    "appearance": "Unchanged text in the default text color. Removed runs use the AI diff-remove fill and strong text and are struck through; added runs use the AI diff-add fill and strong text and are underlined. The active change has a hairline outline in the AI border role, and the position line is muted caption text. The same roles apply in light, dark and both high-contrast themes.",
+    "appearance": "Unchanged text in the default text color. Removed runs use the AI diff-remove fill and strong text and are struck through; added runs use the AI diff-add fill and strong text. The active change has a hairline outline in the AI border role, and the position line is muted caption text. The same roles apply in light, dark and both high-contrast themes.",
     "platformNotes": "The web renders each change as a focusable span with inline icon buttons next to it, roving focus and arrow keys. On Android the text is one Text element and the controls sit outside the text: Previous and Next in the bar above, Accept and Reject below, because 48dp buttons inside a line of text break the line height. Tapping a change makes it active, and TalkBack users get custom actions on the text (Next, Previous, Accept change, Reject change) instead. Buttons are text buttons because Monarch bundles no icons. The web's AiDiffSegment, aiInlineDiffChanges and resolveAiInlineDiff are MonarchAiDiffSegment and its companion functions diffWords, changes and resolve. Marks inside an editor (the web's planned editor adapters) are not offered. iOS has no entry yet.",
     "accessibility": [
       "The whole diff is a traversal group named \"AI suggested changes\".",
@@ -8335,7 +8342,7 @@
       "Custom actions on the text move to the next or previous change and accept or reject the active one, so a tap on the text is never required.",
       "Accept and Reject are named with the change, \"Accept change 2 of 5\", and have 48dp targets.",
       "Each decision is announced through a polite live region that is always present: \"Change accepted. 1 left.\"",
-      "Removed text is struck through and added text underlined, so the kind never depends on color.",
+      "Removed text is struck through and added text is not, so the kind never depends on color.",
       "The text wraps at font scale 2.0."
     ],
     "edgeCases": [
@@ -8524,7 +8531,7 @@
       },
       {
         "name": "with context",
-        "description": "An excerpt box with the AI border shows \"Selection\" and the first 140 characters of the context, cut with an ellipsis."
+        "description": "An excerpt box shows \"Selection\" and the first 140 characters of the context, cut with an ellipsis."
       },
       {
         "name": "pending",
@@ -8535,7 +8542,7 @@
         "description": "After sending (with closeOnSubmit), a swipe, a scrim tap or Back, onDismissRequest is called and the app stops showing it."
       }
     ],
-    "appearance": "A Material 3 bottom sheet on the surface fill. The excerpt sits in a box with the subtle fill and the AI border role, its label in the strong AI color and the excerpt in muted text. The prompt box and the primary Send button come from MonarchAiPromptInput; suggestions are ghost buttons. Dark and both high-contrast themes swap the same roles.",
+    "appearance": "A Material 3 bottom sheet on the surface fill. The excerpt sits in a box with the muted fill, its label in the strong AI color and the excerpt in muted text. The prompt box and the primary Send button come from MonarchAiPromptInput; suggestions are ghost buttons. Dark and both high-contrast themes swap the same roles.",
     "platformNotes": "The web shows a floating popover anchored to the selection rectangle. Android has no such floating panel for a selection; the platform pattern is an item in the system selection toolbar plus a bottom sheet, so this is two parts: MonarchAiInlinePromptArea for the toolbar item (a wrapper rather than a Modifier, because the built-in label is a string resource and the Foundation API that hands a Context to the menu builder is internal) and MonarchAiInlinePrompt for the sheet. There is no anchor, side or align, and no returnFocusTo: when the sheet's window closes the system gives focus back to the window underneath. The web's open and onOpenChange become the Material 3 idiom of showing the sheet while a state is true with onDismissRequest. The keyboard hint line of the web is left out, because touch is the main input; a hardware keyboard still sends with Enter, adds a line with Shift+Enter and closes with Escape (Back). With closeOnSubmit off the field is cleared after sending, where the web keeps the text. Compose does not expose the selected text of a SelectionContainer, so the app passes context itself; the TextFieldState overload reads the selection of a text field. iOS has no entry for this id yet.",
     "accessibility": [
       "The sheet's content has the pane title \"Ask AI\", and the same text is shown as a heading.",
@@ -8601,7 +8608,7 @@
     "category": "C",
     "coverage": "build",
     "kind": "custom",
-    "wrapsNative": "androidx.compose.foundation.layout.Row and FlowRow with background, drawBehind and border, MonarchCollapsible, MonarchButton, androidx.compose.material3.IconButton",
+    "wrapsNative": "androidx.compose.foundation.layout.Row and FlowRow with background and border, MonarchCollapsible, MonarchButton, androidx.compose.material3.IconButton",
     "status": "available",
     "layer": "components",
     "since": "0.1.0",
@@ -8642,7 +8649,7 @@
         "name": "tone",
         "type": "MonarchTone",
         "default": "MonarchTone.Info",
-        "description": "How much it matters: Info, Warning, Danger (needs action now), Success (good news) or Neutral. Sets the fill, border, bar and icon color and the tone name read before the title."
+        "description": "How much it matters: Info, Warning, Danger (needs action now), Success (good news) or Neutral. Sets the icon color and the tone name read before the title."
       },
       {
         "name": "heading",
@@ -8702,7 +8709,7 @@
     "states": [
       {
         "name": "tone",
-        "description": "Each tone uses its subtle fill, its border and its strong color for the start bar and the icon."
+        "description": "Every tone sits on the same neutral surface; the tone's strong color is on the icon only."
       },
       {
         "name": "evidence collapsed",
@@ -8717,7 +8724,7 @@
         "description": "With onDismiss, a dismiss button sits at the end; the callout stays until the app removes it."
       }
     ],
-    "appearance": "A container with the large radius, the tone's subtle fill and border and a four-dp bar in the tone's strong color on the start edge. The title uses the strong body type, the reason the body type in the default text color. The origin label is a pill: the subtle assistant fill, assistant border and strong assistant text for AI, the surface fill, default border and muted text for rule-based. The same roles apply in light, dark and both high-contrast themes.",
+    "appearance": "A container with the large radius, the surface fill and the default border, and the icon in the tone's strong color. The title uses the strong body type, the reason the body type in the default text color. The origin label is a pill: the subtle assistant fill and strong assistant text for AI, the muted fill and muted text for rule-based. The same roles apply in light, dark and both high-contrast themes.",
     "platformNotes": "Same parts as the web and iOS. The web's severity names (info, warning, critical, positive) map to MonarchTone Info, Warning, Danger and Success, and the spoken tone names keep the web words (Info, Warning, Critical, Positive). Monarch for Android bundles no icons, so the tone icon, the origin mark and the close mark are optional slots; without a close mark the dismiss button shows its label. The web renders the title as a heading of a chosen level; Android has one heading level, set with heading. The evidence disclosure keeps its open state across configuration changes.",
     "accessibility": [
       "TalkBack reads the title with the tone name first, for example \"Warning: Renewal at risk\", so the tone is never color alone; the neutral tone, or an empty tone label, reads the title alone.",
@@ -8726,7 +8733,7 @@
       "The evidence disclosure is a button with the expand and collapse actions and a collapsed or expanded state.",
       "The action button, the disclosure row and the dismiss button each have a 48dp touch target; the dismiss button is named \"Dismiss insight\".",
       "The icons are decorative and hidden from TalkBack.",
-      "The tone bar and the dismiss button follow the layout direction."
+      "The icon and the dismiss button follow the layout direction."
     ],
     "edgeCases": [
       "A long title wraps, and the origin label moves to the next line when it does not fit beside it.",
@@ -8932,7 +8939,7 @@
     "status": "available",
     "layer": "components",
     "since": "0.1.0",
-    "summary": "The button that opens and closes an AI assistant: a round floating action button or a quieter toolbar button, with an unread dot, a count or a working ring.",
+    "summary": "The button that opens and closes an AI assistant: a round floating action button or a quieter toolbar button, with an unread dot, a count or a working spinner.",
     "whenToUse": "As the one entry point to an assistant on a screen: in the floatingActionButton slot of a Scaffold, or in a toolbar or navigation rail.",
     "whenNotToUse": "For the main action of a screen that is not the assistant use a FloatingActionButton or MonarchButton. Inside the assistant panel use its own close control.",
     "api": [
@@ -8975,7 +8982,7 @@
         "name": "badge",
         "type": "MonarchAiLauncherBadge?",
         "default": "null",
-        "description": "Unread (a dot), Working (a ring) or Count(n)."
+        "description": "Unread (a dot), Working (a small spinner) or Count(n)."
       },
       {
         "name": "enabled",
@@ -9047,19 +9054,19 @@
       }
     ],
     "appearance": "Solid: the solid assistant fill with the on-solid assistant content color and the medium Monarch shadow. Subtle: the subtle assistant fill, the strong assistant content color and the assistant border. Badges use the solid danger fill. The same roles apply in light, dark and high contrast.",
-    "platformNotes": "The parity map listed this entry as style (a themed FloatingActionButton with BadgedBox); it is built as a wrapper, as on iOS, because the open state, the spoken badge and the working ring are behavior the theme cannot give a plain FloatingActionButton. The web positions the launcher (bottom-end, bottom-start, inline) and moves it above other floating elements; on Android the app places it, usually in the floatingActionButton slot of a Scaffold, so there are no position or avoid parameters. The web's global Ctrl/Cmd+J shortcut is not offered: Compose has no window-wide key listener a component can own, so an app that wants it handles the key in onPreviewKeyEvent at the root of the screen and calls onOpenChange. Material 3 floating action buttons have no disabled state, so a disabled solid launcher ignores clicks and is marked disabled for TalkBack. The badge has no ring in the surface color as on the web.",
+    "platformNotes": "The parity map listed this entry as style (a themed FloatingActionButton with BadgedBox); it is built as a wrapper, as on iOS, because the open state, the spoken badge and the working spinner are behavior the theme cannot give a plain FloatingActionButton. The web positions the launcher (bottom-end, bottom-start, inline) and moves it above other floating elements; on Android the app places it, usually in the floatingActionButton slot of a Scaffold, so there are no position or avoid parameters. The web's global Ctrl/Cmd+J shortcut is not offered: Compose has no window-wide key listener a component can own, so an app that wants it handles the key in onPreviewKeyEvent at the root of the screen and calls onOpenChange. Material 3 floating action buttons have no disabled state, so a disabled solid launcher ignores clicks and is marked disabled for TalkBack. The badge has no ring in the surface color as on the web.",
     "accessibility": [
       "A button whose content description is \"Assistant\", or label.",
       "Its state description is \"Open\" while open, followed by the badge: \"New messages\", \"Working\" or \"3 unread messages\", so nothing rests on the dot alone.",
       "The icon and the badge are hidden from TalkBack as separate elements.",
       "Both variants reserve a 48dp touch target.",
-      "The working ring stands still when the user has turned animations off.",
+      "The working spinner stands still when the user has turned animations off.",
       "The badge sits at the top end corner, which mirrors in right-to-left layouts."
     ],
     "edgeCases": [
       "The count text uses a plural resource for one and for more; languages with more forms are covered by the plural resource or badgeLabel.",
       "The badge stands outside the button's corner; leave room around it.",
-      "The working ring is drawn 2dp outside the button and is not clipped by the component."
+      "The working spinner sits in the badge corner, over the edge of the button, and is not clipped by the component."
     ],
     "tests": [
       "MonarchAiLauncherTest",
@@ -10916,18 +10923,18 @@
       },
       {
         "name": "waiting",
-        "description": "The row is tinted with the subtle warning color and the state text is strong warning; second in the stack."
+        "description": "The row has the subtle background and the state text is strong warning; second in the stack."
       },
       {
         "name": "error",
-        "description": "The row is tinted with the subtle danger color and the state text is strong danger; first in the stack."
+        "description": "The row has the subtle background and the state text is strong danger; first in the stack."
       },
       {
         "name": "empty",
         "description": "\"No agents are working on this.\" in muted text, without a summary."
       }
     ],
-    "appearance": "Rows are transparent, or tinted with the subtle warning or danger role; names use the default text role, roles, tasks and the summary the muted role; the state text uses the muted, strong AI, strong warning or strong danger role. The stack is MonarchAvatarGroup with square agent avatars. All colors are theme roles, so light, dark and both high-contrast themes follow.",
+    "appearance": "Rows are transparent, or on the subtle background when an agent needs attention; names use the default text role, roles, tasks and the summary the muted role; the state text uses the muted, strong AI, strong warning or strong danger role. The stack is MonarchAvatarGroup with square agent avatars. All colors are theme roles, so light, dark and both high-contrast themes follow.",
     "platformNotes": "The web's task is any node; here it is a String, and each member may carry a Painter picture. The web uses a polite live region; so does Android, on an always-present node. The stack reuses MonarchAvatarGroup, so a \"+1\" tile is never shown: with one agent too many all are shown, as on iOS. When the stack and the summary do not fit on one line, the summary wraps under the pictures (FlowRow). The parity map listed presence-avatars and status-badge; as on iOS, the stack is the avatar group that presence-avatars builds on, and the state is plain coloured text as on the web, so neither is used directly. The list is a Column, not a lazy list, so it can sit inside a scrolling screen. Marked experimental because it is a domain composite that no Rook app has adopted yet.",
     "accessibility": [
       "The list is a traversal group named \"Agents\".",
@@ -11700,14 +11707,14 @@
       },
       {
         "name": "dragging",
-        "description": "While files are dragged over the box it takes the accent fill and border and shows \"Drop files to attach\"."
+        "description": "While files are dragged over the box it takes the subtle fill and the strong border and shows \"Drop files to attach\"."
       },
       {
         "name": "disabled",
         "description": "Muted box and text, disabled buttons, and the reason under the box."
       }
     ],
-    "appearance": "A rounded box with the surface fill and the input border; the danger border over the limit, the accent subtle fill and border while files are dragged over it, and the subtle fill when disabled. Send is the primary MonarchButton; the counter is muted, then strong warning, then strong danger. All colors are theme roles, so dark and both high-contrast themes follow.",
+    "appearance": "A rounded box with the surface fill and the input border; the danger border over the limit, the subtle fill and the strong border while files are dragged over it, and the subtle fill when disabled. Send is the primary MonarchButton; the counter is muted, then strong warning, then strong danger. All colors are theme roles, so dark and both high-contrast themes follow.",
     "platformNotes": "The web component keeps its own attachments and opens its own file input; on Android the attachments are hoisted (attachments, onRemoveAttachment) because the app picks and uploads files with its own picker, and onReceiveFiles takes the files that reach the field without a picker through Modifier.contentReceiver: image keyboards, clipboard pastes and drag and drop between apps (the web's paste and drop). The web's triggers and renderTriggerMenu become one triggerMenu slot that gets the text and caret as a TextFieldValue, which is what MonarchAiSlashCommands takes; Escape closing the menu stays with the menu. The web's screen reader hints for Enter and Escape are not added: on a phone the on-screen keyboard's Enter adds a line and Send sends; Enter, Ctrl+Enter and Escape work on a hardware keyboard. Keyboard avoidance has no web equivalent: keyboardPadding applies Modifier.imePadding(). usePromptDraft has no counterpart: the app keeps the TextFieldState (rememberTextFieldState survives configuration changes, and the app may save it). onSubmit gets the text only, because the app already holds the attachments. iOS has no entry for this id yet; the names follow the web and MonarchMessageComposer.",
     "accessibility": [
       "The text field is named by label, and over the limit it carries an error that says how many characters too many.",
@@ -11715,7 +11722,7 @@
       "The counter is read as \"120 of 4000 characters\" instead of \"120 / 4000\".",
       "Reaching the warning share (\"12 characters left\") and going over the limit (\"3 characters over the limit\") are announced once through a polite live region that is always present.",
       "The attachments are the tray's: a traversal group with remove buttons named after each file.",
-      "The drop hint is decoration; the state is also shown by the accent border."
+      "The drop hint is decoration; the state is also shown by the strong border."
     ],
     "edgeCases": [
       "Over the limit the text is kept, never cut; sending is off until it is shortened.",
@@ -12707,7 +12714,7 @@
     "states": [
       {
         "name": "blocked",
-        "description": "Warning colors: \"This request wasn’t answered\"."
+        "description": "A warning icon: \"This request wasn’t answered\"."
       },
       {
         "name": "modified",
@@ -12722,7 +12729,7 @@
         "description": "Without onEditPrompt and a safe learnMoreUrl the notice has no action row."
       }
     ],
-    "appearance": "The surface of MonarchBanner: the subtle fill and the border of the warning tone for a blocked request and of the info tone otherwise, the strong role of the tone for the icon, default text for the title and the bold \"Reason:\" label, muted text for the explanation, reason and next steps. Edit prompt is a small secondary button and the guidelines a standalone link.",
+    "appearance": "A neutral card: the surface fill and the default border, the strong role of the warning tone (a blocked request) or the info tone for the icon only, default text for the title and the bold \"Reason:\" label, muted text for the explanation, reason and next steps. Edit prompt is a small secondary button and the guidelines a standalone link.",
     "platformNotes": "The parity map names MonarchBanner, but the banner takes one string and one action, so the notice draws the same surface and tone palette and adds its own text and actions, as MonarchAiErrorMessage does. The web takes rich content for the reason and next steps; Android takes plain strings, as iOS does. The web's children replace the explanation; here that is message. learnMoreUrl is a String (iOS takes a URL) and opens through LocalUriHandler or onOpenLearnMore instead of a new tab. The web and iOS draw a glyph per kind; Monarch for Android bundles no icons, so the icon is a slot and each kind is told by its title. Same names as iOS.",
     "accessibility": [
       "The title, the explanation, the reason with its \"Reason:\" label and the next steps are one TalkBack element, read in that order.",
@@ -13721,7 +13728,7 @@
         "description": "Without a safe address there is no Open original button."
       }
     ],
-    "appearance": "The title in the subheading style and default text, the meta line in muted caption text, the favicon at the medium size. The highlighted passage has the AI subtle fill and an underline; the quote block has a bar in the AI border color at its start. Open original is a full-width secondary button and Close a small ghost button.",
+    "appearance": "The title in the subheading style and default text, the meta line in muted caption text, the favicon at the medium size. The highlighted passage has the AI subtle fill and an underline; the quote block is muted text on the muted background with rounded corners. Open original is a full-width secondary button and Close a small ghost button.",
     "platformNotes": "The web component is a side sheet with open and onOpenChange; on Android, as on iOS, it is the content of a sheet: the app presents it in a MonarchBottomSheet, which owns the drag handle, the scrim, the back gesture and returning TalkBack focus. The web accepts arbitrary nodes as content and scrolls to the first mark; here content is plain text. Open original opens through LocalUriHandler or onOpenOriginal instead of a new tab. The underline of the passage is in the text color, because a Compose SpanStyle cannot color an underline (iOS uses the AI citation color). The favicon is a Painter the app loads; the kind names are shared with MonarchAiSourceList. iOS takes originalURL as a URL; Android takes a String.",
     "accessibility": [
       "The source title is a heading.",
@@ -14747,7 +14754,7 @@
       },
       {
         "name": "selected",
-        "description": "The row takes the accent subtle fill and an accent mark at its start, and the actions for that agent appear under the tree."
+        "description": "The row takes the muted fill, and the actions for that agent appear under the tree."
       },
       {
         "name": "working",
@@ -14762,7 +14769,7 @@
         "description": "The summary reads No agents yet and no tree is drawn."
       }
     ],
-    "appearance": "Names in the strong body style, roles in body text, activity, facts and times in muted caption text. Statuses are small subtle MonarchStatusBadges: info for working, warning for needs input, success for done, danger for failed, neutral for waiting and stopped. The selected row uses the accent subtle fill with an accent solid mark. The same roles adapt to dark and both high-contrast themes.",
+    "appearance": "Names in the strong body style, roles in body text, activity, facts and times in muted caption text. Statuses are small MonarchStatusBadges on the muted fill, with the tone in the icon and text: info for working, warning for needs input, success for done, danger for failed, neutral for waiting and stopped. The selected row uses the muted fill. The same roles adapt to dark and both high-contrast themes.",
     "platformNotes": "The web builds on TreeView with a tree role, arrow keys and typeahead; Android has no tree role, so, as on iOS, each agent is a selectable button and the chevron is a separate button, which TalkBack users move through in order. The rows are a Column, not a lazy list, so the tree can sit in a scrolling screen. expandIcon is required because Monarch bundles no icons (iOS draws a system chevron). Selection is a hoisted id plus onSelect instead of a binding; the expanded set is a hoisted Set with onExpandedChange. Times are epoch milliseconds formatted with java.text.DateFormat in the given locale and time zone; the web takes ISO strings. Status icons of the web are replaced by the status badge; the status is always in words. Callbacks receive the agent; the web passes the id and the agent, and onOpenPart passes the part link. The web's Stop moves focus back to the row; on Android the button simply disappears. Experimental: a domain pattern until a Rook app adopts it.",
     "accessibility": [
       "A summary such as 3 agents: 1 working, 1 needs you, 1 done is read first.",
@@ -14933,7 +14940,7 @@
         "description": "\"No suggestions right now.\" under the heading."
       }
     ],
-    "appearance": "A subheading with the origin label beside it (assistant subtle fill, strong text and border for AI; surface, muted text and default border for rules), then actions separated by subtle dividers. Tags are MonarchBadge in the warning, danger and neutral tones. All colors are theme roles, so dark and both high-contrast themes follow.",
+    "appearance": "A subheading with the origin label beside it (assistant subtle fill and strong text for AI; muted fill and muted text for rules), then actions separated by subtle dividers. Tags are MonarchBadge in the warning, danger and neutral tones. All colors are theme roles, so dark and both high-contrast themes follow.",
     "platformNotes": "The web lays each action out as a row with Run and dismiss at the end; on a phone the buttons go under the text so long labels wrap at font scale 2.0. The web's approval is its ConfirmDialog; Android uses the Material 3 AlertDialog of the confirm-dialog recipe. The parity map names MonarchAiToolApproval as a dependency, but that component reviews an agent's tool call and its arguments, which a suggested action does not have, so it is not used. The parity map names a LazyColumn; the list is a Column because it is short and sits on a scrolling record screen, where a lazy list cannot be nested. The risk vocabulary is MonarchAiToolCallRisk (Low, Medium, High, Destructive), shared with the conversation model. onRun is a suspending function instead of a returned promise. Description and consequences are strings, not React nodes. The web moves focus to the Done text after a run; on Android TalkBack hears the announcement and focus is not moved. Keyboard focus moves to the next action after a dismiss made with the keyboard. The heading level is not offered: Android has one heading level. iOS has no entry for this id yet. Experimental: a product composite that waits for a Rook app to adopt it.",
     "accessibility": [
       "The heading is a heading; the origin is text, never color alone.",
@@ -16428,7 +16435,7 @@
     "status": "available",
     "layer": "components",
     "since": "0.1.0",
-    "summary": "One tool call of an assistant turn as a card that opens: what was done in plain words, the state as a word in a status badge, how long it took and, on demand, the exact input and output.",
+    "summary": "One tool call of an assistant turn as a quiet line that opens: what was done in plain words, the state as a word in a status badge, how long it took and, on demand, the exact input and output.",
     "whenToUse": "For each tool-call part of an assistant message, when people should see what the assistant did; and in audit or debugging views where the raw arguments and results must be inspectable.",
     "whenNotToUse": "Not while the call waits for a decision: show an approval with MonarchAiPermissionScope instead. Not to show the result as a thing, such as a created record, which is MonarchAiToolResultCard.",
     "api": [
@@ -16587,8 +16594,8 @@
         "description": "MonarchAiToolCallGroup folds several calls into one line: Ran 4 steps with a check and the total time, Running step 2 of 4: tool with the spinner, 1 failed with the error mark, Waiting for you with the warning; it opens to the steps."
       }
     ],
-    "appearance": "A card on the subtle background with the subtle border and the medium radius; the icon uses the AI tool role, the state is a small MonarchStatusBadge in its tone, the duration and notes are muted caption text and the error is the strong danger role. Every color is a theme role, so it follows light, dark and both high-contrast themes.",
-    "platformNotes": "Same parameters as iOS where Compose allows: isExpanded as a Binding becomes expanded with onExpandedChange, and the SF Symbol name systemImage becomes the icon slot, because Monarch for Android bundles no icons; stateIcon and toggleIcon are slots for the same reason, so without them the state is only a word in a tinted badge. The web uses <details>/<summary> and iOS a DisclosureGroup; Material 3 has no disclosure, and MonarchCollapsible takes only a text label, so the header is built with the same expand and collapse semantics as MonarchCollapsible. The web shows a spinner while running; Android shows the word, as iOS does. Values are pretty-printed with two-space indentation in the order of the object's members, as on the web (iOS sorts the keys). Times are ISO 8601 strings from the conversation model. The composable is experimental: an AI pattern that waits for a Rook app to adopt it.",
+    "appearance": "A line with no container of its own, whose details open in a bordered box on the surface; the chip sits on the subtle background with the subtle border; the icon uses the AI tool role, the state is a small MonarchStatusBadge in its tone, the duration and notes are muted caption text and the error is the strong danger role. Every color is a theme role, so it follows light, dark and both high-contrast themes.",
+    "platformNotes": "Same parameters as iOS where Compose allows: isExpanded as a Binding becomes expanded with onExpandedChange, and the SF Symbol name systemImage becomes the icon slot, because Monarch for Android bundles no icons; stateIcon and toggleIcon are slots for the same reason, so without them the state is only a word in the badge. The web uses <details>/<summary> and iOS a DisclosureGroup; Material 3 has no disclosure, and MonarchCollapsible takes only a text label, so the header is built with the same expand and collapse semantics as MonarchCollapsible. The web shows a spinner while running; Android shows the word, as iOS does. Values are pretty-printed with two-space indentation in the order of the object's members, as on the web (iOS sorts the keys). Times are ISO 8601 strings from the conversation model. The composable is experimental: an AI pattern that waits for a Rook app to adopt it.",
     "accessibility": [
       "The header is one button read as the title, the state and the duration, with the state Expanded or Collapsed and the TalkBack expand and collapse actions.",
       "The header is at least 48dp high; Show all is a MonarchButton with a 48dp target.",
@@ -16728,7 +16735,7 @@
         "name": "icon",
         "type": "(@Composable () -> Unit)?",
         "default": "null",
-        "description": "A glyph for the kind, in a tile at the start in the success colors, muted once undone. Hidden from TalkBack. Monarch bundles no icons, so without it there is no tile."
+        "description": "A glyph for the kind, in a neutral tile at the start in the success color, muted once undone. Hidden from TalkBack. Monarch bundles no icons, so without it there is no tile."
       },
       {
         "name": "onOpen",
@@ -16767,7 +16774,7 @@
         "description": "\"Couldn’t undo. Try again.\" is shown in the danger strong color and announced; Undo stays and can run again."
       }
     ],
-    "appearance": "A MonarchCard on the surface color with the default border. The kind is a caption in the muted text color, the title is in the strong body style, and the icon tile uses the success subtle fill with the success strong glyph, or the muted fill and muted text once undone. Open is a standalone link and Undo a small ghost button. The same roles in light, dark and both high-contrast themes.",
+    "appearance": "A MonarchCard on the surface color with the default border. The kind is a caption in the muted text color, the title is in the strong body style, and the icon tile uses the subtle fill with the success strong glyph, or the muted fill and muted text once undone. Open is a standalone link and Undo a small ghost button. The same roles in light, dark and both high-contrast themes.",
     "platformNotes": "The web's title and description accept nodes; here they are Strings and the facts are MonarchKeyValueItem values, as on iOS. The web's href and external flag become onOpen: the app opens the record or the URL (for example with LocalUriHandler), so there is no URL filter. The web's onUndo may return a promise; here it is a suspend function run in the card's coroutine scope, and a thrown exception shows the built-in failure text. The web draws a glyph for each kind and iOS uses SF Symbols; Monarch for Android bundles no icons, so the glyph is an optional slot and the kind is always said in text. The web moves focus back to the card when Undo disappears; Compose keeps TalkBack focus on the nearest element and the result is announced through the live region. The card does not read a MonarchAiToolCallPart itself, because a tool's output has no standard title; the app maps the output to the title and facts, as the example shows.",
     "accessibility": [
       "The kind, the title and the description are one TalkBack element, read as \"Record created, Acme Ltd, Added to Accounts\".",
@@ -16947,7 +16954,7 @@
       },
       {
         "name": "selected",
-        "description": "The span's row takes the accent subtle fill and its details open in a bottom sheet."
+        "description": "The span's row takes the muted fill and its details open in a bottom sheet."
       },
       {
         "name": "error",
@@ -16955,7 +16962,7 @@
       },
       {
         "name": "running",
-        "description": "The row shows a Running badge; the bar ends at now and uses the AI thinking color."
+        "description": "The row shows a Running badge; the bar ends at now."
       },
       {
         "name": "errors only",
@@ -16966,7 +16973,7 @@
         "description": "No spans recorded."
       }
     ],
-    "appearance": "A subheading, totals with the value in strong tabular digits over a muted caption, Material 3 segmented buttons in the Monarch theme, then rows with the name in the label style, a muted facts line and a thin bar on a muted track. Bars are coloured by kind (AI solid for models, AI tool for tools, info for retrievals, default text for agents, warning strong for guardrails, strong border for others), danger solid for errors, disabled text for cancelled spans and AI thinking for running ones. The details sheet uses the raised background. The same roles adapt to dark and both high-contrast themes.",
+    "appearance": "A subheading, totals with the value in strong tabular digits over a muted caption, Material 3 segmented buttons in the Monarch theme, then rows with the name in the label style, a muted facts line and a thin bar on a muted track. Bars are coloured by kind (subtle text for models, info for retrievals, warning strong for guardrails, strong border for the rest), danger solid for errors and disabled text for cancelled spans. The details sheet uses the raised background. The same roles adapt to dark and both high-contrast themes.",
     "platformNotes": "The web shows a six-column tree grid with arrow keys, windowing and an inline details panel. A phone cannot fit six columns, so, as on iOS, each row shows the name with a facts line and the bar under it, and the details open in a Material 3 ModalBottomSheet. The rows are a Column rather than a lazy list so the trace can sit in a scrolling screen; with the default open set only top-level spans, failed spans and their ancestors are listed, and very large traces belong in their own screen. Times are Long milliseconds from the run start (iOS uses seconds); attributes are strings. expandIcon is required because Monarch bundles no icons. Durations follow the web's format (850 ms, 1.42 s, 12.5 s, 2 min 5 s) with the locale given explicitly; costs show two decimals, four below one unit. The web's OpenTelemetry converters are not offered; map spans in the app. Selection, filter and the open set are hoisted values with callbacks instead of bindings. The web's copy announcements come from MonarchCopyButton. Experimental: a domain pattern until a Rook app adopts it.",
     "accessibility": [
       "The title Run trace is a heading; each total is one element read as its name and value, such as Total time, 4.2 s.",
@@ -28484,7 +28491,7 @@
         "name": "quote",
         "type": "String?",
         "default": "null",
-        "description": "The passage the thread is about, shown above it in the muted color with a bar along the start edge."
+        "description": "The passage the thread is about, shown above it in the muted color on a soft rounded fill."
       },
       {
         "name": "resolved",
@@ -28575,7 +28582,7 @@
         "description": "With no comments, only the reply field (when onReply is given); the thread has no TalkBack name."
       }
     ],
-    "appearance": "No fill while open and the subtle background role when resolved. The quote is muted text beside a strong border bar; the Resolved badge uses the success subtle roles; a failure uses the strong danger text role; comments and the reply field keep the MonarchMessageRow and MonarchMessageComposer roles. The same roles adapt to dark and both high-contrast themes.",
+    "appearance": "No fill while open and the subtle background role when resolved. The quote is muted text on a soft rounded fill; the Resolved badge uses the success subtle roles; a failure uses the strong danger text role; comments and the reply field keep the MonarchMessageRow and MonarchMessageComposer roles. The same roles adapt to dark and both high-contrast themes.",
     "platformNotes": "The web's CommentThread shows a delete icon button on each deletable comment and a hint about Enter and Shift+Enter; on Android, Delete is in the comment's long-press menu and a TalkBack action (MonarchMessageRow's actions), and the on-screen keyboard's Enter adds a line while the send button sends (MonarchMessageComposer's behavior), so there is no keyboard hint. The web returns promises from its callbacks; Android takes suspending functions and treats a thrown exception as the failure. A resolved thread on the web is muted with opacity; Monarch never dims with alpha, so Android uses the subtle background and a Resolved badge, which also says the state in text. The web's success notices are visually hidden; on Android the same live region shows them as a muted caption. The thread is a Column, not a LazyColumn, so it can sit in a scrolling screen or sheet; folding keeps it short. Comment bodies are plain strings, where the web accepts any React node. iOS has no entry for this id yet.",
     "accessibility": [
       "The thread is a traversal group named Thread started by <first author>.",
@@ -35710,14 +35717,14 @@
       },
       {
         "name": "current change",
-        "description": "After previous or next, the first row of that change has an accent bar at its start edge and is scrolled into view (at once when animations are off)."
+        "description": "After previous or next, the first row of that change has its line numbers and markers in semibold default text and is scrolled into view (at once when animations are off)."
       },
       {
         "name": "no changes",
         "description": "\"No changes.\" in the muted text color instead of the lines."
       }
     ],
-    "appearance": "A surface in the surface background role with a subtle border and the medium radius. Added lines use the subtle success fill and removed lines the subtle danger fill; changed words have the success or danger border color as a fill, removed words are struck through and added words underlined. Markers and totals use the strong success and danger colors, line numbers the subtle text color, the current change bar the solid accent. The same roles in every theme, including both high-contrast themes.",
+    "appearance": "A surface in the surface background role with a subtle border and the medium radius. Added lines use the subtle success fill and removed lines the subtle danger fill; changed words have the success or danger border color as a fill, removed words are struck through. Markers and totals use the strong success and danger colors, line numbers the subtle text color, or the default one in semibold in the current change. The same roles in every theme, including both high-contrast themes.",
     "platformNotes": "The diff algorithm is ported from the web (longest common subsequence over lines, then over words, with the same limits), not shared. The web is a table that scrolls sideways; on Android long lines wrap so the text grows with the font scale, and the layout switch appears only from 768dp because two columns do not fit a phone. The viewer is a LazyColumn, so it needs a bounded height and cannot sit inside a verticalScroll; iOS lays it out in the app's ScrollView instead. Previous and next scroll the list and announce \"Change 2 of 5\" through a polite live region; Compose has no API to move TalkBack focus to the change, so focus stays on the button (the web and iOS move focus). The web's controlled mode, defaultMode and onModeChange are mode and onModeChange here; the default follows the width instead of being unified. The web's hidden column headers (Line before, Line after, Change, Text) have no TalkBack counterpart because each row is read as one element; their strings are not offered. iOS uses the same names; showsModeSwitch and showsLineNumbers are showModeSwitch and showLineNumbers, following Compose naming.",
     "accessibility": [
       "The lines are a traversal group named \"Changes from <before> to <after>\".",
@@ -35725,7 +35732,7 @@
       "A side by side row reads each side after its name, or once when the line is unchanged.",
       "The totals read \"2 added, 2 removed\" instead of the + and − figures.",
       "Previous and next announce \"Change 2 of 5\" through a polite live region.",
-      "Changes are marked by + and − signs, strikethrough and underline as well as color.",
+      "Changes are marked by + and − signs, strikethrough as well as color.",
       "Text wraps and grows with the font scale; the buttons have 48dp touch targets."
     ],
     "edgeCases": [
@@ -39242,7 +39249,7 @@
     "status": "available",
     "layer": "components",
     "since": "0.1.0",
-    "summary": "One event in a calendar view: a color dot or bar, the title, the time and the status, as a button that opens the event or as a label.",
+    "summary": "One event in a calendar view: a color dot or tint, the title, the time and the status, as a button that opens the event or as a label.",
     "whenToUse": "For an event in a month cell, an agenda row, an all-day row or a time grid, where tapping it opens the event.",
     "whenNotToUse": "For a list of events with more detail per row use a Material 3 ListItem. For a status alone use MonarchBadge.",
     "api": [
@@ -39339,11 +39346,11 @@
     "states": [
       {
         "name": "confirmed",
-        "description": "A filled dot or a solid bar; Bar and Block chips have a light tint of the event color (14% over the surface)."
+        "description": "A filled dot; Bar and Block chips have a light tint of the event color (14% over the surface)."
       },
       {
         "name": "tentative",
-        "description": "A hollow dot or a dashed bar, a lighter tint (6%) and a border in the event color. The status word is drawn in Bar and Block chips and read in all."
+        "description": "A hollow dot, a lighter tint (6%) and a border in the event color. The status word is drawn in Bar and Block chips and read in all."
       },
       {
         "name": "cancelled, declined",
@@ -39368,9 +39375,9 @@
       "One TalkBack element whose content description is \"title, time, status, detail\". The status is left out when confirmed and the detail in a Dot chip; the texts inside are not read separately.",
       "timeLabel replaces the visible time in what TalkBack reads.",
       "With an action the element has the Button role and a touch target of at least 48dp reserved in the layout; the visible chip stays compact inside it.",
-      "The status is never color alone: a hollow or dashed marker, a struck-through title, and the status word.",
+      "The status is never color alone: a hollow dot or an outline, a struck-through title, and the status word.",
       "The text grows with the font size setting. From font scale 1.3 the title of a Dot chip wraps instead of ending with an ellipsis.",
-      "The color bar is at the start edge and moves to the right edge in right-to-left layouts."
+      "The dot is at the start and moves to the right in right-to-left layouts."
     ],
     "edgeCases": [
       "A Block chip fills the size it is given and clips what does not fit. A Block chip under 48dp high with an action cannot reserve its touch target; give it at least 48dp.",
@@ -44044,8 +44051,8 @@
         "description": "From font scale 1.5 Stop moves under the text and fills the width."
       }
     ],
-    "appearance": "The inverse background with inverse text, the muted inverse text for the detail and the meta line, and a 4dp edge and icon in the solid warning color, so it looks unlike every other banner in light, dark and both high-contrast themes. Stop is a small secondary MonarchButton. Errors use the danger strong inverse role.",
-    "platformNotes": "The web's sticky prop and iOS's safeAreaInset placement become the topBar slot of a Scaffold on Android, after the TopAppBar. The web's now and locale props are not needed: the relative time uses the system clock and DateUtils. onStop is a suspend function run in the banner's coroutine scope, as iOS runs an async closure. A failed stop always shows the stop error from labels: Android exception messages are not written for people, so the thrown message is not shown. A replacement main line from labels is shown without bold, as on iOS. The parity map names MonarchBanner and lists callout-banner; the banner is drawn on its own instead, because its inverse colors, warning edge and missing dismiss button are what set it apart, as on the web and iOS. Monarch bundles no icons, so the eye icon is a slot.",
+    "appearance": "The inverse background with inverse text, the muted inverse text for the detail and the meta line, and the icon in the solid warning color, so it looks unlike every other banner in light, dark and both high-contrast themes. Stop is a small secondary MonarchButton. Errors use the danger strong inverse role.",
+    "platformNotes": "The web's sticky prop and iOS's safeAreaInset placement become the topBar slot of a Scaffold on Android, after the TopAppBar. The web's now and locale props are not needed: the relative time uses the system clock and DateUtils. onStop is a suspend function run in the banner's coroutine scope, as iOS runs an async closure. A failed stop always shows the stop error from labels: Android exception messages are not written for people, so the thrown message is not shown. A replacement main line from labels is shown without bold, as on iOS. The parity map names MonarchBanner and lists callout-banner; the banner is drawn on its own instead, because its inverse colors and missing dismiss button are what set it apart, as on the web and iOS. Monarch bundles no icons, so the eye icon is a slot.",
     "accessibility": [
       "The icon is decorative; the main line and the start and reason line are one TalkBack element.",
       "The main line is announced once through a polite live region when the banner appears.",
@@ -52323,7 +52330,7 @@
         "name": "variant",
         "type": "MonarchMessageRowVariant",
         "default": "Standard",
-        "description": "Standard, Internal (warning tint and a bar along the start edge) or System (a centered caption line without avatar or author)."
+        "description": "Standard, Internal (warning tint) or System (a centered caption line without avatar or author)."
       },
       {
         "name": "status",
@@ -52473,7 +52480,7 @@
       },
       {
         "name": "internal",
-        "description": "The subtle warning fill with a bar in the warning border color along the start edge."
+        "description": "The subtle warning fill."
       },
       {
         "name": "highlighted",
@@ -52484,7 +52491,7 @@
         "description": "A centered muted caption with the time below it, without avatar, author, reactions or actions."
       }
     ],
-    "appearance": "The row has no fill of its own; internal notes use the subtle warning fill with a warning border bar, and a highlighted row the subtle accent fill. The author is default text in the strong body style, the time and markers muted captions, a failure the strong danger color and the edited link the link color. The same roles adapt to dark and both high-contrast themes.",
+    "appearance": "The row has no fill of its own; internal notes use the subtle warning fill, and a highlighted row the subtle accent fill. The author is default text in the strong body style, the time and markers muted captions, a failure the strong danger color and the edited link the link color. The same roles adapt to dark and both high-contrast themes.",
     "platformNotes": "On the web the per-message actions are a hover toolbar that also appears on focus, and on iOS a contextMenu; on Android they are a Material 3 DropdownMenu opened by long press with a long-press haptic, the touch convention, and each action is also a TalkBack action. Actions are MonarchMessageRowAction values rather than a slot, because TalkBack actions need a label and a callback. The web shows a grouped message's clock time in the gutter on hover; there is no hover on touch, so the gutter stays empty and TalkBack reads the author and full date on every message. The web and iOS draw a danger icon on failures; Monarch bundles no icons, so the error text carries the meaning. The reaction bar's add button opens the app's picker or a menu of quickReactions, because Monarch has no emoji picker on Android yet (androidx.emoji2:emoji2-emojipicker is not a dependency). The web's avatar slot and footer slot are not offered: the avatar is MonarchAvatar from author, and a footer goes in content. Times are epoch milliseconds; the web also takes Date and ISO strings, and its locale and timeZone parameters are the device's here. Booleans have no is prefix (grouped, edited, deleted, highlighted), unlike iOS. Experimental: a domain pattern until a Rook app adopts it.",
     "accessibility": [
       "The author, tags, full date and time, body, edited marker and Sending… are merged into one TalkBack element.",
@@ -55373,11 +55380,11 @@
     "states": [
       {
         "name": "current",
-        "description": "The current heading is in the accent strong color and the strong body style, with an accent bar at its start."
+        "description": "The current heading is in the default text color and the strong body style on a soft rounded fill."
       },
       {
         "name": "other headings",
-        "description": "Muted text with a subtle bar, indented one step per nesting level."
+        "description": "Muted text, indented one step per nesting level."
       },
       {
         "name": "empty",
@@ -55388,12 +55395,12 @@
         "description": "Headings use the disabled text color and cannot be picked."
       }
     ],
-    "appearance": "No container of its own: the title in the label style, headings in the body style with a 2dp bar at their start, the current one in the accent strong color with an accent strong bar, the others muted with a subtle border-coloured bar. All are theme roles, so light, dark and both high-contrast themes follow.",
+    "appearance": "No container of its own: the title in the label style, headings in the body style, the current one in the default text color on the muted fill, the others muted. All are theme roles, so light, dark and both high-contrast themes follow.",
     "platformNotes": "The web outline reads headings from a Tiptap editor or the page and follows the scroll position with an IntersectionObserver. On Android the app passes the headings and the current id, because only the app knows its document and its LazyListState, and scrolls to a heading in onNavigate; this is the same split as iOS. There is no rich text editor on Android yet, so the editor mode and its caret tracking are not offered; MonarchPageOutlineStats.fromText replaces the editor's word count. The outline is a LazyColumn, as the plan says, so it needs a bounded height (a sheet or a pane) and cannot sit inside another vertical scroll; it scrolls itself to keep the current heading in view, which the web does not need. Headings are rows, not links: Android has no link role. The iOS isTitleHidden is showTitle here, following the Android naming of booleans.",
     "accessibility": [
       "The outline is a traversal group named by its title (\"On this page\"); the visible title is a heading.",
       "Each heading is one clickable element with a 48dp minimum height.",
-      "The current heading is selected and has the state \"Current section\", and is shown with a stronger weight and a bar as well as color.",
+      "The current heading is selected and has the state \"Current section\", and is shown with a stronger weight and a fill as well as color.",
       "Indentation uses start padding, so nesting mirrors right to left.",
       "Long headings wrap at the largest font size; nothing is truncated.",
       "Scrolling to the current heading is immediate when animations are turned off."
@@ -55465,7 +55472,7 @@
         "name": "selected",
         "type": "String?",
         "default": "required",
-        "description": "The id of the open page: the selected row, with the accent fill and bar."
+        "description": "The id of the open page: the selected row, with the muted fill."
       },
       {
         "name": "onSelect",
@@ -55568,7 +55575,7 @@
         "description": "With enabled = false: the disabled text roles, and nothing can be chosen or edited."
       }
     ],
-    "appearance": "Headings are label text in the muted role, numbers code text in the subtle role. The open page has the subtle accent fill with the small radius, a solid accent bar at its start and its title in the strong accent role. In editing, pages are MonarchReorderableList rows on the surface role with a subtle border. Danger menu items use the strong danger role. The same roles in every theme, including both high-contrast themes.",
+    "appearance": "Headings are label text in the muted role, numbers code text in the subtle role. The open page has the muted fill with the medium radius and its title in the default text role. In editing, pages are MonarchReorderableList rows on the surface role with a subtle border. Danger menu items use the strong danger role. The same roles in every theme, including both high-contrast themes.",
     "platformNotes": "The web PageTree is a nav with links, a collapse toggle and a footer slot; on Android the selection callback replaces the links (the app navigates), the collapse toggle is left to the app's pane (a list-detail scaffold hides it), and content after the tree replaces the footer. Page and group menus are buttons with Material 3 DropdownMenus, as on the web; iOS uses context menus and swipe actions instead. Monarch bundles no icons, so the add and menu buttons show text unless the app passes addIcon and menuIcon. The web's prompt and confirm dialogs are Material 3 AlertDialogs with MonarchTextField and MonarchTypeToConfirmInput. Pages reorder within a group by drag or the handle's TalkBack actions through MonarchReorderableList, and move between groups only through \"Move to\", as on the web and iOS. The tree scrolls itself (a verticalScroll column), so it needs a bounded height and cannot sit inside another vertical scroll; each group's reorderable list is bounded so it can sit inside the tree. The parity map named a tree with drag reorder; a two-level grouping reads better as headings and rows, as on iOS. Selection is selected and onSelect, where iOS takes a Binding.",
     "accessibility": [
       "The tree is a traversal group named \"Pages\"; group labels are headings.",
@@ -55577,7 +55584,7 @@
       "In editing, each page has a drag handle with Move up and Move down actions for TalkBack and Switch Access, from MonarchReorderableList, which also announces each move.",
       "Moving a page to another group or moving a group is announced through a polite live region (\"Welcome moved to Guides.\").",
       "Rows and buttons have 48dp touch targets; titles wrap at the largest font scale.",
-      "The open page is marked by the accent bar and the selected state as well as by color."
+      "The open page is marked by the fill, the weight of its title and the selected state."
     ],
     "edgeCases": [
       "A blank title shows \"Untitled page\".",
@@ -74313,11 +74320,11 @@
     "states": [
       {
         "name": "current",
-        "description": "The entry's text is in the default color and a semibold weight, with an accent line beside it, and reads \"Current section\"."
+        "description": "The entry's text is in the default color and a semibold weight, on a soft rounded fill, and reads \"Current section\"."
       },
       {
         "name": "other",
-        "description": "Muted text with a subtle line beside it."
+        "description": "Muted text."
       },
       {
         "name": "nested",
@@ -74332,12 +74339,12 @@
         "description": "With enabled = false every entry uses the disabled text color and ignores taps."
       }
     ],
-    "appearance": "Entries in the body style on whatever surface holds the list, each with a 2dp line at the start: the accent solid color beside the current entry and the subtle border color beside the others. The title is a label in the muted text color. The same roles in light, dark and both high-contrast themes.",
+    "appearance": "Entries in the body style on whatever surface holds the list; the current one in default text on the muted fill, the others muted. The title is a label in the muted text color. The same roles in light, dark and both high-contrast themes.",
     "platformNotes": "The web TableOfContents reads h2 and h3 elements from the DOM, spies with IntersectionObserver and writes #id to the URL. Compose has no DOM, so the app passes the entries, and rememberMonarchTableOfContentsSpy reads the LazyColumn's layout with the same rule (the first heading in the top 40%, else the last scrolled past). There is no URL hash. The web's activeId and onActiveChange are selectedId and onSelect. The parity map named a LazyColumn for the list; a contents list is short and is usually placed in a sheet or a scrolling column, where a lazy list cannot be nested, so it is a Column. The web moves focus to the heading after scrolling; on Android TalkBack focus stays on the list, and the app can move it with a FocusRequester on the heading. iOS builds the same component with a view modifier spy.",
     "accessibility": [
       "The list is one traversal group; the visible title is a heading, and when it is hidden it names the list.",
       "Each entry is a clickable element with its title as the name and a touch target at least 48dp high across the full width.",
-      "The current entry reads the state \"Current section\" and is marked by an accent line and a heavier weight as well as by color.",
+      "The current entry reads the state \"Current section\" and is marked by a fill and a heavier weight as well as by color.",
       "Entries wrap instead of being cut at large font sizes.",
       "The indent is a start padding, so nesting follows the reading direction right to left.",
       "Each entry draws the Monarch focus ring when it has keyboard focus."
@@ -75336,7 +75343,7 @@
     "states": [
       {
         "name": "bars",
-        "description": "Consecutive full days of one entry are one bar with the label inside, a solid start stripe in the entry color and a light tint of it; a bar cut by the range has no rounded edge on that side."
+        "description": "Consecutive full days of one entry are one bar with the label inside, filled with a light tint of the entry color; a bar cut by the range has no rounded edge on that side."
       },
       {
         "name": "half day",
@@ -75367,7 +75374,7 @@
         "description": "MonarchEmptyState \"Nobody to show\" or the app's empty content when there are no members."
       }
     ],
-    "appearance": "The grid sits on the surface color inside a default border with large corners; rows are separated by subtle dividers and the header by a default one. Weekend and holiday columns use the muted fill. Bars mix the entry color (the accent by default) into the surface color with a solid stripe at the start; labels keep the default text color, and day names the muted text color. High contrast themes use their stronger text, border and accent roles.",
+    "appearance": "The grid sits on the surface color inside a default border with large corners; rows are separated by subtle dividers and the header by a default one. Weekend and holiday columns use the muted fill. Bars mix the entry color (the accent by default) into the surface color; labels keep the default text color, and day names the muted text color. High contrast themes use their stronger text, border and accent roles.",
     "platformNotes": "The web TeamCalendar is a table whose cells are squares per day, with the label in a hover title, and a roving tab stop moved with arrow, Home, End and Page keys. On a phone the people column stays fixed while the days scroll sideways in one shared scroll for every row, the day header stays pinned while rows scroll, and the grid opens at the day before today. Consecutive days of an entry are one spanning bar with its label inside, one TalkBack element and one target, so onEntryClick passes the entry and member but not the day (the web passes the day too). The label of a short bar and a holiday's name appear in a Material 3 tooltip on a long press instead of on hover. Pending entries are outlined instead of faded, because Monarch does not dim colors with alpha. Hardware keyboards move focus between the bars and the tappable empty days with Compose's own focus search, not the web's key map. Days are epoch milliseconds in UTC, as in DatePickerState; weekendDays use java.util.Calendar constants, and the locale comes from the configuration. error is a String, not a node. The web's accent color is used through the accent roles directly, because MonarchTone has no accent tone. Marked experimental as a domain composite until a Rook app adopts it. iOS has not built it yet; the planned iOS name is the same.",
     "accessibility": [
       "The corner is a heading named for the grid, \"Team calendar, November 2026\" (or \"Team calendar, Nov 2 – Nov 8, 2026\" for a custom range).",
@@ -77248,7 +77255,7 @@
     "states": [
       {
         "name": "added",
-        "description": "A success-tinted line with a success bar at the start edge, an \"Added\" badge, the time gained and the entry."
+        "description": "A success-tinted line with an \"Added\" badge, the time gained and the entry."
       },
       {
         "name": "removed",
@@ -77267,7 +77274,7 @@
         "description": "\"Total +15m · billable +1h\" in tabular figures."
       }
     ],
-    "appearance": "Each line is tinted with its tone's subtle color and has a bar in the tone's solid color at the start edge; the kind is a MonarchBadge in the same tone and the change of time uses the tone's strong color. Entry text is the default text color; struck-through lines use the muted color. High contrast themes use their stronger tone roles.",
+    "appearance": "Each line is tinted with its tone's subtle color; the kind is a MonarchBadge in the same tone and the change of time uses the tone's strong color. Entry text is the default text color; struck-through lines use the muted color. High contrast themes use their stronger tone roles.",
     "platformNotes": "The parity map named a LazyColumn; the diff is a plain Column so that it can sit inside a card or a scrolling review screen (a lazy list there needs a fixed height), and a review has tens of changes. The web takes ISO date strings; here the day is epoch milliseconds of its UTC midnight, as in the Material 3 date picker, shown in UTC. The web's renderEntry returns any content; here labels.entry returns the line as text, which is also what TalkBack reads. The web's open-ended field names are strings, with MonarchTimesheetDiffFields for the built-in ones. The web's headingLevel is heading semantics. Visible durations (\"1h 30m\") follow the web's compact form and are not localised; TalkBack reads them in words in the user's locale through ICU MeasureFormat. The kind is a MonarchBadge (the plan's badge dependency); digits use MonarchTabularNumberStyle. iOS builds the same component with the same name.",
     "accessibility": [
       "The title has heading semantics.",
@@ -78891,7 +78898,7 @@
         "name": "current",
         "type": "String?",
         "default": "null",
-        "description": "The id of the item that matches the current screen or position; drawn in semibold strong accent text."
+        "description": "The id of the item that matches the current screen or position; drawn in semibold text."
       },
       {
         "name": "loading",
@@ -78989,7 +78996,7 @@
       },
       {
         "name": "selected",
-        "description": "The subtle accent fill, a solid accent bar at the start, semibold strong accent text and the selected state."
+        "description": "The muted fill, semibold text and the selected state."
       },
       {
         "name": "current",
@@ -79004,7 +79011,7 @@
         "description": "Disabled text; the row and its expand button ignore taps."
       }
     ],
-    "appearance": "Rows are at least 48dp tall with small rounded corners, indented 20dp per level. Labels are body text in the default text color, descriptions muted caption text, the expand icon muted. The selected row has the subtle accent fill with strong accent text and a solid accent bar at its start edge. The same roles in every theme, including both high-contrast themes.",
+    "appearance": "Rows are at least 48dp tall with small rounded corners, indented 20dp per level. Labels are body text in the default text color, descriptions muted caption text, the expand icon muted. The selected row has the muted fill, outlined in the high-contrast themes. The same roles in every theme, including both high-contrast themes.",
     "platformNotes": "The web TreeView implements the WAI-ARIA tree pattern by hand: roving focus, arrow keys, typeahead, single or multiple selection, aria-current, lazy children and row actions. Compose has no tree, so Monarch builds one on a LazyColumn (iOS uses the system List with children instead). Expansion and selection are hoisted; the web's uncontrolled defaultExpanded and defaultSelected are not offered. Lazy children are asked for with onLoadChildren and shown loading through the loading set, where the web awaits a promise; a failed load is the app's to show, for example with MonarchInlineErrorRetry, and to close. With a hardware keyboard the arrow keys towards the end and the start open and close a parent; typeahead, Home and End and the select-all shortcut are not offered, and focus moves with the system's directional focus. The outline variant with indentation guides and the renderActions slot are not offered: put row actions in the screen's top bar or a menu on the selected item. Android has no tree role, so the level is part of the state TalkBack reads. The parity map lists collapsible and checkbox: rows open with their own expand button rather than MonarchCollapsible, because a tree row holds no content of its own, and multiple selection uses the selected state and the start bar rather than a checkbox per row.",
     "accessibility": [
       "Each row is one TalkBack element: the label and description, then the state, \"Expanded, Level 1\", \"Collapsed, Level 1\" or \"Level 2\".",

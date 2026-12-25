@@ -6,21 +6,16 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -35,12 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalUriHandler
@@ -69,11 +59,12 @@ import dev.monarchui.components.intelligence.aicitation.MonarchAiCitationTokens
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourceKind
 import dev.monarchui.components.layout.divider.MonarchDivider
 import dev.monarchui.components.layout.divider.MonarchDividerVariant
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.MonarchShapeDefaults
+import dev.monarchui.internal.monarchSelectedFill
 import dev.monarchui.internal.monarchString
-import dev.monarchui.theme.MonarchColors
 import dev.monarchui.theme.MonarchTheme
 
 /**
@@ -271,19 +262,15 @@ private fun ClaimItem(
     expandIcon: (@Composable () -> Unit)?,
     labels: MonarchAiClaimSourcesLabels,
 ) {
-    val tokens = MonarchAiClaimSourcesTokens
-    val stripe = claimStripe(claim.support, MonarchTheme.colors)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MonarchShapeDefaults.Container)
             .border(
                 MonarchShapeDefaults.BorderWidth,
-                MonarchTheme.colors.borderSubtle,
+                MonarchTheme.colors.borderDefault,
                 MonarchShapeDefaults.Container,
-            )
-            .drawBehind { drawRect(stripe, size = Size(tokens.StripeWidth.toPx(), size.height)) }
-            .padding(start = tokens.StripeWidth),
+            ),
     ) {
         ClaimHeader(claim, open, selected, onToggle, supportIcon, expandIcon, labels)
         ClaimBody(claim, open, sourceById, actions, labels)
@@ -347,9 +334,8 @@ private fun ClaimHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .clip(MonarchShapeDefaults.Row)
-            .background(tokens.headerBackground(selected, colors))
+            .monarchSelectedFill(selected, MonarchShapeDefaults.Row)
             .monarchFocusRing(MonarchShapeDefaults.Row)
             .clickable(interactionSource = null, indication = ripple(), role = Role.Button, onClick = onToggle)
             .semantics {
@@ -387,11 +373,13 @@ private fun ClaimHeader(
                 verticalArrangement = Arrangement.spacedBy(tokens.LineGap),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                MonarchBadge(
-                    text = supportText(claim.support, labels),
-                    tone = tokens.tone(claim.support),
-                    leadingIcon = supportIcon?.let { icon -> supportIconSlot(icon, claim.support) },
-                )
+                MonarchCalmPill {
+                    MonarchBadge(
+                        text = supportText(claim.support, labels),
+                        tone = tokens.tone(claim.support),
+                        leadingIcon = supportIcon?.let { icon -> supportIconSlot(icon, claim.support) },
+                    )
+                }
                 Text(
                     text = labels.passages?.invoke(claim.evidence.size) ?: passagesText(claim.evidence.size),
                     style = MonarchTheme.typography.caption,
@@ -482,23 +470,7 @@ private fun EvidenceItem(
             labels.published?.invoke(date) ?: stringResource(R.string.monarch_aiclaimsources_published, date)
         },
     )
-    val barColor = tokens.quoteBar(evidence.stance, colors)
-    val dashed = evidence.stance == MonarchAiClaimEvidenceStance.Contradicts
-    val barWidth = tokens.BarWidth
     Column(
-        modifier = Modifier
-            .drawBehind {
-                val x = barWidth.toPx() / 2f
-                val dashes = floatArrayOf(barWidth.toPx(), barWidth.toPx())
-                drawLine(
-                    color = barColor,
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = barWidth.toPx() / 2f,
-                    pathEffect = if (dashed) PathEffect.dashPathEffect(dashes) else null,
-                )
-            }
-            .padding(start = tokens.QuotePadding),
         verticalArrangement = Arrangement.spacedBy(tokens.ItemGap),
     ) {
         Text(text = evidence.quote, style = MonarchTheme.typography.body, color = colors.textDefault)
@@ -679,11 +651,3 @@ private fun kindText(kind: MonarchAiSourceKind, labels: MonarchAiClaimSourcesLab
             MonarchAiSourceKind.File -> R.string.monarch_aiclaimsources_kind_file
         },
     )
-
-/** The stripe at the start of a claim card: the border colour of the support level, quiet when unchecked. */
-private fun claimStripe(support: MonarchAiClaimSupport, colors: MonarchColors): Color = when (support) {
-    MonarchAiClaimSupport.Supported -> colors.successBorder
-    MonarchAiClaimSupport.Partial, MonarchAiClaimSupport.Conflicting -> colors.warningBorder
-    MonarchAiClaimSupport.Unsupported -> colors.dangerBorder
-    MonarchAiClaimSupport.Unchecked -> colors.borderSubtle
-}

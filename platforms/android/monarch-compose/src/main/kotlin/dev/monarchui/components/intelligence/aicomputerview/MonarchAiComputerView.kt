@@ -34,6 +34,7 @@ import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.feedback.calloutbanner.MonarchCalloutBanner
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchTimeZone
@@ -149,11 +150,13 @@ public fun MonarchAiComputerView(
             AiComputerViewRules.agentActing(status) -> AiComputerViewControlBanner(texts.agentInControl)
             status == MonarchAiComputerViewStatus.TakenOver ->
                 MonarchCalloutBanner(message = texts.youInControl, tone = MonarchTone.Neutral)
-            status == MonarchAiComputerViewStatus.WaitingForYou -> MonarchCalloutBanner(
-                message = waitingReason?.takeIf { it.isNotBlank() } ?: texts.waitingFallback,
-                tone = MonarchTone.Warning,
-                title = texts.waitingTitle,
-            )
+            status == MonarchAiComputerViewStatus.WaitingForYou -> MonarchCalmNotice {
+                MonarchCalloutBanner(
+                    message = waitingReason?.takeIf { it.isNotBlank() } ?: texts.waitingFallback,
+                    tone = MonarchTone.Warning,
+                    title = texts.waitingTitle,
+                )
+            }
             else -> Unit
         }
         AiComputerViewScreen(
@@ -193,7 +196,7 @@ public fun MonarchAiComputerView(
     }
 }
 
-/** The solid AI bar shown while the agent holds control, as the web: the assistant mark and the sentence. */
+/** The muted strip shown while the agent holds control, as the web: the assistant mark and the sentence. */
 @Composable
 private fun AiComputerViewControlBanner(message: String) {
     val tokens = MonarchAiComputerViewTokens

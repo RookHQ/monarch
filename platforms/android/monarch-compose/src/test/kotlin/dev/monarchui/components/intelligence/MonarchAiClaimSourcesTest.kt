@@ -343,11 +343,7 @@ class MonarchAiClaimSourcesTest {
             val c = MonarchColors(theme.colors)
             assertEquals(c.successStrong, tokens.stanceColor(MonarchAiClaimEvidenceStance.Supports, c), theme.id)
             assertEquals(c.dangerStrong, tokens.stanceColor(MonarchAiClaimEvidenceStance.Contradicts, c), theme.id)
-            assertEquals(c.dangerBorder, tokens.quoteBar(MonarchAiClaimEvidenceStance.Contradicts, c), theme.id)
-            assertEquals(c.borderStrong, tokens.quoteBar(null, c), theme.id)
-            assertEquals(c.accentSubtle, tokens.headerBackground(selected = true, c), theme.id)
-            assertEquals(c.accentStrong, tokens.selectedBar(c), theme.id)
-            assertEquals(c.bgSubtle, tokens.quoteBackground(c), theme.id)
+            assertEquals(c.textMuted, tokens.muted(c), theme.id)
         }
     }
 }

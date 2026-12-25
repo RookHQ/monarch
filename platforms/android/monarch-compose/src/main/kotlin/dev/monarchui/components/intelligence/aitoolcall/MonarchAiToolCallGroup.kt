@@ -48,7 +48,6 @@ import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.MonarchTonePalette
 import dev.monarchui.internal.monarchString
-import dev.monarchui.internal.monarchSurface
 import dev.monarchui.theme.MonarchTheme
 
 /**
@@ -103,18 +102,14 @@ public fun MonarchAiToolCallGroup(
     val ran = labels.ran?.invoke(parts.size)
         ?: pluralStringResource(R.plurals.monarch_aitoolcall_group_ran, parts.size, parts.size)
     val failedText = if (failed > 0) {
-        labels.failed?.invoke(failed) ?: stringResource(R.string.monarch_aitoolcall_group_failed, failed)
+        labels.failed?.invoke(failed) ?: pluralStringResource(R.plurals.monarch_aitoolcall_group_failed, failed, failed)
     } else {
         null
     }
     val total = group.totalDuration(parts).takeIf { it > 0 && state != AiToolCallGroupState.Running }
     val steps = monarchString(labels.steps, R.string.monarch_aitoolcall_group_steps)
     Column(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .monarchSurface(tokens.cardColors(MonarchTheme.colors), MonarchTheme.shapes.md),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             ToolCallGroupHeader(
                 state = state,
                 title = summary ?: groupTitle(parts, state, ran, toolLabels, labels),
@@ -132,12 +127,12 @@ public fun MonarchAiToolCallGroup(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = tokens.Padding, end = tokens.Padding, bottom = tokens.Padding)
+                        .padding(start = tokens.StepIndent)
                         .semantics {
                             contentDescription = steps
                             collectionInfo = CollectionInfo(rowCount = parts.size, columnCount = 1)
                         },
-                    verticalArrangement = Arrangement.spacedBy(tokens.Gap),
+                    verticalArrangement = Arrangement.spacedBy(tokens.LineGap),
                 ) {
                     parts.forEach { part ->
                         MonarchAiToolCall(
@@ -243,7 +238,7 @@ private fun ToolCallGroupHeader(
                 }
             }
             .heightIn(min = tokens.HeaderMinHeight)
-            .padding(tokens.Padding),
+            .padding(vertical = tokens.HeaderPadding),
         horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

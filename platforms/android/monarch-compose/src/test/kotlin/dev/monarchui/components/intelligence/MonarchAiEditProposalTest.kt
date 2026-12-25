@@ -258,7 +258,7 @@ class MonarchAiEditProposalTest {
             assertEquals(TextDecoration.LineThrough, removed.decoration)
             val added = tokens.spanColors(MonarchDiffViewerLineKind.Added, MonarchAiEditHunkStatus.Proposed, colors)
             assertEquals(colors.aiDiffAddStrong, added.text)
-            assertEquals(TextDecoration.Underline, added.decoration)
+            assertEquals(null, added.decoration)
             val acceptedRemoved = tokens.spanColors(removedKind, MonarchAiEditHunkStatus.Accepted, colors)
             assertEquals(colors.textSubtle, acceptedRemoved.text)
             assertEquals(Color.Transparent, acceptedRemoved.background)
@@ -267,9 +267,8 @@ class MonarchAiEditProposalTest {
             assertEquals(null, rejectedRemoved.decoration)
             val rejectedAdded =
                 tokens.spanColors(MonarchDiffViewerLineKind.Added, MonarchAiEditHunkStatus.Rejected, colors)
-            assertEquals(TextDecoration.Underline, rejectedAdded.decoration)
+            assertEquals(TextDecoration.LineThrough, rejectedAdded.decoration)
             assertEquals(colors.successStrong, tokens.statusColor(MonarchAiEditHunkStatus.Accepted, colors))
-            assertEquals(colors.aiBorder, tokens.accent(colors))
         }
     }
 }

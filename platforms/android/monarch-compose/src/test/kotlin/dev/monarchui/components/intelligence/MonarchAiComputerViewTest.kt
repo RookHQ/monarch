@@ -530,13 +530,10 @@ class MonarchAiComputerViewTest {
             assertEquals(c.accentSolid, marks.selected, theme.id)
             assertEquals(c.textDefault, marks.pointer, theme.id)
             assertEquals(c.bgSurface, marks.pointerOutline, theme.id)
-            assertEquals(c.accentSubtle, t.rowColor(true, c), theme.id)
-            assertEquals(c.bgSurface, t.rowColor(false, c), theme.id)
-            assertEquals(c.accentSolid, t.barColor(true, c), theme.id)
             val bar = t.banner(c)
-            assertEquals(c.aiSolid, bar.container, theme.id)
-            assertEquals(c.aiOnSolid, bar.content, theme.id)
-            assertEquals(c.aiBorder, t.frameBorder(true, c), theme.id)
+            assertEquals(c.bgMuted, bar.container, theme.id)
+            assertEquals(c.textDefault, bar.content, theme.id)
+            assertEquals(c.borderStrong, t.frameBorder(true, c), theme.id)
             assertEquals(c.borderDefault, t.frameBorder(false, c), theme.id)
         }
     }

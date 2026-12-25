@@ -243,7 +243,7 @@ class MonarchAiActivityTraceTest {
     fun theColoursFollowTheKindAndTheStateInEveryTheme() {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
-            assertEquals(colors.aiThinking, tokens.iconColor(Thought, colors))
+            assertEquals(colors.aiTool, tokens.iconColor(Thought, colors))
             assertEquals(colors.aiTool, tokens.iconColor(Searching, colors))
             assertEquals(colors.dangerStrong, tokens.iconColor(FailedEdit, colors))
             assertEquals(colors.dangerStrong, tokens.summaryIconColor(AiActivityTraceState.Failed, colors))

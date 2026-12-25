@@ -27,6 +27,7 @@ import dev.monarchui.components.navigation.link.MonarchLink
 import dev.monarchui.components.navigation.link.MonarchLinkVariant
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
 
@@ -117,15 +118,17 @@ private fun ReadOnlyRow(
             stateDescription = access
         },
     ) {
-        MonarchBadge(
-            text = access,
-            tone = when (item.access) {
-                MonarchAiAccessLevel.Read -> MonarchTone.Ai
-                MonarchAiAccessLevel.Write -> MonarchTone.Warning
-                MonarchAiAccessLevel.None -> MonarchTone.Neutral
-            },
-            leadingIcon = accessIcon?.let { icon -> { icon(item.access) } },
-        )
+        MonarchCalmPill {
+            MonarchBadge(
+                text = access,
+                tone = when (item.access) {
+                    MonarchAiAccessLevel.Read -> MonarchTone.Ai
+                    MonarchAiAccessLevel.Write -> MonarchTone.Warning
+                    MonarchAiAccessLevel.None -> MonarchTone.Neutral
+                },
+                leadingIcon = accessIcon?.let { icon -> { icon(item.access) } },
+            )
+        }
     }
 }
 

@@ -22,8 +22,29 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     internal var aiAsAccent: Boolean = false
         private set
 
-    /** The same roles with every accent role reading the AI accent: a choice mark in an AI component is magenta. */
-    internal fun withAiAsAccent(): MonarchColors = MonarchColors(tokens).also { it.aiAsAccent = true }
+    /** The same roles with every accent role reading the AI accent: a choice mark in an AI component is ink. */
+    internal fun withAiAsAccent(): MonarchColors = MonarchColors(tokens).also {
+        it.aiAsAccent = true
+        it.calmFill = calmFill
+    }
+
+    /** What the tinted fills read in a calm scope (see `MonarchCalmPill`), or `null` outside one. */
+    internal var calmFill: MonarchCalmFill? = null
+        private set
+
+    /** The same roles with every tinted fill and toned border neutral; the strong and solid roles keep their tone. */
+    internal fun withCalmTones(fill: MonarchCalmFill): MonarchColors = MonarchColors(tokens).also {
+        it.aiAsAccent = aiAsAccent
+        it.calmFill = fill
+    }
+
+    private fun tint(tone: Long): Color = when (calmFill) {
+        null -> Color(tone)
+        MonarchCalmFill.Pill -> bgMuted
+        MonarchCalmFill.Notice -> bgSubtle
+    }
+
+    private fun outline(tone: Long): Color = if (calmFill == null) Color(tone) else borderDefault
 
     /** The `bgCanvas` role. */
     public val bgCanvas: Color get() = Color(tokens.bgCanvas)
@@ -96,7 +117,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val accentOnSolid: Color get() = Color(if (aiAsAccent) tokens.aiOnSolid else tokens.accentOnSolid)
 
     /** The `accentSubtle` role. */
-    public val accentSubtle: Color get() = Color(if (aiAsAccent) tokens.aiSubtle else tokens.accentSubtle)
+    public val accentSubtle: Color get() = tint(if (aiAsAccent) tokens.aiSubtle else tokens.accentSubtle)
 
     /** The `accentSubtleHover` role. */
     public val accentSubtleHover: Color
@@ -109,7 +130,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val accentOnStrong: Color get() = Color(if (aiAsAccent) tokens.aiOnStrong else tokens.accentOnStrong)
 
     /** The `accentBorder` role. */
-    public val accentBorder: Color get() = Color(if (aiAsAccent) tokens.aiBorder else tokens.accentBorder)
+    public val accentBorder: Color get() = outline(if (aiAsAccent) tokens.aiBorder else tokens.accentBorder)
 
     /** The `accentStrongInverse` role. */
     public val accentStrongInverse: Color
@@ -128,7 +149,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val dangerOnSolid: Color get() = Color(tokens.dangerOnSolid)
 
     /** The `dangerSubtle` role. */
-    public val dangerSubtle: Color get() = Color(tokens.dangerSubtle)
+    public val dangerSubtle: Color get() = tint(tokens.dangerSubtle)
 
     /** The `dangerSubtleHover` role. */
     public val dangerSubtleHover: Color get() = Color(tokens.dangerSubtleHover)
@@ -140,7 +161,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val dangerOnStrong: Color get() = Color(tokens.dangerOnStrong)
 
     /** The `dangerBorder` role. */
-    public val dangerBorder: Color get() = Color(tokens.dangerBorder)
+    public val dangerBorder: Color get() = outline(tokens.dangerBorder)
 
     /** The `dangerStrongInverse` role. */
     public val dangerStrongInverse: Color get() = Color(tokens.dangerStrongInverse)
@@ -158,7 +179,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val successOnSolid: Color get() = Color(tokens.successOnSolid)
 
     /** The `successSubtle` role. */
-    public val successSubtle: Color get() = Color(tokens.successSubtle)
+    public val successSubtle: Color get() = tint(tokens.successSubtle)
 
     /** The `successSubtleHover` role. */
     public val successSubtleHover: Color get() = Color(tokens.successSubtleHover)
@@ -170,7 +191,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val successOnStrong: Color get() = Color(tokens.successOnStrong)
 
     /** The `successBorder` role. */
-    public val successBorder: Color get() = Color(tokens.successBorder)
+    public val successBorder: Color get() = outline(tokens.successBorder)
 
     /** The `successStrongInverse` role. */
     public val successStrongInverse: Color get() = Color(tokens.successStrongInverse)
@@ -188,7 +209,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val warningOnSolid: Color get() = Color(tokens.warningOnSolid)
 
     /** The `warningSubtle` role. */
-    public val warningSubtle: Color get() = Color(tokens.warningSubtle)
+    public val warningSubtle: Color get() = tint(tokens.warningSubtle)
 
     /** The `warningSubtleHover` role. */
     public val warningSubtleHover: Color get() = Color(tokens.warningSubtleHover)
@@ -200,7 +221,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val warningOnStrong: Color get() = Color(tokens.warningOnStrong)
 
     /** The `warningBorder` role. */
-    public val warningBorder: Color get() = Color(tokens.warningBorder)
+    public val warningBorder: Color get() = outline(tokens.warningBorder)
 
     /** The `warningStrongInverse` role. */
     public val warningStrongInverse: Color get() = Color(tokens.warningStrongInverse)
@@ -218,7 +239,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val infoOnSolid: Color get() = Color(tokens.infoOnSolid)
 
     /** The `infoSubtle` role. */
-    public val infoSubtle: Color get() = Color(tokens.infoSubtle)
+    public val infoSubtle: Color get() = tint(tokens.infoSubtle)
 
     /** The `infoSubtleHover` role. */
     public val infoSubtleHover: Color get() = Color(tokens.infoSubtleHover)
@@ -230,7 +251,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val infoOnStrong: Color get() = Color(tokens.infoOnStrong)
 
     /** The `infoBorder` role. */
-    public val infoBorder: Color get() = Color(tokens.infoBorder)
+    public val infoBorder: Color get() = outline(tokens.infoBorder)
 
     /** The `infoStrongInverse` role. */
     public val infoStrongInverse: Color get() = Color(tokens.infoStrongInverse)
@@ -248,7 +269,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val aiOnSolid: Color get() = Color(tokens.aiOnSolid)
 
     /** The `aiSubtle` role. */
-    public val aiSubtle: Color get() = Color(tokens.aiSubtle)
+    public val aiSubtle: Color get() = tint(tokens.aiSubtle)
 
     /** The `aiSubtleHover` role. */
     public val aiSubtleHover: Color get() = Color(tokens.aiSubtleHover)
@@ -260,7 +281,7 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
     public val aiOnStrong: Color get() = Color(tokens.aiOnStrong)
 
     /** The `aiBorder` role. */
-    public val aiBorder: Color get() = Color(tokens.aiBorder)
+    public val aiBorder: Color get() = outline(tokens.aiBorder)
 
     /** The `aiStrongInverse` role. */
     public val aiStrongInverse: Color get() = Color(tokens.aiStrongInverse)
@@ -321,3 +342,6 @@ public class MonarchColors(public val tokens: MonarchColorTokens) {
 
     override fun hashCode(): Int = System.identityHashCode(tokens)
 }
+
+/** How a calm scope fills what is tinted elsewhere: a small pill a step stronger than a notice. */
+internal enum class MonarchCalmFill { Pill, Notice }

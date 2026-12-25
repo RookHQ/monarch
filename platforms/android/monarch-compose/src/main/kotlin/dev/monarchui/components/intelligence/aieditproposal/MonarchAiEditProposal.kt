@@ -23,11 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -37,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButton
@@ -48,6 +44,9 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposa
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposalState
 import dev.monarchui.components.intelligence.aigeneratedbadge.MonarchAiGeneratedBadge
 import dev.monarchui.components.intelligence.aigeneratedbadge.MonarchAiGeneratedBadgeSize
+import dev.monarchui.components.layout.divider.MonarchDivider
+import dev.monarchui.components.layout.divider.MonarchDividerVariant
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
@@ -62,8 +61,8 @@ import dev.monarchui.theme.MonarchTheme
  *
  * Built by Monarch from `MonarchButton`, `MonarchBadge`,
  * `MonarchAiGeneratedBadge` and the word diff of `MonarchDiffViewer`; Material
- * 3 has no equivalent. Removed words are struck through and added words
- * underlined, and every decision is also a word, so nothing depends on colour.
+ * 3 has no equivalent. Removed words are struck through and added words keep
+ * their tint, and every decision is also a word, so nothing depends on colour.
  * Decisions are remembered per proposal [MonarchAiEditProposalPart.id] (and
  * survive configuration changes) unless the app passes each change's status.
  *
@@ -134,6 +133,8 @@ public fun MonarchAiEditProposal(
         Header(part.state, title, editable, hunks.size, pending, labels)
         hunks.forEachIndexed { index, hunk ->
             val status = statuses[index]
+            // A hairline between the changes, not a card inside the card.
+            MonarchDivider(variant = MonarchDividerVariant.Subtle)
             HunkView(
                 hunk = hunk,
                 name = labels.hunkName?.invoke(index + 1, hunks.size)
@@ -178,18 +179,12 @@ private class ProposalCallbacks(
     }
 }
 
-/** The card: the surface fill, a start accent in the AI border colour, the default border. */
+/** The card: the surface fill and the default border. */
 private fun Modifier.proposalCard(colors: MonarchColors, shape: Shape): Modifier {
     val tokens = MonarchAiEditProposalTokens
-    val accent = tokens.accent(colors)
     return fillMaxWidth()
         .clip(shape)
         .background(tokens.cardContainer(colors))
-        .drawBehind {
-            val width = tokens.AccentWidth.toPx()
-            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-            drawRect(accent, Offset(x, 0f), Size(width, size.height))
-        }
         .border(tokens.HairlineWidth, tokens.cardBorder(colors), shape)
         .padding(tokens.Padding)
         .semantics { isTraversalGroup = true }
@@ -269,7 +264,9 @@ private fun Header(
                 size = MonarchAiGeneratedBadgeSize.Sm,
                 label = monarchString(labels.badge, R.string.monarch_aieditproposal_badge),
             )
-            MonarchBadge(text = stateName(state, labels), tone = MonarchAiEditProposalLogic.stateTone(state))
+            MonarchCalmPill {
+                MonarchBadge(text = stateName(state, labels), tone = MonarchAiEditProposalLogic.stateTone(state))
+            }
         }
         Text(
             text = if (editable) countText(total, pending, labels) else readOnlyText(state, labels),
@@ -311,10 +308,7 @@ private fun HunkView(
     val spoken = listOfNotNull(label, decision, spokenDiff).joinToString(", ")
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(tokens.hunkContainer(colors), MonarchTheme.shapes.md)
-            .border(tokens.HairlineWidth, tokens.hunkBorder(colors), MonarchTheme.shapes.md)
-            .padding(tokens.HunkPadding),
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(tokens.HunkGap),
     ) {
         Column(

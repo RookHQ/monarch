@@ -389,6 +389,8 @@ private fun AiMessageParts(
         part is MonarchAiToolCallPart && customs[index] == null && index !in traced &&
             !(part.state == MonarchAiToolCallState.PendingApproval && context.approvals)
     }
+    val cited = AiMessageCitations.of(parts, context.sourceNumbers.keys) { customs[it] != null }
+    val moved = cited.values.flatten().toSet()
     var folded = 0
     parts.forEachIndexed { index, part ->
         val end = runs[index]
@@ -396,6 +398,8 @@ private fun AiMessageParts(
             val custom = customs[index]
             when {
                 custom != null -> custom()
+                index in moved -> Unit
+                index in cited -> AiMessageCitedText(part, index, cited.getValue(index).map(parts::get), context)
                 index in traced -> if (index == traced.first()) AiMessageActivity(traced.map(parts::get), context)
                 end != null -> {
                     val run = parts.subList(index, end).filterIsInstance<MonarchAiToolCallPart>()

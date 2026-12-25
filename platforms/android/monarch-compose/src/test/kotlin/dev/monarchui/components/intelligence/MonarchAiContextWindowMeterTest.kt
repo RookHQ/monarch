@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
@@ -244,7 +243,7 @@ class MonarchAiContextWindowMeterTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             val tokens = MonarchAiContextWindowMeterTokens
-            assertEquals(colors.accentSolid, tokens.fill(MonarchAiContextWindowState.Ok, colors))
+            assertEquals(colors.aiSolid, tokens.fill(MonarchAiContextWindowState.Ok, colors))
             assertEquals(colors.warningSolid, tokens.fill(MonarchAiContextWindowState.Warning, colors))
             assertEquals(colors.dangerSolid, tokens.fill(MonarchAiContextWindowState.Full, colors))
             assertEquals(colors.bgMuted, tokens.track(colors))

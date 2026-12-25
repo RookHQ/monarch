@@ -47,10 +47,10 @@ import kotlinx.coroutines.delay
  * The failure card for an assistant turn: what went wrong in plain words, the actions that can fix it, an
  * optional retry countdown and a technical details disclosure.
  *
- * Built by Monarch with the surface of `MonarchBanner` in the warning or
- * danger tone of the kind, `MonarchButton` actions and a `MonarchCollapsible`
+ * Built by Monarch: a neutral card with the icon in the warning or danger
+ * tone of the kind, `MonarchButton` actions and a `MonarchCollapsible`
  * for the details. Each action appears when its callback is given, in the
- * order that fits the kind; the first is the primary button. The title and
+ * order that fits the kind; the first is a secondary button and the rest are ghost. The title and
  * message are announced once, assertively, when the card appears, unless
  * [announce] is `false`. While [retryAfterMillis] counts down, "Try again" is
  * disabled and reads "Try again in 12s"; "You can try again now." is
@@ -71,7 +71,7 @@ import kotlinx.coroutines.delay
  * @param onRetry shows "Try again".
  * @param onEditPrompt shows "Edit message": put the failed prompt back in the input.
  * @param onSwitchModel shows "Switch model".
- * @param onNewConversation shows "New conversation"; the primary action for `ContextOverflow`.
+ * @param onNewConversation shows "New conversation"; the first action for `ContextOverflow`.
  * @param onSummarize shows "Summarize and continue", for `ContextOverflow` only.
  * @param detailsPlacement where [details] goes. `Disclosure` keeps it collapsed under "Technical details".
  * `Description` shows it as the description, in place of the kind's built-in text, for a service that already
@@ -138,7 +138,7 @@ public fun MonarchAiErrorMessage(
                 verticalArrangement = Arrangement.spacedBy(MonarchAiErrorMessageTokens.ActionGap),
             ) {
                 available.forEachIndexed { index, (action, onClick) ->
-                    ErrorAction(action, primary = index == 0, onClick, secondsLeft, retrying, labels)
+                    ErrorAction(action, first = index == 0, onClick, secondsLeft, retrying, labels)
                 }
                 actions?.invoke(this)
             }
@@ -185,7 +185,7 @@ private fun Header(
 @Composable
 private fun ErrorAction(
     action: MonarchAiErrorAction,
-    primary: Boolean,
+    first: Boolean,
     onClick: () -> Unit,
     secondsLeft: Int,
     retrying: Boolean,
@@ -209,7 +209,7 @@ private fun ErrorAction(
     MonarchButton(
         text = text,
         onClick = onClick,
-        variant = if (primary) MonarchButtonVariant.Primary else MonarchButtonVariant.Secondary,
+        variant = if (first) MonarchButtonVariant.Secondary else MonarchButtonVariant.Ghost,
         size = MonarchButtonSize.Sm,
         enabled = !waiting,
         loading = retry && retrying,

@@ -14,9 +14,6 @@ internal object MonarchAiClaimSourcesTokens {
     /** The rotation of the expand icon while a claim is closed, so a down chevron points to the start of the text. */
     const val COLLAPSED_ROTATION: Float = -90f
 
-    /** The width of the status stripe at the start of a claim card. */
-    val StripeWidth: Dp = MonarchTokens.Space.space1.dp
-
     /** The gap between the header, the claims and the empty text, and between claims. */
     val SectionGap: Dp = MonarchTokens.Space.space3.dp
 
@@ -31,12 +28,6 @@ internal object MonarchAiClaimSourcesTokens {
 
     /** The indent of a claim's panel. */
     val PanelIndent: Dp = MonarchTokens.Space.space3.dp
-
-    /** The padding inside a quotation. */
-    val QuotePadding: Dp = MonarchTokens.Space.space3.dp
-
-    /** The width of the bar before a quotation and before the selected claim. */
-    val BarWidth: Dp = MonarchTokens.Space.space1.dp
 
     /** The claims a filter shows, in order. */
     fun shown(claims: List<MonarchAiClaim>, filter: MonarchAiClaimSourcesFilter): List<MonarchAiClaim> =
@@ -62,23 +53,6 @@ internal object MonarchAiClaimSourcesTokens {
         MonarchAiClaimEvidenceStance.Contradicts -> colors.dangerStrong
         null -> colors.textMuted
     }
-
-    /** The bar before a quotation: the stance's border colour, or the strong border when not stated. */
-    fun quoteBar(stance: MonarchAiClaimEvidenceStance?, colors: MonarchColors): Color = when (stance) {
-        MonarchAiClaimEvidenceStance.Supports -> colors.successBorder
-        MonarchAiClaimEvidenceStance.Contradicts -> colors.dangerBorder
-        null -> colors.borderStrong
-    }
-
-    /** The fill of a quotation. */
-    fun quoteBackground(colors: MonarchColors): Color = colors.bgSubtle
-
-    /** The fill of a claim's header: the accent subtle colour when selected, none otherwise. */
-    fun headerBackground(selected: Boolean, colors: MonarchColors): Color =
-        if (selected) colors.accentSubtle else Color.Transparent
-
-    /** The bar before the selected claim. */
-    fun selectedBar(colors: MonarchColors): Color = colors.accentStrong
 
     /** Muted text: the summary, the counts, the details of a passage, the notes. */
     fun muted(colors: MonarchColors): Color = colors.textMuted

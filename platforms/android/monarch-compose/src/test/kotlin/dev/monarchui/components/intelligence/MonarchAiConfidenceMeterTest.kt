@@ -140,14 +140,12 @@ class MonarchAiConfidenceMeterTest {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             val low = MonarchAiConfidenceMeterTokens.badgeColors(MonarchAiConfidenceLevel.Low, c)
-            assertEquals(c.dangerSubtle, low.container, theme.id)
+            assertEquals(c.bgMuted, low.container, theme.id)
             assertEquals(c.confidenceLow, low.content, theme.id)
-            assertEquals(c.dangerBorder, low.border, theme.id)
+            assertEquals(null, low.border, theme.id)
             val medium = MonarchAiConfidenceMeterTokens.badgeColors(MonarchAiConfidenceLevel.Medium, c)
-            assertEquals(c.warningSubtle, medium.container, theme.id)
+            assertEquals(c.bgMuted, medium.container, theme.id)
             assertEquals(c.confidenceMedium, medium.content, theme.id)
-            val high = MonarchAiConfidenceMeterTokens.badgeColors(MonarchAiConfidenceLevel.High, c)
-            assertEquals(c.successBorder, high.border, theme.id)
             assertEquals(c.confidenceHigh, MonarchAiConfidenceMeterTokens.foreground(MonarchAiConfidenceLevel.High, c))
             assertEquals(c.bgMuted, MonarchAiConfidenceMeterTokens.track(c), theme.id)
         }

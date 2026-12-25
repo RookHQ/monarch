@@ -38,6 +38,7 @@ import dev.monarchui.components.datadisplay.descriptionlist.MonarchDescriptionLi
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aimarkdown.MonarchAiMarkdown
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
@@ -212,7 +213,7 @@ private fun FieldValue(
             verticalArrangement = Arrangement.spacedBy(tokens.SmallGap),
         ) {
             tokens.asList(value).forEach { item ->
-                MonarchBadge(text = item, tone = field.tone?.invoke(item) ?: MonarchTone.Neutral)
+                MonarchCalmPill { MonarchBadge(text = item, tone = field.tone?.invoke(item) ?: MonarchTone.Neutral) }
             }
         }
         MonarchAiStructuredFieldType.Markdown -> MonarchAiMarkdown(text = tokens.asText(value), onOpenLink = onOpenLink)

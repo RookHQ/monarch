@@ -133,7 +133,7 @@ internal fun AiToolCallChip(part: MonarchAiToolCallPart, view: AiToolCallView, m
     val spoken = view.spoken()
     Row(
         modifier = modifier
-            .monarchSurface(tokens.cardColors(colors), MonarchTheme.shapes.md)
+            .monarchSurface(tokens.chipColors(colors), MonarchTheme.shapes.md)
             .padding(horizontal = tokens.Padding, vertical = tokens.Gap)
             .clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(tokens.Gap),

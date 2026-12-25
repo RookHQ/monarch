@@ -53,9 +53,9 @@ import dev.monarchui.components.datadisplay.statusbadge.MonarchStatusBadgeSize
 import dev.monarchui.components.datadisplay.statusbadge.MonarchStatusDefinition
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
-import dev.monarchui.internal.monarchSurface
 import dev.monarchui.theme.MonarchTheme
 import java.text.NumberFormat
 
@@ -149,11 +149,7 @@ public fun MonarchAiToolCall(
         return
     }
     Column(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .monarchSurface(tokens.cardColors(MonarchTheme.colors), MonarchTheme.shapes.md),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             ToolCallHeader(part, view, open, setOpen, toggleIcon, labels, compact)
             AnimatedVisibility(
                 visible = open,
@@ -239,7 +235,7 @@ private fun ToolCallHeader(
                 }
             }
             .heightIn(min = tokens.HeaderMinHeight)
-            .padding(tokens.Padding),
+            .padding(vertical = tokens.HeaderPadding),
         horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -276,14 +272,16 @@ private fun ToolCallHeader(
             ) {
                 // The badge is its own TalkBack element; here its word is read as part of the header instead.
                 Box(Modifier.clearAndSetSemantics { text = AnnotatedString(stateText) }) {
-                    MonarchStatusBadge(
-                        definition = MonarchStatusDefinition(
-                            label = stateText,
-                            tone = tokens.tone(part.state),
-                            icon = stateIcon?.let { slot -> { slot(part.state) } },
-                        ),
-                        size = MonarchStatusBadgeSize.Sm,
-                    )
+                    MonarchCalmPill {
+                        MonarchStatusBadge(
+                            definition = MonarchStatusDefinition(
+                                label = stateText,
+                                tone = tokens.tone(part.state),
+                                icon = stateIcon?.let { slot -> { slot(part.state) } },
+                            ),
+                            size = MonarchStatusBadgeSize.Sm,
+                        )
+                    }
                 }
                 // Read as words: "12 lines added", not "plus 12".
                 if (view.added != null || view.removed != null) Row(

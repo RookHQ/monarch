@@ -17,6 +17,7 @@ import dev.monarchui.components.feedback.inlinenotice.MonarchInlineNotice
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiUiPart
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiGenerativeUiTokens.Outcome
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.monarchString
 
 /**
@@ -79,15 +80,17 @@ public fun MonarchAiGenerativeUi(
                     label = monarchString(labels.loading, R.string.monarch_aigenerativeui_loading),
                 )
             }
-            is Outcome.Rejected -> MonarchInlineNotice(
-                message = when (outcome.reason) {
-                    MonarchAiUiRejection.UnknownComponent ->
-                        monarchString(labels.unknown, R.string.monarch_aigenerativeui_unknown)
-                    MonarchAiUiRejection.InvalidProps ->
-                        monarchString(labels.invalid, R.string.monarch_aigenerativeui_invalid)
-                },
-                tone = MonarchTone.Neutral,
-            )
+            is Outcome.Rejected -> MonarchCalmNotice {
+                MonarchInlineNotice(
+                    message = when (outcome.reason) {
+                        MonarchAiUiRejection.UnknownComponent ->
+                            monarchString(labels.unknown, R.string.monarch_aigenerativeui_unknown)
+                        MonarchAiUiRejection.InvalidProps ->
+                            monarchString(labels.invalid, R.string.monarch_aigenerativeui_invalid)
+                    },
+                    tone = MonarchTone.Neutral,
+                )
+            }
         }
     }
 }

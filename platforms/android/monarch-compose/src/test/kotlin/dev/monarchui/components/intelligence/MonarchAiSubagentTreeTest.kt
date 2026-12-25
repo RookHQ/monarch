@@ -25,7 +25,6 @@ import dev.monarchui.components.intelligence.aisubagenttree.MonarchAiSubagentTre
 import dev.monarchui.components.intelligence.aisubagenttree.MonarchAiSubagentTreeTokens
 import dev.monarchui.foundation.MonarchTone
 import dev.monarchui.foundation.icon.MonarchIcon
-import dev.monarchui.testing.AllThemes
 import dev.monarchui.testing.ComponentFixtures
 import dev.monarchui.testing.LargestFontScale
 import dev.monarchui.testing.TestIcon
@@ -34,7 +33,6 @@ import dev.monarchui.testing.assertTextFullyVisible
 import dev.monarchui.testing.assertTouchTargetAtLeast48dp
 import dev.monarchui.testing.fixture
 import dev.monarchui.testing.setMonarchContent
-import dev.monarchui.theme.MonarchColors
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -270,10 +268,5 @@ class MonarchAiSubagentTreeTest {
         assertFalse(MonarchAiSubagentTreeRules.canOpenPart(Analyst))
         assertEquals(MonarchTone.Warning, tokens.tone(MonarchAiSubagentStatus.NeedsInput))
         assertEquals(MonarchTone.Danger, tokens.tone(MonarchAiSubagentStatus.Failed))
-        AllThemes.forEach { theme ->
-            val colors = MonarchColors(theme.colors)
-            assertEquals(colors.accentSubtle, tokens.rowColor(true, colors))
-            assertEquals(colors.accentSolid, tokens.selectedMarkColor(colors))
-        }
     }
 }

@@ -17,4 +17,11 @@ dependencies {
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.material.icons.extended)
+
+    constraints {
+        // Debug only, as in monarch-compose: lint cannot load the checks that lifecycle-runtime 2.9.4 ships.
+        debugImplementation(libs.androidx.lifecycle.runtime) {
+            because("lifecycle-runtime 2.9.4, pulled in by Compose, ships lint checks that AGP 9.5 cannot load")
+        }
+    }
 }

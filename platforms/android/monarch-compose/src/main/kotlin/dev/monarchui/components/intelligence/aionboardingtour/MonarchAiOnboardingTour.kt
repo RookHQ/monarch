@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +37,7 @@ import dev.monarchui.components.actions.iconbutton.MonarchIconButton
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
 import dev.monarchui.components.intelligence.aionboardingtour.MonarchAiOnboardingTourTokens as Tokens
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.MonarchShapeDefaults
@@ -192,11 +191,13 @@ private fun TopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The web shows the eyebrow as an AI badge with the assistant mark, then the step.
-            MonarchBadge(
-                text = monarchString(labels.eyebrow, R.string.monarch_aionboardingtour_eyebrow),
-                tone = MonarchTone.Ai,
-                leadingIcon = icon,
-            )
+            MonarchCalmPill {
+                MonarchBadge(
+                    text = monarchString(labels.eyebrow, R.string.monarch_aionboardingtour_eyebrow),
+                    tone = MonarchTone.Ai,
+                    leadingIcon = icon,
+                )
+            }
             if (step != null) {
                 Text(
                     text = step,
