@@ -59,7 +59,7 @@ import SwiftUI
 }
 
 /// A group of properties.
-@_spi(Experimental) public struct MonarchAiFineTuneSection: Identifiable, Hashable, Sendable {
+@_spi(Experimental) public struct MonarchAiFineTuneGroup: Identifiable, Hashable, Sendable {
     /// Which group this is.
     public let id: String
     /// The visible heading.

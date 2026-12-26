@@ -12,7 +12,7 @@ struct MonarchAiFineTuneSection: CataloguePage {
         MonarchAiFineTune(
             $values,
             sections: [
-                MonarchAiFineTuneSection(
+                MonarchAiFineTuneGroup(
                     id: "layout",
                     title: "Layout",
                     fields: [

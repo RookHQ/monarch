@@ -68,7 +68,7 @@ enum MonarchAiFineTuneTokens {
     /// The suggested fields still waiting for a decision, in the order they are shown.
     static func pending(
         _ proposal: MonarchAiFineTuneProposal?,
-        sections: [MonarchAiFineTuneSection],
+        sections: [MonarchAiFineTuneGroup],
         values: [String: MonarchAiFineTuneValue],
         decided: Set<String>
     ) -> [String] {

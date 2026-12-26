@@ -14,7 +14,7 @@ import SwiftUI
 /// Accept and Go back buttons named by the property. Suggestions and decisions are announced.
 @_spi(Experimental) public struct MonarchAiFineTune: View {
     @Binding private var values: [String: MonarchAiFineTuneValue]
-    private let sections: [MonarchAiFineTuneSection]
+    private let sections: [MonarchAiFineTuneGroup]
     private let title: String?
     private let proposal: MonarchAiFineTuneProposal?
     private let resetValues: [String: MonarchAiFineTuneValue]?
@@ -53,7 +53,7 @@ import SwiftUI
     ///   - onAsk: Asks for a change in words. Without it there is no request field.
     public init(
         _ values: Binding<[String: MonarchAiFineTuneValue]>,
-        sections: [MonarchAiFineTuneSection],
+        sections: [MonarchAiFineTuneGroup],
         title: String? = nil,
         proposal: MonarchAiFineTuneProposal? = nil,
         resetValues: [String: MonarchAiFineTuneValue]? = nil,
@@ -514,7 +514,7 @@ import SwiftUI
             MonarchAiFineTune(
                 .constant(values),
                 sections: [
-                    MonarchAiFineTuneSection(
+                    MonarchAiFineTuneGroup(
                         id: "layout",
                         title: "Layout",
                         fields: [

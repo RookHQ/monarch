@@ -1305,7 +1305,7 @@ private struct AiFineTuneExample0: View {
         MonarchAiFineTune(
             $values,
             sections: [
-                MonarchAiFineTuneSection(
+                MonarchAiFineTuneGroup(
                     id: "layout", title: "Layout",
                     fields: [
                         MonarchAiFineTuneField(

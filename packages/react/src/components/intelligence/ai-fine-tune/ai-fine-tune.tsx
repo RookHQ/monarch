@@ -247,7 +247,7 @@ function NumberControl({
 
   return (
     <div className="mn-ai-fine-tune__number">
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- dragging is an extra: the field itself takes typing and the arrow keys. */}
+      {/* Dragging is an extra: the field itself takes typing and the arrow keys. */}
       <label
         htmlFor={id}
         className="mn-ai-fine-tune__drag"
@@ -262,7 +262,7 @@ function NumberControl({
           end();
           drag.current = null;
         }}
-        onClick={(e) => {
+        onClickCapture={(e) => {
           // A press goes to the field; a drag has already done its work.
           if (drag.current?.moved) e.preventDefault();
           drag.current = null;

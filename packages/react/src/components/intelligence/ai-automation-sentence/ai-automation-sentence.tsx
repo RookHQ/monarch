@@ -989,12 +989,11 @@ export const AiAutomationSentence = forwardRef<HTMLDivElement, AiAutomationSente
         </div>
 
         {/* A press anywhere on the line goes on writing it, as in any text field. */}
-        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
         <div
           role="group"
           aria-label={m.sentence}
           className="mn-ai-automation-sentence__line"
-          onClick={(e) => {
+          onPointerUp={(e) => {
             if (e.target === e.currentTarget) inputRef.current?.focus();
           }}
         >

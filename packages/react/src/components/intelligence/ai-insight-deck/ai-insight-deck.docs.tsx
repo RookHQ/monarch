@@ -223,13 +223,24 @@ export default {
         {
           title: 'Loading',
           stack: true,
-          render: () => <AiInsightDeck insights={[]} status="loading" />,
+          render: () => <AiInsightDeck title="Reply insights" insights={[]} status="loading" />,
         },
-        { title: 'Nothing to show', stack: true, render: () => <AiInsightDeck insights={[]} /> },
+        {
+          title: 'Nothing to show',
+          stack: true,
+          render: () => <AiInsightDeck title="Order insights" insights={[]} />,
+        },
         {
           title: 'Did not load',
           stack: true,
-          render: () => <AiInsightDeck insights={[]} status="error" onRetry={() => {}} />,
+          render: () => (
+            <AiInsightDeck
+              title="Return insights"
+              insights={[]}
+              status="error"
+              onRetry={() => {}}
+            />
+          ),
         },
       ],
     },

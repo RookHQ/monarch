@@ -198,7 +198,7 @@ export default {
               code={SNIPPET}
               previousCode={SNIPPET_BEFORE}
               language={fixture.data.language}
-              filename={fixture.data.filename}
+              filename="labels.ts"
               lineNumbers
               defaultView="changes"
             />

@@ -8,7 +8,7 @@ enum MonarchAiFineTuneFixtures: ComponentFixtures {
     static let id = "ai-fine-tune"
 
     static let sections = [
-        MonarchAiFineTuneSection(
+        MonarchAiFineTuneGroup(
             id: "layout",
             title: "Layout",
             fields: [
@@ -28,7 +28,7 @@ enum MonarchAiFineTuneFixtures: ComponentFixtures {
                 MonarchAiFineTuneField(id: "radius", label: "Radius", kind: .number(range: 0...32, unit: "px")),
             ]
         ),
-        MonarchAiFineTuneSection(
+        MonarchAiFineTuneGroup(
             id: "content",
             title: "Content",
             fields: [

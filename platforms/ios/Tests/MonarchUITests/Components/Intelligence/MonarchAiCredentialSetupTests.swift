@@ -13,14 +13,14 @@ enum MonarchAiCredentialSetupFixtures: ComponentFixtures {
             label: "Bot key",
             pattern: "demo-bot-[a-z-]{6,}",
             format: "Starts with demo-bot-",
-            place: .init(label: "Apps and bots", url: URL(string: "https://example.com/apps")!)
+            place: .init(label: "Apps and bots", url: URL(string: "https://example.com/apps") ?? URL(filePath: "/"))
         ),
         MonarchAiCredentialField(
             id: "signing",
             label: "Signing key",
             pattern: "demo-sign-[a-z-]{6,}",
             format: "Starts with demo-sign-",
-            place: .init(label: "Basic details", url: URL(string: "https://example.com/details")!)
+            place: .init(label: "Basic details", url: URL(string: "https://example.com/details") ?? URL(filePath: "/"))
         ),
     ]
 
