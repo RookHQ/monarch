@@ -8,6 +8,8 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.15 - 2026-12-26
+
 ### Added
 
 - `MonarchAiFlow` and `MonarchAiAutomationSentence`: an automation drawn as a flow, or written as one sentence. Both

@@ -10,6 +10,8 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.15 - 2026-12-26
+
 - New (experimental) `MonarchAiSelectionActions`: a text field where a selected passage can be rewritten or
   explained; the result is a suggestion with Accept, Reject and Undo.
 - New (experimental) `MonarchAiFlow` and `MonarchAiAutomationSentence`, sharing `MonarchAiAutomation`: an
