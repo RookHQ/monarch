@@ -66,7 +66,8 @@ describe('AiSelectionActions', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     const panel = await selectField();
     expect(field()).toHaveFocus();
-    expect(screen.getByText(/Press Tab to edit it/)).toBeInTheDocument();
+    // Announced from an effect, which React 18 runs after the bar is on screen.
+    expect(await screen.findByText(/Press Tab to edit it/)).toBeInTheDocument();
     await expectNoA11yViolations();
     await user.tab();
     expect(screen.getByRole('textbox', { name: 'Describe a change' })).toHaveFocus();
