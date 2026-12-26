@@ -85,7 +85,9 @@ internal object MonarchAiPlanRunFixtures : ComponentFixtures {
             }
         },
         fixture("waiting for the person", tall = true) {
-            MonarchAiPlan(part = Gated, decision = Approved, onApproveStep = {}, onRejectStep = {})
+            CompositionLocalProvider(LocalAiPlanClock provides { TEN + 65_000 }) {
+                MonarchAiPlan(part = Gated, decision = Approved, onApproveStep = {}, onRejectStep = {})
+            }
         },
         fixture("paused") {
             MonarchAiPlan(
