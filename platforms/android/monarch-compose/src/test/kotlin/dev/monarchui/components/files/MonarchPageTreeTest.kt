@@ -3,7 +3,6 @@ package dev.monarchui.components.files
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -372,16 +371,12 @@ class MonarchPageTreeTest {
     }
 
     @Test
-    fun theOpenPageUsesTheAccentRolesInEveryTheme() {
+    fun theColoursComeFromTheTextRolesInEveryTheme() {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             val t = MonarchPageTreeTokens
-            assertEquals(colors.accentSubtle, t.rowFill(true, colors), theme.id)
-            assertEquals(Color.Transparent, t.rowFill(false, colors), theme.id)
-            assertEquals(colors.accentSolid, t.currentBar(true, colors), theme.id)
-            assertEquals(colors.accentStrong, t.titleColor(current = true, enabled = true, colors = colors), theme.id)
-            assertEquals(colors.textDefault, t.titleColor(current = false, enabled = true, colors = colors), theme.id)
-            assertEquals(colors.textDisabled, t.titleColor(current = true, enabled = false, colors = colors), theme.id)
+            assertEquals(colors.textDefault, t.titleColor(enabled = true, colors = colors), theme.id)
+            assertEquals(colors.textDisabled, t.titleColor(enabled = false, colors = colors), theme.id)
             assertEquals(colors.textSubtle, t.numberColor(true, colors), theme.id)
             assertEquals(colors.textMuted, t.headingColor(true, colors), theme.id)
         }

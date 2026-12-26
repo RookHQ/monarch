@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -173,7 +174,7 @@ private fun TreeRowView(
 ) {
     val item = row.item
     val themeColors = MonarchTheme.colors
-    val colors = MonarchTreeViewTokens.colors(selected, current, item.enabled, themeColors)
+    val colors = MonarchTreeViewTokens.colors(selected, item.enabled, themeColors, MonarchTheme.isHighContrast)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val state = rowState(item.isParent, open, row.level, labels)
     val canToggle = item.enabled && item.isParent
@@ -369,8 +370,8 @@ private fun rowState(parent: Boolean, open: Boolean, level: Int, labels: Monarch
 
 /**
  * What a row draws behind its content: the highlight, 40dp high inside the 48dp target (4dp short at the top and
- * bottom), the bar at the start edge of a selected row (on the right in right to left), and one subtle guide line
- * for each level above the row so the indent reads as a tree.
+ * bottom), with an outline in the high contrast themes, and one subtle guide line for each level above the row so
+ * the indent reads as a tree.
  */
 private fun Modifier.rowBackdrop(
     colors: TreeRowColors,
@@ -380,7 +381,6 @@ private fun Modifier.rowBackdrop(
 ): Modifier = drawBehind {
     val inset = MonarchTreeViewTokens.HighlightInset.toPx()
     val radius = MonarchTreeViewTokens.HighlightRadius.toPx()
-    val width = MonarchTreeViewTokens.SelectedBar.toPx()
     val guideWidth = MonarchTreeViewTokens.GuideWidth.toPx()
     val half = MonarchTouchTarget.Minimum.toPx() / 2
     val step = MonarchTreeViewTokens.Indent.toPx()
@@ -396,8 +396,13 @@ private fun Modifier.rowBackdrop(
             cornerRadius = CornerRadius(radius, radius),
         )
     }
-    if (colors.bar != null) {
-        val x = if (rtl) size.width - width else 0f
-        drawRect(color = colors.bar, topLeft = Offset(x, inset), size = Size(width, size.height - 2 * inset))
+    if (colors.outline != null) {
+        drawRoundRect(
+            color = colors.outline,
+            topLeft = Offset(guideWidth / 2, inset + guideWidth / 2),
+            size = Size(size.width - guideWidth, size.height - 2 * inset - guideWidth),
+            cornerRadius = CornerRadius(radius, radius),
+            style = Stroke(guideWidth),
+        )
     }
 }

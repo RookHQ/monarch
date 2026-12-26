@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -84,6 +85,43 @@ public fun MonarchAiChainOfSteps(
     expandIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronDown,
     labels: MonarchAiChainOfStepsLabels = MonarchAiChainOfStepsLabels(),
 ) {
+    AiChainOfStepsContent(
+        steps = steps,
+        modifier = modifier,
+        details = details,
+        collapsible = collapsible,
+        initiallyExpanded = initiallyExpanded,
+        announces = announces,
+        marks = AiChainMarks(stateIcon, expandIcon),
+        labels = labels,
+        stepExtra = null,
+    )
+}
+
+/** The icons of the list: the mark of a step's state and the chevron of the summary. */
+internal class AiChainMarks(
+    val stateIcon: (@Composable (MonarchAiPlanStepState) -> Unit)?,
+    val expandIcon: (@Composable () -> Unit)?,
+)
+
+/**
+ * The list behind `MonarchAiChainOfSteps`, with [stepExtra]: content under a step that keeps its own semantics,
+ * such as the buttons of a step that waits for the person.
+ */
+@Composable
+internal fun AiChainOfStepsContent(
+    steps: List<MonarchAiPlanStep>,
+    modifier: Modifier,
+    details: Map<String, String>,
+    collapsible: Boolean,
+    initiallyExpanded: Boolean,
+    announces: Boolean,
+    marks: AiChainMarks,
+    labels: MonarchAiChainOfStepsLabels,
+    stepExtra: (@Composable (MonarchAiPlanStep) -> Unit)?,
+) {
+    val stateIcon = marks.stateIcon
+    val expandIcon = marks.expandIcon
     val announcement = rememberStepAnnouncement(steps, announces, labels)
     val listLabel = monarchString(labels.label, R.string.monarch_aichainofsteps_label)
     Column(modifier = modifier) {
@@ -95,10 +133,10 @@ public fun MonarchAiChainOfSteps(
                 label = summaryText(steps, labels),
                 trailingIcon = expandIcon,
             ) {
-                StepList(steps, details, listLabel, stateIcon, labels)
+                StepList(steps, details, listLabel, stateIcon, labels, stepExtra)
             }
         } else if (steps.isNotEmpty()) {
-            StepList(steps, details, listLabel, stateIcon, labels)
+            StepList(steps, details, listLabel, stateIcon, labels, stepExtra)
         }
         // Always present, so each change is announced once as a change of this live region.
         MonarchLiveStatus(text = announcement.takeIf { it.isNotEmpty() }, visible = false)
@@ -112,15 +150,23 @@ private fun StepList(
     listLabel: String,
     stateIcon: (@Composable (MonarchAiPlanStepState) -> Unit)?,
     labels: MonarchAiChainOfStepsLabels,
+    stepExtra: (@Composable (MonarchAiPlanStep) -> Unit)?,
 ) {
+    val tokens = MonarchAiChainOfStepsTokens
     Column(
         modifier = Modifier.semantics {
             contentDescription = listLabel
             isTraversalGroup = true
         },
-        verticalArrangement = Arrangement.spacedBy(MonarchAiChainOfStepsTokens.StepGap),
+        verticalArrangement = Arrangement.spacedBy(tokens.StepGap),
     ) {
-        steps.forEach { step -> StepRow(step, details[step.id], stateIcon, labels) }
+        steps.forEach { step ->
+            StepRow(step, details[step.id], stateIcon, labels)
+            // Under the step's text, outside the row TalkBack reads as one element.
+            if (stepExtra != null) {
+                Box(Modifier.padding(start = tokens.MarkSize + tokens.MarkGap)) { stepExtra(step) }
+            }
+        }
     }
 }
 

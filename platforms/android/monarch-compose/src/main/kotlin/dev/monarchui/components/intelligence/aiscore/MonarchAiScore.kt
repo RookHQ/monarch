@@ -44,6 +44,7 @@ import dev.monarchui.components.datadisplay.scorering.MonarchScoreRingLabels
 import dev.monarchui.components.intelligence.aigeneratedbadge.MonarchAiGeneratedBadge
 import dev.monarchui.components.intelligence.aigeneratedbadge.MonarchAiGeneratedBadgeSize
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
@@ -171,11 +172,13 @@ private fun Display(
     )
     val badge: @Composable () -> Unit = {
         if (band != null) {
-            MonarchBadge(
-                text = band.band.label,
-                tone = band.band.tone,
-                leadingIcon = bandIcon?.let { icon -> { icon(band.band.tone) } },
-            )
+            MonarchCalmPill {
+                MonarchBadge(
+                    text = band.band.label,
+                    tone = band.band.tone,
+                    leadingIcon = bandIcon?.let { icon -> { icon(band.band.tone) } },
+                )
+            }
         }
     }
     when (variant) {

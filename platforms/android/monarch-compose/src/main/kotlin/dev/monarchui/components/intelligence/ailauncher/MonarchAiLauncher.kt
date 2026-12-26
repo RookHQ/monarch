@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -33,14 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,16 +60,16 @@ import dev.monarchui.theme.MonarchTheme
 /**
  * The button that opens and closes an AI assistant: a round floating action
  * button or a quieter toolbar button, with an unread dot, a count or a
- * working ring.
+ * small working spinner.
  *
  * The solid variant is a Material 3 `FloatingActionButton`, or an
  * `ExtendedFloatingActionButton` when the label shows; the subtle variant is a
  * Monarch button drawn in the assistant colours. The dot and the count
- * are a Material 3 `Badge` in a `BadgedBox` at the top end corner. The button
+ * are a Material 3 `Badge`, and the spinner stands in their place, in a `BadgedBox` at the top end corner. The button
  * toggles [open]. TalkBack reads its name ("Assistant"), then "Open" while open
  * and the badge ("New messages", "Working" or the count), so nothing rests on
- * the dot alone. The working ring travels around the button and stands still
- * when animations are off.
+ * the dot alone. The spinner turns, and stands still when
+ * animations are off.
  *
  * Place the launcher yourself, for example in the `floatingActionButton` slot of a `Scaffold`, which keeps it
  * clear of bars and the keyboard.
@@ -81,7 +80,7 @@ import dev.monarchui.theme.MonarchTheme
  * as on the web; `null` draws none.
  * @param modifier the modifier of the launcher.
  * @param variant a solid floating button or a subtle toolbar button.
- * @param badge the unread dot, the working ring or a count. `null` for none.
+ * @param badge the unread dot, the working spinner or a count. `null` for none.
  * @param enabled whether the user can activate the launcher.
  * @param showLabel shows the label beside the icon. `null` shows it for the subtle variant only.
  * @param closeIcon replaces [icon] on the solid variant while the assistant is open, for example a close mark.
@@ -121,7 +120,6 @@ public fun MonarchAiLauncher(
     val labelShown = MonarchAiLauncherTokens.showsLabel(variant, showLabel)
     val glyph = glyph(open, variant, icon, closeIcon)
     val shape = if (variant == MonarchAiLauncherVariant.Solid) MonarchTheme.shapes.full else MonarchTheme.shapes.md
-    val ring = if (badge == MonarchAiLauncherBadge.Working) Modifier.workingRing(shape) else Modifier
     val minimumInteractiveSize = LocalMinimumInteractiveComponentSize.current
     BadgedBox(
         modifier = modifier,
@@ -134,7 +132,6 @@ public fun MonarchAiLauncher(
                 onClick = { onOpenChange(!open) },
                 modifier = Modifier
                     .monarchMinimumTouchTarget()
-                    .then(ring)
                     .monarchFocusRing(shape)
                     .semantics {
                         contentDescription = name
@@ -246,7 +243,8 @@ private fun LauncherBadge(badge: MonarchAiLauncherBadge?) {
                 Text(count)
             }
         }
-        MonarchAiLauncherBadge.Working, null -> Unit
+        MonarchAiLauncherBadge.Working -> WorkingSpinner()
+        null -> Unit
     }
 }
 
@@ -270,44 +268,42 @@ private fun noElevation() = FloatingActionButtonDefaults.elevation(
 private fun Modifier.disabledWhen(disabled: Boolean): Modifier =
     if (disabled) semantics { disabled() } else this
 
-/** The working ring: half of the outline travels around the button, or all of it stands still. */
+/** The working spinner in the badge corner: a turning arc on a neutral ring, or a still ring without animations. */
 @Composable
-private fun Modifier.workingRing(shape: Shape): Modifier {
-    val color = MonarchAiLauncherTokens.ringColor(MonarchTheme.colors)
-    val still = MonarchTheme.motion.reducedMotion
-    val phase: State<Float>? = if (still) {
+private fun WorkingSpinner() {
+    val tokens = MonarchAiLauncherTokens
+    val colors = tokens.spinnerColors(MonarchTheme.colors)
+    val turn: State<Float>? = if (MonarchTheme.motion.reducedMotion) {
         null
     } else {
-        rememberInfiniteTransition(label = "launcher ring").animateFloat(
+        rememberInfiniteTransition(label = "launcher spinner").animateFloat(
             initialValue = 0f,
-            targetValue = 1f,
+            targetValue = tokens.FULL_TURN,
             animationSpec = infiniteRepeatable(
-                tween(MonarchAiLauncherTokens.RING_PERIOD_MILLIS, easing = LinearEasing),
+                tween(tokens.SPINNER_PERIOD_MILLIS, easing = LinearEasing),
                 RepeatMode.Restart,
             ),
-            label = "ring phase",
+            label = "spinner turn",
         )
     }
-    return drawWithContent {
-        drawContent()
-        val stroke = MonarchAiLauncherTokens.RingWidth.toPx()
-        val outset = MonarchAiLauncherTokens.RingOutset.toPx() + stroke / 2
-        val ringSize = Size(size.width + outset * 2, size.height + outset * 2)
-        val outline = Path().apply { addOutline(shape.createOutline(ringSize, layoutDirection, this@drawWithContent)) }
-        val path = phase?.let { segment(outline, it.value) } ?: outline
-        translate(-outset, -outset) { drawPath(path, color, style = Stroke(stroke)) }
+    Canvas(Modifier.size(tokens.SpinnerSize).clearAndSetSemantics { }) {
+        val width = tokens.RingWidth.toPx()
+        val inset = Offset(width / 2, width / 2)
+        val box = Size(size.width - width, size.height - width)
+        drawCircle(colors.container)
+        if (turn == null) {
+            drawCircle(colors.content, radius = box.width / 2, style = Stroke(width))
+        } else {
+            drawCircle(colors.track, radius = box.width / 2, style = Stroke(width))
+            drawArc(
+                color = colors.content,
+                startAngle = turn.value + tokens.ARC_START,
+                sweepAngle = tokens.SPINNER_ARC,
+                useCenter = false,
+                topLeft = inset,
+                size = box,
+                style = Stroke(width, cap = StrokeCap.Round),
+            )
+        }
     }
 }
-
-/** The part of [outline] the moving ring covers at [phase], a share of one turn. */
-private fun segment(outline: Path, phase: Float): Path {
-    val measure = PathMeasure().apply { setPath(outline, true) }
-    val length = measure.length
-    val start = phase * length
-    val end = start + MonarchAiLauncherTokens.RING_ARC * length
-    return Path().apply {
-        measure.getSegment(start, minOf(end, length), this, true)
-        if (end > length) measure.getSegment(0f, end - length, this, true)
-    }
-}
-

@@ -235,15 +235,17 @@ class MonarchAiInsightCalloutTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             val warning = MonarchAiInsightCalloutTokens.surface(MonarchTone.Warning, colors)
-            assertEquals(colors.warningSubtle, warning.fill, theme.id)
-            assertEquals(colors.warningBorder, warning.border, theme.id)
+            assertEquals(colors.bgSurface, warning.fill, theme.id)
+            assertEquals(colors.borderDefault, warning.border, theme.id)
             assertEquals(colors.warningStrong, warning.accent, theme.id)
             val ai = MonarchAiInsightCalloutTokens.origin(MonarchAiInsightOrigin.Ai, colors)
             val rule = MonarchAiInsightCalloutTokens.origin(MonarchAiInsightOrigin.Rule, colors)
             assertEquals(colors.aiStrong, ai.content, theme.id)
             assertEquals(colors.aiSubtle, ai.container, theme.id)
             assertEquals(colors.textMuted, rule.content, theme.id)
-            assertEquals(colors.borderDefault, rule.border, theme.id)
+            assertEquals(colors.bgMuted, rule.container, theme.id)
+            assertEquals(null, ai.border, theme.id)
+            assertEquals(null, rule.border, theme.id)
         }
     }
 }

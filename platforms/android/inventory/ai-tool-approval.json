@@ -14,8 +14,13 @@
   "whenToUse": "In an AI conversation, for a tool call in the PendingApproval state that a person must approve before it runs (MonarchAiConversation's approveTool and denyTool).",
   "whenNotToUse": "To show a tool call that runs or ran without approval use MonarchAiToolCall; for a destructive action the person started themselves use a confirmation dialog.",
   "api": [
-    "@ExperimentalMonarchApi @Composable fun MonarchAiToolApproval(part: MonarchAiToolCallPart, onApprove: (input: MonarchAiJSON?) -> Unit, onDeny: (reason: String?) -> Unit, modifier: Modifier = Modifier, risk: MonarchAiToolCallRisk = part.risk ?: MonarchAiToolCallRisk.Medium, consequence: String? = null, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), editable: Boolean = true, onAlwaysAllow: ((toolName: String) -> Unit)? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null)",
-    "class MonarchAiToolApprovalLabels(eyebrow: String? = null, risk: ((MonarchAiToolCallRisk) -> String)? = null, consequence: ((MonarchAiToolCallRisk) -> String?)? = null, details: String? = null, noArguments: String? = null, approve: String? = null, deny: String? = null, editArguments: String? = null, discardEdits: String? = null, argumentsJson: String? = null, invalidJson: String? = null, addReason: String? = null, reason: String? = null, alwaysAllow: String? = null, approved: String? = null, denied: String? = null, cancelled: String? = null, announce: ((title: String) -> String)? = null)"
+    "@ExperimentalMonarchApi @Composable fun MonarchAiToolApproval(part: MonarchAiToolCallPart, onApprove: (input: MonarchAiJSON?) -> Unit, onDeny: (reason: String?) -> Unit, modifier: Modifier = Modifier, risk: MonarchAiToolCallRisk = part.risk ?: MonarchAiToolCallRisk.Medium, consequence: String? = null, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), editable: Boolean = true, onAlwaysAllow: ((toolName: String) -> Unit)? = null, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, showArguments: Boolean = true, allowReason: Boolean = true, showRisk: Boolean = true, expiresAtMillis: Long? = null, onExpire: (() -> Unit)? = null, outcome: MonarchAiToolApprovalOutcome? = part.approvalOutcome, scopes: List<MonarchAiToolApprovalScope> = emptyList(), onApproveScope: ((MonarchAiToolApprovalScope) -> Unit)? = null, approveShortcut: Boolean = false)",
+    "class MonarchAiToolApprovalLabels(eyebrow: String? = null, risk: ((MonarchAiToolCallRisk) -> String)? = null, consequence: ((MonarchAiToolCallRisk) -> String?)? = null, details: String? = null, noArguments: String? = null, approve: String? = null, deny: String? = null, editArguments: String? = null, discardEdits: String? = null, argumentsJson: String? = null, invalidJson: String? = null, addReason: String? = null, reason: String? = null, alwaysAllow: String? = null, approved: String? = null, denied: String? = null, cancelled: String? = null, announce: ((title: String) -> String)? = null, emptyValue: String? = null, expired: String? = null, timedOut: String? = null, failed: String? = null, outcomeDetail: ((MonarchAiToolApprovalOutcome) -> String?)? = null, expiresIn: ((time: String) -> String)? = null, timeLeft: ((seconds: Long) -> String)? = null, expiresSoon: ((seconds: Int) -> String)? = null, scope: String? = null, scopeName: ((MonarchAiToolApprovalScope) -> String?)? = null, scopeDescription: ((MonarchAiToolApprovalScope) -> String?)? = null, shortcutHint: ((keys: String) -> String)? = null)",
+    "class MonarchAiToolApprovalOptions(editable: Boolean = true, showArguments: Boolean = true, allowReason: Boolean = true, showRisk: Boolean = true, toolLabels: Map<String, String> = emptyMap(), argumentLabels: Map<String, String> = emptyMap(), consequence: String? = null, scopes: List<MonarchAiToolApprovalScope> = emptyList(), approveShortcut: Boolean = false)",
+    "@ExperimentalMonarchApi @Composable fun MonarchAiToolApprovalQueue(parts: List<MonarchAiToolCallPart>, onApprove: (part: MonarchAiToolCallPart, input: MonarchAiJSON?) -> Unit, onDeny: (part: MonarchAiToolCallPart, reason: String?) -> Unit, modifier: Modifier = Modifier, index: Int? = null, onIndexChange: ((Int) -> Unit)? = null, onExpire: ((MonarchAiToolCallPart) -> Unit)? = null, onApproveScope: ((part: MonarchAiToolCallPart, scope: MonarchAiToolApprovalScope) -> Unit)? = null, onAlwaysAllow: ((toolName: String) -> Unit)? = null, options: (MonarchAiToolCallPart) -> MonarchAiToolApprovalOptions = { MonarchAiToolApprovalOptions() }, describeTool: ((MonarchAiToolCallPart) -> String?)? = null, previousIcon: @Composable () -> Unit, nextIcon: @Composable () -> Unit, labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels())",
+    "class MonarchAiToolApprovalQueueLabels(label: String? = null, waiting: ((count: Int) -> String)? = null, position: ((position: Int, count: Int) -> String)? = null, previous: String? = null, next: String? = null, announcement: ((position: Int, count: Int, title: String) -> String)? = null, approval: MonarchAiToolApprovalLabels = MonarchAiToolApprovalLabels())",
+    "enum class MonarchAiToolApprovalOutcome { Expired, TimedOut, Failed }",
+    "enum class MonarchAiToolApprovalScope { Once, Session, Always }"
   ],
   "options": [
     {
@@ -70,7 +75,7 @@
       "name": "editable",
       "type": "Boolean",
       "default": "true",
-      "description": "Offers Edit arguments, a JSON editor that must parse before Approve."
+      "description": "Offers Edit arguments. Not offered while showArguments is false."
     },
     {
       "name": "onAlwaysAllow",
@@ -81,20 +86,74 @@
     {
       "name": "icon",
       "type": "(@Composable () -> Unit)?",
-      "default": "null",
-      "description": "A decorative icon before the eyebrow. Monarch bundles no icons."
+      "default": "the warning sign",
+      "description": "The icon before the eyebrow, decorative. null draws none."
     },
     {
       "name": "labels",
       "type": "MonarchAiToolApprovalLabels",
       "default": "MonarchAiToolApprovalLabels()",
-      "description": "Replacements for every built-in string."
+      "description": "Replacements for every built-in string, including emptyValue, the stand-in for an argument without a value (—). An empty eyebrow shows nothing."
     },
     {
       "name": "describeTool",
       "type": "((MonarchAiToolCallPart) -> String?)?",
       "default": "null",
       "description": "The title in plain words, such as \"Send email to 3 people\"; null uses the tool's display name."
+    },
+    {
+      "name": "showArguments",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Shows the arguments section. false makes a plain confirmation that only asks the question in describeTool; Edit arguments goes with it."
+    },
+    {
+      "name": "allowReason",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Offers Add a reason for a denial. false hides it; Deny then sends no reason."
+    },
+    {
+      "name": "showRisk",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Shows the risk badge. An empty string from labels.risk hides it too."
+    },
+    {
+      "name": "expiresAtMillis",
+      "type": "Long?",
+      "default": "the part's approvalExpiresAt",
+      "description": "Until when the person can decide, in epoch milliseconds (UTC). The card shows the countdown Expires in 0:42 (m:ss, h:mm:ss from an hour), then Expired, and can no longer be approved."
+    },
+    {
+      "name": "onExpire",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Called once when the countdown reaches zero, for example conversation.expireTool(part.id)."
+    },
+    {
+      "name": "outcome",
+      "type": "MonarchAiToolApprovalOutcome?",
+      "default": "part.approvalOutcome",
+      "description": "How the approval ended when nobody decided: Expired, TimedOut or Failed. The card shows it with its explanation and no buttons."
+    },
+    {
+      "name": "scopes",
+      "type": "List<MonarchAiToolApprovalScope>",
+      "default": "emptyList()",
+      "description": "The choices of how long the approval holds (Just this once, For this session, Always), in this order; the first is selected and they replace the Always allow checkbox. Never offered for a destructive call."
+    },
+    {
+      "name": "onApproveScope",
+      "type": "((MonarchAiToolApprovalScope) -> Unit)?",
+      "default": "null",
+      "description": "Called with the chosen scope just before onApprove, when scopes are offered."
+    },
+    {
+      "name": "approveShortcut",
+      "type": "Boolean",
+      "default": "false",
+      "description": "Lets Ctrl+Enter on a hardware keyboard approve while focus is in the card, for a low or medium risk only; the hint shows when a keyboard is attached."
     }
   ],
   "states": [
@@ -117,26 +176,59 @@
     {
       "name": "destructive",
       "description": "The danger badge \"Can’t be undone\", the consequence line and a danger Approve button; Always allow is not offered."
+    },
+    {
+      "name": "plain confirmation",
+      "description": "With showArguments, allowReason and showRisk off and an empty eyebrow, the card is the title and two buttons."
+    },
+    {
+      "name": "with a deadline",
+      "description": "A line with the clock and Expires in 0:42, in the warning colour in the last ten seconds."
+    },
+    {
+      "name": "expired, timed out, failed",
+      "description": "Expired, Timed out or Couldn’t be completed with its mark and a line that says nothing ran; a failed decision also shows the service’s error. No buttons."
+    },
+    {
+      "name": "scope choice",
+      "description": "A radio group named Allow with Just this once, For this session and Always above the buttons."
+    },
+    {
+      "name": "queue",
+      "description": "MonarchAiToolApprovalQueue shows one card at a time under 3 approvals waiting and a 1 of 3 switcher with Previous approval and Next approval."
     }
   ],
   "appearance": "MonarchCard's surface with the subtle border. The eyebrow and argument keys are muted captions, the title is strong body text, the risk is a subtle MonarchBadge in its tone, the consequence uses the strong color of the risk's tone, and the outcome uses the success strong, danger strong or muted text color. The same roles apply in light, dark and both high-contrast themes.",
-  "platformNotes": "The web AiToolApproval is announced with an assertive alert and can move focus to Deny or Approve (focusOnMount). On Android the card is announced through a polite live region on an always-present node, because an assertive announcement is reserved for blocking errors and no announce API exists in Compose; focus is never moved. Arguments are stacked label-over-value rows instead of a two-column list, for narrow screens. onApprove receives MonarchAiJSON? and onDeny String?, instead of optional arguments. The web's describe returns a node; here describeTool returns a String, as in MonarchAiToolCall. Experimental until a Rook app adopts it. No iOS entry exists yet.",
+  "platformNotes": "The web AiToolApproval is announced with an assertive alert and can move focus to Deny or Approve (focusOnMount). On Android the card is announced through a polite live region on an always-present node, because an assertive announcement is reserved for blocking errors and no announce API exists in Compose; focus is never moved. Arguments are stacked label-over-value rows instead of a two-column list, for narrow screens. onApprove receives MonarchAiJSON? and onDeny String?, instead of optional arguments. The web's describe returns a node; here describeTool returns a String, as in MonarchAiToolCall. Experimental until a Rook app adopts it. No iOS entry exists yet. The options that hide parts of the card are parameters, as the web props of the same name; MonarchAiToolApprovalOptions carries them where another component shows the card (MonarchAiMessage toolApproval). The web onApprove also receives { scope }; here onApproveScope reports the scope just before onApprove so the existing callback keeps its shape. The web shortcut is Ctrl or ⌘ with Enter; on Android it is Ctrl+Enter (or Meta+Enter) from a hardware keyboard through onPreviewKeyEvent, and the hint is shown only when the device reports a QWERTY keyboard. The web queue passes approvalProps per call; here options returns MonarchAiToolApprovalOptions per call. The deadline is epoch milliseconds, as every time in the Android API.",
   "accessibility": [
     "The card is a traversal group; the title and the Details label are headings.",
     "When the card appears, \"Approval needed: title\" is announced through a polite live region.",
     "The risk is written in words in a badge, and a destructive call also states its consequence in words.",
     "Each argument is read as its label and value together.",
     "The outcome (Approved, Denied, Cancelled) is a polite live region, so the decision is announced.",
-    "Every button and the Always allow row have a 48dp touch target."
+    "Every button and the Always allow row have a 48dp touch target.",
+    "The countdown is not a live region; it is announced politely at one minute, 30 and 10 seconds left only, then once as Expired with its explanation.",
+    "The scope choice is a selectable group named Allow; each choice is one radio row of at least 48dp.",
+    "The queue announces Approval 2 of 3: title when another call comes into view; focus is never moved, so it never lands on Approve.",
+    "The outcome is a mark and a word, never colour alone.",
+    "The approve shortcut exists only for low and medium risk."
   ],
   "edgeCases": [
     "Arguments that are not an object are shown as text; no arguments show \"No arguments.\".",
     "Edited arguments equal to the original (ignoring surrounding spaces) are sent as null.",
     "A new part id resets the decision, the editor, the reason and Always allow.",
-    "A list of plain values is joined with commas; nested values are shown as indented JSON."
+    "A list of plain values is joined with commas; nested values are shown as indented JSON.",
+    "showArguments = false also hides Edit arguments, so the arguments are approved as the model sent them.",
+    "An empty eyebrow without an icon leaves no empty row above the title.",
+    "A deadline already in the past shows Expired at once and calls onExpire once.",
+    "An outcome nobody decided wins over the call state and over a decision made in the card.",
+    "A queue with an empty list shows nothing; a controlled index outside the list shows the nearest call.",
+    "Deciding a call in the queue shows the next one only after the app removes the decided call from parts."
   ],
   "tests": [
     "MonarchAiToolApprovalTest",
+    "MonarchAiToolApprovalOptionsTest",
+    "MonarchAiToolApprovalLifecycleTest",
     "ComponentMatrixTest",
     "InventoryExamplesTest",
     "ComponentPreviewsTest"
@@ -163,6 +255,32 @@
         "dev.monarchui.ExperimentalMonarchApi",
         "dev.monarchui.components.intelligence.aiconversation.*"
       ]
+    },
+    {
+      "title": "A plain Yes or No",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApproval(\n    part = MonarchAiToolCallPart(\n        id = \"send-1\",\n        name = \"send_email\",\n        input = MonarchAiJSON.Object(mapOf(\"subject\" to MonarchAiJSON.Text(\"Weekly update\"))),\n        state = MonarchAiToolCallState.PendingApproval,\n    ),\n    onApprove = {},\n    onDeny = {},\n    labels = MonarchAiToolApprovalLabels(eyebrow = \"\", approve = \"Yes\", deny = \"No\"),\n    describeTool = { \"Send the weekly update to 3 people?\" },\n    showArguments = false,\n    allowReason = false,\n    showRisk = false,\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
+    },
+    {
+      "title": "With a deadline and a scope choice",
+      "setup": "val expiresAt = remember { System.currentTimeMillis() + 90_000L }\nvar scope by remember { mutableStateOf(MonarchAiToolApprovalScope.Once) }",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApproval(\n    part = MonarchAiToolCallPart(\n        id = \"send-1\",\n        name = \"send_email\",\n        input = MonarchAiJSON.Object(mapOf(\"subject\" to MonarchAiJSON.Text(\"Weekly update\"))),\n        state = MonarchAiToolCallState.PendingApproval,\n    ),\n    onApprove = { /* conversation.approveTool(\"send-1\", it, scope) */ },\n    onDeny = {},\n    describeTool = { \"Send email to 3 people\" },\n    expiresAtMillis = expiresAt,\n    onExpire = { /* conversation.expireTool(\"send-1\") */ },\n    scopes = listOf(\n        MonarchAiToolApprovalScope.Once,\n        MonarchAiToolApprovalScope.Session,\n        MonarchAiToolApprovalScope.Always,\n    ),\n    onApproveScope = { scope = it },\n    approveShortcut = true,\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
+    },
+    {
+      "title": "Several approvals, one at a time",
+      "setup": "var pending by remember {\n    mutableStateOf(\n        listOf(\n            MonarchAiToolCallPart(\"send-1\", \"send_email\", state = MonarchAiToolCallState.PendingApproval),\n            MonarchAiToolCallPart(\n                id = \"event-1\",\n                name = \"create_event\",\n                state = MonarchAiToolCallState.PendingApproval,\n                risk = MonarchAiToolCallRisk.Low,\n            ),\n            MonarchAiToolCallPart(\n                id = \"delete-1\",\n                name = \"delete_records\",\n                state = MonarchAiToolCallState.PendingApproval,\n                risk = MonarchAiToolCallRisk.Destructive,\n            ),\n        ),\n    )\n}",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiToolApprovalQueue(\n    parts = pending,\n    onApprove = { part, _ -> pending = pending - part },\n    onDeny = { part, _ -> pending = pending - part },\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
     }
   ],
   "webEquivalent": "AiToolApproval",
@@ -173,7 +291,12 @@
     "checkbox"
   ],
   "icons": {
-    "header": "WarningGlyph"
+    "header": "WarningGlyph",
+    "expiry": "ClockGlyph",
+    "outcome.approved": "CheckGlyph",
+    "outcome.denied": "CloseGlyph",
+    "outcome.failed": "ErrorGlyph",
+    "outcome.cancelled": "DashGlyph"
   },
   "toneMap": {
     "RISK_TONE": {

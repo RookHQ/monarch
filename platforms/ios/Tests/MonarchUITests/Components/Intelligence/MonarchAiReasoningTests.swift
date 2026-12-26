@@ -145,6 +145,5 @@ struct MonarchAiReasoningTests {
     func appearance() {
         #expect(MonarchAiReasoningTokens.glyph == \MonarchColorTokens.aiStrong)
         #expect(MonarchAiReasoningTokens.bodyText == \MonarchColorTokens.textMuted)
-        #expect(MonarchAiReasoningTokens.rule == \MonarchColorTokens.aiBorder)
     }
 }

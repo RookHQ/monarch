@@ -51,7 +51,6 @@ struct MonarchAiComputerViewRow: View {
             .padding(Tokens.rowPadding)
             .frame(maxWidth: .infinity, minHeight: MonarchAccessibility.minimumHitTarget, alignment: .leading)
             .background(shape.fill(theme.colors[role: appearance.background]))
-            .overlay(shape.strokeBorder(theme.colors[role: appearance.border], lineWidth: MonarchShapes.borderWidth))
             .contentShape(shape)
         }
         .buttonStyle(.plain)

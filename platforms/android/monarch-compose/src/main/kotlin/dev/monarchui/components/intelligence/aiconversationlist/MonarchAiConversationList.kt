@@ -6,14 +6,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -26,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -54,6 +50,7 @@ import dev.monarchui.components.search.searchbar.MonarchSearchBar
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
 import dev.monarchui.internal.MonarchDefaultIcons
+import dev.monarchui.internal.monarchSelectedFill
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.monarchTimeZone
 import dev.monarchui.theme.MonarchTheme
@@ -74,7 +71,7 @@ import dev.monarchui.theme.MonarchTheme
  * @param conversations the history, in any order.
  * @param onSelect opens a conversation, given its id.
  * @param modifier the modifier of the list.
- * @param activeId the open conversation, marked with a start bar, a bold title and the selected state.
+ * @param activeId the open conversation, marked with a soft neutral fill, a bold title and the selected state.
  * @param searchable shows the search field.
  * @param visibleCount how many rows are shown at first, and how many "Show more" adds.
  * @param nowMillis the time the groups are counted from, in epoch milliseconds (UTC). `null` uses the clock.
@@ -333,10 +330,9 @@ private fun ConversationRow(summary: MonarchAiConversationSummary, row: RowOptio
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
                 .heightIn(min = MonarchTouchTarget.Minimum)
                 .clip(shape)
-                .background(if (active) MonarchAiConversationListTokens.activeBackground(colors) else Color.Transparent)
+                .monarchSelectedFill(active, shape)
                 .monarchFocusRing(shape)
                 .combinedClickable(
                     role = Role.Button,
@@ -351,16 +347,11 @@ private fun ConversationRow(summary: MonarchAiConversationSummary, row: RowOptio
                             true
                         }
                     }
-                },
+                }
+                .padding(start = MonarchAiConversationListTokens.RowInset),
             horizontalArrangement = Arrangement.spacedBy(MonarchAiConversationListTokens.RowGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(MonarchAiConversationListTokens.MarkerWidth)
-                    .fillMaxHeight()
-                    .background(if (active) MonarchAiConversationListTokens.marker(colors) else Color.Transparent),
-            )
             if (summary.pinned) {
                 // The pin mark of a pinned conversation, as the web's star. Decoration.
                 Box(Modifier.clearAndSetSemantics { }) { MonarchDefaultIcons.Star() }

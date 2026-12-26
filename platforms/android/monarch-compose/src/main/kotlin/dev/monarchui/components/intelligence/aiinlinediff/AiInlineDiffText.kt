@@ -24,6 +24,10 @@ internal class AiInlineDiffText(val text: AnnotatedString, val ranges: List<IntR
             val text = buildAnnotatedString {
                 segments.forEachIndexed { index, segment ->
                     val change = owner[index]
+                    val replaces = segment.type == MonarchAiDiffSegmentType.Insert &&
+                        segments.getOrNull(index - 1)?.type == MonarchAiDiffSegmentType.Delete
+                    // A thin space keeps the new words off the removed ones; TalkBack reads [spoken] instead.
+                    if (replaces) append(ThinSpace)
                     if (change != null && starts[change] < 0) starts[change] = length
                     if (segment.type == MonarchAiDiffSegmentType.Equal) {
                         append(segment.text)
@@ -51,5 +55,6 @@ internal class AiInlineDiffText(val text: AnnotatedString, val ranges: List<IntR
         fun move(active: Int, step: Int, total: Int): Int = if (total == 0) 0 else (active + step).mod(total)
 
         private val Spaces = Regex("\\s+")
+        private const val ThinSpace = '\u2009'
     }
 }

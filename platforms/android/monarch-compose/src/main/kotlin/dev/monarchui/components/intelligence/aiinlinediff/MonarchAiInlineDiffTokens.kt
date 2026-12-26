@@ -25,8 +25,8 @@ internal object MonarchAiInlineDiffTokens {
     fun activeOutline(colors: MonarchColors): Color = colors.aiBorder
 
     /**
-     * The style of removed or added text: the AI diff colours, struck through when removed and underlined when
-     * added, so the kind never depends on colour.
+     * The style of removed or added text: the AI diff tints, struck through when removed, so the kind never
+     * depends on colour.
      */
     fun span(type: MonarchAiDiffSegmentType, colors: MonarchColors): SpanStyle = when (type) {
         MonarchAiDiffSegmentType.Delete -> SpanStyle(
@@ -37,7 +37,6 @@ internal object MonarchAiInlineDiffTokens {
         MonarchAiDiffSegmentType.Insert -> SpanStyle(
             color = colors.aiDiffAddStrong,
             background = colors.aiDiffAdd,
-            textDecoration = TextDecoration.Underline,
         )
         MonarchAiDiffSegmentType.Equal -> SpanStyle(color = colors.textDefault)
     }

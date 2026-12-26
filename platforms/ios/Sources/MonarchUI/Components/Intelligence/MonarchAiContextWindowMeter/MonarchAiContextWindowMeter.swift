@@ -173,6 +173,7 @@ public struct MonarchAiContextWindowMeter: View {
             }
             if let notice = Tokens.notice(state, labels: labels), let tone = Tokens.noticeTone(state) {
                 MonarchInlineNotice(notice, systemImage: Tokens.noticeSymbol(state), tone: tone)
+                    .monarchCalmStatus()
             }
             if let onSummarize {
                 MonarchButton(

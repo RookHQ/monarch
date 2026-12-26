@@ -1,21 +1,16 @@
 package dev.monarchui.components.navigation.tableofcontents
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +21,8 @@ import dev.monarchui.accessibility.MonarchTouchTarget
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
+import dev.monarchui.internal.MonarchShapeDefaults
+import dev.monarchui.internal.monarchSelectedFill
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
 import dev.monarchui.tokens.MonarchTokens
@@ -40,8 +37,8 @@ import dev.monarchui.tokens.MonarchTokens
  * [rememberMonarchTableOfContentsSpy].
  *
  * Each entry is a link-like element with a 48dp touch target, the current one
- * marked by an accent line and a heavier weight as well as by colour, and by
- * the state "Current section" for TalkBack.
+ * marked by a soft neutral fill and a heavier weight as well as by colour, and
+ * by the state "Current section" for TalkBack.
  *
  * @param items the entries in page order.
  * @param selectedId the id of the section being read, or `null` before the first heading.
@@ -106,32 +103,27 @@ private fun TableOfContentsEntry(
     onSelect: (String) -> Unit,
 ) {
     val tokens = MonarchTableOfContentsTokens
-    val colors = tokens.entryColors(current, enabled, MonarchTheme.colors)
-    val shape = MonarchTheme.shapes.xs
+    val color = tokens.textColor(current, enabled, MonarchTheme.colors)
+    val shape = MonarchShapeDefaults.Row
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .heightIn(min = MonarchTouchTarget.Minimum)
             .monarchFocusRing(shape)
+            .clip(shape)
+            .monarchSelectedFill(current && enabled, shape)
             .clickable(enabled = enabled) { onSelect(item.id) }
-            .semantics { if (current) stateDescription = currentLabel },
+            .semantics { if (current) stateDescription = currentLabel }
+            .padding(start = tokens.RowInset + tokens.IndentStep * depth, end = tokens.RowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .padding(start = tokens.IndentStep * depth)
-                .width(tokens.LineWidth)
-                .fillMaxHeight()
-                .background(colors.line),
-        )
         Text(
             text = item.title,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = tokens.TextPadding, top = tokens.VerticalPadding, bottom = tokens.VerticalPadding),
+                .padding(vertical = tokens.VerticalPadding),
             style = MonarchTheme.typography.body,
-            color = colors.text,
+            color = color,
             fontWeight = if (current) FontWeight(MonarchTokens.FontWeight.semibold) else null,
         )
     }

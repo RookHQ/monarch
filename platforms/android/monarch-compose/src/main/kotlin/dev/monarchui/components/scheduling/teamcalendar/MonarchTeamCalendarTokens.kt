@@ -1,31 +1,12 @@
 package dev.monarchui.components.scheduling.teamcalendar
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monarchui.internal.MonarchSurfaceColors
 import dev.monarchui.internal.scheduling.MonarchCalendarDates
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
-
-/**
- * The colours of a bar of a team calendar.
- *
- * @property container the fill; the surface colour for a pending entry.
- * @property stripe the solid edge at the start of an entry, or `null` for none.
- * @property border the outline of a pending entry, or `null`.
- * @property content the label.
- */
-@Immutable
-internal data class TeamCalendarBarColors(
-    val container: Color,
-    val stripe: Color?,
-    val border: Color?,
-    val content: Color,
-)
 
 /** What one person has on one day. */
 internal data class TeamCalendarCell(val entry: MonarchTeamCalendarEntry, val portion: MonarchTeamCalendarPortion)
@@ -61,7 +42,6 @@ internal object MonarchTeamCalendarTokens {
     val BarMinHeight: Dp = MonarchTokens.Space.space6.dp
     val BarInset: Dp = MonarchTokens.Space.space1.dp
     val BarPadding: Dp = MonarchTokens.Space.space1_5.dp
-    val StripeWidth: Dp = (MonarchTokens.Space.space0_5 + MonarchTokens.Space.px).dp
     val PlaceholderHeight: Dp = (MonarchTokens.Space.space24 * 2).dp
     val Gap: Dp = MonarchTokens.Space.space2.dp
     /** The share of the entry colour in the faded block of a pending entry. */
@@ -74,9 +54,6 @@ internal object MonarchTeamCalendarTokens {
 
     /** A half-day bar is a third of the day's width, a narrow bar as on the web. */
     const val HALF_BAR_DIVISOR: Int = 3
-
-    /** The share of the entry colour mixed into the surface colour for the fill of a bar. */
-    private const val BAR_TINT = 0.28f
 
     /**
      * The first and last day shown: [from] to [to] when both are set (a last day before the first gives one
@@ -152,20 +129,6 @@ internal object MonarchTeamCalendarTokens {
             index += count
         }
         return segments
-    }
-
-    /**
-     * The colours of a bar. The entry colour (the accent when unspecified) is mixed into the surface colour for
-     * the fill and drawn solid as the start stripe; a pending entry has no fill and an outline in the entry
-     * colour. The label keeps the default text colour, so it stays readable in every theme.
-     */
-    fun barColors(colors: MonarchColors, color: Color, pending: Boolean): TeamCalendarBarColors {
-        val base = if (color.isSpecified) color else colors.accentSolid
-        return if (pending) {
-            TeamCalendarBarColors(colors.bgSurface, stripe = null, border = base, content = colors.textDefault)
-        } else {
-            TeamCalendarBarColors(lerp(colors.bgSurface, base, BAR_TINT), base, border = null, colors.textDefault)
-        }
     }
 
     /** The background of a day's column: the muted fill when shaded. */

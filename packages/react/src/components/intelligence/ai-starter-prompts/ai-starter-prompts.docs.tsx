@@ -82,6 +82,7 @@ export default {
       role: 'list of buttons',
       name: '"Suggested prompts" (aria-label)',
       items: [
+        'Titles and prompt previews have `dir="auto"`.',
         'Each button is named by its title and described by its prompt text.',
         'With `hidePrompt` the prompt is neither shown nor read.',
         'Icons are aria-hidden.',
@@ -137,6 +138,7 @@ export default {
     dependencies: { packages: ['react'], components: [] },
     testing: {
       unit: [
+        'Titles and prompt previews have `dir="auto"`.',
         'Named list of buttons named by title and described by prompt; decorative icons; props and ref forwarded.',
         'onSelect from mouse and keyboard.',
         'hidePrompt, disabled and messages; nothing rendered when empty.',

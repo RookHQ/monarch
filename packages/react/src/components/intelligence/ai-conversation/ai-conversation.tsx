@@ -1,7 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AiAgentRef, AiFilePart, AiMessage, AiToolCallPart } from './ai-conversation.types.js';
+import {
+  questionAnswerText,
+  type AiAgentRef,
+  type AiFilePart,
+  type AiMessage,
+  type AiQuestionAnswer,
+  type AiQuestionPart,
+  type AiToolApprovalOutcome,
+  type AiToolApprovalScope,
+  type AiToolCallPart,
+} from './ai-conversation.types.js';
 import type {
   AiMemoryEvent,
   AiStreamEvent,
@@ -140,6 +150,10 @@ export interface UseAiConversationOptions {
     approved: boolean;
     input?: unknown;
     reason?: string;
+    /** How long the approval holds, when the person chose a scope. Store `always` yourself. */
+    scope?: AiToolApprovalScope;
+    /** Set when nobody decided: the approval expired or timed out. */
+    outcome?: AiToolApprovalOutcome;
   }) => void;
   /**
    * Runs client-side tools: called for every call the model leaves in
@@ -148,6 +162,16 @@ export interface UseAiConversationOptions {
    * `submitToolResult` yourself.
    */
   onToolCall?: (call: AiToolCallPart, context: AiToolCallContext) => unknown;
+  /**
+   * Called when the person answers or skips a `question` part, for transports
+   * without `respondToQuestion`. With neither, the answer is sent as the next
+   * user message (`questionAnswerText`).
+   */
+  onQuestionResponse?: (response: {
+    questionId: string;
+    answers: readonly AiQuestionAnswer[];
+    skipped: boolean;
+  }) => void;
   /**
    * Approves or denies tool calls before anyone is asked, e.g. for tools the
    * person chose to "always allow". Return `ask` to show the approval card.
@@ -235,8 +259,33 @@ export interface UseAiConversationResult {
   retry: (messageId?: string, options?: Pick<SendOptions, 'body'>) => void;
   /** Replaces a user message with new text as a new branch and asks again. */
   editAndResend: (messageId: string, text: string, options?: SendOptions) => void;
-  approveTool: (toolCallId: string, input?: unknown) => void;
+  /**
+   * Approves a tool call. `options.scope` says how long the approval holds:
+   * `session` (and `always`) also approve later calls of the same tool in this
+   * conversation without asking, except `destructive` ones; `always` is
+   * reported through `onToolResponse` for the product to remember.
+   */
+  approveTool: (
+    toolCallId: string,
+    input?: unknown,
+    options?: { scope?: AiToolApprovalScope },
+  ) => void;
   denyTool: (toolCallId: string, reason?: string) => void;
+  /**
+   * Ends an approval nobody decided (its deadline passed): the call becomes
+   * `cancelled` with `approvalOutcome` set (default `expired`), the service is
+   * told it was not approved, and the reply goes on.
+   */
+  expireTool: (toolCallId: string, outcome?: AiToolApprovalOutcome) => void;
+  /**
+   * Answers a `question` part the assistant asked: one entry per question. The
+   * part becomes `answered`, and the reply goes on through
+   * `transport.respondToQuestion`; without it the answer goes to
+   * `onQuestionResponse`, or is sent as the next user message.
+   */
+  answerQuestion: (questionId: string, answers: readonly AiQuestionAnswer[]) => void;
+  /** Skips a `question` part: it becomes `skipped` and the service is told so. */
+  skipQuestion: (questionId: string) => void;
   /**
    * Sends a client-side tool's result. Once every call of the reply has one,
    * the reply continues (trigger `tool-result`).
@@ -357,6 +406,12 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   );
   const [live, setLive] = useState<Live>(null);
   const [status, setStatusState] = useState<AiConversationStatus>('idle');
+  /** The latest `submit`, for callbacks defined before it. */
+  const submitRef = useRef<(text: string, options?: SendOptions) => Promise<void>>(() =>
+    Promise.resolve(),
+  );
+  /** Tool names approved "for this session": later calls are not asked again. */
+  const sessionAllowed = useRef(new Set<string>());
   const [error, setError] = useState<AiConversationError | null>(null);
   const [conversationId, setConversationId] = useState(options.conversationId);
   const [agent, setAgent] = useState<AiAgentRef | undefined>();
@@ -628,12 +683,19 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     [generateId, runInto, setTree],
   );
 
-  /** Marks calls nobody will answer as cancelled, so the next request's history is consistent. */
+  /**
+   * Marks calls nobody will answer as cancelled and open questions as skipped
+   * (the person wrote something else instead), so the next request's history
+   * is consistent.
+   */
   const dropAwaitingResults = useCallback(() => {
     const base = treeRef.current;
     let next = base;
     for (const m of visiblePath(base)) {
-      if (!m.parts.some((p) => p.type === 'tool-call' && p.state === 'awaiting-result')) continue;
+      const open = (p: AiMessage['parts'][number]) =>
+        (p.type === 'tool-call' && p.state === 'awaiting-result') ||
+        (p.type === 'question' && p.state === 'pending');
+      if (!m.parts.some(open)) continue;
       const stored = base.nodes[m.id];
       if (!stored) continue;
       next = replaceNode(next, {
@@ -641,7 +703,9 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
         parts: stored.parts.map((p) =>
           p.type === 'tool-call' && p.state === 'awaiting-result'
             ? { ...p, state: 'cancelled' as const }
-            : p,
+            : p.type === 'question' && p.state === 'pending'
+              ? { ...p, state: 'skipped' as const }
+              : p,
         ),
       });
     }
@@ -804,6 +868,8 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     ).catch(() => undefined);
   }, [online, queue, setQueue, status, submitNow]);
 
+  submitRef.current = submit;
+
   const send = useCallback(
     (text: string, sendOptions?: SendOptions) => {
       submit(text, sendOptions).catch(() => undefined);
@@ -947,24 +1013,46 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   );
 
   const respond = useCallback(
-    (toolCallId: string, approved: boolean, input?: unknown, reason?: string) => {
+    (
+      toolCallId: string,
+      approved: boolean,
+      input?: unknown,
+      reason?: string,
+      extra: { scope?: AiToolApprovalScope; outcome?: AiToolApprovalOutcome } = {},
+    ) => {
+      const { scope, outcome } = extra;
       const before = findToolOwner(toolCallId);
       const part = before?.parts.find(isTool(toolCallId));
       if (!before || !part || part.state !== 'pending-approval') return;
       const clientTool = Boolean(opts.current.onToolCall) && !transportRef.current.respondToTool;
       const owner = patchToolCall(toolCallId, (p) => ({
         ...p,
-        state: approved ? (clientTool ? 'awaiting-result' : 'running') : 'denied',
+        state: approved
+          ? clientTool
+            ? 'awaiting-result'
+            : 'running'
+          : outcome
+            ? 'cancelled'
+            : 'denied',
         ...(approved && input !== undefined ? { input } : {}),
         ...(approved ? { startedAt: new Date().toISOString() } : {}),
-        ...(!approved && reason ? { error: reason } : {}),
+        ...(approved && scope ? { approvalScope: scope } : {}),
+        ...(!approved && reason && !outcome ? { error: reason } : {}),
+        ...(!approved && outcome
+          ? { approvalOutcome: outcome, endedAt: new Date().toISOString() }
+          : {}),
       }));
       if (!owner) return;
+      // "This session" and "always" cover later calls of the same tool in this conversation.
+      if (approved && (scope === 'session' || scope === 'always'))
+        sessionAllowed.current.add(part.name);
       const response = {
         toolCallId,
         approved,
         ...(input !== undefined ? { input } : {}),
         ...(reason !== undefined ? { reason } : {}),
+        ...(approved && scope ? { scope } : {}),
+        ...(!approved && outcome ? { outcome } : {}),
       };
       opts.current.onToolResponse?.(response);
       // Still streaming: the run settles the reply when it ends.
@@ -998,15 +1086,20 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     if (!message) return;
     const calls = message.parts.filter((p): p is AiToolCallPart => p.type === 'tool-call');
     const policy = opts.current.toolPolicy;
-    if (policy) {
-      for (const call of calls) {
-        if (call.state !== 'pending-approval') continue;
-        const decision = policy(call);
-        if (decision === 'allow' || decision === 'deny') {
-          // Decided without asking: patch, then settle again from the new state.
-          respond(call.id, decision === 'allow');
-          return;
-        }
+    for (const call of calls) {
+      if (call.state !== 'pending-approval') continue;
+      let decision = policy ? policy(call) : 'ask';
+      // Approved "for this session" earlier; a destructive call is always asked.
+      if (
+        decision === 'ask' &&
+        call.risk !== 'destructive' &&
+        sessionAllowed.current.has(call.name)
+      )
+        decision = 'allow';
+      if (decision === 'allow' || decision === 'deny') {
+        // Decided without asking: patch, then settle again from the new state.
+        respond(call.id, decision === 'allow');
+        return;
       }
     }
     if (calls.some((p) => p.state === 'pending-approval')) {
@@ -1042,12 +1135,81 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
   };
 
   const approveTool = useCallback(
-    (id: string, input?: unknown) => respond(id, true, input),
+    (id: string, input?: unknown, options?: { scope?: AiToolApprovalScope }) =>
+      respond(id, true, input, undefined, options?.scope ? { scope: options.scope } : {}),
+    [respond],
+  );
+  const expireTool = useCallback(
+    (id: string, outcome: AiToolApprovalOutcome = 'expired') =>
+      respond(id, false, undefined, outcome, { outcome }),
     [respond],
   );
   const denyTool = useCallback(
     (id: string, reason?: string) => respond(id, false, undefined, reason),
     [respond],
+  );
+
+  const respondToQuestionPart = useCallback(
+    (questionId: string, answers: readonly AiQuestionAnswer[], skipped: boolean) => {
+      const isQuestion = (p: AiMessage['parts'][number]): p is AiQuestionPart =>
+        p.type === 'question' && p.id === questionId;
+      // A question is answered once the reply that asked it has ended.
+      if (current.current?.draft?.parts.some(isQuestion)) return;
+      const base = treeRef.current;
+      const owner = visiblePath(base).find((m) => m.parts.some(isQuestion));
+      const stored = owner ? base.nodes[owner.id] : undefined;
+      const part = stored?.parts.find(isQuestion);
+      if (!stored || !part || part.state !== 'pending') return;
+      const given = skipped
+        ? part.questions.map((q) => ({ questionId: q.id, skipped: true }))
+        : part.questions.map(
+            (q) =>
+              answers.find((a) => a.questionId === q.id) ?? { questionId: q.id, skipped: true },
+          );
+      const patched: AiMessage = {
+        ...stored,
+        parts: stored.parts.map((p) =>
+          isQuestion(p)
+            ? {
+                ...p,
+                state: skipped ? ('skipped' as const) : ('answered' as const),
+                answers: given,
+              }
+            : p,
+        ),
+      };
+      setTree(replaceNode(base, patched));
+      const response = { questionId, answers: skipped ? [] : given, skipped };
+      const respondToQuestion = transportRef.current.respondToQuestion;
+      if (respondToQuestion) {
+        const messages = visiblePath(treeRef.current);
+        runInto(patched.id, (signal) =>
+          respondToQuestion.call(transportRef.current, {
+            ...response,
+            messages,
+            signal,
+            ...(conversationRef.current ? { conversationId: conversationRef.current } : {}),
+          }),
+        );
+        return;
+      }
+      if (opts.current.onQuestionResponse) {
+        opts.current.onQuestionResponse(response);
+        return;
+      }
+      // A plain chat service: the answer is the person's next message.
+      if (!skipped) submitRef.current(questionAnswerText(part, given)).catch(() => undefined);
+    },
+    [runInto, setTree],
+  );
+  const answerQuestion = useCallback(
+    (questionId: string, answers: readonly AiQuestionAnswer[]) =>
+      respondToQuestionPart(questionId, answers, false),
+    [respondToQuestionPart],
+  );
+  const skipQuestion = useCallback(
+    (questionId: string) => respondToQuestionPart(questionId, [], true),
+    [respondToQuestionPart],
   );
 
   const resumeRun = useCallback(
@@ -1107,6 +1269,7 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     (messages: readonly AiMessage[] = []) => {
       toolRuns.current?.abort();
       toolRuns.current = null;
+      sessionAllowed.current.clear();
       const run = current.current;
       current.current = null;
       run?.controller.abort();
@@ -1164,6 +1327,9 @@ export function useAiConversation(options: UseAiConversationOptions): UseAiConve
     editAndResend,
     approveTool,
     denyTool,
+    expireTool,
+    answerQuestion,
+    skipQuestion,
     submitToolResult,
     resumeRun,
     branchTo,

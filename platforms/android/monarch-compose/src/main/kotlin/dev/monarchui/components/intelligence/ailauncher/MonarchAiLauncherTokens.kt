@@ -7,13 +7,16 @@ import dev.monarchui.internal.MonarchSurfaceColors
 import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 
+/** The disc, the ring and the turning arc of the working spinner. */
+internal data class MonarchAiLauncherSpinnerColors(val container: Color, val track: Color, val content: Color)
+
 /** Component tokens of MonarchAiLauncher, built from primitives and roles only. */
 internal object MonarchAiLauncherTokens {
-    /** The width of the working ring. */
+    /** The width of the working spinner's ring and arc. */
     val RingWidth: Dp = MonarchTokens.Space.space0_5.dp
 
-    /** The gap between the button and the working ring. */
-    val RingOutset: Dp = MonarchTokens.Space.space0_5.dp
+    /** The side of the working spinner. */
+    val SpinnerSize: Dp = MonarchTokens.Space.space4.dp
 
     /** The gap between the icon and the label. */
     val ContentGap: Dp = MonarchTokens.Space.space2.dp
@@ -27,11 +30,17 @@ internal object MonarchAiLauncherTokens {
     /** The border of the subtle variant. */
     val BorderWidth: Dp = MonarchTokens.Space.px.dp
 
-    /** The share of the outline the moving part of the working ring covers. */
-    const val RING_ARC: Float = 0.5f
+    /** The degrees the turning part of the working spinner covers. */
+    const val SPINNER_ARC: Float = 90f
 
-    /** The time the working ring takes to go around once. */
-    const val RING_PERIOD_MILLIS: Int = MonarchTokens.Duration.shimmer
+    /** The degrees of a full turn of the spinner. */
+    const val FULL_TURN: Float = 360f
+
+    /** Where the arc starts: the top of the ring. */
+    const val ARC_START: Float = -90f
+
+    /** The time the working spinner takes to turn once. */
+    const val SPINNER_PERIOD_MILLIS: Int = MonarchTokens.Duration.shimmer
 
     /** The highest count shown as a number. */
     const val MAX_COUNT: Int = 99
@@ -69,8 +78,9 @@ internal object MonarchAiLauncherTokens {
         )
     }
 
-    /** The colour of the working ring. */
-    fun ringColor(colors: MonarchColors): Color = colors.aiThinking
+    /** The working spinner: the ink arc on a neutral ring over the surface. */
+    fun spinnerColors(colors: MonarchColors): MonarchAiLauncherSpinnerColors =
+        MonarchAiLauncherSpinnerColors(colors.bgSurface, colors.borderDefault, colors.aiStrong)
 
     /** The fill and text of the dot and count badges. */
     fun badgeColors(colors: MonarchColors): MonarchSurfaceColors =

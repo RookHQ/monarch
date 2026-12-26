@@ -16,10 +16,7 @@ internal object MonarchAiCitationTokens {
     /** The gap between the favicon and the title. */
     val SourceGap = MonarchTokens.Space.space2.dp
 
-    /** The width of the bar at the start of the quote. */
-    val QuoteBarWidth = MonarchTokens.Space.space0_5.dp
-
-    /** The padding inside the quote. */
+    /** The padding above and below the quote. */
     val QuotePadding = MonarchTokens.Space.space2.dp
 
     /** The padding around the marker's text inside its touch target. */
@@ -29,12 +26,9 @@ internal object MonarchAiCitationTokens {
     fun marker(colors: MonarchColors): Color = colors.aiCitation
 
     /** The fill of the quote. */
-    fun quoteBackground(colors: MonarchColors): Color = colors.bgSubtle
+    fun quoteBackground(colors: MonarchColors): Color = colors.bgMuted
 
-    /** The bar at the start of the quote. */
-    fun quoteBar(colors: MonarchColors): Color = colors.borderStrong
-
-    /** The colour of the meta line. */
+    /** The colour of the meta line and the quote. */
     fun meta(colors: MonarchColors): Color = colors.textMuted
 
     /** The marker's visible text: "[1]". */

@@ -187,7 +187,7 @@ export default {
         {
           name: 'Selected',
           attribute: 'aria-selected, data-selected',
-          description: 'Accent background and a leading accent bar.',
+          description: 'A soft neutral background and heavier text.',
         },
         {
           name: 'Current',

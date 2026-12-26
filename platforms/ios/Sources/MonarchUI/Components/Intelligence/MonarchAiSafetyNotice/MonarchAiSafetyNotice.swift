@@ -115,7 +115,7 @@ public struct MonarchAiSafetyNotice: View {
         .padding(.horizontal, MonarchBannerTokens.horizontalPadding)
         .padding(.vertical, MonarchBannerTokens.verticalPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(theme.colors.bgSurface))
+        .background(shape.fill(theme.colors[role: appearance.background]))
         .overlay(
             shape.strokeBorder(theme.colors[role: appearance.border], lineWidth: MonarchBannerTokens.borderWidth)
         )

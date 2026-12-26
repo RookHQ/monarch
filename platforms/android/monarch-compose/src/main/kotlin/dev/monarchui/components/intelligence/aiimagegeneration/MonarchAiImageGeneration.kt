@@ -46,6 +46,7 @@ import dev.monarchui.components.feedback.skeleton.MonarchSkeleton
 import dev.monarchui.components.forms.textfield.MonarchTextField
 import dev.monarchui.components.intelligence.aiimagegeneration.MonarchAiImageGenerationTokens.Slot
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.MonarchImage
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.MonarchShapeDefaults
@@ -172,14 +173,16 @@ private fun StatusLine(
     } else {
         val message = error ?: monarchString(labels.error, R.string.monarch_aiimagegeneration_error)
         if (onRetry != null) {
-            MonarchInlineErrorRetry(
-                message = message,
-                onRetry = onRetry,
-                variant = MonarchInlineErrorRetryVariant.Banner,
-                retryLabel = monarchString(labels.retry, R.string.monarch_aiimagegeneration_retry),
-            )
+            MonarchCalmNotice {
+                MonarchInlineErrorRetry(
+                    message = message,
+                    onRetry = onRetry,
+                    variant = MonarchInlineErrorRetryVariant.Banner,
+                    retryLabel = monarchString(labels.retry, R.string.monarch_aiimagegeneration_retry),
+                )
+            }
         } else {
-            MonarchInlineNotice(message = message, tone = MonarchTone.Danger)
+            MonarchCalmNotice { MonarchInlineNotice(message = message, tone = MonarchTone.Danger) }
         }
     }
     val value = Tokens.clamped(progress)

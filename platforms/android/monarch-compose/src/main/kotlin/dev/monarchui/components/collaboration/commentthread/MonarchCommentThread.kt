@@ -7,13 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
@@ -83,7 +79,7 @@ import kotlinx.coroutines.launch
  *
  * @param comments the comments, oldest first. The first starts the thread; the rest are replies.
  * @param modifier the modifier of the thread.
- * @param quote the passage the thread is about, shown above it with a bar along the start edge.
+ * @param quote the passage the thread is about, shown above it as muted text on a soft fill.
  * @param resolved the thread is resolved: a Resolved badge, the subtle fill, and a hint instead of the reply field.
  * @param visibleReplies the latest replies shown before older ones fold.
  * @param now the current time in epoch milliseconds, for the relative times. `null` follows the clock.
@@ -162,7 +158,7 @@ public fun MonarchCommentThread(
                 verticalArrangement = Arrangement.spacedBy(tokens.Gap),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                if (quote != null) CommentThreadQuote(quote, labels)
+                if (quote != null) CommentThreadQuote(quote, resolved, labels)
                 if (resolved) MonarchBadge(text = strings.resolved, tone = MonarchTone.Success)
                 if (onResolvedChange != null) {
                     MonarchButton(
@@ -326,25 +322,19 @@ private fun commentThreadStrings(labels: MonarchCommentThreadLabels) = CommentTh
     cancel = monarchString(labels.cancel, R.string.monarch_commentthread_cancel),
 )
 
-/** The quote, with a bar along the start edge, read as "Quoted text: …". */
+/** The quote, muted text on a soft neutral fill, read as "Quoted text: …". */
 @Composable
-private fun CommentThreadQuote(quote: String, labels: MonarchCommentThreadLabels) {
+private fun CommentThreadQuote(quote: String, resolved: Boolean, labels: MonarchCommentThreadLabels) {
     val tokens = MonarchCommentThreadTokens
     val colors = MonarchTheme.colors
     val spoken = labels.quote?.invoke(quote) ?: stringResource(R.string.monarch_commentthread_quote, quote)
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
+            .background(tokens.quoteColor(resolved, colors), MonarchTheme.shapes.sm)
+            .padding(horizontal = tokens.QuoteHorizontalPadding, vertical = tokens.QuoteVerticalPadding)
             .clearAndSetSemantics { contentDescription = spoken },
-        horizontalArrangement = Arrangement.spacedBy(tokens.QuoteGap),
     ) {
-        Box(
-            Modifier
-                .width(tokens.QuoteBarWidth)
-                .fillMaxHeight()
-                .background(tokens.quoteBarColor(colors)),
-        )
         MonarchText(text = quote, style = MonarchTextStyle.Body, color = tokens.mutedColor(colors))
     }
 }

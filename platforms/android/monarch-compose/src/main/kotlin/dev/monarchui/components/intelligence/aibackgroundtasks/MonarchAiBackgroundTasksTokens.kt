@@ -15,12 +15,6 @@ internal object MonarchAiBackgroundTasksTokens {
     /** The space inside a task and between the parts of the button. */
     val InnerGap: Dp = MonarchTokens.Space.space2.dp
 
-    /** The border of a task card. */
-    val CardBorder: Dp = MonarchTokens.Space.px.dp
-
-    /** The padding inside a task card. */
-    val CardPadding: Dp = MonarchTokens.Space.space3.dp
-
     /** How often elapsed times refresh while a task runs. */
     const val TICK_MILLIS: Long = 1_000L
 

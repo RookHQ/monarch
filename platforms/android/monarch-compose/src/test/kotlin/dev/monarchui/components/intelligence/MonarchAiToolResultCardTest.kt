@@ -213,7 +213,7 @@ class MonarchAiToolResultCardTest {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             val t = MonarchAiToolResultCardTokens
-            assertEquals(c.successSubtle, t.tileColors(undone = false, c).container, theme.id)
+            assertEquals(c.bgSubtle, t.tileColors(undone = false, c).container, theme.id)
             assertEquals(c.successStrong, t.tileColors(undone = false, c).content, theme.id)
             assertEquals(c.bgMuted, t.tileColors(undone = true, c).container, theme.id)
             assertEquals(c.textMuted, t.tileColors(undone = true, c).content, theme.id)

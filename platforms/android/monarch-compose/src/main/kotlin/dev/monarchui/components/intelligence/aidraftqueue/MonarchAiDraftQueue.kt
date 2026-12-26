@@ -44,6 +44,7 @@ import dev.monarchui.components.forms.textfield.MonarchTextField
 import dev.monarchui.components.intelligence.aidraftqueue.MonarchAiDraftQueueTokens.Action
 import dev.monarchui.components.intelligence.aitypingdots.MonarchAiTypingDots
 import dev.monarchui.components.intelligence.aitypingdots.MonarchAiTypingDotsSize
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -259,11 +260,13 @@ private fun DraftCard(
                     style = MonarchTheme.typography.heading,
                     color = colors.textDefault,
                 )
-                MonarchBadge(
-                    text = statusText(draft.status, labels),
-                    tone = Tokens.tone(draft.status),
-                    leadingIcon = Tokens.statusIcon(draft.status),
-                )
+                MonarchCalmPill {
+                    MonarchBadge(
+                        text = statusText(draft.status, labels),
+                        tone = Tokens.tone(draft.status),
+                        leadingIcon = Tokens.statusIcon(draft.status),
+                    )
+                }
             }
             draft.context?.takeIf { it.isNotEmpty() }?.let { ContextBlock(it, labels) }
             when {

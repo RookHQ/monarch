@@ -28,6 +28,7 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
     private let title: String?
     private let message: String?
     private let details: String?
+    private let detailsPlacement: MonarchAiErrorDetailsPlacement
     private let retryAfter: TimeInterval?
     private let isRetrying: Bool
     private let announces: Bool
@@ -46,6 +47,8 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
     ///   - title: Replaces the built-in title of the kind.
     ///   - message: Replaces the built-in description of the kind.
     ///   - details: Technical information, such as a request id, shown as code behind a disclosure.
+    ///   - detailsPlacement: `description` shows `details` as the description instead, in place of the
+    ///     kind's built-in text. A `message` still wins, and then `details` stays behind the disclosure.
     ///   - retryAfter: Seconds until a retry is allowed. The retry action is disabled and counts down until then.
     ///   - isRetrying: Whether the retry is starting. Shows a progress indicator on the retry action.
     ///   - announces: Whether the title and message are announced when the card appears. Pass `false`
@@ -54,7 +57,7 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
     ///   - onRetry: Shows "Try again".
     ///   - onEditPrompt: Shows "Edit message": put the failed prompt back in the input.
     ///   - onSwitchModel: Shows "Switch model".
-    ///   - onNewConversation: Shows "New conversation", the primary action for a conversation that is too long.
+    ///   - onNewConversation: Shows "New conversation", the first action for a conversation that is too long.
     ///   - onSummarize: Shows "Summarize and continue", for a conversation that is too long only.
     ///   - actions: Extra actions after the built-in ones.
     public init(
@@ -62,6 +65,7 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
         title: String? = nil,
         message: String? = nil,
         details: String? = nil,
+        detailsPlacement: MonarchAiErrorDetailsPlacement = .disclosure,
         retryAfter: TimeInterval? = nil,
         isRetrying: Bool = false,
         announces: Bool = true,
@@ -77,6 +81,7 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
         self.title = title
         self.message = message
         self.details = details
+        self.detailsPlacement = detailsPlacement
         self.retryAfter = retryAfter
         self.isRetrying = isRetrying
         self.announces = announces
@@ -94,7 +99,15 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
     }
 
     private var shownTitle: String { title ?? MonarchAiErrorMessageStrings.title(kind) }
-    private var shownMessage: String { message ?? MonarchAiErrorMessageStrings.message(kind) }
+    private var shownMessage: String {
+        MonarchAiErrorMessageTokens.shownMessage(message, details: details, placement: detailsPlacement, kind: kind)
+    }
+    private var servesDetailsAsMessage: Bool {
+        MonarchAiErrorMessageTokens.showsDetailsAsMessage(details, message: message, placement: detailsPlacement)
+    }
+    private var shownDetails: String? {
+        MonarchAiErrorMessageTokens.shownDetails(details, message: message, placement: detailsPlacement)
+    }
     private var isWaiting: Bool { secondsLeft > 0 }
 
     private var retryInText: String {
@@ -103,7 +116,7 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
 
     /// The content of the view.
     public var body: some View {
-        let appearance = MonarchBannerTokens.appearance(tone: MonarchAiErrorMessageTokens.tone(kind))
+        let appearance = MonarchBannerTokens.appearance(tone: MonarchAiErrorMessageTokens.tone(kind), isCalm: true)
         let shape = RoundedRectangle(cornerRadius: MonarchBannerTokens.cornerRadius, style: .continuous)
         VStack(alignment: .leading, spacing: MonarchAiErrorMessageTokens.sectionSpacing) {
             HStack(alignment: .firstTextBaseline, spacing: MonarchBannerTokens.iconSpacing) {
@@ -115,6 +128,8 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
                     Text(shownMessage)
                         .monarchTextStyle(.body)
                         .foregroundStyle(theme.colors.textMuted)
+                        // The service's own text, in whatever language it answers in.
+                        .monarchTextDirection(of: servesDetailsAsMessage ? shownMessage : "")
                 }
             }
             .accessibilityElement(children: .combine)
@@ -125,8 +140,8 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
                     .monospacedDigit()
                     .foregroundStyle(theme.colors.textMuted)
             }
-            if let details, !details.isEmpty {
-                detailsDisclosure(details)
+            if let shownDetails {
+                detailsDisclosure(shownDetails)
             }
         }
         .padding(.horizontal, MonarchBannerTokens.horizontalPadding)
@@ -208,10 +223,10 @@ public struct MonarchAiErrorMessage<Actions: View>: View {
                 .foregroundStyle(theme.colors.textDefault)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .monarchTextDirection(of: details)
                 .padding(.horizontal, MonarchAiErrorMessageTokens.detailsHorizontalPadding)
                 .padding(.vertical, MonarchAiErrorMessageTokens.detailsVerticalPadding)
-                .background(shape.fill(theme.colors.bgSurface))
-                .overlay(shape.strokeBorder(theme.colors.borderDefault, lineWidth: MonarchBannerTokens.borderWidth))
+                .background(shape.fill(theme.colors.bgMuted))
         } label: {
             Text(labels.details ?? MonarchAiErrorMessageStrings.details)
                 .monarchTextStyle(.caption)
@@ -253,6 +268,8 @@ extension MonarchAiErrorMessage where Actions == EmptyView {
     ///   - title: Replaces the built-in title of the kind.
     ///   - message: Replaces the built-in description of the kind.
     ///   - details: Technical information, such as a request id, shown as code behind a disclosure.
+    ///   - detailsPlacement: `description` shows `details` as the description instead, in place of the
+    ///     kind's built-in text. A `message` still wins, and then `details` stays behind the disclosure.
     ///   - retryAfter: Seconds until a retry is allowed. The retry action is disabled and counts down until then.
     ///   - isRetrying: Whether the retry is starting. Shows a progress indicator on the retry action.
     ///   - announces: Whether the title and message are announced when the card appears. Pass `false`
@@ -261,13 +278,14 @@ extension MonarchAiErrorMessage where Actions == EmptyView {
     ///   - onRetry: Shows "Try again".
     ///   - onEditPrompt: Shows "Edit message": put the failed prompt back in the input.
     ///   - onSwitchModel: Shows "Switch model".
-    ///   - onNewConversation: Shows "New conversation", the primary action for a conversation that is too long.
+    ///   - onNewConversation: Shows "New conversation", the first action for a conversation that is too long.
     ///   - onSummarize: Shows "Summarize and continue", for a conversation that is too long only.
     public init(
         _ kind: MonarchAiErrorKind = .unknown,
         title: String? = nil,
         message: String? = nil,
         details: String? = nil,
+        detailsPlacement: MonarchAiErrorDetailsPlacement = .disclosure,
         retryAfter: TimeInterval? = nil,
         isRetrying: Bool = false,
         announces: Bool = true,
@@ -283,6 +301,7 @@ extension MonarchAiErrorMessage where Actions == EmptyView {
             title: title,
             message: message,
             details: details,
+            detailsPlacement: detailsPlacement,
             retryAfter: retryAfter,
             isRetrying: isRetrying,
             announces: announces,

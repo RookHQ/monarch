@@ -78,6 +78,7 @@ public struct MonarchAiGenerativeUi: View {
                     systemImage: MonarchAiGenerativeUiTokens.noticeSymbol,
                     tone: .neutral
                 )
+                .monarchCalmStatus()
             }
         }
         .task(id: RejectionReport(reason: rejection, part: part)) {

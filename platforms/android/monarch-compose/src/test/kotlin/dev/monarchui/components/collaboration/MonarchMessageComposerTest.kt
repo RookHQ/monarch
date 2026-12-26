@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.assertIsEnabled
@@ -45,7 +44,6 @@ import dev.monarchui.components.collaboration.messagecomposer.MessageComposerKey
 import dev.monarchui.components.collaboration.messagecomposer.MessageComposerKeyAction
 import dev.monarchui.components.collaboration.messagecomposer.MessageComposerPicked
 import dev.monarchui.components.collaboration.messagecomposer.MonarchMessageComposer
-import dev.monarchui.components.collaboration.messagecomposer.MonarchMessageComposerBandTokens
 import dev.monarchui.components.collaboration.messagecomposer.MonarchMessageComposerKeys
 import dev.monarchui.components.collaboration.messagecomposer.MonarchMessageComposerLabels
 import dev.monarchui.components.collaboration.messagecomposer.MonarchMessageComposerMentions
@@ -667,7 +665,6 @@ class MonarchMessageComposerTest {
             assertEquals(c.dangerStrong, t.countColor(over = true, colors = c), theme.id)
             assertEquals(c.textMuted, t.countColor(over = false, colors = c), theme.id)
             assertEquals(c.textSubtle, t.placeholderColor(c), theme.id)
-            assertEquals(c.accentBorder, MonarchMessageComposerBandTokens.ruleColor(c), theme.id)
         }
     }
 }

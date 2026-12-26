@@ -41,14 +41,11 @@ import SwiftUI
                 MonarchIcon(systemName: MonarchAiBackgroundTasksTokens.buttonSymbol, size: .sm)
                 Text(MonarchAiBackgroundTasksTokens.title(labels))
                 if let activity = counts.activity {
-                    MonarchBadge(
-                        activity,
-                        tone: tasks.contains { $0.status == .running }
-                            ? MonarchAiBackgroundTasksTokens.runningTone : .neutral
-                    )
+                    MonarchBadge(activity)
                 }
                 if let attention = counts.needsInput {
                     MonarchBadge(attention, tone: MonarchAiBackgroundTasksTokens.needsInputTone)
+                        .monarchCalmStatus()
                 }
             }
         }

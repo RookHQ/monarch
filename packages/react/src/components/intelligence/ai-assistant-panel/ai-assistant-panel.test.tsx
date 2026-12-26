@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -259,5 +261,55 @@ describe('AiAssistantPanel', () => {
     const html = renderToString(<Server />);
     expect(html).toContain('mn-ai-assistant-panel');
     expect(html).toContain('role="dialog"');
+  });
+});
+
+/** A stand-in for `window.visualViewport` with the keyboard up: 300px of the window covered. */
+function withKeyboard(run: () => void) {
+  const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+  const viewport = Object.assign(new EventTarget(), {
+    height: window.innerHeight - 300,
+    offsetTop: 0,
+    scale: 1,
+  });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+  try {
+    run();
+  } finally {
+    if (original) Object.defineProperty(window, 'visualViewport', original);
+    else delete (window as { visualViewport?: unknown }).visualViewport;
+  }
+}
+
+describe('AiAssistantPanel on a phone', () => {
+  it('ends where the on-screen keyboard begins, and only while it is open', () => {
+    withKeyboard(() => {
+      const transport = mockTransport({ delayMs: 0, reply: [] });
+      function Panel({ open }: { open: boolean }) {
+        const conversation = useAiConversation({ transport });
+        return (
+          <AiAssistantPanel
+            title="Assistant"
+            conversation={conversation}
+            open={open}
+            onOpenChange={() => {}}
+          />
+        );
+      }
+      const { rerender } = render(<Panel open />);
+      const panel = document.querySelector<HTMLElement>('.mn-ai-assistant-panel')!;
+      expect(panel.style.getPropertyValue('--mn-keyboard-inset')).toBe('300px');
+      expect(panel).toHaveAttribute('data-keyboard');
+      rerender(<Panel open={false} />);
+      expect(panel.style.getPropertyValue('--mn-keyboard-inset')).toBe('');
+    });
+  });
+
+  it('the stylesheet keeps the panel in the safe area and the dynamic viewport', () => {
+    const css = readFileSync(join(__dirname, 'ai-assistant-panel.css'), 'utf8');
+    for (const edge of ['top', 'bottom', 'left', 'right'])
+      expect(css).toContain(`env(safe-area-inset-${edge}`);
+    expect(css).toContain('100dvh');
+    expect(css).toContain('var(--mn-keyboard-inset');
   });
 });

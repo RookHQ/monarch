@@ -8,7 +8,7 @@ import dev.monarchui.theme.MonarchTheme
 
 /**
  * Draws [content] with the accent roles reading the AI accent, as the web does inside an AI component: the check
- * of a selected agent, the radio of a tone, the checkbox of a knowledge scope are magenta, not the brand red.
+ * of a selected agent, the radio of a tone, the checkbox of a knowledge scope are neutral ink, not the brand red.
  */
 @Composable
 internal fun MonarchAiAccent(content: @Composable () -> Unit) {

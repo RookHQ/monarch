@@ -88,6 +88,7 @@ struct MonarchAiSpendCapEditor: View {
             }
             if let warning {
                 MonarchInlineNotice(warning, tone: .warning)
+                    .monarchCalmStatus()
             }
             MonarchSelectField(
                 labels.warnAtLabel ?? MonarchAiSpendCapStrings.warnAtLabel,

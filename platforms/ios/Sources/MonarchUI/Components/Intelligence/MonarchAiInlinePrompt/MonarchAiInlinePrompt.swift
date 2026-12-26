@@ -80,22 +80,19 @@ public struct MonarchAiInlinePrompt: View {
         if isCard { card } else { sheetContent }
     }
 
-    /// The prompt as the web popover: the selection with an AI-coloured rule, the field, the quick prompts and the
+    /// The prompt as the web popover: the selection in muted text, the field, the quick prompts and the
     /// keyboard hint, in a bordered card.
     private var card: some View {
         VStack(alignment: .leading, spacing: Tokens.spacing) {
             if let excerpt = Tokens.excerpt(context) {
-                HStack(alignment: .top, spacing: Tokens.suggestionSpacing) {
-                    Rectangle().fill(theme.colors.aiStrong.opacity(0.4)).frame(width: 2)
-                    (Text((labels.context ?? Strings.context) + ": ").fontWeight(.semibold)
-                        + Text(excerpt))
-                        .monarchTextStyle(.caption)
-                        .foregroundStyle(theme.colors.textMuted)
-                        .lineLimit(2)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Tokens.excerptAccessibilityLabel(excerpt, labels: labels))
+                (Text((labels.context ?? Strings.context) + ": ").fontWeight(.semibold)
+                    + Text(excerpt))
+                    .monarchTextStyle(.caption)
+                    .foregroundStyle(theme.colors.textMuted)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Tokens.excerptAccessibilityLabel(excerpt, labels: labels))
             }
             MonarchAiPromptInput(
                 labels.inputLabel ?? Strings.inputLabel,

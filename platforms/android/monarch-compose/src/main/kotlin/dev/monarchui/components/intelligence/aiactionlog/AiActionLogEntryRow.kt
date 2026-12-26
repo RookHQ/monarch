@@ -29,7 +29,6 @@ import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
-import dev.monarchui.components.datadisplay.badge.MonarchBadgeVariant
 import dev.monarchui.components.identity.avatar.MonarchAvatarSize
 import dev.monarchui.components.intelligence.aiagentavatar.MonarchAiAgentAvatar
 import dev.monarchui.foundation.MonarchTone
@@ -104,7 +103,7 @@ internal fun AiActionLogEntryRow(
                     style = MonarchTheme.typography.bodyStrong,
                     color = palette.nameColor(colors),
                 )
-                MonarchBadge(text = actorKind, variant = MonarchBadgeVariant.Outline, tone = MonarchTone.Ai)
+                MonarchBadge(text = actorKind, tone = MonarchTone.Ai)
             }
             val linkColor = palette.linkColor(colors)
             Text(

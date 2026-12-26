@@ -13,8 +13,6 @@ enum MonarchTimesheetDiffKind: Sendable, Hashable, CaseIterable {
 struct MonarchTimesheetDiffAppearance: Equatable {
     /// The fill of the line.
     let background: MonarchColorRole
-    /// The bar at the leading edge.
-    let bar: MonarchColorRole
     /// The kind's text and symbol.
     let kind: MonarchColorRole
 }
@@ -35,8 +33,6 @@ enum MonarchTimesheetDiffTokens {
     static let verticalPadding: CGFloat = MonarchTokens.Space.space1_5
     /// The padding before and after a line's content.
     static let horizontalPadding: CGFloat = MonarchTokens.Space.space2
-    /// The width of the bar at the leading edge of a line, as on the web.
-    static let barWidth: CGFloat = MonarchTokens.Space.space0_5 + MonarchTokens.Space.px
     /// The corner radius of a line.
     static let cornerRadius: CGFloat = MonarchTokens.Radius.md
     /// The minutes in an hour.
@@ -191,11 +187,11 @@ enum MonarchTimesheetDiffTokens {
     static func appearance(_ kind: MonarchTimesheetDiffKind) -> MonarchTimesheetDiffAppearance {
         switch kind {
         case .added:
-            MonarchTimesheetDiffAppearance(background: \.successSubtle, bar: \.successBorder, kind: \.successStrong)
+            MonarchTimesheetDiffAppearance(background: \.successSubtle, kind: \.successStrong)
         case .removed:
-            MonarchTimesheetDiffAppearance(background: \.dangerSubtle, bar: \.dangerBorder, kind: \.dangerStrong)
+            MonarchTimesheetDiffAppearance(background: \.dangerSubtle, kind: \.dangerStrong)
         case .changed:
-            MonarchTimesheetDiffAppearance(background: \.warningSubtle, bar: \.warningBorder, kind: \.warningStrong)
+            MonarchTimesheetDiffAppearance(background: \.warningSubtle, kind: \.warningStrong)
         }
     }
 

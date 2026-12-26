@@ -9,12 +9,12 @@ enum MonarchCommentThreadTokens {
     static let topSpacing: CGFloat = MonarchTokens.Space.space3
     /// Padding around the top row and the reply field, matching the message rows.
     static let horizontalPadding: CGFloat = MonarchTokens.Space.space4
-    /// The width of the bar beside the quote.
-    static let quoteBarWidth: CGFloat = MonarchTokens.Space.space0_5 + MonarchTokens.Space.px
-    /// The gap between the quote bar and its text.
-    static let quoteSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The role of the quote bar.
-    static var quoteBar: MonarchColorRole { \.borderStrong }
+    /// Padding before and after the quote, inside its fill.
+    static let quoteHorizontalPadding: CGFloat = MonarchTokens.Space.space3
+    /// Padding above and below the quote, inside its fill.
+    static let quoteVerticalPadding: CGFloat = MonarchTokens.Space.space2
+    /// The fill behind the quote.
+    static var quoteBackground: MonarchColorRole { \.bgSubtle }
     /// The role of the quote text and the resolved hint.
     static var muted: MonarchColorRole { \.textMuted }
     /// The symbol of the resolve button and the resolved badge.

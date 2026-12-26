@@ -13,6 +13,16 @@ internal enum class MonarchAiErrorAction { Retry, EditPrompt, SwitchModel, NewCo
 
 /** Component tokens and the pure logic of MonarchAiErrorMessage. */
 internal object MonarchAiErrorMessageTokens {
+    /**
+     * Whether the details stand in for the description: asked to, there are details, and the app gave no message
+     * of its own (which wins, and then the details stay in the disclosure).
+     */
+    fun detailsAsDescription(
+        placement: MonarchAiErrorDetailsPlacement,
+        message: String?,
+        details: String?,
+    ): Boolean = placement == MonarchAiErrorDetailsPlacement.Description && message == null && !details.isNullOrEmpty()
+
     val HorizontalPadding: Dp = MonarchTokens.Space.space4.dp
     val VerticalPadding: Dp = MonarchTokens.Space.space3.dp
     val ContentGap: Dp = MonarchTokens.Space.space3.dp
@@ -31,17 +41,18 @@ internal object MonarchAiErrorMessageTokens {
         MonarchAiErrorKind.Network, MonarchAiErrorKind.ToolFailure, MonarchAiErrorKind.Unknown -> MonarchTone.Danger
     }
 
-    /** The surface of the card: the same colours as `MonarchBanner` in the tone. */
-    fun colors(kind: MonarchAiErrorKind, colors: MonarchColors): MonarchSurfaceColors {
-        val palette = MonarchTonePalette.of(tone(kind), colors)
-        return MonarchSurfaceColors(container = palette.subtle, content = palette.strong, border = palette.border)
-    }
+    /** The calm surface of the card, in every tone; only the icon takes the tone's strong colour. */
+    fun colors(kind: MonarchAiErrorKind, colors: MonarchColors): MonarchSurfaceColors = MonarchSurfaceColors(
+        container = colors.bgSubtle,
+        content = MonarchTonePalette.of(tone(kind), colors).strong,
+        border = colors.borderSubtle,
+    )
 
     /** The box of the technical details: the surface colour with the default border. */
     fun detailsColors(colors: MonarchColors): MonarchSurfaceColors =
         MonarchSurfaceColors(container = colors.bgSurface, content = colors.textDefault, border = colors.borderDefault)
 
-    /** The action order of each kind; the first available one is the primary button. */
+    /** The action order of each kind; the first available one is the secondary button, the rest are ghost buttons. */
     fun order(kind: MonarchAiErrorKind): List<MonarchAiErrorAction> = when (kind) {
         MonarchAiErrorKind.RateLimit -> listOf(
             MonarchAiErrorAction.Retry,

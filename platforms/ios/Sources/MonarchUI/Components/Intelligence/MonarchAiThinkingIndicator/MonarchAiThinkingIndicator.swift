@@ -1,3 +1,4 @@
+import MonarchTokens
 import SwiftUI
 
 /// Shows that the assistant has the request and is working before its first
@@ -97,7 +98,8 @@ public struct MonarchAiThinkingIndicator: View {
                 MonarchAiBotGlyph(size: .sm)
                     .foregroundStyle(theme.colors[role: MonarchAiThinkingIndicatorTokens.accent])
                     .opacity(MonarchAiThinkingIndicatorTokens.markOpacity(at: time))
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] }
+                    // Centred on the middle of the lowercase letters, not on the baseline.
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + MonarchTokens.Space.space1 }
             }
             labelText(time: time)
             if let elapsed {

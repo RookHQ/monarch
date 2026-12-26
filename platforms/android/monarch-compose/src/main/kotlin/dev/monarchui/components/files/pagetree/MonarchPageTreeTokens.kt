@@ -13,7 +13,6 @@ internal object MonarchPageTreeTokens {
     val RowPadding: Dp = MonarchTokens.Space.space2.dp
     val Gap: Dp = MonarchTokens.Space.space2.dp
     val GroupGap: Dp = MonarchTokens.Space.space4.dp
-    val CurrentBarWidth: Dp = MonarchTokens.Space.space1.dp
 
     /**
      * The tallest a group's reorderable list may grow. The tree scrolls as a whole, so each group's lazy list
@@ -21,20 +20,9 @@ internal object MonarchPageTreeTokens {
      */
     val GroupListMaxHeight: Dp = MonarchTokens.Breakpoint.xl2.dp * 8
 
-    /** The fill of a page row: the subtle accent for the open page. */
-    fun rowFill(current: Boolean, colors: MonarchColors): Color =
-        if (current) colors.accentSubtle else Color.Transparent
-
-    /** The bar at the start of the open page. */
-    fun currentBar(current: Boolean, colors: MonarchColors): Color =
-        if (current) colors.accentSolid else Color.Transparent
-
-    /** The title of a page: strong accent when open, default otherwise, disabled when the tree is disabled. */
-    fun titleColor(current: Boolean, enabled: Boolean, colors: MonarchColors): Color = when {
-        !enabled -> colors.textDisabled
-        current -> colors.accentStrong
-        else -> colors.textDefault
-    }
+    /** The title of a page: default, disabled when the tree is disabled. */
+    fun titleColor(enabled: Boolean, colors: MonarchColors): Color =
+        if (enabled) colors.textDefault else colors.textDisabled
 
     /** Page numbers, group counts and the empty group text use the subtle and muted text roles. */
     fun numberColor(enabled: Boolean, colors: MonarchColors): Color =

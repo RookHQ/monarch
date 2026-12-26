@@ -4,13 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,13 +109,7 @@ public fun MonarchImpersonationBanner(
     }
     val mainLine = mainLine(name, detail, labels, colors.muted)
     val stacked = tokens.stacked(LocalDensity.current.fontScale)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .background(colors.container),
-    ) {
-        Box(Modifier.width(tokens.EdgeWidth).fillMaxHeight().background(colors.edge))
+    Row(modifier = modifier.fillMaxWidth().background(colors.container)) {
         val content = Modifier.padding(horizontal = tokens.HorizontalPadding, vertical = tokens.VerticalPadding)
         if (stacked) {
             Column(content.weight(1f), verticalArrangement = Arrangement.spacedBy(tokens.ContentGap)) {
@@ -158,7 +148,7 @@ private fun BannerText(
     LaunchedEffect(mainLine.text) { announced = mainLine.text }
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(tokens.ContentGap)) {
         if (icon != null) {
-            CompositionLocalProvider(LocalContentColor provides colors.edge) {
+            CompositionLocalProvider(LocalContentColor provides colors.icon) {
                 Box(Modifier.clearAndSetSemantics { }) { icon() }
             }
         }

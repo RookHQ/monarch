@@ -35,9 +35,9 @@ internal object MonarchAiContextWindowMeterTokens {
     fun share(used: Long, limit: Long): Float =
         if (limit <= 0L) 0f else (used(used).toDouble() / limit.toDouble()).coerceIn(0.0, 1.0).toFloat()
 
-    /** The fill of the single bar: the accent below the warning share, then warning, then danger. */
+    /** The fill of the single bar: the assistant ink below the warning share, then warning, then danger. */
     fun fill(state: MonarchAiContextWindowState, colors: MonarchColors): Color = when (state) {
-        MonarchAiContextWindowState.Ok -> colors.accentSolid
+        MonarchAiContextWindowState.Ok -> colors.aiSolid
         MonarchAiContextWindowState.Warning -> colors.warningSolid
         MonarchAiContextWindowState.Full -> colors.dangerSolid
     }

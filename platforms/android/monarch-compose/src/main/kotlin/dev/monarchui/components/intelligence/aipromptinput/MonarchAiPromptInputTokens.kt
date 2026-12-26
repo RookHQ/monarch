@@ -22,9 +22,9 @@ internal object MonarchAiPromptInputTokens {
 
     /** The padding inside the box. */
     val BoxPadding: PaddingValues = PaddingValues(
-        start = MonarchTokens.Space.space3.dp,
+        start = MonarchTokens.Space.space4.dp,
         end = MonarchTokens.Space.space1.dp,
-        top = MonarchTokens.Space.space1.dp,
+        top = MonarchTokens.Space.space2.dp,
         bottom = MonarchTokens.Space.space1.dp,
     )
 
@@ -85,11 +85,18 @@ internal object MonarchAiPromptInputTokens {
         }
     }
 
-    /** The box: muted when disabled, the accent border while files are dragged over it, danger over the limit. */
-    fun boxColors(enabled: Boolean, over: Boolean, dragging: Boolean, colors: MonarchColors): MonarchSurfaceColors =
+    /**
+     * The box: muted when disabled, a stronger neutral border while files are dragged over it, danger over the limit.
+     */
+    fun boxColors(
+        enabled: Boolean,
+        over: Boolean,
+        dragging: Boolean,
+        colors: MonarchColors,
+    ): MonarchSurfaceColors =
         when {
             !enabled -> MonarchSurfaceColors(colors.bgSubtle, colors.textDisabled, colors.borderSubtle)
-            dragging -> MonarchSurfaceColors(colors.accentSubtle, colors.textDefault, colors.accentBorder)
+            dragging -> MonarchSurfaceColors(colors.bgSubtle, colors.textDefault, colors.borderStrong)
             over -> MonarchSurfaceColors(colors.bgSurface, colors.textDefault, colors.dangerBorder)
             else -> MonarchSurfaceColors(colors.bgSurface, colors.textDefault, colors.borderInput)
         }
@@ -112,7 +119,7 @@ internal object MonarchAiPromptInputTokens {
     fun mutedColor(colors: MonarchColors): Color = colors.textMuted
 
     /** The colour of the drop hint over the box. */
-    fun dropHintColor(colors: MonarchColors): Color = colors.accentStrong
+    fun dropHintColor(colors: MonarchColors): Color = colors.textDefault
 
     /** The caret colour. */
     fun cursorColor(colors: MonarchColors): Color = colors.accentSolid

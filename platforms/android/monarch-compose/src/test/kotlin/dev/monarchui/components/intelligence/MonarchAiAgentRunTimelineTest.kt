@@ -195,11 +195,10 @@ class MonarchAiAgentRunTimelineTest {
         assertEquals("$12.50", format.formatCost(12_500_000, "USD"))
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
-            assertEquals(colors.aiSolid, tokens.barColor(MonarchAiRunEventKind.Model, colors))
-            assertEquals(colors.aiTool, tokens.barColor(MonarchAiRunEventKind.Tool, colors))
+            assertEquals(colors.textSubtle, tokens.barColor(MonarchAiRunEventKind.Model, colors))
+            assertEquals(colors.borderStrong, tokens.barColor(MonarchAiRunEventKind.Tool, colors))
             assertEquals(colors.infoSolid, tokens.barColor(MonarchAiRunEventKind.Handoff, colors))
             assertEquals(colors.dangerSolid, tokens.barColor(MonarchAiRunEventKind.Error, colors))
-            assertEquals(colors.aiThinking, tokens.runningColor(colors))
         }
     }
 }

@@ -37,6 +37,7 @@ import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceList
 import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceListItem
 import dev.monarchui.components.intelligence.aisourcelist.MonarchAiSourceListLabels
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.MonarchRelativeTime
@@ -168,18 +169,22 @@ private fun Header(
 @Composable
 private fun Notices(status: MonarchAiSummaryCardStatus, error: String?, labels: MonarchAiSummaryCardLabels) {
     when (status) {
-        MonarchAiSummaryCardStatus.Stale -> MonarchBanner(
-            message = monarchString(labels.stale, R.string.monarch_aisummarycard_stale),
-            tone = MonarchTone.Warning,
-        )
+        MonarchAiSummaryCardStatus.Stale -> MonarchCalmNotice {
+            MonarchBanner(
+                message = monarchString(labels.stale, R.string.monarch_aisummarycard_stale),
+                tone = MonarchTone.Warning,
+            )
+        }
         MonarchAiSummaryCardStatus.Error -> {
             val title = monarchString(labels.error, R.string.monarch_aisummarycard_error)
-            MonarchBanner(
-                message = error ?: title,
-                tone = MonarchTone.Danger,
-                title = if (error != null) title else null,
-                announcement = MonarchBannerAnnouncement.Assertive,
-            )
+            MonarchCalmNotice {
+                MonarchBanner(
+                    message = error ?: title,
+                    tone = MonarchTone.Danger,
+                    title = if (error != null) title else null,
+                    announcement = MonarchBannerAnnouncement.Assertive,
+                )
+            }
         }
         else -> Unit
     }

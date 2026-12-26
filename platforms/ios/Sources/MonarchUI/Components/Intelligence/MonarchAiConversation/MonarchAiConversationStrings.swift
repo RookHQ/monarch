@@ -8,4 +8,8 @@ enum MonarchAiConversationStrings {
     static var toolResultFailed: String {
         MonarchStrings.string("monarch.aiConversation.toolResultFailed", table: table)
     }
+    /// Stands for a question without an answer when the answers are sent as the next message.
+    static var questionSkipped: String {
+        MonarchStrings.string("monarch.aiConversation.questionSkipped", table: table)
+    }
 }

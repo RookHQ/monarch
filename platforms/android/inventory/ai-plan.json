@@ -14,9 +14,12 @@
   "whenToUse": "When an agent asks for approval before it takes several steps that change things, so the person can correct the plan first.",
   "whenNotToUse": "For steps that run without approval, use MonarchAiChainOfSteps. For a single risky tool call, use MonarchAiPermissionScope or the tool call's own approval.",
   "api": [
-    "@ExperimentalMonarchApi @Composable fun MonarchAiPlan(part: MonarchAiPlanPart, modifier: Modifier = Modifier, decision: MonarchAiPlanDecision? = null, editable: Boolean = true, removeIcon: (@Composable () -> Unit)? = null, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: ((List<MonarchAiPlanStep>) -> Unit)? = null, onReject: (() -> Unit)? = null, onApprove: ((List<MonarchAiPlanStep>) -> Unit)? = null)",
+    "@ExperimentalMonarchApi @Composable fun MonarchAiPlan(part: MonarchAiPlanPart, modifier: Modifier = Modifier, decision: MonarchAiPlanDecision? = null, editable: Boolean = true, removeIcon: (@Composable () -> Unit)? = null, labels: MonarchAiPlanLabels = MonarchAiPlanLabels(), onChange: ((List<MonarchAiPlanStep>) -> Unit)? = null, onReject: (() -> Unit)? = null, onApprove: ((List<MonarchAiPlanStep>) -> Unit)? = null, runState: MonarchAiPlanRunState? = null, onPause: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onStop: (() -> Unit)? = null, onApproveStep: ((MonarchAiPlanStep) -> Unit)? = null, onRejectStep: ((MonarchAiPlanStep) -> Unit)? = null)",
     "enum class MonarchAiPlanDecision { Pending, Approved, Rejected }",
-    "class MonarchAiPlanLabels(title: String? = null, description: String? = null, editHint: String? = null, approvedNotice: String? = null, rejectedNotice: String? = null, stepLabel: ((position: Int) -> String)? = null, stepPlaceholder: String? = null, untitledStep: ((position: Int) -> String)? = null, remove: ((step: String) -> String)? = null, removeText: String? = null, removed: ((step: String) -> String)? = null, addStep: String? = null, approve: String? = null, reject: String? = null, emptyPlan: String? = null, reorder: MonarchReorderableListLabels = MonarchReorderableListLabels())"
+    "class MonarchAiPlanLabels(title: String? = null, description: String? = null, editHint: String? = null, approvedNotice: String? = null, rejectedNotice: String? = null, stepLabel: ((position: Int) -> String)? = null, stepPlaceholder: String? = null, untitledStep: ((position: Int) -> String)? = null, remove: ((step: String) -> String)? = null, removeText: String? = null, removed: ((step: String) -> String)? = null, addStep: String? = null, approve: String? = null, reject: String? = null, emptyPlan: String? = null, reorder: MonarchReorderableListLabels = MonarchReorderableListLabels(), runState: ((MonarchAiPlanRun) -> String?)? = null, progress: ((position: Int, count: Int) -> String)? = null, elapsed: ((millis: Long) -> String)? = null, pause: String? = null, resume: String? = null, stop: String? = null, stepWaiting: String? = null, approveStep: String? = null, rejectStep: String? = null, waitingFor: ((step: String) -> String)? = null)",
+    "enum class MonarchAiPlanRun { Running, Waiting, Paused, Stopped, Done, Failed; val hasEnded: Boolean; companion object { fun of(part: MonarchAiPlanPart, runState: MonarchAiPlanRunState? = null): MonarchAiPlanRun } }",
+    "class MonarchAiPlanControls(runState: MonarchAiPlanRunState? = null, onPause: (() -> Unit)? = null, onResume: (() -> Unit)? = null, onStop: (() -> Unit)? = null, onApproveStep: ((MonarchAiPlanStep) -> Unit)? = null, onRejectStep: ((MonarchAiPlanStep) -> Unit)? = null)",
+    "Model, declared with MonarchAiConversation: data class MonarchAiPlanStep(id: String, label: String, state: MonarchAiPlanStepState = MonarchAiPlanStepState.Todo, startedAt: String? = null, endedAt: String? = null, detail: String? = null, awaitingApproval: Boolean = false); data class MonarchAiPlanPart(steps: List<MonarchAiPlanStep>, id: String? = null, decision: MonarchAiPlanDecision? = null, runState: MonarchAiPlanRunState? = null); enum class MonarchAiPlanRunState { Running, Paused, Stopped }"
   ],
   "options": [
     {
@@ -72,6 +75,24 @@
       "type": "((List<MonarchAiPlanStep>) -> Unit)?",
       "default": "null",
       "description": "Called with the approved steps, labels trimmed and empty steps left out."
+    },
+    {
+      "name": "runState",
+      "type": "MonarchAiPlanRunState?",
+      "default": "the part's runState",
+      "description": "Whether the approved plan is running, paused or stopped, when the app keeps it. Waiting, finished and failed always come from the steps."
+    },
+    {
+      "name": "onPause / onResume / onStop",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Show Pause while the approved plan runs, Resume while it is paused, and Stop until it has ended."
+    },
+    {
+      "name": "onApproveStep / onRejectStep",
+      "type": "((MonarchAiPlanStep) -> Unit)?",
+      "default": "null",
+      "description": "Show Continue and Skip this step on a step that waits for the person (awaitingApproval): the per-step gate."
     }
   ],
   "states": [
@@ -98,10 +119,26 @@
     {
       "name": "dragging",
       "description": "A step held after a long press follows the finger and the others slide out of its way, as in MonarchReorderableList."
+    },
+    {
+      "name": "running",
+      "description": "Approved and working: the run line says Working with the clock, the position (Step 2 of 4) and the time so far; each step shows its own time and detail."
+    },
+    {
+      "name": "waiting for you",
+      "description": "A step has awaitingApproval: the run line turns to the warning colour with the warning sign and says Waiting for you; the step shows Needs your go-ahead with Skip this step and Continue."
+    },
+    {
+      "name": "paused / stopped",
+      "description": "From runState or the part. Paused offers Resume; a stopped plan has no controls."
+    },
+    {
+      "name": "finished",
+      "description": "Every step ended: Finished, or Finished with a problem when a step failed, with the total time."
     }
   ],
   "appearance": "A MonarchCard with the title in the subheading style, a muted caption, step numbers in the label style in the muted color, bordered step fields, ghost Add step and Remove buttons, a secondary Reject and a primary Approve plan. All are theme roles, so light, dark and both high-contrast themes follow.",
-  "platformNotes": "Same names as iOS, with Kotlin names: isEditable is editable and the callbacks follow the labels. The parity map names an editable ordered list; Android builds it on MonarchReorderableList, a LazyColumn, so a long press anywhere on a step drags it and the handle offers Move up and Move down to TalkBack, Switch Access and the arrow keys. Because the plan sits inside a scrolling conversation, the list of steps is limited to four rows of the spacing scale (384dp) and scrolls inside the card past that. iOS builds a VStack with drag and drop onto another step. Like the web, each step's text is an always-open compact bordered field, followed by Remove, Move up and Move down; a new step takes focus at once. Monarch bundles no icons, so the remove button is text unless the app gives an icon. The web's title prop is labels.title. Android announces removals and the decision through a polite live region; iOS posts announcements. The composable is experimental: an AI panel that waits for a Rook app to adopt it.",
+  "platformNotes": "Same names as iOS, with Kotlin names: isEditable is editable and the callbacks follow the labels. The parity map names an editable ordered list; Android builds it on MonarchReorderableList, a LazyColumn, so a long press anywhere on a step drags it and the handle offers Move up and Move down to TalkBack, Switch Access and the arrow keys. Because the plan sits inside a scrolling conversation, the list of steps is limited to four rows of the spacing scale (384dp) and scrolls inside the card past that. iOS builds a VStack with drag and drop onto another step. Like the web, each step's text is an always-open compact bordered field, followed by Remove, Move up and Move down; a new step takes focus at once. Monarch bundles no icons, so the remove button is text unless the app gives an icon. The web's title prop is labels.title. Android announces removals and the decision through a polite live region; iOS posts announcements. The composable is experimental: an AI panel that waits for a Rook app to adopt it. The web shows the time and the detail of a step as two pieces; here they are one caption, 0:42 · 3 reports, because MonarchAiChainOfSteps takes one detail text per step. The web planRunState function is MonarchAiPlanRun.of. In a MonarchAiMessage the web planProps function is planControls, which returns MonarchAiPlanControls per plan.",
   "accessibility": [
     "The title is a heading; the card is a traversal group.",
     "Each step's text is a text field named \"Step 2\"; the visible number is hidden from TalkBack because that name carries it.",
@@ -109,16 +146,22 @@
     "Each remove button is named \"Remove <step>\" and has a 48dp touch target; a removal is announced as \"Removed <step>\".",
     "An empty step is named \"step 2\" in these names.",
     "Approving or rejecting announces the notice through a polite live region; once approved the chain of steps announces starts and failures.",
-    "Approve plan is disabled while every step is empty and a visible note says why; the footer buttons wrap when they do not fit."
+    "Approve plan is disabled while every step is empty and a visible note says why; the footer buttons wrap when they do not fit.",
+    "The run state is always an icon and words, never colour alone. The clocks are not live regions: they are read on focus, never every second.",
+    "A step that starts waiting is announced politely once (Waiting for you: Send the summary); so are Paused and Stopped. Step starts and failures are announced by the step list."
   ],
   "edgeCases": [
     "A step whose text is only spaces counts as empty and is left out of the approved steps.",
     "A new step gets the id new-1, new-2… skipping ids in use, and opens its editor at once.",
     "When the app passes a decision and neither onApprove nor onReject, no buttons are shown.",
-    "Long steps wrap at every text size; more than about four steps scroll inside the card."
+    "Long steps wrap at every text size; more than about four steps scroll inside the card.",
+    "Send the plan again with the same id as its steps move on: the conversation replaces it in place and keeps the decision and the run state the update leaves out.",
+    "Without start times no clock is shown; the time so far is shown only after the clock was read once.",
+    "Waiting for the person wins over a pause; a stop wins over everything."
   ],
   "tests": [
     "MonarchAiPlanTest",
+    "MonarchAiPlanRunTest",
     "ComponentMatrixTest",
     "InventoryExamplesTest",
     "ComponentPreviewsTest"
@@ -136,6 +179,14 @@
         "dev.monarchui.sampleicons.SampleIcons"
       ],
       "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiPlan(\n    part = MonarchAiPlanPart(\n        listOf(\n            MonarchAiPlanStep(id = \"s1\", label = \"Collect last quarter’s figures\"),\n            MonarchAiPlanStep(id = \"s2\", label = \"Compare them with the forecast\"),\n            MonarchAiPlanStep(id = \"s3\", label = \"Draft a one-page summary\"),\n        ),\n    ),\n    removeIcon = { MonarchIcon(SampleIcons.Close, contentDescription = null) },\n    onReject = {},\n    onApprove = {},\n)"
+    },
+    {
+      "title": "Approved and running",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiPlan(\n    part = MonarchAiPlanPart(\n        listOf(\n            MonarchAiPlanStep(\n                id = \"s1\",\n                label = \"Collect last quarter’s figures\",\n                state = MonarchAiPlanStepState.Done,\n            ),\n            MonarchAiPlanStep(\n                id = \"s2\",\n                label = \"Compare them with the forecast\",\n                state = MonarchAiPlanStepState.Active,\n            ),\n            MonarchAiPlanStep(id = \"s3\", label = \"Draft a one-page summary\"),\n        ),\n    ),\n    decision = MonarchAiPlanDecision.Approved,\n    onPause = {},\n    onStop = {},\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
     }
   ],
   "webEquivalent": "AiPlan",
@@ -148,6 +199,8 @@
   ],
   "icons": {
     "remove": "CloseGlyph",
-    "addStep": "PlusGlyph"
+    "addStep": "PlusGlyph",
+    "run": "ClockGlyph",
+    "waiting": "WarningGlyph"
   }
 }

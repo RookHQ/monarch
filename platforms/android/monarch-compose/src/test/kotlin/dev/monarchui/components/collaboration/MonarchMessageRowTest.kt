@@ -52,7 +52,6 @@ import org.robolectric.annotation.Config
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** 14 November 2026, 14:00 UTC. */
@@ -441,8 +440,6 @@ class MonarchMessageRowTest {
             assertEquals(c.accentSubtle, t.background(MonarchMessageRowVariant.Internal, true, c), theme.id)
             assertEquals(c.warningSubtle, t.background(MonarchMessageRowVariant.Internal, false, c), theme.id)
             assertEquals(Color.Transparent, t.background(MonarchMessageRowVariant.Standard, false, c), theme.id)
-            assertEquals(c.warningBorder, t.bar(MonarchMessageRowVariant.Internal, c), theme.id)
-            assertNull(t.bar(MonarchMessageRowVariant.Standard, c), theme.id)
             assertEquals(c.textMuted, t.bodyColor(MonarchMessageRowStatus.Pending, false, c), theme.id)
             assertEquals(c.textMuted, t.bodyColor(MonarchMessageRowStatus.Sent, true, c), theme.id)
             assertEquals(c.textDefault, t.bodyColor(MonarchMessageRowStatus.Failed, false, c), theme.id)

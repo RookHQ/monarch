@@ -14,10 +14,8 @@ enum MonarchMessageComposerTokens {
     static let textPadding: CGFloat = MonarchTokens.Space.space2
     /// The gap between the context icon and its text.
     static let contextSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The width of the reply quote's rule, as the web's 3px inline-start border.
-    static let contextRuleWidth: CGFloat = 3
-    /// The space between the reply quote's rule and the band's leading, top and bottom edges.
-    static let contextRuleInset: CGFloat = MonarchTokens.Space.space1
+    /// Padding above and below the reply quote, inside its fill.
+    static let contextVerticalPadding: CGFloat = MonarchTokens.Space.space1
     /// The gap between the pencil and "Editing message".
     static let editingSpacing: CGFloat = MonarchTokens.Space.space1_5
     /// The most lines the text grows to before it scrolls.

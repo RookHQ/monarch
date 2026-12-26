@@ -10,8 +10,8 @@ import dev.monarchui.tokens.MonarchTokens
 internal object MonarchCommentThreadTokens {
     val Gap: Dp = MonarchTokens.Space.space2.dp
     val Padding: Dp = MonarchTokens.Space.space2.dp
-    val QuoteBarWidth: Dp = MonarchTokens.Space.space0_5.dp
-    val QuoteGap: Dp = MonarchTokens.Space.space2.dp
+    val QuoteHorizontalPadding: Dp = MonarchTokens.Space.space3.dp
+    val QuoteVerticalPadding: Dp = MonarchTokens.Space.space2.dp
     val InsetStart: Dp = MonarchTokens.Space.space3.dp
 
     /** The replies shown before older ones fold, as on the web. */
@@ -34,8 +34,8 @@ internal object MonarchCommentThreadTokens {
     fun background(resolved: Boolean, colors: MonarchColors): Color =
         if (resolved) colors.bgSubtle else Color.Transparent
 
-    /** The bar along the start edge of the quote. */
-    fun quoteBarColor(colors: MonarchColors): Color = colors.borderStrong
+    /** The fill of the quote: the subtle background, a step stronger on the subtle fill of a resolved thread. */
+    fun quoteColor(resolved: Boolean, colors: MonarchColors): Color = if (resolved) colors.bgMuted else colors.bgSubtle
 
     /** The colour of the quote and the resolved hint. */
     fun mutedColor(colors: MonarchColors): Color = colors.textMuted

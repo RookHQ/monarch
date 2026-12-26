@@ -7,6 +7,15 @@ public struct MonarchAiToolCallLabels: Sendable {
     /// The name of a state. Built in: "Waiting for approval", "Waiting for result",
     /// "Running", "Done", "Failed", "Denied", "Cancelled".
     public var state: (@Sendable (MonarchAiToolCallState) -> String)?
+    /// The state text of a call whose approval ended without a decision. Built in: "Approval expired",
+    /// "Approval timed out", "Approval failed".
+    public var approvalOutcome: (@Sendable (MonarchAiToolApprovalOutcome) -> String)?
+    /// The verb before a file name on a file edit. Built in: "Created", "Edited", "Deleted", "Renamed".
+    public var fileAction: (@Sendable (MonarchAiToolFileAction) -> String)?
+    /// Read by VoiceOver for "+12". Built in: "12 lines added".
+    public var linesAdded: (@Sendable (Int) -> String)?
+    /// Read by VoiceOver for "−3". Built in: "3 lines removed".
+    public var linesRemoved: (@Sendable (Int) -> String)?
     /// Formats how long the call took, in seconds. Built in: "0.4s", "12s", "2m 05s".
     public var formatDuration: (@Sendable (TimeInterval) -> String)?
     /// The heading above the arguments. Built in: "Input".
@@ -41,6 +50,10 @@ public struct MonarchAiToolCallLabels: Sendable {
     ///   - stateChanged: Announced when the state changes.
     ///   - showMore: The button that shows the rest of a long value.
     ///   - truncated: Says how much of a long value is hidden.
+    ///   - approvalOutcome: The state text of a call whose approval ended without a decision.
+    ///   - fileAction: The verb before a file name on a file edit.
+    ///   - linesAdded: Read by VoiceOver for the lines added.
+    ///   - linesRemoved: Read by VoiceOver for the lines removed.
     public init(
         state: (@Sendable (MonarchAiToolCallState) -> String)? = nil,
         formatDuration: (@Sendable (TimeInterval) -> String)? = nil,
@@ -51,7 +64,11 @@ public struct MonarchAiToolCallLabels: Sendable {
         empty: String? = nil,
         stateChanged: (@Sendable (String, String) -> String)? = nil,
         showMore: String? = nil,
-        truncated: (@Sendable (Int, Int) -> String)? = nil
+        truncated: (@Sendable (Int, Int) -> String)? = nil,
+        approvalOutcome: (@Sendable (MonarchAiToolApprovalOutcome) -> String)? = nil,
+        fileAction: (@Sendable (MonarchAiToolFileAction) -> String)? = nil,
+        linesAdded: (@Sendable (Int) -> String)? = nil,
+        linesRemoved: (@Sendable (Int) -> String)? = nil
     ) {
         self.state = state
         self.formatDuration = formatDuration
@@ -63,5 +80,9 @@ public struct MonarchAiToolCallLabels: Sendable {
         self.stateChanged = stateChanged
         self.showMore = showMore
         self.truncated = truncated
+        self.approvalOutcome = approvalOutcome
+        self.fileAction = fileAction
+        self.linesAdded = linesAdded
+        self.linesRemoved = linesRemoved
     }
 }

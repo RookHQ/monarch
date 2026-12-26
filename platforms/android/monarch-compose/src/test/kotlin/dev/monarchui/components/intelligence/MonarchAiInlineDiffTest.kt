@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.ExperimentalMonarchApi
@@ -278,7 +277,7 @@ class MonarchAiInlineDiffTest {
             val removed = MonarchAiInlineDiffTokens.span(MonarchAiDiffSegmentType.Delete, colors)
             val added = MonarchAiInlineDiffTokens.span(MonarchAiDiffSegmentType.Insert, colors)
             assertEquals(TextDecoration.LineThrough, removed.textDecoration, tokens.id)
-            assertEquals(TextDecoration.Underline, added.textDecoration, tokens.id)
+            assertEquals(null, added.textDecoration, tokens.id)
             assertEquals(colors.aiDiffRemoveStrong, removed.color, tokens.id)
             assertEquals(colors.aiDiffAdd, added.background, tokens.id)
             assertNotEquals(removed.background, added.background, tokens.id)

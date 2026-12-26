@@ -39,6 +39,7 @@ public struct MonarchCalloutBanner: View {
     private let onDismiss: (@MainActor () -> Void)?
 
     @Environment(\.monarchTheme) private var theme
+    @Environment(\.monarchCalmStatus) private var isCalm
 
     /// A callout banner.
     ///
@@ -85,7 +86,7 @@ public struct MonarchCalloutBanner: View {
 
     /// The content of the view.
     public var body: some View {
-        let appearance = MonarchCalloutBannerTokens.appearance(tone: tone, variant: variant)
+        let appearance = MonarchCalloutBannerTokens.appearance(tone: tone, variant: variant, isCalm: isCalm)
         HStack(alignment: .top, spacing: 0) {
             Group {
                 switch variant {

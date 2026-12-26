@@ -157,23 +157,15 @@ import SwiftUI
         case .tools:
             titled(labels.tools ?? MonarchAiAgentCardStrings.tools) {
                 ForEach(tools) { tool in
-                    // As on the web: the name and what it does beside a rule in the AI border colour.
-                    HStack(alignment: .top, spacing: Tokens.itemSpacing) {
-                        Rectangle()
-                            .fill(theme.colors.aiBorder)
-                            .frame(width: MonarchTokens.Space.space0_5)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Tokens.lineSpacing) {
-                            Text(tool.name)
-                                .monarchTextStyle(.body, weight: .medium)
-                                .foregroundStyle(theme.colors.textDefault)
-                            if let description = tool.description, !description.isEmpty {
-                                Text(description)
-                                    .monarchTextStyle(.caption)
-                                    .foregroundStyle(theme.colors.textMuted)
-                            }
+                    VStack(alignment: .leading, spacing: Tokens.lineSpacing) {
+                        Text(tool.name)
+                            .monarchTextStyle(.body, weight: .medium)
+                            .foregroundStyle(theme.colors.textDefault)
+                        if let description = tool.description, !description.isEmpty {
+                            Text(description)
+                                .monarchTextStyle(.caption)
+                                .foregroundStyle(theme.colors.textMuted)
                         }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .ignore)
