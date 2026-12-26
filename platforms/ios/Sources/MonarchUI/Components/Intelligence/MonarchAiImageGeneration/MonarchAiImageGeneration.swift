@@ -92,8 +92,10 @@ public struct MonarchAiImageGeneration: View {
                     retryLabel: labels.retry,
                     onRetry: onRetry
                 )
+                .monarchCalmStatus()
             } else {
                 MonarchInlineNotice(error ?? labels.error, tone: .danger)
+                    .monarchCalmStatus()
             }
             if Tokens.isGenerating(status), let value = Tokens.clamped(progress) {
                 ProgressView(value: value)

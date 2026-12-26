@@ -27,7 +27,7 @@ struct MonarchApprovalTimelineRow: View {
             if !isLast {
                 // Leading padding, so the rail stays under the marker in right-to-left layouts.
                 Capsule()
-                    .fill(theme.colors[role: Tokens.railRole(step.status)])
+                    .fill(theme.colors[role: Tokens.railRole])
                     .frame(width: Tokens.railWidth)
                     .padding(.top, markerSide + Tokens.railGap)
                     .padding(.bottom, Tokens.railGap)

@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -315,7 +314,8 @@ class MonarchCommentThreadTest {
             val t = MonarchCommentThreadTokens
             assertEquals(c.bgSubtle, t.background(true, c), theme.id)
             assertEquals(Color.Transparent, t.background(false, c), theme.id)
-            assertEquals(c.borderStrong, t.quoteBarColor(c), theme.id)
+            assertEquals(c.bgSubtle, t.quoteColor(resolved = false, c), theme.id)
+            assertEquals(c.bgMuted, t.quoteColor(resolved = true, c), theme.id)
             assertEquals(c.textMuted, t.mutedColor(c), theme.id)
             assertEquals(c.dangerStrong, t.errorColor(c), theme.id)
         }

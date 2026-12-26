@@ -186,17 +186,14 @@ import SwiftUI
         labels.support?(support) ?? Strings.support(support)
     }
 
-    /// One claim as a card with a status stripe, as on the web: the chevron and the claim, then the status
+    /// One claim as a card, as on the web: the chevron and the claim, then the status
     /// badge and the passage count, then the passages when open.
     private func claimRow(_ claim: MonarchAiClaim) -> some View {
         let support = supportText(claim.support)
         let passages = labels.passages?(claim.evidence.count) ?? Strings.passages(claim.evidence.count)
         let open = isExpanded(claim.id)
         let tone = Tokens.tone(claim.support)
-        let stripe =
-            tone == .neutral
-            ? theme.colors.borderDefault : theme.colors[role: MonarchTonePalette.palette(for: tone).border]
-        let shape = RoundedRectangle(cornerRadius: Tokens.passageRadius, style: .continuous)
+        let shape = MonarchShapes.container
         return VStack(alignment: .leading, spacing: 0) {
             Button {
                 open.wrappedValue.toggle()
@@ -217,6 +214,7 @@ import SwiftUI
                                 systemImage: Tokens.badgeSymbol(claim.support),
                                 size: .sm
                             )
+                            .monarchCalmStatus()
                             Text(passages)
                                 .monarchTextStyle(.caption)
                                 .foregroundStyle(theme.colors.textMuted)
@@ -241,11 +239,7 @@ import SwiftUI
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(theme.colors.bgSurface))
-        .overlay(shape.strokeBorder(theme.colors.borderSubtle, lineWidth: MonarchShapes.borderWidth))
-        .overlay(alignment: .leading) {
-            Rectangle().fill(stripe).frame(width: 3)
-        }
-        .clipShape(shape)
+        .overlay(shape.strokeBorder(theme.colors.borderDefault, lineWidth: MonarchShapes.borderWidth))
     }
 
     @ViewBuilder private func claimBody(_ claim: MonarchAiClaim) -> some View {
@@ -306,21 +300,15 @@ import SwiftUI
         )
         let stance = evidence.stance.map { labels.stance?($0) ?? Strings.stance($0) }
         let from = labels.fromSource?(title) ?? Strings.fromSource(title)
-        let barColor: Color =
-            evidence.stance.map { theme.colors[role: MonarchTonePalette.palette(for: Tokens.tone($0)).border] }
-            ?? theme.colors.borderDefault
         return VStack(alignment: .leading, spacing: Tokens.inlineSpacing) {
             VStack(alignment: .leading, spacing: Tokens.lineSpacing) {
-                HStack(alignment: .top, spacing: Tokens.inlineSpacing) {
-                    Rectangle()
-                        .fill(barColor)
-                        .frame(width: Tokens.quoteBarWidth)
-                    Text(evidence.quote)
-                        .monarchTextStyle(.bodySmall)
-                        .foregroundStyle(theme.colors.textDefault)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                Text(evidence.quote)
+                    .monarchTextStyle(.bodySmall)
+                    .foregroundStyle(theme.colors.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(Tokens.quotePadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(MonarchShapes.control.fill(theme.colors.bgSubtle))
                 MonarchFlowLayout(spacing: Tokens.inlineSpacing) {
                     HStack(spacing: Tokens.lineSpacing) {
                         if let kind = source?.kind {

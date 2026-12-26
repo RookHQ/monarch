@@ -7,16 +7,9 @@ enum MonarchPageOutlineTokens {
     static let sectionSpacing: CGFloat = MonarchTokens.Space.space2
     /// The indent of each nesting level, before Dynamic Type.
     static let indent: CGFloat = MonarchTokens.Space.space4
-    /// The gap between the current-section bar and the text.
-    static let barSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The width of the current-section bar.
-    static let barWidth: CGFloat = MonarchTokens.Space.space0_5
     /// Vertical padding of a row.
     static let rowPadding: CGFloat = MonarchTokens.Space.space1
     /// The deepest heading level listed by default.
-    /// The rail down the whole list, and how far the rows sit in from it.
-    static let railWidth: CGFloat = 1
-    static let railInset: CGFloat = MonarchTokens.Space.space3
     static let defaultMaxLevel = 3
 
     /// The headings that are listed: up to `maxLevel` and not blank.
@@ -42,11 +35,6 @@ enum MonarchPageOutlineTokens {
     static func textRole(isCurrent: Bool, isEnabled: Bool) -> MonarchColorRole {
         if !isEnabled { return \.textDisabled }
         return isCurrent ? \.accentStrong : \.textMuted
-    }
-
-    /// The colour of a row's leading bar: accent for the current section, a subtle line otherwise.
-    static func barRole(isCurrent: Bool) -> MonarchColorRole {
-        isCurrent ? \.accentSolid : \.borderSubtle
     }
 
     /// The type style of a row: the current section is stronger, so it is not shown by colour alone.

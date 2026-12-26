@@ -16,10 +16,8 @@ enum MonarchAiClaimSourcesTokens {
     static let inlineSpacing: CGFloat = MonarchTokens.Space.space2
     /// The padding inside a passage.
     static let passagePadding: CGFloat = MonarchTokens.Space.space3
-    /// The width of the bar before a quotation.
-    static let quoteBarWidth: CGFloat = MonarchTokens.Space.space0_5
-    /// The corner radius of a passage.
-    static let passageRadius: CGFloat = MonarchTokens.Radius.md
+    /// The padding inside a quotation.
+    static let quotePadding: CGFloat = MonarchTokens.Space.space2
     /// The SF Symbol of the open source button.
     static let openSymbol = "arrow.up.forward.square"
     /// The SF Symbol of the flag button.

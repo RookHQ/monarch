@@ -11,8 +11,6 @@ enum MonarchAiEditProposalTokens {
         var foreground: MonarchColorRole?
         /// Struck through: removed text.
         var isStruck: Bool
-        /// Underlined: added text.
-        var isUnderlined: Bool
     }
 
     /// The gap between the header, the changes and the actions.
@@ -27,14 +25,8 @@ enum MonarchAiEditProposalTokens {
     static let actionSpacing: CGFloat = MonarchTokens.Space.space2
     /// Padding inside the card.
     static let padding: CGFloat = MonarchTokens.Space.space4
-    /// Padding inside a change.
-    static let hunkPadding: CGFloat = MonarchTokens.Space.space3
     /// The corner radius of the card.
     static let cornerRadius: CGFloat = MonarchTokens.Shape.surface
-    /// The corner radius of a change.
-    static let hunkCornerRadius: CGFloat = MonarchTokens.Radius.md
-    /// The width of the AI bar on the leading edge of the card.
-    static let barWidth: CGFloat = MonarchTokens.Space.space0_5 + MonarchTokens.Space.px
     /// The gap between the decision icon and its text.
     static let statusSpacing: CGFloat = MonarchTokens.Space.space1
     /// The weight of the title.
@@ -49,12 +41,6 @@ enum MonarchAiEditProposalTokens {
     static let revertSymbol = "arrow.uturn.backward"
     /// The card's border.
     static var border: MonarchColorRole { \.borderDefault }
-    /// The AI bar.
-    static var bar: MonarchColorRole { \.aiBorder }
-    /// The fill of a change.
-    static var hunkBackground: MonarchColorRole { \.bgSubtle }
-    /// The border of a change.
-    static var hunkBorder: MonarchColorRole { \.borderSubtle }
 
     /// The tone of the state badge.
     static func tone(_ state: MonarchAiEditProposalState) -> MonarchTone {
@@ -131,24 +117,23 @@ enum MonarchAiEditProposalTokens {
     static func style(_ kind: MonarchAiEditProposalSegment.Kind, status: MonarchAiEditHunkStatus) -> SegmentStyle {
         switch (kind, status) {
         case (.equal, _):
-            SegmentStyle(background: nil, foreground: nil, isStruck: false, isUnderlined: false)
+            SegmentStyle(background: nil, foreground: nil, isStruck: false)
         case (.delete, .proposed):
             SegmentStyle(
                 background: \.aiDiffRemove,
                 foreground: \.aiDiffRemoveStrong,
-                isStruck: true,
-                isUnderlined: false
+                isStruck: true
             )
         case (.insert, .proposed):
-            SegmentStyle(background: \.aiDiffAdd, foreground: \.aiDiffAddStrong, isStruck: false, isUnderlined: true)
+            SegmentStyle(background: \.aiDiffAdd, foreground: \.aiDiffAddStrong, isStruck: false)
         case (.delete, .accepted):
-            SegmentStyle(background: nil, foreground: \.textSubtle, isStruck: true, isUnderlined: false)
+            SegmentStyle(background: nil, foreground: \.textSubtle, isStruck: true)
         case (.insert, .accepted):
-            SegmentStyle(background: nil, foreground: nil, isStruck: false, isUnderlined: true)
+            SegmentStyle(background: nil, foreground: nil, isStruck: false)
         case (.delete, .rejected):
-            SegmentStyle(background: nil, foreground: nil, isStruck: false, isUnderlined: false)
+            SegmentStyle(background: nil, foreground: nil, isStruck: false)
         case (.insert, .rejected):
-            SegmentStyle(background: nil, foreground: \.textSubtle, isStruck: false, isUnderlined: true)
+            SegmentStyle(background: nil, foreground: \.textSubtle, isStruck: false)
         }
     }
 

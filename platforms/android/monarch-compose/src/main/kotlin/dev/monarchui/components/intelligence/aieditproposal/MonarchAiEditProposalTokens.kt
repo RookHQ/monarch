@@ -20,27 +20,15 @@ internal object MonarchAiEditProposalTokens {
     val Padding: Dp = MonarchTokens.Space.space4.dp
     val Gap: Dp = MonarchTokens.Space.space3.dp
     val HeaderGap: Dp = MonarchTokens.Space.space1.dp
-    val HunkPadding: Dp = MonarchTokens.Space.space3.dp
     val HunkGap: Dp = MonarchTokens.Space.space2.dp
     val ActionGap: Dp = MonarchTokens.Space.space2.dp
     val HairlineWidth: Dp = MonarchTokens.Space.px.dp
-    val AccentWidth: Dp = (MonarchTokens.Space.px * ACCENT_PX).dp
-    private const val ACCENT_PX = 3
 
-    /** The card: the default border, the AI border as the start accent, on the surface. */
+    /** The border of the card. */
     fun cardBorder(colors: MonarchColors): Color = colors.borderDefault
-
-    /** The start accent of the card. */
-    fun accent(colors: MonarchColors): Color = colors.aiBorder
 
     /** The fill of the card. */
     fun cardContainer(colors: MonarchColors): Color = colors.bgSurface
-
-    /** The fill of a change. */
-    fun hunkContainer(colors: MonarchColors): Color = colors.bgSubtle
-
-    /** The border of a change. */
-    fun hunkBorder(colors: MonarchColors): Color = colors.borderSubtle
 
     /** The title and the text of a change. */
     fun text(colors: MonarchColors): Color = colors.textDefault
@@ -53,9 +41,9 @@ internal object MonarchAiEditProposalTokens {
         if (status == MonarchAiEditHunkStatus.Accepted) colors.successStrong else colors.textMuted
 
     /**
-     * The colours of removed or added text in a change with [status]. Undecided: the AI diff colours, struck
-     * through or underlined. Accepted: removed text is subtle, added text plain. Rejected: added text is subtle
-     * and removed text plain without the strike. Added text keeps its underline, so it never depends on colour.
+     * The colours of removed or added text in a change with [status]. Undecided: the AI diff tints, with
+     * removed text struck through. Accepted: removed text is subtle and struck, added text plain. Rejected: added
+     * text is subtle and struck, removed text plain, so the text that lost always reads as struck.
      */
     fun spanColors(
         kind: MonarchDiffViewerLineKind,
@@ -70,19 +58,15 @@ internal object MonarchAiEditProposalTokens {
             loser -> MonarchAiEditProposalSpanColors(
                 colors.textSubtle,
                 Color.Transparent,
-                if (removed) TextDecoration.LineThrough else TextDecoration.Underline,
+                TextDecoration.LineThrough,
             )
-            winner -> MonarchAiEditProposalSpanColors(
-                colors.textDefault,
-                Color.Transparent,
-                if (removed) null else TextDecoration.Underline,
-            )
+            winner -> MonarchAiEditProposalSpanColors(colors.textDefault, Color.Transparent, null)
             removed -> MonarchAiEditProposalSpanColors(
                 colors.aiDiffRemoveStrong,
                 colors.aiDiffRemove,
                 TextDecoration.LineThrough,
             )
-            else -> MonarchAiEditProposalSpanColors(colors.aiDiffAddStrong, colors.aiDiffAdd, TextDecoration.Underline)
+            else -> MonarchAiEditProposalSpanColors(colors.aiDiffAddStrong, colors.aiDiffAdd, null)
         }
     }
 }

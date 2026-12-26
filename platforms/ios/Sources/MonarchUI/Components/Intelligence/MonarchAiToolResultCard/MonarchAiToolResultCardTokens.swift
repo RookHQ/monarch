@@ -39,12 +39,12 @@ enum MonarchAiToolResultCardTokens {
         }
     }
 
-    /// The fill and the icon colour of the tile: success for a result that
-    /// stands, muted once it was undone.
+    /// The fill and the icon colour of the tile: a neutral tile with
+    /// a green icon for a result that stands, muted once it was undone.
     static func tile(isUndone: Bool) -> (background: MonarchColorRole, foreground: MonarchColorRole) {
         let muted: MonarchColorRole = \.bgMuted
         let mutedText: MonarchColorRole = \.textMuted
-        let success: MonarchColorRole = \.successSubtle
+        let success: MonarchColorRole = \.bgSubtle
         let successText: MonarchColorRole = \.successStrong
         return isUndone ? (muted, mutedText) : (success, successText)
     }

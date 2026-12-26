@@ -25,9 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,7 +42,6 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.R
 import dev.monarchui.accessibility.monarchMinimumTouchTarget
 import dev.monarchui.components.actions.button.MonarchButton
@@ -152,7 +148,6 @@ public fun MonarchMessageRow(
         animationSpec = MonarchTheme.motion.spec(),
         label = "message row background",
     )
-    val bar = tokens.bar(variant, colors)
     val offersActions = tokens.offersActions(variant, status, deleted, actions.size)
     var menu by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -161,13 +156,6 @@ public fun MonarchMessageRow(
         modifier = modifier
             .fillMaxWidth()
             .background(background)
-            .drawBehind {
-                if (bar != null) {
-                    val width = tokens.InternalBarWidth.toPx()
-                    val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-                    drawRect(bar, topLeft = Offset(x, 0f), size = Size(width, size.height))
-                }
-            }
             .messageRowActions(offersActions, actions, actionsLabel) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 menu = true

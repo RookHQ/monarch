@@ -200,18 +200,13 @@ class MonarchTableOfContentsTest {
     }
 
     @Test
-    fun theColoursComeFromTheTextAndAccentRolesInEveryTheme() {
+    fun theColoursComeFromTheTextRolesInEveryTheme() {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
-            val current = MonarchTableOfContentsTokens.entryColors(current = true, enabled = true, c)
-            assertEquals(c.textDefault, current.text, theme.id)
-            assertEquals(c.accentSolid, current.line, theme.id)
-            val other = MonarchTableOfContentsTokens.entryColors(current = false, enabled = true, c)
-            assertEquals(c.textMuted, other.text, theme.id)
-            assertEquals(c.borderSubtle, other.line, theme.id)
-            val disabled = MonarchTableOfContentsTokens.entryColors(current = true, enabled = false, c)
-            assertEquals(c.textDisabled, disabled.text, theme.id)
-            assertEquals(c.borderSubtle, disabled.line, theme.id)
+            val t = MonarchTableOfContentsTokens
+            assertEquals(c.textDefault, t.textColor(current = true, enabled = true, c), theme.id)
+            assertEquals(c.textMuted, t.textColor(current = false, enabled = true, c), theme.id)
+            assertEquals(c.textDisabled, t.textColor(current = true, enabled = false, c), theme.id)
         }
     }
 }

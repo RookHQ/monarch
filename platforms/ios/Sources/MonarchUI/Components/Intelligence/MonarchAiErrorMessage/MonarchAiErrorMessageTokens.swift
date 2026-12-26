@@ -61,7 +61,7 @@ enum MonarchAiErrorMessageTokens {
         }
     }
 
-    /// The order of the actions for a kind. The first one offered is the primary button.
+    /// The order of the actions for a kind. The first one offered leads.
     static func order(_ kind: MonarchAiErrorKind) -> [Action] {
         switch kind {
         case .rateLimit: [.retry, .switchModel, .editPrompt, .newConversation]
@@ -77,9 +77,9 @@ enum MonarchAiErrorMessageTokens {
         order(kind).filter { handled.contains($0) }
     }
 
-    /// The variant of the action at a position.
+    /// The variant of the action at a position: the first is a secondary button, the rest are ghost.
     static func variant(at index: Int) -> MonarchButtonVariant {
-        index == 0 ? .primary : .secondary
+        index == 0 ? .secondary : .ghost
     }
 
     /// The whole seconds of a retry delay, rounded up. Zero when there is none.
@@ -91,6 +91,37 @@ enum MonarchAiErrorMessageTokens {
     /// The whole seconds left until a deadline, rounded up and never negative.
     static func secondsLeft(until deadline: Date, now: Date) -> Int {
         max(0, Int(deadline.timeIntervalSince(now).rounded(.up)))
+    }
+
+    /// Whether the service's own text stands in for the description: asked for, no `message` given, and
+    /// there is text to show.
+    static func showsDetailsAsMessage(
+        _ details: String?,
+        message: String?,
+        placement: MonarchAiErrorDetailsPlacement
+    ) -> Bool {
+        placement == .description && message == nil && details?.isEmpty == false
+    }
+
+    /// The description shown: the service's text when it stands in, else `message`, else the kind's.
+    static func shownMessage(
+        _ message: String?,
+        details: String?,
+        placement: MonarchAiErrorDetailsPlacement,
+        kind: MonarchAiErrorKind
+    ) -> String {
+        if showsDetailsAsMessage(details, message: message, placement: placement), let details { return details }
+        return message ?? MonarchAiErrorMessageStrings.message(kind)
+    }
+
+    /// The text behind "Technical details", or `nil` when there is none or it is shown as the description.
+    static func shownDetails(
+        _ details: String?,
+        message: String?,
+        placement: MonarchAiErrorDetailsPlacement
+    ) -> String? {
+        guard let details, !details.isEmpty else { return nil }
+        return showsDetailsAsMessage(details, message: message, placement: placement) ? nil : details
     }
 
     /// What is announced when the card appears: the title, then the message.

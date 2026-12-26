@@ -430,6 +430,20 @@ export interface ResolvedTheme {
   readonly reports: Readonly<Record<IntentId, IntentReport>>;
 }
 
+/**
+ * The ink's tint is the theme's own quiet fill, so an AI surface belongs to the
+ * canvas around it. `strong` is already checked against `bg-muted`.
+ */
+function neutralTint(scale: IntentScale, theme: ThemeDefinition): IntentScale {
+  const n = theme.neutrals;
+  return {
+    ...scale,
+    subtle: n['bg-muted'],
+    'subtle-hover': n['bg-emphasis'],
+    border: theme.contrast === 'more' ? scale.border : n['border-default'],
+  };
+}
+
 /** Resolves every semantic colour for one theme and accent. */
 export function resolveTheme(theme: ThemeDefinition, accent: Hsl): ResolvedTheme {
   const bases: Record<IntentId, Hsl> = { accent, ...statusBase };
@@ -437,7 +451,7 @@ export function resolveTheme(theme: ThemeDefinition, accent: Hsl): ResolvedTheme
   const reports = {} as Record<IntentId, IntentReport>;
   for (const id of INTENT_IDS) {
     const { scale, report } = deriveIntent(bases[id], theme);
-    intents[id] = scale;
+    intents[id] = id === 'ai' ? neutralTint(scale, theme) : scale;
     reports[id] = report;
   }
   return { theme, intents, reports };

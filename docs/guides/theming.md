@@ -92,7 +92,7 @@ to a neutral slate blue with no brand meaning:
 - **Same guarantees as a product accent.** It is derived by the same contrast
   engine and tested in every theme (`packages/tokens/test/neutral.test.ts`):
   text on fills ≥ 4.5:1 (7:1 in high contrast), links and focus rings
-  readable on every surface, and distinct from the AI purple and the danger,
+  readable on every surface, and distinct from the AI ink and the danger,
   success and warning colours.
 - **Not a registry product.** `neutral` is not in `registry/products`, the
   `products` map or the conformance product list, and the build refuses a
@@ -164,7 +164,7 @@ const css = brandThemeCss(theme, { selector: '.booking-page' });
 ### A custom AI colour (`ai`)
 
 AI content (agent avatars, AI labels, suggestions, citations, the assistant
-button) uses one shared purple, the intelligence hue from ADR 0013, so it
+button) uses one shared neutral ink (ADR 0013), so it
 looks the same in every Rook product. Rook products keep it. A library or
 product outside Rook can set its own AI colour from one hex value:
 
@@ -182,15 +182,15 @@ const css = brandThemeCss(theme, { selector: ':root' });
   says what changed.
 - **Checked for distance.** The AI fill is measured against the accent and
   the danger, success, warning and info fills in every theme (OKLab ΔE ×100).
-  Below `AI_MIN_DISTANCE` (10, the floor the Monarch purple meets against
-  every Rook product accent), `distinct` is false and `warnings` names the
+  Below `AI_MIN_DISTANCE` (10, the floor for a colour next to
+  an accent or status fill), `distinct` is false and `warnings` names the
   colour and theme it is too close to. It is a warning, not an error:
   AI content always carries a text label and the Bot icon as well.
 - **Output.** `vars` gains every `--mn-color-ai-*` role plus
   `--mn-color-ai-thinking`, `--mn-color-ai-citation` and `--mn-gradient-ai`,
   restated for the same `var()` reason as links. Diff and tool colours stay
-  on the status colours.
-- **Invalid input never throws.** The Monarch purple is kept, `valid` is
+  on the status and text colours.
+- **Invalid input never throws.** The Monarch AI ink is kept, `valid` is
   false and `warnings` says why. Without the option, `theme.ai` is null and
   nothing AI-related is emitted.
 

@@ -279,7 +279,7 @@ export default {
         'Icons are never the only label: collapsed items keep their label as visually hidden text and show it in a tooltip.',
         'The expand choice is the person’s, not the app’s: it lives in the shared `rook_rail` cookie, and a pre-paint script avoids a flash of the wrong width.',
         'On phones the same navigation moves into a modal drawer with a real focus trap, which the copied rails were missing.',
-        'Active state is not colour alone: a raised background, a heavier weight and an inside bar.',
+        'Active state is not colour alone: a raised background, a heavier weight and a bolder icon.',
       ],
     },
     apiReference: {

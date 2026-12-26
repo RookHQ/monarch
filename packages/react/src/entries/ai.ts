@@ -97,6 +97,16 @@ export {
   simulateConversation,
   type AiFinishReason,
   type AiToolCallRisk,
+  type AiToolApprovalScope,
+  type AiToolApprovalOutcome,
+  type AiQuestionKind,
+  type AiQuestionOption,
+  type AiQuestionItem,
+  type AiQuestionAnswer,
+  type AiQuestionPart,
+  type AiQuestionResponse,
+  pendingQuestions,
+  questionAnswerText,
   type AiResumeRequest,
   type AiErrorCode,
   type AiConversationMessages,
@@ -161,6 +171,11 @@ export {
   type AiMessageViewProps,
   useAiMessageWiring,
   type AiFinishNoticeReason,
+  type AiMessagePartsVariant,
+  type AiMessageApprovalsVariant,
+  type AiMessageActivityVariant,
+  type AiMessageErrorProps,
+  type AiMessagePlanProps,
   type AiMessagePropsInput,
   type AiMessageWiringOptions,
 } from '../components/intelligence/ai-message/index.js';
@@ -245,6 +260,7 @@ export {
   aiErrorKind,
   AiErrorMessage,
   type AiErrorKind,
+  type AiErrorDetailsPlacement,
   type AiErrorMessageMessages,
   type AiErrorMessageProps,
 } from '../components/intelligence/ai-error-message/index.js';
@@ -270,6 +286,8 @@ export {
   type AiPlanDecision,
   type AiPlanMessages,
   type AiPlanProps,
+  type AiPlanRunState,
+  planRunState,
 } from '../components/intelligence/ai-plan/index.js';
 export {
   humanizeToolName,
@@ -280,6 +298,18 @@ export {
   AiToolCall,
   type AiToolCallMessages,
   type AiToolCallProps,
+  type AiToolCallVariant,
+  type AiToolFileAction,
+  type AiToolFileEdit,
+  fileBaseName,
+  AiFileEditChip,
+  type AiFileEditChipProps,
+  AI_TOOL_CALL_GROUP_MESSAGES,
+  AiToolCallGroup,
+  toolCallGroupState,
+  type AiToolCallGroupMessages,
+  type AiToolCallGroupProps,
+  type AiToolCallGroupState,
   truncateToolText,
 } from '../components/intelligence/ai-tool-call/index.js';
 export {
@@ -288,6 +318,11 @@ export {
   type AiToolRisk,
   type AiToolApprovalMessages,
   type AiToolApprovalProps,
+  type AiToolApprovalDetail,
+  AI_TOOL_APPROVAL_QUEUE_MESSAGES,
+  AiToolApprovalQueue,
+  type AiToolApprovalQueueMessages,
+  type AiToolApprovalQueueProps,
 } from '../components/intelligence/ai-tool-approval/index.js';
 export {
   AI_TOOL_RESULT_CARD_MESSAGES,
@@ -1133,3 +1168,25 @@ export {
   type UseAiRewriteOptions,
   type UseAiRewriteResult,
 } from '../components/intelligence/ai-ghost-text/index.js';
+export {
+  AI_QUESTION_MESSAGES,
+  AiQuestion,
+  type AiQuestionMessages,
+  type AiQuestionProps,
+} from '../components/intelligence/ai-question/index.js';
+export {
+  AI_ACTIVITY_TRACE_MESSAGES,
+  AiActivityTrace,
+  aiActivityFromParts,
+  type AiActivityEdit,
+  type AiActivityFromPartsOptions,
+  type AiActivityItem,
+  type AiActivityKind,
+  type AiActivityReasoning,
+  type AiActivitySearch,
+  type AiActivityState,
+  type AiActivityStep,
+  type AiActivityTool,
+  type AiActivityTraceMessages,
+  type AiActivityTraceProps,
+} from '../components/intelligence/ai-activity-trace/index.js';

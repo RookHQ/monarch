@@ -207,7 +207,6 @@ class MonarchAiAutofillFieldTest {
         assertEquals(MonarchAiGeneratedBadgeKind.Generated, tokens.badgeKind(MonarchAiAutofillState.Accepted))
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
-            assertEquals(colors.aiBorder, tokens.markerColor(colors))
             assertEquals(colors.textMuted, tokens.lineColor(colors))
         }
     }

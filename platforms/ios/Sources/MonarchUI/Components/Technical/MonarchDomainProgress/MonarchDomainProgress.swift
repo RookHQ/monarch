@@ -148,10 +148,10 @@ public struct MonarchDomainProgress: View {
             if !isLast {
                 // Leading padding keeps the line under the markers in right-to-left layouts.
                 Rectangle()
-                    .fill(theme.colors[role: MonarchDomainProgressTokens.connectorRole(after: item.state)])
-                    .frame(width: MonarchDomainProgressTokens.lineWidth)
+                    .fill(theme.colors[role: MonarchDomainProgressTokens.connectorRole])
+                    .frame(width: MonarchDomainProgressTokens.connectorWidth)
                     .padding(.top, markerSide)
-                    .padding(.leading, (markerSide - MonarchDomainProgressTokens.lineWidth) / 2)
+                    .padding(.leading, (markerSide - MonarchDomainProgressTokens.connectorWidth) / 2)
             }
         }
         .accessibilityElement(children: .ignore)

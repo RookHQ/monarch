@@ -154,16 +154,16 @@ struct MonarchAiEditProposalTests {
         #expect(MonarchAiEditProposalTokens.nextFocus(after: 1, statuses: [.accepted, .accepted]) == nil)
     }
 
-    @Test("Removed text is struck and added text underlined; a decision mutes the losing side")
+    @Test("Removed text is struck and added text is not; a decision mutes the losing side")
     func styles() {
         let removed = MonarchAiEditProposalTokens.style(.delete, status: .proposed)
         let added = MonarchAiEditProposalTokens.style(.insert, status: .proposed)
         #expect(removed.background == \MonarchColorTokens.aiDiffRemove)
         #expect(removed.foreground == \MonarchColorTokens.aiDiffRemoveStrong)
-        #expect(removed.isStruck && !removed.isUnderlined)
+        #expect(removed.isStruck)
         #expect(added.background == \MonarchColorTokens.aiDiffAdd)
         #expect(added.foreground == \MonarchColorTokens.aiDiffAddStrong)
-        #expect(added.isUnderlined && !added.isStruck)
+        #expect(!added.isStruck)
         #expect(
             MonarchAiEditProposalTokens.style(.delete, status: .accepted).foreground == \MonarchColorTokens.textSubtle
         )

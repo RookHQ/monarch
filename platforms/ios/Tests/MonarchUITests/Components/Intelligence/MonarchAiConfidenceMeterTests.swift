@@ -94,19 +94,13 @@ struct MonarchAiConfidenceMeterTests {
         #expect(Tokens.foreground(.high) == \MonarchColorTokens.confidenceHigh)
     }
 
-    @Test("The badge is a tinted pill with a border in the colours of the band")
+    @Test("The badge is a neutral pill with the icon and the label in the colour of the band")
     func badge() {
         #expect(
             Tokens.badgeAppearance(.low)
-                == MonarchSurfaceAppearance(
-                    background: \.dangerSubtle,
-                    foreground: \.confidenceLow,
-                    border: \.dangerBorder
-                )
+                == MonarchSurfaceAppearance(background: \.bgMuted, foreground: \.confidenceLow, border: nil)
         )
-        #expect(Tokens.badgeAppearance(.medium).background == \MonarchColorTokens.warningSubtle)
-        #expect(Tokens.badgeAppearance(.medium).border == \MonarchColorTokens.warningBorder)
-        #expect(Tokens.badgeAppearance(.high).background == \MonarchColorTokens.successSubtle)
+        #expect(Tokens.badgeAppearance(.medium).foreground == \MonarchColorTokens.confidenceMedium)
         #expect(Tokens.badgeAppearance(.high).foreground == \MonarchColorTokens.confidenceHigh)
     }
 

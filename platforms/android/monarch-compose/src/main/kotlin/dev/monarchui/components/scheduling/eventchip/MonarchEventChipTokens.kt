@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monarchui.R
 import dev.monarchui.theme.MonarchColors
@@ -16,7 +15,7 @@ import dev.monarchui.tokens.MonarchTokens
  * The colours of an event chip in one state.
  *
  * @property container the fill; `Color.Transparent` for none.
- * @property marker the dot or the bar.
+ * @property marker the dot.
  * @property title the title.
  * @property secondary the time, the status word and the detail.
  * @property border the outline of a tentative bar or block, or `null`.
@@ -34,9 +33,6 @@ internal data class EventChipColors(
 internal object MonarchEventChipTokens {
     val DotSize: Dp = MonarchTokens.Space.space2.dp
     val DotStroke: Dp = (MonarchTokens.Space.px + MonarchTokens.Space.px / 2).dp
-    val BarWidth: Dp = (MonarchTokens.Space.space0_5 + MonarchTokens.Space.px).dp
-    val BarDash: Dp = MonarchTokens.Space.space1.dp
-    val BarGap: Dp = (MonarchTokens.Space.space0_5 + MonarchTokens.Space.px).dp
     val Gap: Dp = MonarchTokens.Space.space1_5.dp
     val DotHorizontalPadding: Dp = MonarchTokens.Space.space1.dp
     val DotVerticalPadding: Dp = MonarchTokens.Space.space0_5.dp
@@ -58,10 +54,6 @@ internal object MonarchEventChipTokens {
 
     /** How far the marker of a past event moves towards the surface colour. */
     private const val PAST_FADE = 0.45f
-
-    /** Where the colour bar of a chip [width] wide starts: at the start edge, the right edge right to left. */
-    fun barStart(width: Float, barWidth: Float, layoutDirection: LayoutDirection): Float =
-        if (layoutDirection == LayoutDirection.Rtl) width - barWidth else 0f
 
     /** The fill: none for a dot (muted when pressed), the muted fill for inactive events, else a tint. */
     private fun container(
@@ -113,7 +105,7 @@ internal object MonarchEventChipTokens {
     ).filter { it.isNotBlank() }.joinToString(", ")
 
     /**
-     * The colours of a chip. The event colour is only ever the marker, a
+     * The colours of a chip. The event colour is only ever the dot, a
      * border and a light tint mixed into the surface colour; text keeps the
      * Monarch text roles, so it stays readable in every theme.
      *

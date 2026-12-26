@@ -162,9 +162,9 @@ struct MonarchAiErrorMessageTests {
         for kind in MonarchAiErrorKind.allCases where kind != .contextOverflow {
             #expect(!MonarchAiErrorMessageTokens.order(kind).contains(.summarize))
         }
-        #expect(MonarchAiErrorMessageTokens.variant(at: 0) == .primary)
-        #expect(MonarchAiErrorMessageTokens.variant(at: 1) == .secondary)
-        #expect(MonarchAiErrorMessageTokens.variant(at: 4) == .secondary)
+        #expect(MonarchAiErrorMessageTokens.variant(at: 0) == .secondary)
+        #expect(MonarchAiErrorMessageTokens.variant(at: 1) == .ghost)
+        #expect(MonarchAiErrorMessageTokens.variant(at: 4) == .ghost)
     }
 
     @Test("The countdown rounds up and never goes below zero")
@@ -182,6 +182,25 @@ struct MonarchAiErrorMessageTests {
         #expect(MonarchAiErrorMessageTokens.secondsLeft(until: now.addingTimeInterval(0.4), now: now) == 1)
         #expect(MonarchAiErrorMessageTokens.secondsLeft(until: now, now: now) == 0)
         #expect(MonarchAiErrorMessageTokens.secondsLeft(until: now.addingTimeInterval(-30), now: now) == 0)
+    }
+
+    @Test("The service's own message is the description only when asked, and a message still wins")
+    func detailsPlacement() {
+        typealias Tokens = MonarchAiErrorMessageTokens
+        let service = "The mail service is busy. Try again in a minute."
+        let builtIn = MonarchAiErrorMessageStrings.message(.network)
+        #expect(Tokens.shownMessage(nil, details: service, placement: .disclosure, kind: .network) == builtIn)
+        #expect(Tokens.shownDetails(service, message: nil, placement: .disclosure) == service)
+        #expect(Tokens.shownMessage(nil, details: service, placement: .description, kind: .network) == service)
+        #expect(Tokens.shownDetails(service, message: nil, placement: .description) == nil)
+        // A message still wins, and then the details stay behind the disclosure.
+        #expect(Tokens.shownMessage("Mine", details: service, placement: .description, kind: .network) == "Mine")
+        #expect(Tokens.shownDetails(service, message: "Mine", placement: .description) == service)
+        // Nothing to show: the built-in text, no disclosure.
+        #expect(Tokens.shownMessage(nil, details: "", placement: .description, kind: .network) == builtIn)
+        #expect(Tokens.shownMessage(nil, details: nil, placement: .description, kind: .network) == builtIn)
+        #expect(Tokens.shownDetails("", message: nil, placement: .disclosure) == nil)
+        #expect(Tokens.shownDetails(nil, message: nil, placement: .disclosure) == nil)
     }
 
     @Test("The announcement is the title, then the message")

@@ -3,6 +3,7 @@
 import {
   forwardRef,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -18,13 +19,18 @@ import {
   CloseGlyph,
   DashGlyph,
   ErrorGlyph,
+  PencilGlyph,
   WarningGlyph,
   WrenchGlyph,
 } from '../../../internal/icons.js';
 import { Button } from '../../actions/button/index.js';
 import { Spinner } from '../../feedback/spinner/index.js';
 import { AiCodeBlock } from '../ai-code-block/index.js';
-import type { AiToolCallPart, AiToolCallState } from '../ai-conversation/index.js';
+import type {
+  AiToolApprovalOutcome,
+  AiToolCallPart,
+  AiToolCallState,
+} from '../ai-conversation/index.js';
 
 /**
  * Turns a tool name as the model called it into words: `search_documents`,
@@ -93,6 +99,31 @@ export function toolCallDuration(
   return Number.isFinite(ms) && ms >= 0 ? ms : null;
 }
 
+/** How AiToolCall is drawn: a collapsible card, or a one-line chip. */
+export type AiToolCallVariant = 'card' | 'chip';
+
+/** What a tool call did to a file. */
+export type AiToolFileAction = 'created' | 'edited' | 'deleted' | 'renamed';
+
+/** A file a tool call changed, for the file-edit chip. */
+export interface AiToolFileEdit {
+  /** The file's path or name. The chip shows the last segment and keeps the whole path as its title. */
+  path: string;
+  /** Default `edited`. */
+  action?: AiToolFileAction | undefined;
+  /** Lines added, shown as `+12`. */
+  additions?: number | undefined;
+  /** Lines removed, shown as `−3`. */
+  deletions?: number | undefined;
+}
+
+/** The last segment of a path: `docs/plan.md` → `plan.md`. */
+export function fileBaseName(path: string): string {
+  const trimmed = path.replace(/[\\/]+$/, '');
+  const at = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+  return at >= 0 ? trimmed.slice(at + 1) : trimmed;
+}
+
 /** Every user-visible string in AiToolCall. */
 export interface AiToolCallMessages {
   /** The state badge text per state. */
@@ -118,6 +149,14 @@ export interface AiToolCallMessages {
   showMore: string;
   /** Tells how much is hidden, e.g. "Showing 4,000 of 52,113 characters". */
   truncated: (shown: number, total: number) => string;
+  /** The state text of a call whose approval ended without a decision (`part.approvalOutcome`). */
+  approvalOutcomes: Record<AiToolApprovalOutcome, string>;
+  /** The verb before a file name on a file-edit chip: "Edited plan.md". */
+  fileActions: Record<AiToolFileAction, string>;
+  /** Read to screen readers for `+12`. Default "12 lines added". */
+  linesAdded: (count: number) => string;
+  /** Read to screen readers for `−3`. Default "3 lines removed". */
+  linesRemoved: (count: number) => string;
 }
 
 export const AI_TOOL_CALL_MESSAGES: AiToolCallMessages = {
@@ -145,6 +184,19 @@ export const AI_TOOL_CALL_MESSAGES: AiToolCallMessages = {
   showMore: 'Show all',
   truncated: (shown, total) =>
     `Showing ${shown.toLocaleString()} of ${total.toLocaleString()} characters`,
+  approvalOutcomes: {
+    expired: 'Approval expired',
+    'timed-out': 'Approval timed out',
+    failed: 'Approval failed',
+  },
+  fileActions: {
+    created: 'Created',
+    edited: 'Edited',
+    deleted: 'Deleted',
+    renamed: 'Renamed',
+  },
+  linesAdded: (n) => (n === 1 ? '1 line added' : `${n.toLocaleString()} lines added`),
+  linesRemoved: (n) => (n === 1 ? '1 line removed' : `${n.toLocaleString()} lines removed`),
 };
 
 const STATE_ICON: Record<AiToolCallState, ReactNode> = {
@@ -173,6 +225,18 @@ export interface AiToolCallProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   /** Replaces the default wrench icon before the summary. Decorative. */
   icon?: ReactNode;
   /**
+   * `card` (default) is the collapsible card with input and output. `chip` is
+   * one line for dense places: icon, summary, state and duration, with no
+   * details to open.
+   */
+  variant?: AiToolCallVariant | undefined;
+  /**
+   * Marks the call as a file edit: the summary becomes "Edited plan.md" with
+   * the lines added and removed, under a pencil icon. Pass the edit, or a
+   * function that reads it from the call (return `undefined` for other tools).
+   */
+  fileEdit?: AiToolFileEdit | ((part: AiToolCallPart) => AiToolFileEdit | undefined) | undefined;
+  /**
    * Display names per tool name, e.g. `{ search_documents: 'Search documents' }`.
    * Unlisted tools get a humanized name.
    */
@@ -187,8 +251,10 @@ export interface AiToolCallProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
    */
   maxValueLength?: number;
   /** Replaces any of the English strings. */
-  messages?: Partial<Omit<AiToolCallMessages, 'states'>> & {
+  messages?: Partial<Omit<AiToolCallMessages, 'states' | 'approvalOutcomes' | 'fileActions'>> & {
     states?: Partial<Record<AiToolCallState, string>>;
+    approvalOutcomes?: Partial<Record<AiToolApprovalOutcome, string>>;
+    fileActions?: Partial<Record<AiToolFileAction, string>>;
   };
 }
 
@@ -250,6 +316,8 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
     summary,
     describeTool,
     icon,
+    variant = 'card',
+    fileEdit: fileEditProp,
     toolLabels,
     defaultOpen = false,
     announce = true,
@@ -264,12 +332,52 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
     ...AI_TOOL_CALL_MESSAGES,
     ...messagesProp,
     states: { ...AI_TOOL_CALL_MESSAGES.states, ...messagesProp?.states },
+    approvalOutcomes: {
+      ...AI_TOOL_CALL_MESSAGES.approvalOutcomes,
+      ...messagesProp?.approvalOutcomes,
+    },
+    fileActions: { ...AI_TOOL_CALL_MESSAGES.fileActions, ...messagesProp?.fileActions },
   };
+  const edit = typeof fileEditProp === 'function' ? fileEditProp(part) : fileEditProp;
   const [open, setOpen] = useState(defaultOpen);
   const label = toolLabel(part.name, toolLabels);
-  const title = summary ?? describeTool?.(part) ?? label;
+  const editTitle = edit ? (
+    <span title={edit.path}>
+      {messages.fileActions[edit.action ?? 'edited']}{' '}
+      <bdi className="mn-ai-tool-call__file">{fileBaseName(edit.path)}</bdi>
+    </span>
+  ) : undefined;
+  const title = summary ?? describeTool?.(part) ?? editTitle ?? label;
+  const lines =
+    edit && (edit.additions !== undefined || edit.deletions !== undefined) ? (
+      <span className="mn-ai-tool-call__lines">
+        {edit.additions !== undefined ? (
+          <span className="mn-ai-tool-call__added">
+            <span aria-hidden>+{edit.additions.toLocaleString()}</span>
+            <span className="mn-visually-hidden">{messages.linesAdded(edit.additions)}</span>
+          </span>
+        ) : null}
+        {edit.deletions !== undefined ? (
+          <span className="mn-ai-tool-call__removed">
+            <span aria-hidden>−{edit.deletions.toLocaleString()}</span>
+            <span className="mn-visually-hidden">{messages.linesRemoved(edit.deletions)}</span>
+          </span>
+        ) : null}
+      </span>
+    ) : null;
+  const leadingIcon = icon ?? (edit ? <PencilGlyph /> : <WrenchGlyph />);
+  const stateIcon =
+    part.approvalOutcome && part.state !== 'pending-approval' ? (
+      <ClockGlyph />
+    ) : (
+      STATE_ICON[part.state]
+    );
   const ms = toolCallDuration(part);
-  const stateText = messages.states[part.state];
+  // An approval nobody decided says so, instead of a bare "Cancelled".
+  const stateText =
+    part.approvalOutcome && part.state !== 'pending-approval'
+      ? messages.approvalOutcomes[part.approvalOutcome]
+      : messages.states[part.state];
   // While arguments stream, their raw text stands in for the parsed input.
   const streamingInput =
     part.inputText && (part.input === undefined || isEmptyObject(part.input))
@@ -289,12 +397,55 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a state change announces.
   }, [part.state]);
 
+  const status = announce ? (
+    <span role="status" className="mn-visually-hidden">
+      {announcement}
+    </span>
+  ) : null;
+
+  if (variant === 'chip') {
+    // A finished call shows its state as an icon; anything else also says it in words.
+    const quiet = part.state === 'succeeded' && !part.approvalOutcome;
+    return (
+      <div
+        ref={ref}
+        {...rest}
+        className={cx('mn-ai-tool-call', className)}
+        data-variant="chip"
+        data-state={part.state}
+        data-approval-outcome={part.approvalOutcome}
+        data-file-edit={edit ? '' : undefined}
+      >
+        <span className="mn-ai-tool-call__icon" aria-hidden>
+          {leadingIcon}
+        </span>
+        <span className="mn-ai-tool-call__title" dir="auto">
+          {title}
+        </span>
+        {lines}
+        <span className="mn-ai-tool-call__chip-state" data-state={part.state}>
+          <span className="mn-ai-tool-call__state-icon" aria-hidden>
+            {stateIcon}
+          </span>
+          <span className={quiet ? 'mn-visually-hidden' : undefined}>{stateText}</span>
+        </span>
+        {ms !== null ? (
+          <span className="mn-ai-tool-call__duration">{messages.duration(ms)}</span>
+        ) : null}
+        {status}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={ref}
       {...rest}
       className={cx('mn-ai-tool-call', className)}
+      data-variant="card"
       data-state={part.state}
+      data-approval-outcome={part.approvalOutcome}
+      data-file-edit={edit ? '' : undefined}
       data-open={open || undefined}
     >
       <details
@@ -305,13 +456,16 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
         <summary className="mn-ai-tool-call__summary">
           <ChevronRightGlyph className="mn-ai-tool-call__chevron" />
           <span className="mn-ai-tool-call__icon" aria-hidden>
-            {icon ?? <WrenchGlyph />}
+            {leadingIcon}
           </span>
-          <span className="mn-ai-tool-call__title">{title}</span>
+          <span className="mn-ai-tool-call__title" dir="auto">
+            {title}
+          </span>
+          {lines}
           <span className="mn-ai-tool-call__meta">
             <span className="mn-ai-tool-call__state" data-state={part.state}>
               <span className="mn-ai-tool-call__state-icon" aria-hidden>
-                {STATE_ICON[part.state]}
+                {stateIcon}
               </span>
               {stateText}
             </span>
@@ -346,16 +500,44 @@ export const AiToolCall = forwardRef<HTMLDivElement, AiToolCallProps>(function A
         </div>
       </details>
       {part.state === 'failed' && part.error ? (
-        <p className="mn-ai-tool-call__error">
+        <p className="mn-ai-tool-call__error" dir="auto">
           <span className="mn-visually-hidden">{messages.error}: </span>
           {part.error}
         </p>
       ) : null}
-      {announce ? (
-        <span role="status" className="mn-visually-hidden">
-          {announcement}
-        </span>
-      ) : null}
+      {status}
     </div>
   );
 });
+
+export interface AiFileEditChipProps
+  extends
+    Omit<AiToolCallProps, 'part' | 'fileEdit' | 'variant' | 'summary' | 'describeTool'>,
+    AiToolFileEdit {
+  /** How the edit is going. Default `succeeded`. */
+  state?: AiToolCallState | undefined;
+}
+
+/**
+ * A one-line chip for a file the assistant changed: "Edited plan.md +12 −3".
+ * For an edit that is a tool call, use `AiToolCall` with `variant="chip"` and
+ * `fileEdit` instead, so its state follows the call.
+ */
+export const AiFileEditChip = forwardRef<HTMLDivElement, AiFileEditChipProps>(
+  function AiFileEditChip(
+    { path, action, additions, deletions, state = 'succeeded', announce = false, ...rest },
+    ref,
+  ) {
+    const id = useId();
+    return (
+      <AiToolCall
+        ref={ref}
+        announce={announce}
+        {...rest}
+        variant="chip"
+        part={{ type: 'tool-call', id, name: 'edit_file', input: undefined, state }}
+        fileEdit={{ path, action, additions, deletions }}
+      />
+    );
+  },
+);

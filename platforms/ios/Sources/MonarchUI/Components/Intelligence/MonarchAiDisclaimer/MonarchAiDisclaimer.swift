@@ -38,6 +38,7 @@ public struct MonarchAiDisclaimer: View {
         let shown = MonarchAiDisclaimerTokens.text(text, risk: risk)
         if risk == .high {
             MonarchInlineNotice(shown, systemImage: MonarchAiDisclaimerTokens.highSymbol, tone: .warning)
+                .monarchCalmStatus()
         } else {
             line(shown)
         }

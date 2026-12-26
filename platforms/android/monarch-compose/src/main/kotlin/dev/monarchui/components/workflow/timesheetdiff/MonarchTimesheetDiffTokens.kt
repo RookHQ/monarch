@@ -20,7 +20,6 @@ internal enum class TimesheetDiffKind { Added, Removed, Changed }
  * The colours of one line of a timesheet diff.
  *
  * @property container the tinted fill.
- * @property bar the bar at the start edge.
  * @property delta the change of time.
  * @property text the entry, or its new line.
  * @property struck the struck-through old or removed line.
@@ -28,7 +27,6 @@ internal enum class TimesheetDiffKind { Added, Removed, Changed }
 @Immutable
 internal data class TimesheetDiffColors(
     val container: Color,
-    val bar: Color,
     val delta: Color,
     val text: Color,
     val struck: Color,
@@ -40,7 +38,6 @@ internal object MonarchTimesheetDiffTokens {
     val ItemGap: Dp = MonarchTokens.Space.space2.dp
     val LineGap: Dp = MonarchTokens.Space.space1.dp
     val ItemPadding: Dp = MonarchTokens.Space.space3.dp
-    val BarWidth: Dp = (MonarchTokens.Space.space0_5 + MonarchTokens.Space.px).dp
 
     private const val MINUTES_PER_HOUR = 60
     private const val SEPARATOR = " · "
@@ -55,15 +52,14 @@ internal object MonarchTimesheetDiffTokens {
     }
 
     /**
-     * The colours of a line: the tone's subtle fill and solid bar, the
-     * tone's strong colour for the change of time, the default text colour
+     * The colours of a line: the tone's subtle fill, the tone's
+     * strong colour for the change of time, the default text colour
      * and the muted colour for struck-through text.
      */
     fun colors(colors: MonarchColors, kind: TimesheetDiffKind): TimesheetDiffColors {
         val palette = MonarchTonePalette.of(tone(kind), colors)
         return TimesheetDiffColors(
             container = palette.subtle,
-            bar = palette.solid,
             delta = palette.strong,
             text = colors.textDefault,
             struck = colors.textMuted,

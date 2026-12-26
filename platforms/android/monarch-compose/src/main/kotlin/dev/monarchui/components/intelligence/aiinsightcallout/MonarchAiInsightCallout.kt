@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,9 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -33,7 +29,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
@@ -51,10 +46,10 @@ import dev.monarchui.theme.MonarchTheme
  * noticed, why, the evidence and one action, with its origin shown honestly
  * as "AI insight" or "Rule-based".
  *
- * Built by Monarch: a tinted container with a tone bar on the start edge,
+ * Built by Monarch: a neutral container with the icon in the tone's colour,
  * the title and the origin label in a `FlowRow`, the reason, the evidence in
  * a `MonarchCollapsible`, one small `MonarchButton` and an optional dismiss
- * button. The tone sets the fill, the border, the bar and the icon colour:
+ * button. The tone sets the icon's colour and glyph:
  * `Info` for something to know, `Warning` for a risk, `Danger` for
  * something that needs action now, `Success` for good news. Only the AI
  * origin uses the assistant colours. TalkBack reads the tone name before the
@@ -109,21 +104,9 @@ public fun MonarchAiInsightCallout(
             .fillMaxWidth()
             .clip(shape)
             .background(surface.fill)
-            .drawBehind {
-                val width = MonarchAiInsightCalloutTokens.BarWidth.toPx()
-                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-                drawRect(surface.accent, topLeft = Offset(x, 0f), size = Size(width, size.height))
-            }
             .border(MonarchShapeDefaults.BorderWidth, surface.border, shape)
             .semantics { isTraversalGroup = true }
-            .padding(
-                PaddingValues(
-                    start = MonarchAiInsightCalloutTokens.StartPadding,
-                    top = MonarchAiInsightCalloutTokens.Padding,
-                    end = MonarchAiInsightCalloutTokens.Padding,
-                    bottom = MonarchAiInsightCalloutTokens.Padding,
-                ),
-            ),
+            .padding(MonarchAiInsightCalloutTokens.Padding),
         horizontalArrangement = Arrangement.spacedBy(MonarchAiInsightCalloutTokens.Gap),
     ) {
         if (icon != null) {

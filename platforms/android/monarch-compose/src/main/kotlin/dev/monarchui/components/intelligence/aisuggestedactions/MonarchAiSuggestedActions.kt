@@ -52,6 +52,7 @@ import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
 import dev.monarchui.foundation.MonarchTone
 import dev.monarchui.internal.MonarchAnnouncerNode
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.monarchSurface
@@ -369,21 +370,25 @@ private fun AiSuggestedActionText(
                 verticalArrangement = Arrangement.spacedBy(tokens.ItemGap),
             ) {
                 if (riskTone != null && riskText != null) {
-                    MonarchBadge(
-                        text = riskText,
-                        tone = riskTone,
-                        leadingIcon = riskIcon?.let { icon -> { icon(action.risk) } },
-                    )
+                    MonarchCalmPill {
+                        MonarchBadge(
+                            text = riskText,
+                            tone = riskTone,
+                            leadingIcon = riskIcon?.let { icon -> { icon(action.risk) } },
+                        )
+                    }
                 }
                 if (action.needsApproval) {
-                    MonarchBadge(
-                        text = monarchString(
-                            labels.needsApproval,
-                            R.string.monarch_aisuggestedactions_needs_approval,
-                        ),
-                        tone = MonarchTone.Neutral,
-                        leadingIcon = approvalIcon,
-                    )
+                    MonarchCalmPill {
+                        MonarchBadge(
+                            text = monarchString(
+                                labels.needsApproval,
+                                R.string.monarch_aisuggestedactions_needs_approval,
+                            ),
+                            tone = MonarchTone.Neutral,
+                            leadingIcon = approvalIcon,
+                        )
+                    }
                 }
             }
         }

@@ -185,3 +185,148 @@ describe('AiStreamingText', () => {
     expect(html).toContain('<strong>wor</strong>');
   });
 });
+
+describe('AiStreamingText: smooth', () => {
+  const content = () => document.querySelector('.mn-ai-streaming-text__content')!;
+  const motion = (reduce: boolean) => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: reduce && query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+      onchange: null,
+    })) as typeof window.matchMedia;
+    return () => {
+      window.matchMedia = original;
+    };
+  };
+
+  it('reveals a burst steadily and ends on exactly the text that arrived', () => {
+    vi.useFakeTimers();
+    const restore = motion(false);
+    try {
+      const burst = 'The launch moved to May. ' + 'More detail follows here. '.repeat(8);
+      const { rerender } = render(<AiStreamingText text="" streaming smooth announce={false} />);
+      rerender(<AiStreamingText text={burst} streaming smooth announce={false} />);
+      // Nothing jumps in at once.
+      expect(content().textContent!.length).toBeLessThan(burst.trim().length);
+      const seen: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        act(() => {
+          vi.advanceTimersByTime(48);
+        });
+        seen.push(content().textContent!.length);
+      }
+      // It only grows, in several steps, and what is drawn is always a prefix.
+      expect(seen.every((n, i) => i === 0 || n >= seen[i - 1]!)).toBe(true);
+      expect(new Set(seen).size).toBeGreaterThan(3);
+      expect(burst.startsWith(content().textContent!.replace(/\s+$/, ''))).toBe(true);
+      // It catches up within about a second, however large the burst.
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(content().textContent).toBe(burst.trim());
+
+      // The end of the stream never cuts the text short.
+      const final = burst + 'Done.';
+      rerender(<AiStreamingText text={final} streaming={false} smooth announce={false} />);
+      expect(document.querySelector('.mn-ai-streaming-text')).toHaveAttribute('data-revealing');
+      // Still drawing: the caret and aria-busy stay until the reveal ends.
+      expect(content()).toHaveAttribute('aria-busy', 'true');
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(content().textContent).toBe(final);
+      expect(content()).not.toHaveAttribute('aria-busy');
+      expect(document.querySelector('.mn-ai-streaming-text')).not.toHaveAttribute('data-revealing');
+    } finally {
+      restore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('announces what arrived, not what is drawn', () => {
+    vi.useFakeTimers();
+    const restore = motion(false);
+    try {
+      const { rerender } = render(<AiStreamingText text="" streaming smooth />);
+      rerender(<AiStreamingText text="Hello world. Next sentence here. Tail" streaming smooth />);
+      // The sentences are announced as without smoothing, before they are fully drawn.
+      expect(live()).toHaveTextContent(/^Hello world\. Next sentence here\.$/);
+      expect(content().textContent!.length).toBeLessThan(30);
+    } finally {
+      restore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('is instant under reduced motion, for history, and without the prop', () => {
+    vi.useFakeTimers();
+    const restore = motion(true);
+    try {
+      const text = 'One sentence that arrives in a single chunk.';
+      const { rerender, unmount } = render(<AiStreamingText text="" streaming smooth />);
+      rerender(<AiStreamingText text={text} streaming smooth />);
+      expect(content().textContent).toBe(text);
+      unmount();
+    } finally {
+      restore();
+    }
+    const restoreMotion = motion(false);
+    try {
+      // Text that was never streaming here is drawn at once.
+      const { unmount } = render(
+        <AiStreamingText text="An old answer." streaming={false} smooth />,
+      );
+      expect(content().textContent).toBe('An old answer.');
+      unmount();
+      // Off by default.
+      const { rerender } = render(<AiStreamingText text="" streaming />);
+      rerender(<AiStreamingText text="Arrives at once." streaming />);
+      expect(content().textContent).toBe('Arrives at once.');
+    } finally {
+      restoreMotion();
+      vi.useRealTimers();
+    }
+  });
+
+  it('never cuts an emoji in half, marks the fade, and renders whole on the server', () => {
+    vi.useFakeTimers();
+    const restore = motion(false);
+    try {
+      const text = '😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀';
+      const { rerender } = render(
+        <AiStreamingText text="" streaming smooth smoothFade smoothRate={30} announce={false} />,
+      );
+      rerender(
+        <AiStreamingText
+          text={text}
+          streaming
+          smooth
+          smoothFade
+          smoothRate={30}
+          announce={false}
+        />,
+      );
+      expect(document.querySelector('.mn-ai-streaming-text')).toHaveAttribute('data-fade');
+      for (let i = 0; i < 6; i++) {
+        act(() => {
+          vi.advanceTimersByTime(32);
+        });
+        const drawn = content().textContent ?? '';
+        // Whole emoji only: no lone surrogate.
+        expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(drawn)).toBe(false);
+      }
+    } finally {
+      restore();
+      vi.useRealTimers();
+    }
+    expect(renderToString(<AiStreamingText text="Whole text." streaming smooth />)).toContain(
+      'Whole text.',
+    );
+  });
+});

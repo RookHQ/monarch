@@ -26,6 +26,7 @@ import dev.monarchui.components.intelligence.aicodeblock.MonarchAiCodeBlock
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.internal.monarchString
+import dev.monarchui.internal.monarchSurface
 import dev.monarchui.theme.MonarchTheme
 import java.text.NumberFormat
 
@@ -43,7 +44,8 @@ internal fun MonarchAiToolCallDetails(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = tokens.Padding, end = tokens.Padding, bottom = tokens.Padding),
+            .monarchSurface(tokens.detailsColors(colors), MonarchTheme.shapes.surface)
+            .padding(tokens.Padding),
         verticalArrangement = Arrangement.spacedBy(tokens.Gap),
     ) {
         Text(

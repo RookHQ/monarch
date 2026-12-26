@@ -10,12 +10,18 @@
   "status": "available",
   "layer": "components",
   "since": "0.1.0",
-  "summary": "One tool call of an assistant turn as a card that opens: what was done in plain words, the state as a word in a status badge, how long it took and, on demand, the exact input and output.",
+  "summary": "One tool call of an assistant turn as a quiet line that opens: what was done in plain words, the state as a word in a status badge, how long it took and, on demand, the exact input and output.",
   "whenToUse": "For each tool-call part of an assistant message, when people should see what the assistant did; and in audit or debugging views where the raw arguments and results must be inspectable.",
   "whenNotToUse": "Not while the call waits for a decision: show an approval with MonarchAiPermissionScope instead. Not to show the result as a thing, such as a created record, which is MonarchAiToolResultCard.",
   "api": [
-    "@Composable public fun MonarchAiToolCall(part: MonarchAiToolCallPart, modifier: Modifier = Modifier, summary: String? = null, toolLabels: Map<String, String> = emptyMap(), expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, announcesChanges: Boolean = true, maxValueLength: Int = MonarchAiToolCallTokens.DEFAULT_MAX_VALUE_LENGTH, icon: (@Composable () -> Unit)? = null, stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = null, toggleIcon: (@Composable () -> Unit)? = null, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null)",
-    "public class MonarchAiToolCallLabels(state: ((MonarchAiToolCallState) -> String?)? = null, formatDuration: ((millis: Long) -> String)? = null, input: String? = null, output: String? = null, error: String? = null, tool: String? = null, empty: String? = null, stateChanged: ((label: String, state: String) -> String)? = null, showMore: String? = null, truncated: ((shown: Int, total: Int) -> String)? = null, expanded: String? = null, collapsed: String? = null)"
+    "@Composable public fun MonarchAiToolCall(part: MonarchAiToolCallPart, modifier: Modifier = Modifier, summary: String? = null, toolLabels: Map<String, String> = emptyMap(), expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, announcesChanges: Boolean = true, maxValueLength: Int = MonarchAiToolCallTokens.DEFAULT_MAX_VALUE_LENGTH, icon: (@Composable () -> Unit)? = null, stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = null, toggleIcon: (@Composable () -> Unit)? = null, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, compact: Boolean = false, variant: MonarchAiToolCallVariant = MonarchAiToolCallVariant.Card, fileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null)",
+    "public class MonarchAiToolCallLabels(state: ((MonarchAiToolCallState) -> String?)? = null, formatDuration: ((millis: Long) -> String)? = null, input: String? = null, output: String? = null, error: String? = null, tool: String? = null, empty: String? = null, stateChanged: ((label: String, state: String) -> String)? = null, showMore: String? = null, truncated: ((shown: Int, total: Int) -> String)? = null, expanded: String? = null, collapsed: String? = null, approvalOutcome: ((MonarchAiToolApprovalOutcome) -> String?)? = null, fileAction: ((MonarchAiToolFileAction) -> String?)? = null, linesAdded: ((count: Int) -> String)? = null, linesRemoved: ((count: Int) -> String)? = null)",
+    "@Composable fun MonarchAiFileEditChip(path: String, modifier: Modifier = Modifier, action: MonarchAiToolFileAction = MonarchAiToolFileAction.Edited, additions: Int? = null, deletions: Int? = null, state: MonarchAiToolCallState = MonarchAiToolCallState.Succeeded, icon: (@Composable () -> Unit)? = null, labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels())",
+    "@Composable fun MonarchAiToolCallGroup(parts: List<MonarchAiToolCallPart>, modifier: Modifier = Modifier, summary: String? = null, expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, itemVariant: MonarchAiToolCallVariant = MonarchAiToolCallVariant.Card, toolLabels: Map<String, String> = emptyMap(), announces: Boolean = true, labels: MonarchAiToolCallGroupLabels = MonarchAiToolCallGroupLabels(), toolCallLabels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(), describeTool: ((MonarchAiToolCallPart) -> String?)? = null, fileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null)",
+    "class MonarchAiToolCallGroupLabels(ran: ((count: Int) -> String)? = null, running: ((position: Int, count: Int, current: String) -> String)? = null, waiting: String? = null, failed: ((count: Int) -> String)? = null, steps: String? = null, formatDuration: ((millis: Long) -> String)? = null, expanded: String? = null, collapsed: String? = null)",
+    "class MonarchAiToolFileEdit(path: String, action: MonarchAiToolFileAction = MonarchAiToolFileAction.Edited, additions: Int? = null, deletions: Int? = null)",
+    "enum class MonarchAiToolCallVariant { Card, Chip }",
+    "enum class MonarchAiToolFileAction { Created, Edited, Deleted, Renamed }"
   ],
   "options": [
     {
@@ -69,20 +75,20 @@
     {
       "name": "icon",
       "type": "(@Composable () -> Unit)?",
-      "default": "null",
-      "description": "A decorative icon before the title in the AI tool color, such as a wrench. Monarch bundles no icons."
+      "default": "the wrench",
+      "description": "The icon before the title, in the AI tool colour, decorative. null draws none."
     },
     {
       "name": "stateIcon",
       "type": "(@Composable (MonarchAiToolCallState) -> Unit)?",
-      "default": "null",
-      "description": "A decorative icon inside the state badge for each state. The state is always a word too."
+      "default": "the state marks",
+      "description": "The icon inside the state badge, as on the web: warning, clock, spinner, check, error, close and dash. Decorative: the state is always a word too. null draws none."
     },
     {
       "name": "toggleIcon",
       "type": "(@Composable () -> Unit)?",
-      "default": "null",
-      "description": "An icon at the start of the header, such as a chevron pointing to the end; it turns a quarter turn while open."
+      "default": "a chevron",
+      "description": "The icon at the start of the header; it points to the end, mirrors right to left and turns a quarter turn while expanded. null draws none."
     },
     {
       "name": "labels",
@@ -95,6 +101,18 @@
       "type": "((MonarchAiToolCallPart) -> String?)?",
       "default": "null",
       "description": "Builds the summary from the call. Return null to fall back to the tool's label."
+    },
+    {
+      "name": "variant",
+      "type": "MonarchAiToolCallVariant",
+      "default": "MonarchAiToolCallVariant.Card",
+      "description": "Card is the card that opens. Chip is one line for dense places: icon, summary, state and duration, with no details to open; the state is a word unless the call is done."
+    },
+    {
+      "name": "fileEdit",
+      "type": "((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)?",
+      "default": "null",
+      "description": "Marks the call as a file edit: the summary becomes Edited plan.md with +12 and −3 under a pencil; the verbs are Created, Edited, Deleted and Renamed. null from it for other tools."
     }
   ],
   "states": [
@@ -133,10 +151,26 @@
     {
       "name": "truncated",
       "description": "A value longer than maxValueLength is cut at a line end when one is near, with \"Showing 4,000 of 52,113 characters\" and a Show all button."
+    },
+    {
+      "name": "approval ended",
+      "description": "A call whose approval ended without a decision reads Approval expired, Approval timed out or Approval failed with the clock, instead of Cancelled."
+    },
+    {
+      "name": "chip",
+      "description": "One line on the subtle surface, read as one element; nothing to open."
+    },
+    {
+      "name": "file edit",
+      "description": "The pencil, the verb and the file name, the lines added in the success colour and removed in the danger colour."
+    },
+    {
+      "name": "group",
+      "description": "MonarchAiToolCallGroup folds several calls into one line: Ran 4 steps with a check and the total time, Running step 2 of 4: tool with the spinner, 1 failed with the error mark, Waiting for you with the warning; it opens to the steps."
     }
   ],
-  "appearance": "A card on the subtle background with the subtle border and the medium radius; the icon uses the AI tool role, the state is a small MonarchStatusBadge in its tone, the duration and notes are muted caption text and the error is the strong danger role. Every color is a theme role, so it follows light, dark and both high-contrast themes.",
-  "platformNotes": "Same parameters as iOS where Compose allows: isExpanded as a Binding becomes expanded with onExpandedChange, and the SF Symbol name systemImage becomes the icon slot, because Monarch for Android bundles no icons; stateIcon and toggleIcon are slots for the same reason, so without them the state is only a word in a tinted badge. The web uses <details>/<summary> and iOS a DisclosureGroup; Material 3 has no disclosure, and MonarchCollapsible takes only a text label, so the header is built with the same expand and collapse semantics as MonarchCollapsible. The web shows a spinner while running; Android shows the word, as iOS does. Values are pretty-printed with two-space indentation in the order of the object's members, as on the web (iOS sorts the keys). Times are ISO 8601 strings from the conversation model. The composable is experimental: an AI pattern that waits for a Rook app to adopt it.",
+  "appearance": "A line with no container of its own, whose details open in a bordered box on the surface; the chip sits on the subtle background with the subtle border; the icon uses the AI tool role, the state is a small MonarchStatusBadge in its tone, the duration and notes are muted caption text and the error is the strong danger role. Every color is a theme role, so it follows light, dark and both high-contrast themes.",
+  "platformNotes": "Same parameters as iOS where Compose allows: isExpanded as a Binding becomes expanded with onExpandedChange, and the SF Symbol name systemImage becomes the icon slot, because Monarch for Android bundles no icons; stateIcon and toggleIcon are slots for the same reason, so without them the state is only a word in the badge. The web uses <details>/<summary> and iOS a DisclosureGroup; Material 3 has no disclosure, and MonarchCollapsible takes only a text label, so the header is built with the same expand and collapse semantics as MonarchCollapsible. The web shows a spinner while running; Android shows the word, as iOS does. Values are pretty-printed with two-space indentation in the order of the object's members, as on the web (iOS sorts the keys). Times are ISO 8601 strings from the conversation model. The composable is experimental: an AI pattern that waits for a Rook app to adopt it.",
   "accessibility": [
     "The header is one button read as the title, the state and the duration, with the state Expanded or Collapsed and the TalkBack expand and collapse actions.",
     "The header is at least 48dp high; Show all is a MonarchButton with a 48dp target.",
@@ -144,17 +178,25 @@
     "A change of state after the card appears is announced through a polite live region as \"<tool>: <state>\"; the first state is not announced, and announcesChanges turns announcements off.",
     "The error line under a failed call is read as \"Error: message\".",
     "The input and output are MonarchAiCodeBlocks named Input and Output, with a Copy button.",
-    "The title wraps and the state line moves under it at large font sizes."
+    "The title wraps and the state line moves under it at large font sizes.",
+    "A chip is one TalkBack element: the summary, the lines as 12 lines added and 3 lines removed, the state and the duration.",
+    "The group header is one button with expand and collapse actions; its steps do not announce themselves and the outcome is announced once, politely, when the last step ends.",
+    "The list of steps is named Steps.",
+    "Right to left the toggle chevron mirrors and turns the other way, so it points to the start while closed and down while open; the summary and the error take the direction of their own text."
   ],
   "edgeCases": [
     "A call without input and output shows \"No details yet.\" when open.",
     "While arguments stream, inputText stands in for a null or empty input.",
     "A string that holds JSON is re-indented; text that only starts with a brace is shown as it is.",
     "Times that cannot be read, or an end before the start, show no duration.",
-    "Show all is kept per block while the card is on screen; a new maxValueLength cuts again."
+    "Show all is kept per block while the card is on screen; a new maxValueLength cuts again.",
+    "A group never shows the total time while a step still runs.",
+    "A group that is finished when it first appears announces nothing.",
+    "A path that ends in a separator shows its last folder; a Windows path is cut at the last backslash."
   ],
   "tests": [
     "MonarchAiToolCallTest",
+    "MonarchAiToolCallGroupTest",
     "ComponentMatrixTest",
     "InventoryExamplesTest",
     "ComponentPreviewsTest"
@@ -181,6 +223,21 @@
       "imports": [
         "dev.monarchui.components.intelligence.aiconversation.*"
       ]
+    },
+    {
+      "title": "Chips, with a file edit",
+      "code": "MonarchAiToolCall(\n    part = MonarchAiToolCallPart(\n        id = \"call-1\",\n        name = \"search_documents\",\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:01.400Z\",\n    ),\n    summary = \"Searched documents for “Q3 plan”\",\n    variant = MonarchAiToolCallVariant.Chip,\n)\nMonarchAiFileEditChip(path = \"docs/launch/plan.md\", additions = 12, deletions = 3)\nMonarchAiFileEditChip(path = \"docs/launch/old-notes.md\", action = MonarchAiToolFileAction.Deleted)",
+      "imports": [
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
+    },
+    {
+      "title": "Several steps in one line",
+      "setup": "val steps = listOf(\"search_documents\", \"read_file\", \"write_file\", \"send_email\").mapIndexed { index, name ->\n    MonarchAiToolCallPart(\n        id = \"step-$index\",\n        name = name,\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:02.000Z\",\n    )\n}",
+      "code": "MonarchAiToolCallGroup(\n    parts = steps,\n    fileEdit = { part ->\n        if (part.name == \"write_file\") {\n            MonarchAiToolFileEdit(\"docs/launch/plan.md\", additions = 12, deletions = 3)\n        } else {\n            null\n        }\n    },\n)",
+      "imports": [
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
     }
   ],
   "webEquivalent": "AiToolCall",
@@ -193,6 +250,8 @@
     "toggle": "ChevronRightGlyph",
     "tool": "WrenchGlyph",
     "state.succeeded": "CheckGlyph",
-    "copy": "CopyGlyph"
+    "copy": "CopyGlyph",
+    "state.approvalEnded": "ClockGlyph",
+    "fileEdit": "PencilGlyph"
   }
 }

@@ -99,12 +99,12 @@ struct MonarchAiAgentPickerTests {
         #expect(Tokens.columnCount(layout: .grid, isCompactWidth: false, isAccessibilitySize: true) == 1)
     }
 
-    @Test("The chosen agent has the accent border and mark, and a different mark shape")
+    @Test("The chosen agent has a darker border and a filled mark, and a different mark shape")
     func appearance() {
         let chosen = Tokens.appearance(isSelected: true, isPressed: false, isEnabled: true)
         let other = Tokens.appearance(isSelected: false, isPressed: false, isEnabled: true)
         let off = Tokens.appearance(isSelected: true, isPressed: false, isEnabled: false)
-        #expect(chosen.border == \MonarchColorTokens.aiSolid)
+        #expect(chosen.border == \MonarchColorTokens.textSubtle)
         #expect(chosen.mark == \MonarchColorTokens.aiSolid)
         #expect(other.border == \MonarchColorTokens.borderDefault)
         #expect(off.mark == \MonarchColorTokens.textDisabled)

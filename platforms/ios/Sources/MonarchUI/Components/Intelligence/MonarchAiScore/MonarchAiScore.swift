@@ -182,6 +182,7 @@ public struct MonarchAiScore: View {
     @ViewBuilder private func bandBadge(_ band: MonarchAiScoreBand?) -> some View {
         if let band {
             MonarchBadge(band.label, tone: band.tone, systemImage: MonarchTonePalette.palette(for: band.tone).symbol)
+                .monarchCalmStatus()
         }
     }
 

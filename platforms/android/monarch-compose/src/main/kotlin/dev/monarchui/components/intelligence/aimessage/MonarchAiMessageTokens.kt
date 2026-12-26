@@ -8,9 +8,12 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiConversationMessage
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFinishReason
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStepState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiTextPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanDecision
 import dev.monarchui.internal.MonarchSurfaceColors
 import dev.monarchui.internal.currentIcuTimeZone
 import dev.monarchui.theme.MonarchColors
@@ -72,6 +75,36 @@ internal object MonarchAiMessageTokens {
         message.finishReason?.takeIf {
             message.role == MonarchAiRole.Assistant && it in Notices && replyDone(message)
         }
+
+    /**
+     * The decision of a plan shown from history: a plan whose steps already moved was approved before this
+     * composition, as on the web. `null` leaves the decision to the card.
+     */
+    fun planDecision(part: MonarchAiPlanPart): MonarchAiPlanDecision? = part.decision
+        ?: MonarchAiPlanDecision.Approved.takeIf { part.steps.any { it.state != MonarchAiPlanStepState.Todo } }
+
+    /**
+     * The runs of tool calls that fold into one group: for the index where a run starts, the index after its
+     * end. A run is [threshold] or more parts in a row (never fewer than two) that are [foldable]; a threshold
+     * of 0 never groups.
+     */
+    fun toolRuns(count: Int, threshold: Int, foldable: (index: Int) -> Boolean): Map<Int, Int> {
+        if (threshold <= 0) return emptyMap()
+        val runs = LinkedHashMap<Int, Int>()
+        var index = 0
+        while (index < count) {
+            var end = index
+            while (end < count && foldable(end)) end++
+            if (end - index >= maxOf(MIN_RUN, threshold)) runs[index] = end
+            index = maxOf(end, index + 1)
+        }
+        return runs
+    }
+
+    private const val MIN_RUN = 2
+
+    /** The default number of tool calls in a row that fold into a group. */
+    const val DEFAULT_TOOL_GROUP_THRESHOLD: Int = 3
 
     /** Whether the person's message is still waiting to be sent. */
     fun queued(message: MonarchAiConversationMessage): Boolean =

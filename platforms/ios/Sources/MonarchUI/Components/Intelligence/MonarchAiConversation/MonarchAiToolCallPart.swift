@@ -20,6 +20,13 @@ public struct MonarchAiToolCallPart: Identifiable, Sendable, Hashable, Codable {
     public var inputText: String?
     /// How much harm running it can do, when the service says.
     public var risk: MonarchAiToolCallRisk?
+    /// The ISO 8601 time until which a call that waits for approval can be decided.
+    /// ``MonarchAiToolApproval`` counts down to it.
+    public var approvalExpiresAt: String?
+    /// Set when the approval ended without a decision; the call is then cancelled or failed.
+    public var approvalOutcome: MonarchAiToolApprovalOutcome?
+    /// How long the person's approval holds, when they chose.
+    public var approvalScope: MonarchAiToolApprovalScope?
 
     /// A tool call.
     ///
@@ -34,6 +41,9 @@ public struct MonarchAiToolCallPart: Identifiable, Sendable, Hashable, Codable {
     ///   - endedAt: The ISO 8601 time the tool ended.
     ///   - inputText: The arguments as raw JSON text while they stream.
     ///   - risk: How much harm running it can do.
+    ///   - approvalExpiresAt: The ISO 8601 time until which the call can be decided.
+    ///   - approvalOutcome: How the approval ended when nobody decided.
+    ///   - approvalScope: How long the person's approval holds.
     public init(
         id: String,
         name: String,
@@ -44,7 +54,10 @@ public struct MonarchAiToolCallPart: Identifiable, Sendable, Hashable, Codable {
         startedAt: String? = nil,
         endedAt: String? = nil,
         inputText: String? = nil,
-        risk: MonarchAiToolCallRisk? = nil
+        risk: MonarchAiToolCallRisk? = nil,
+        approvalExpiresAt: String? = nil,
+        approvalOutcome: MonarchAiToolApprovalOutcome? = nil,
+        approvalScope: MonarchAiToolApprovalScope? = nil
     ) {
         self.id = id
         self.name = name
@@ -56,5 +69,8 @@ public struct MonarchAiToolCallPart: Identifiable, Sendable, Hashable, Codable {
         self.endedAt = endedAt
         self.inputText = inputText
         self.risk = risk
+        self.approvalExpiresAt = approvalExpiresAt
+        self.approvalOutcome = approvalOutcome
+        self.approvalScope = approvalScope
     }
 }

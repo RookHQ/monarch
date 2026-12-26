@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -37,16 +36,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -64,7 +58,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monarchui.R
 import dev.monarchui.accessibility.MonarchTouchTarget
@@ -691,9 +684,8 @@ private fun EditingContext(title: String, compact: Boolean) {
 }
 
 /**
- * The reply context: a quote of the message on a subtle band, with the accent rule as a rounded bar inside it, so
- * nothing is cut by the band's corners or the card's. The band keeps clear of the card's rounded corners. One
- * TalkBack element, with an optional button after it.
+ * The reply context: a quote of the message on a subtle rounded band that keeps clear of the card's rounded
+ * corners. One TalkBack element, with an optional button after it.
  */
 @Composable
 private fun ReplyContext(
@@ -702,23 +694,11 @@ private fun ReplyContext(
     compact: Boolean,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val rule = MonarchMessageComposerBandTokens.ruleColor(MonarchTheme.colors)
     Row(
         modifier = Modifier
             .padding(MonarchMessageComposerBandTokens.replyInset(compact))
             .fillMaxWidth()
             .background(MonarchTheme.colors.bgSubtle, MonarchTheme.shapes.sm)
-            .drawBehind {
-                val width = MonarchMessageComposerBandTokens.RuleWidth.toPx()
-                val inset = MonarchMessageComposerBandTokens.RuleInset.toPx()
-                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - inset - width else inset
-                drawRoundRect(
-                    color = rule,
-                    topLeft = Offset(x, inset),
-                    size = Size(width, size.height - inset * 2),
-                    cornerRadius = CornerRadius(width / 2),
-                )
-            }
             .padding(start = MonarchTokens.Space.space3.dp)
             .heightIn(min = if (trailing != null) MonarchTouchTarget.Minimum else MonarchTokens.Space.space0.dp)
             .padding(

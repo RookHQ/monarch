@@ -76,7 +76,7 @@ export default {
     designPrinciples: {
       items: [
         'One rule editor everywhere: rules are ConditionEditor rows, so field types, operators, problems and translations are shared.',
-        'Logic is visible: every group shows its combinator, nested groups are indented with a bar on the inline-start side, and OR groups use the accent bar.',
+        'Logic is visible: every group shows its combinator, and nested groups are indented in their own outlined block.',
         'Bounded nesting: `maxDepth` (default 3) keeps queries readable; past it, the builder says why "Add group" is gone.',
         'Controlled and serialisable: the value is a plain tree of `{ id, combinator, rules, groups }` the server can store and evaluate.',
       ],

@@ -180,9 +180,10 @@ private struct MonarchAiAgentPickerSurface: View {
                 MonarchCardOverride(
                     fill: isSelected && isEnabled ? appearance.background : nil,
                     border: isSelected && isEnabled ? appearance.border : nil,
-                    borderWidth: isSelected && isEnabled ? MonarchTokens.Space.space0_5 : nil
+                    borderWidth: nil
                 )
             )
+            .environment(\.monarchOnNeutralFill, isSelected && isEnabled)
             .environment(\.monarchAiAgentCardTrailingInset, MonarchAiAgentPickerTokens.markInset)
             .frame(maxWidth: .infinity, minHeight: MonarchAccessibility.minimumHitTarget, alignment: .leading)
             .overlay(alignment: .topTrailing) {

@@ -341,15 +341,14 @@ enum MonarchAiComputerViewTokens {
     /// The colour roles of a log row.
     struct RowAppearance: Equatable {
         let background: MonarchColorRole
-        let border: MonarchColorRole
         let icon: MonarchColorRole
     }
 
-    /// The roles of a log row; the selected row has the accent background and border.
+    /// The roles of a log row; the selected row has a neutral fill.
     static func rowAppearance(isSelected: Bool) -> RowAppearance {
         isSelected
-            ? RowAppearance(background: \.accentSubtle, border: \.accentBorder, icon: \.accentStrong)
-            : RowAppearance(background: \.bgSurface, border: \.borderSubtle, icon: \.textMuted)
+            ? RowAppearance(background: \.bgMuted, icon: \.textDefault)
+            : RowAppearance(background: \.bgSurface, icon: \.textMuted)
     }
 
     /// The marker of the latest action.
@@ -365,5 +364,5 @@ enum MonarchAiComputerViewTokens {
     /// The border of the box.
     static var boxBorderRole: MonarchColorRole { \.borderDefault }
     /// The border of the screenshot while the agent is in control, as the web draws its window.
-    static var agentBoxBorderRole: MonarchColorRole { \.aiBorder }
+    static var agentBoxBorderRole: MonarchColorRole { \.borderStrong }
 }

@@ -327,8 +327,8 @@ class MonarchDiffViewerTest {
             assertEquals(colors.dangerBorder, t.wordFill(Kind.Removed, colors), theme.id)
             assertEquals(colors.successStrong, t.markerColor(Kind.Added, colors), theme.id)
             assertEquals(colors.dangerStrong, t.markerColor(Kind.Removed, colors), theme.id)
-            assertEquals(colors.textSubtle, t.numberColor(colors), theme.id)
-            assertEquals(colors.accentSolid, t.currentBar(colors), theme.id)
+            assertEquals(colors.textSubtle, t.numberColor(current = false, colors), theme.id)
+            assertEquals(colors.textDefault, t.numberColor(current = true, colors), theme.id)
             assertEquals(colors.borderSubtle, t.border(colors), theme.id)
             assertEquals(colors.textMuted, t.emptyText(colors), theme.id)
         }

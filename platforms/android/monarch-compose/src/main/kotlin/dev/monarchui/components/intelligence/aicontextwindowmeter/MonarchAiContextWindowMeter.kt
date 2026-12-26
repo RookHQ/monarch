@@ -48,6 +48,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiUsage
 import dev.monarchui.components.overlays.popover.MonarchPopover
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
 import java.text.NumberFormat
@@ -239,7 +240,7 @@ private fun Notice(state: MonarchAiContextWindowState, labels: MonarchAiContextW
         MonarchAiContextWindowState.Full -> monarchString(labels.full, R.string.monarch_aicontextwindowmeter_full)
     }
     val tone = MonarchAiContextWindowMeterTokens.noticeTone(state)
-    if (message != null && tone != null) MonarchInlineNotice(message = message, tone = tone)
+    if (message != null && tone != null) MonarchCalmNotice { MonarchInlineNotice(message = message, tone = tone) }
     // Always present, so a change of state is announced once as a change of this live region.
     val first = remember { state }
     var changed by remember { mutableStateOf(false) }

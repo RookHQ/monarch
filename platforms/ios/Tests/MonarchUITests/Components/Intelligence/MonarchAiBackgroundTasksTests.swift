@@ -271,7 +271,7 @@ struct MonarchAiBackgroundTasksTests {
         #expect(MonarchAiBackgroundTasksTokens.symbolColor(.failed) == \.dangerStrong)
         #expect(MonarchAiBackgroundTasksTokens.symbolColor(.succeeded) == \.successStrong)
         #expect(MonarchAiBackgroundTasksTokens.symbolColor(.needsInput) == \.warningStrong)
-        #expect(MonarchAiBackgroundTasksTokens.symbolColor(.running) == \.accentStrong)
+        #expect(MonarchAiBackgroundTasksTokens.symbolColor(.running) == \.aiStrong)
         #expect(MonarchAiBackgroundTasksTokens.symbolColor(.queued) == \.textMuted)
         #expect(MonarchAiBackgroundTasksTokens.detailColor(.failed) == \.dangerStrong)
         #expect(MonarchAiBackgroundTasksTokens.detailColor(.running) == \.textMuted)

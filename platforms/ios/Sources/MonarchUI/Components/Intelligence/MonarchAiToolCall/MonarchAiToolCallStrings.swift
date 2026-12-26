@@ -16,6 +16,50 @@ enum MonarchAiToolCallStrings {
     /// The name of a state.
     static func state(_ state: MonarchAiToolCallState) -> String { string("state.\(state.rawValue)") }
 
+    /// The state text of a call whose approval ended without a decision.
+    static func approvalOutcome(_ outcome: MonarchAiToolApprovalOutcome) -> String {
+        string("approvalOutcome.\(outcome.rawValue)")
+    }
+
+    static var groupWaiting: String { string("group.waiting") }
+    static var groupSteps: String { string("group.steps") }
+
+    /// The verb before a file name on a file edit.
+    static func fileAction(_ action: MonarchAiToolFileAction) -> String { string("fileAction.\(action.rawValue)") }
+
+    /// The title of a file edit: the verb and the file name.
+    static func fileEditTitle(_ verb: String, _ name: String) -> String {
+        MonarchStrings.string("monarch.aiToolCall.fileEditTitle", table: table, verb, name)
+    }
+
+    /// Read for "+12". The second argument is the formatted number.
+    static func linesAdded(_ count: Int, _ formatted: String) -> String {
+        if count == 1 { return string("linesAdded.one") }
+        return MonarchStrings.string("monarch.aiToolCall.linesAdded.other", table: table, formatted)
+    }
+
+    /// Read for "−3". The second argument is the formatted number.
+    static func linesRemoved(_ count: Int, _ formatted: String) -> String {
+        if count == 1 { return string("linesRemoved.one") }
+        return MonarchStrings.string("monarch.aiToolCall.linesRemoved.other", table: table, formatted)
+    }
+
+    /// The summary of a group once every step ended.
+    static func groupRan(_ count: Int) -> String {
+        if count == 1 { return string("group.ran.one") }
+        return MonarchStrings.string("monarch.aiToolCall.group.ran.other", table: table, count)
+    }
+
+    /// The summary of a group while steps run.
+    static func groupRunning(_ position: Int, _ count: Int, _ current: String) -> String {
+        MonarchStrings.string("monarch.aiToolCall.group.running", table: table, position, count, current)
+    }
+
+    /// Added to the summary of a group when steps failed.
+    static func groupFailed(_ count: Int) -> String {
+        MonarchStrings.string("monarch.aiToolCall.group.failed", table: table, count)
+    }
+
     /// A duration under one minute. The argument is the formatted number of seconds.
     static func seconds(_ value: String) -> String {
         MonarchStrings.string("monarch.aiToolCall.seconds", table: table, value)

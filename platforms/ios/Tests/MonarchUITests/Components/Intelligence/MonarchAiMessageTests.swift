@@ -144,6 +144,124 @@ enum MonarchAiMessageFixtures: ComponentFixtures {
                 onResume: {}
             )
         },
+        Fixture("compact: a one-line tool row and read-only steps") {
+            utcTime(
+                MonarchAiMessage(
+                    message(
+                        .assistant,
+                        [
+                            answer.parts[1],
+                            .plan(MonarchAiPlanPart(steps: [MonarchAiPlanStep(id: "1", label: "Find invoices")])),
+                        ]
+                    ),
+                    partsVariant: .compact,
+                    onApprovePlan: { _, _ in }
+                )
+            )
+        },
+        Fixture("a plan to approve or reject, tool labels") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        answer.parts[1],
+                        .plan(
+                            MonarchAiPlanPart(
+                                id: "p1",
+                                steps: [
+                                    MonarchAiPlanStep(id: "1", label: "Find invoices"),
+                                    MonarchAiPlanStep(id: "2", label: "Draft reminders"),
+                                ]
+                            )
+                        ),
+                    ]
+                ),
+                toolLabels: ["searchInvoices": "Look up invoices"],
+                describeTool: { _ in nil },
+                onApprovePlan: { _, _ in },
+                onRejectPlan: { _ in }
+            )
+        },
+        Fixture("two approvals in a queue, with scopes and an expiry handler") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        .toolCall(MonarchAiToolCallPart(id: "q1", name: "send_email", state: .pendingApproval)),
+                        .toolCall(MonarchAiToolCallPart(id: "q2", name: "create_event", state: .pendingApproval)),
+                    ]
+                ),
+                approvalsVariant: .queue,
+                approvalOptions: MonarchAiToolApprovalOptions(showsRisk: false, scopes: [.once, .session]),
+                onApproveToolScoped: { _, _, _ in },
+                onExpireTool: { _ in }
+            )
+        },
+        Fixture("four tool calls folded into one line, one a file edit") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        answer.parts[1],
+                        .toolCall(MonarchAiToolCallPart(id: "t2", name: "read_file", state: .succeeded)),
+                        .toolCall(MonarchAiToolCallPart(id: "t3", name: "edit_file", state: .succeeded)),
+                        .toolCall(MonarchAiToolCallPart(id: "t4", name: "send_email", state: .running)),
+                        .text(MonarchAiTextPart(text: "Sending the summary.", state: .streaming)),
+                    ]
+                ),
+                toolFileEdit: {
+                    $0.name == "edit_file" ? MonarchAiToolFileEdit(path: "summary.md", additions: 12) : nil
+                }
+            )
+        },
+        Fixture("grouping off: every tool call is its own card") {
+            MonarchAiMessage(
+                message(.assistant, [answer.parts[1], answer.parts[1], answer.parts[1]]),
+                toolGroupMinimum: 0
+            )
+        },
+        Fixture("a question to answer, and one read-only") {
+            VStack {
+                MonarchAiMessage(
+                    message(
+                        .assistant,
+                        [.question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.audience]))]
+                    ),
+                    onAnswerQuestion: { _, _ in },
+                    onSkipQuestion: { _ in }
+                )
+                MonarchAiMessage(
+                    message(.assistant, [.question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.tone]))])
+                )
+            }
+        },
+        Fixture("errors: the service's message as the description, and options per error") {
+            MonarchAiMessage(
+                message(
+                    .assistant,
+                    [
+                        .error(MonarchAiErrorPart(code: "rate-limit", message: "رجاءً حاول لاحقًا", isRetryable: true)),
+                        .error(MonarchAiErrorPart(code: "context-overflow", message: "too_long", isRetryable: false)),
+                    ]
+                ),
+                errorOptions: MonarchAiMessageErrorOptions(detailsPlacement: .description),
+                onRetry: {},
+                errorOptionsForPart: { error in
+                    error.code == "context-overflow"
+                        ? MonarchAiMessageErrorOptions(title: "This chat is full", onNewConversation: {})
+                        : nil
+                }
+            )
+        },
+        Fixture("reasoning and tool calls gathered into one activity trace") {
+            utcTime(
+                MonarchAiMessage(
+                    answer,
+                    activityVariant: .trace,
+                    classifyTool: { call in .search(id: call.id, query: "overdue invoices", sourceCount: 2) }
+                )
+            )
+        },
         Fixture("cut short, artifact, no actions, no time") {
             MonarchAiMessage(
                 message(
@@ -228,6 +346,166 @@ struct MonarchAiMessageTests {
         #expect(Tokens.showsApproval(waiting, handlesApproval: true))
         #expect(!Tokens.showsApproval(waiting, handlesApproval: false))
         #expect(!Tokens.showsApproval(running, handlesApproval: true))
+    }
+
+    @Test("A plan is reviewed only in the rich variant with a handler; a started plan counts as approved")
+    func plan() {
+        #expect(Tokens.reviewsPlan(variant: .rich, handlesPlan: true))
+        #expect(!Tokens.reviewsPlan(variant: .rich, handlesPlan: false))
+        #expect(!Tokens.reviewsPlan(variant: .compact, handlesPlan: true))
+        let todo = MonarchAiPlanStep(id: "1", label: "Find invoices")
+        let done = MonarchAiPlanStep(id: "2", label: "Draft reminders", state: .done)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo])) == nil)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo, done])) == .approved)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo, done], decision: .rejected)) == .rejected)
+        #expect(Tokens.planDecision(MonarchAiPlanPart(steps: [todo], decision: .pending)) == .pending)
+    }
+
+    @Test("A plan part keeps its id and decision through the web JSON")
+    func planJSON() throws {
+        let json = #"{"type":"plan","id":"p1","steps":[{"id":"1","label":"Find","state":"todo"}],"decision":"pending"}"#
+        let part = try JSONDecoder().decode(MonarchAiPart.self, from: Data(json.utf8))
+        guard case .plan(let plan) = part else {
+            Issue.record("not a plan")
+            return
+        }
+        #expect(plan.id == "p1")
+        #expect(plan.decision == .pending)
+        let old = try JSONDecoder().decode(MonarchAiPart.self, from: Data(#"{"type":"plan","steps":[]}"#.utf8))
+        #expect(old == .plan(MonarchAiPlanPart(steps: [])))
+    }
+
+    @Test("A tool call in a message is named in plain words, never by its raw id")
+    func toolTitle() {
+        let label = MonarchAiToolCallTokens.toolLabel("search_documents", toolLabels: [:])
+        #expect(label == "Search documents")
+        #expect(
+            MonarchAiToolCallTokens.toolLabel("search_documents", toolLabels: ["search_documents": "Find"]) == "Find"
+        )
+        #expect(MonarchAiToolCallTokens.toolSymbol == "wrench")
+        #expect(MonarchAiToolCallTokens.stateLook(.succeeded).symbol == "checkmark")
+    }
+
+    @Test("With the queue variant, two or more waiting calls form one queue where the first stands")
+    func approvalQueue() {
+        func call(_ id: String, _ state: MonarchAiToolCallState) -> MonarchAiPart {
+            .toolCall(MonarchAiToolCallPart(id: id, name: "x", state: state))
+        }
+        let parts = [
+            call("a", .succeeded), call("b", .pendingApproval), .text(MonarchAiTextPart(text: "And")),
+            call("c", .pendingApproval),
+        ]
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false, queuesApprovals: true)
+                == [.part(0), .approvalQueue([1, 3]), .part(2)]
+        )
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false)
+                == [.part(0), .part(1), .part(2), .part(3)]
+        )
+        // One waiting call is its own card.
+        let one = [call("a", .succeeded), call("b", .pendingApproval)]
+        #expect(
+            Tokens.blocks(one, showsArtifacts: false, drawsCustomParts: false, queuesApprovals: true)
+                == [.part(0), .part(1)]
+        )
+    }
+
+    @Test("Three or more tool calls in a row fold into one group; a call that waits for a decision stays out")
+    func toolGroups() {
+        func call(_ id: String, _ state: MonarchAiToolCallState = .succeeded) -> MonarchAiPart {
+            .toolCall(MonarchAiToolCallPart(id: id, name: "x", state: state))
+        }
+        let text = MonarchAiPart.text(MonarchAiTextPart(text: "Then"))
+        let parts = [call("a"), call("b"), call("c"), text, call("d"), call("e")]
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 3) == [[0, 1, 2]])
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 2) == [[0, 1, 2], [4, 5]])
+        // 1 still needs two calls to make a group; 0 never folds.
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 1) == [[0, 1, 2], [4, 5]])
+        #expect(Tokens.toolRuns(parts, handlesApproval: false, minimum: 0).isEmpty)
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false, toolGroupMinimum: 3)
+                == [.toolGroup([0, 1, 2]), .part(3), .part(4), .part(5)]
+        )
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false)
+                == [.part(0), .part(1), .part(2), .part(3), .part(4), .part(5)]
+        )
+        // A call that waits for approval the app handles is never folded away, and it ends the run.
+        let waiting = [call("a"), call("b"), call("c", .pendingApproval), call("d"), call("e"), call("f")]
+        #expect(Tokens.toolRuns(waiting, handlesApproval: true, minimum: 3) == [[3, 4, 5]])
+        #expect(Tokens.toolRuns(waiting, handlesApproval: false, minimum: 3) == [[0, 1, 2, 3, 4, 5]])
+        #expect(
+            Tokens.blocks(
+                waiting,
+                showsArtifacts: false,
+                drawsCustomParts: false,
+                handlesApproval: true,
+                toolGroupMinimum: 3
+            ) == [.part(0), .part(1), .part(2), .toolGroup([3, 4, 5])]
+        )
+    }
+
+    @Test("A citation joins the last text before it, even with other parts between")
+    func citedText() {
+        let parts: [MonarchAiPart] = [
+            .text(MonarchAiTextPart(text: "Two weeks.")),
+            .source(MonarchAiSourcePart(id: "s1", title: "Policy", kind: .file)),
+            .citation(MonarchAiCitationPart(id: "c1", sourceId: "s1")),
+            .text(MonarchAiTextPart(text: "Paid in full.")),
+            .toolCall(MonarchAiToolCallPart(id: "t1", name: "read_file", state: .succeeded)),
+            .citation(MonarchAiCitationPart(id: "c2", sourceId: "s1")),
+            .citation(MonarchAiCitationPart(id: "c3", sourceId: "s1")),
+        ]
+        #expect(
+            Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false)
+                == [.part(0), .citations([2]), .sources, .part(3), .citations([5, 6]), .part(4)]
+        )
+    }
+
+    @Test("A question part is drawn where it stands")
+    func questionBlock() {
+        let parts: [MonarchAiPart] = [
+            .text(MonarchAiTextPart(text: "One thing first.")),
+            .question(MonarchAiQuestionFixtures.part([MonarchAiQuestionFixtures.audience])),
+        ]
+        #expect(Tokens.blocks(parts, showsArtifacts: false, drawsCustomParts: false) == [.part(0), .part(1)])
+    }
+
+    @Test("The trace variant gathers reasoning and tool calls into one trace where the first stood")
+    func activityTrace() {
+        func call(_ id: String, _ state: MonarchAiToolCallState = .succeeded) -> MonarchAiPart {
+            .toolCall(MonarchAiToolCallPart(id: id, name: "x", state: state))
+        }
+        let parts: [MonarchAiPart] = [
+            .text(MonarchAiTextPart(text: "Let me check.")),
+            .reasoning(MonarchAiReasoningPart(text: "Check the ledger.")),
+            call("a"), call("b"), call("c"),
+            call("d", .pendingApproval),
+            .text(MonarchAiTextPart(text: "Done.")),
+            call("e"),
+        ]
+        #expect(Tokens.tracedParts(parts) == [1, 2, 3, 4, 7])
+        #expect(
+            Tokens.blocks(
+                parts,
+                showsArtifacts: false,
+                drawsCustomParts: false,
+                handlesApproval: true,
+                toolGroupMinimum: 3,
+                tracesActivity: true
+            ) == [.part(0), .activity([1, 2, 3, 4, 7]), .part(5), .part(6)]
+        )
+        // Without the trace the three calls in a row fold into a group.
+        #expect(
+            Tokens.blocks(
+                parts,
+                showsArtifacts: false,
+                drawsCustomParts: false,
+                handlesApproval: true,
+                toolGroupMinimum: 3
+            ) == [.part(0), .part(1), .toolGroup([2, 3, 4]), .part(5), .part(6), .part(7)]
+        )
     }
 
     @Test("A finish notice follows a finished assistant reply cut short, filtered or refused")

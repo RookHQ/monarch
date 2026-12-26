@@ -197,7 +197,6 @@ struct MonarchTimesheetDiffTests {
     @Test("Each kind has its own tone and symbol")
     func appearance() {
         #expect(Tokens.appearance(.added).kind == \MonarchColorTokens.successStrong)
-        #expect(Tokens.appearance(.removed).bar == \MonarchColorTokens.dangerBorder)
         #expect(Tokens.appearance(.changed).background == \MonarchColorTokens.warningSubtle)
         #expect(Set(MonarchTimesheetDiffKind.allCases.map(Tokens.symbol)).count == 3)
     }

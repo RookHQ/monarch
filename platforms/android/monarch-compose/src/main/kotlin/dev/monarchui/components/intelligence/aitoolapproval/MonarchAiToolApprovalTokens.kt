@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.dp
 import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalOutcome
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallRisk
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.foundation.MonarchTone
@@ -15,10 +17,10 @@ import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 
 /** What the person decided in this card. */
-internal enum class AiToolApprovalDecision { Approved, Denied }
+internal enum class AiToolApprovalDecision { Approved, Denied, Expired }
 
 /** How a call that is no longer waiting ended. */
-internal enum class AiToolApprovalOutcome { Approved, Denied, Cancelled }
+internal enum class AiToolApprovalOutcome { Approved, Denied, Cancelled, Expired, TimedOut, Failed }
 
 /** The edited arguments when approving. */
 internal sealed interface AiToolApprovalEdit {
@@ -58,6 +60,16 @@ internal object MonarchAiToolApprovalTokens {
     fun offersAlwaysAllow(hasCallback: Boolean, risk: MonarchAiToolCallRisk): Boolean =
         hasCallback && risk != MonarchAiToolCallRisk.Destructive
 
+    /** The scope choices offered: none for a destructive call, which is always approved once. */
+    fun offeredScopes(
+        scopes: List<MonarchAiToolApprovalScope>,
+        risk: MonarchAiToolCallRisk,
+    ): List<MonarchAiToolApprovalScope> = if (risk == MonarchAiToolCallRisk.Destructive) emptyList() else scopes
+
+    /** A shortcut never approves a call that can do real harm: only low and medium risk. */
+    fun shortcut(enabled: Boolean, risk: MonarchAiToolCallRisk): Boolean =
+        enabled && (risk == MonarchAiToolCallRisk.Low || risk == MonarchAiToolCallRisk.Medium)
+
     /** The built-in text of a risk. */
     @StringRes
     fun riskText(risk: MonarchAiToolCallRisk): Int = when (risk) {
@@ -80,13 +92,26 @@ internal object MonarchAiToolApprovalTokens {
     fun outcomeColor(outcome: AiToolApprovalOutcome, colors: MonarchColors): Color = when (outcome) {
         AiToolApprovalOutcome.Approved -> colors.successStrong
         AiToolApprovalOutcome.Denied -> colors.dangerStrong
-        AiToolApprovalOutcome.Cancelled -> colors.textMuted
+        AiToolApprovalOutcome.Failed -> colors.dangerStrong
+        AiToolApprovalOutcome.Cancelled, AiToolApprovalOutcome.Expired, AiToolApprovalOutcome.TimedOut ->
+            colors.textMuted
     }
 
-    /** The outcome, or `null` while the call waits for this card's decision. */
-    fun outcome(state: MonarchAiToolCallState, decision: AiToolApprovalDecision?): AiToolApprovalOutcome? = when {
+    /**
+     * The outcome, or `null` while the call waits for this card's decision. An approval that [ended] without a
+     * decision wins over everything, as on the web.
+     */
+    fun outcome(
+        state: MonarchAiToolCallState,
+        decision: AiToolApprovalDecision?,
+        ended: MonarchAiToolApprovalOutcome? = null,
+    ): AiToolApprovalOutcome? = when {
+        ended == MonarchAiToolApprovalOutcome.Expired -> AiToolApprovalOutcome.Expired
+        ended == MonarchAiToolApprovalOutcome.TimedOut -> AiToolApprovalOutcome.TimedOut
+        ended == MonarchAiToolApprovalOutcome.Failed -> AiToolApprovalOutcome.Failed
         decision == AiToolApprovalDecision.Approved -> AiToolApprovalOutcome.Approved
         decision == AiToolApprovalDecision.Denied -> AiToolApprovalOutcome.Denied
+        decision == AiToolApprovalDecision.Expired -> AiToolApprovalOutcome.Expired
         state == MonarchAiToolCallState.PendingApproval -> null
         state == MonarchAiToolCallState.Denied -> AiToolApprovalOutcome.Denied
         state == MonarchAiToolCallState.Cancelled -> AiToolApprovalOutcome.Cancelled

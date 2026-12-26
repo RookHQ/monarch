@@ -22,7 +22,7 @@ import { useOverlayStage } from '../../../internal/overlay-stage.js';
 export type ToastTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 /**
- * `default`: a raised card with a tone stripe. `solid`: filled and flat.
+ * `default`: a raised card with a tone icon. `solid`: filled and flat.
  * Success, info and neutral fill with the product accent (`accent-solid`, text
  * and icon in `accent-on-solid`); warning and danger fill with the inverse
  * ink surface (`bg-inverse`, `text-inverse`) and an alert icon, never red.

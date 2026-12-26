@@ -19,6 +19,13 @@ import SwiftUI
 /// delimiter row arrives) before it is parsed on its own. While text
 /// arrives a caret follows the last character.
 ///
+/// `isSmooth` evens out bursty chunks: text that arrives in lumps is revealed
+/// at a steady pace instead of jumping, and the reveal catches up within
+/// about half a second, so nothing lags behind. Only what is drawn changes:
+/// the final text is the same and announcements follow the text as it
+/// arrived. The reveal is instant when Reduce Motion is on and for text that
+/// was never streaming. `smoothFade` also fades each new block in.
+///
 /// Use ``MonarchAiMarkdown`` for an answer that is already complete, such as
 /// history.
 ///
@@ -37,6 +44,9 @@ public struct MonarchAiStreamingText: View {
     private let announcesCompletion: Bool
     private let showsCaret: Bool
     private let showsLinkHosts: Bool
+    private let isSmooth: Bool
+    private let smoothRate: Double
+    private let smoothFade: Bool
     private let labels: MonarchAiStreamingTextLabels
     private let markdownLabels: MonarchAiMarkdownLabels
     private let onOpenLink: (@MainActor (URL) -> Void)?
@@ -45,9 +55,11 @@ public struct MonarchAiStreamingText: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var bodySize = MonarchAiMarkdownTokens.bodySize
     @State private var model = MonarchAiStreamingTextModel()
     @State private var retryAt: Date?
+    @State private var frame = 0
 
     /// A streaming Markdown answer.
     ///
@@ -66,6 +78,10 @@ public struct MonarchAiStreamingText: View {
     ///     on after this text (a tool runs), then `true` once it finishes.
     ///   - showsCaret: Whether the caret follows the last character while streaming.
     ///   - showsLinkHosts: Whether the host follows a link whose text does not name it.
+    ///   - isSmooth: Whether bursty chunks are revealed at a steady pace that catches up in about half
+    ///     a second. Only what is drawn changes. Instant with Reduce Motion and for text that never streamed.
+    ///   - smoothRate: The slowest the smoothed reveal goes, in characters a second, when little is waiting.
+    ///   - smoothFade: With `isSmooth`: whether each new block also fades in. Off with Reduce Motion.
     ///   - labels: Replaces the spoken strings this view adds.
     ///   - markdownLabels: Replaces the strings of the Markdown rendering.
     ///   - onOpenLink: Opens links in the app instead of the environment's
@@ -78,6 +94,9 @@ public struct MonarchAiStreamingText: View {
         announcesCompletion: Bool = true,
         showsCaret: Bool = true,
         showsLinkHosts: Bool = true,
+        isSmooth: Bool = false,
+        smoothRate: Double = 60,
+        smoothFade: Bool = false,
         labels: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(),
         markdownLabels: MonarchAiMarkdownLabels = MonarchAiMarkdownLabels(),
         onOpenLink: (@MainActor (URL) -> Void)? = nil
@@ -89,6 +108,9 @@ public struct MonarchAiStreamingText: View {
         self.announcesCompletion = announcesCompletion
         self.showsCaret = showsCaret
         self.showsLinkHosts = showsLinkHosts
+        self.isSmooth = isSmooth
+        self.smoothRate = smoothRate
+        self.smoothFade = smoothFade
         self.labels = labels
         self.markdownLabels = markdownLabels
         self.onOpenLink = onOpenLink
@@ -125,7 +147,13 @@ public struct MonarchAiStreamingText: View {
 
     /// The content of the view.
     public var body: some View {
-        let display = model.display(text, isStreaming: isStreaming)
+        // What is drawn may trail what has arrived (`isSmooth`); what is announced never does.
+        let arrived = model.display(text, isStreaming: isStreaming)
+        let smooths = isSmooth && !reduceMotion
+        let shownCount = model.shownCount(text, isStreaming: isStreaming, isSmooth: smooths)
+        let isTrailing = MonarchAiStreamingTextTokens.isTrailing(shownCount: shownCount, text: text, frame: frame)
+        let isDrawing = isStreaming || isTrailing
+        let display = isTrailing ? model.drawn(String(text.prefix(shownCount))) : arrived
         let footnotes = MonarchAiMarkdownFootnotes.of(display.all)
         let renderer = MonarchAiMarkdownInlineRenderer(
             theme: theme,
@@ -141,7 +169,7 @@ public struct MonarchAiStreamingText: View {
         let context = MonarchAiMarkdownContext(
             renderer: renderer,
             labels: markdownLabels,
-            isStreaming: isStreaming,
+            isStreaming: isDrawing,
             image: imageContent,
             codeBlock: codeBlockContent
         )
@@ -151,10 +179,10 @@ public struct MonarchAiStreamingText: View {
             showsLinkHosts: showsLinkHosts,
             allowsRelativeLinks: onOpenLink != nil,
             bodySize: bodySize,
-            isStreaming: isStreaming
+            isStreaming: isDrawing
         )
         let tail =
-            isStreaming && showsCaret && !isVoiceOverOn
+            isDrawing && showsCaret && !isVoiceOverOn
             ? MonarchAiStreamingTextTokens.withCaret(display.tail) ?? display.tail
             : display.tail
         let rows = MonarchAiStreamingTextRow.rows(finished: display.finished, tail: tail)
@@ -174,9 +202,17 @@ public struct MonarchAiStreamingText: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .onChange(of: text, initial: true) { announce(display) }
-        .onChange(of: isStreaming) { announce(display) }
-        .onChange(of: announcesCompletion) { announce(display) }
+        // Each new block fades in softly, when asked and unless Reduce Motion is on.
+        .animation(
+            smooths && smoothFade ? theme.motion.animation(.base, reduceMotion: reduceMotion) : nil,
+            value: rows.count
+        )
+        .onChange(of: text, initial: true) { announce(arrived) }
+        .onChange(of: isStreaming) { announce(arrived) }
+        .onChange(of: announcesCompletion) { announce(arrived) }
+        .task(id: MonarchAiStreamingTextReveal(text: text, isStreaming: isStreaming, isSmooth: smooths)) {
+            await reveal()
+        }
         .task(id: retryAt) {
             guard let retryAt else { return }
             try? await Task.sleep(for: .seconds(max(0, retryAt.timeIntervalSinceNow)))
@@ -194,6 +230,23 @@ public struct MonarchAiStreamingText: View {
             )
         } else {
             content
+        }
+    }
+
+    /// Draws a little more every frame until the drawn text has caught up with what arrived.
+    private func reveal() async {
+        guard isSmooth, !reduceMotion else { return }
+        let clock = ContinuousClock()
+        var last = clock.now
+        while !Task.isCancelled, model.smoother?.isTrailing == true {
+            try? await Task.sleep(for: MonarchAiStreamingTextSmoother.frame)
+            guard !Task.isCancelled else { return }
+            let now = clock.now
+            let elapsed = now - last
+            last = now
+            let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+            _ = model.smoother?.advance(by: seconds, rate: smoothRate)
+            frame &+= 1
         }
     }
 
@@ -223,6 +276,13 @@ public struct MonarchAiStreamingText: View {
             if retryAt == nil { retryAt = until }
         }
     }
+}
+
+/// What restarts the smoothed reveal: new text, the end of the stream, or smoothing turned on or off.
+struct MonarchAiStreamingTextReveal: Equatable, Sendable {
+    let text: String
+    let isStreaming: Bool
+    let isSmooth: Bool
 }
 
 /// What a finished block's drawing depends on besides the block itself.

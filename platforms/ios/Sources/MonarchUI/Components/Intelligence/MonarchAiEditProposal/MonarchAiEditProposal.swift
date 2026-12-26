@@ -20,7 +20,7 @@ import SwiftUI
 /// changed: while `proposed` each change has Accept and Reject, and the card
 /// has Accept all and Reject all; once `applied` it has Revert. Decisions
 /// are remembered per proposal id unless the app passes each change's
-/// `status`. Removed words are struck through and added words underlined,
+/// `status`. Removed words are struck through and added words tinted,
 /// so a change never depends on colour.
 ///
 /// Accessibility: the card is a container named by its title. Each change
@@ -98,6 +98,7 @@ import SwiftUI
         VStack(alignment: .leading, spacing: Tokens.spacing) {
             header(pending: pending)
             ForEach(Array(hunks.enumerated()), id: \.element.id) { index, hunk in
+                if index > 0 { MonarchDivider() }
                 hunkView(hunk, index: index, status: statuses[index])
             }
             actions(pending: pending)
@@ -105,13 +106,6 @@ import SwiftUI
         .padding(Tokens.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(theme.colors.bgSurface))
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(theme.colors[role: Tokens.bar])
-                .frame(width: Tokens.barWidth)
-                .accessibilityHidden(true)
-        }
-        .clipShape(shape)
         .overlay(shape.strokeBorder(theme.colors[role: Tokens.border], lineWidth: MonarchShapes.borderWidth))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title ?? MonarchAiEditProposalStrings.title)
@@ -127,6 +121,7 @@ import SwiftUI
                     .accessibilityFocused($focus, equals: .title)
                 MonarchAiGeneratedBadge(size: .sm, label: labels.badge ?? MonarchAiEditProposalStrings.badge)
                 MonarchBadge(Tokens.stateName(part.state, labels: labels), tone: Tokens.tone(part.state))
+                    .monarchCalmStatus()
             }
             Text(Tokens.summary(state: part.state, total: hunks.count, pending: pending, labels: labels))
                 .monarchTextStyle(.caption)
@@ -148,7 +143,6 @@ import SwiftUI
             )
             : "\(hunk.after) (\(unchanged))"
         let statusName = status == .proposed ? nil : Tokens.hunkStateName(status, labels: labels)
-        let shape = RoundedRectangle(cornerRadius: Tokens.hunkCornerRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: Tokens.hunkSpacing) {
             VStack(alignment: .leading, spacing: Tokens.hunkSpacing) {
                 HStack(alignment: .firstTextBaseline, spacing: Tokens.hunkSpacing) {
@@ -206,10 +200,7 @@ import SwiftUI
                 }
             }
         }
-        .padding(Tokens.hunkPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(theme.colors[role: Tokens.hunkBackground]))
-        .overlay(shape.strokeBorder(theme.colors[role: Tokens.hunkBorder], lineWidth: MonarchShapes.borderWidth))
     }
 
     private func button(
@@ -272,9 +263,6 @@ import SwiftUI
             }
             if style.isStruck {
                 piece[AttributeScopes.SwiftUIAttributes.StrikethroughStyleAttribute.self] = .single
-            }
-            if style.isUnderlined {
-                piece[AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.self] = .single
             }
             result += piece
         }

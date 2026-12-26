@@ -29,12 +29,21 @@ enum MonarchInlineNoticeTokens {
 
     /// The roles for a tone and variant. The subtle variant is a tinted
     /// strip with default text; the plain variant has no fill and its text
-    /// takes the strong colour of the tone.
-    static func appearance(tone: MonarchTone, variant: MonarchInlineNoticeVariant) -> Appearance {
+    /// takes the strong colour of the tone;
+    /// calm (inside an AI component) keeps the coloured icon on the neutral surface.
+    static func appearance(
+        tone: MonarchTone,
+        variant: MonarchInlineNoticeVariant,
+        isCalm: Bool = false
+    ) -> Appearance {
         let palette = MonarchTonePalette.palette(for: tone)
         switch variant {
         case .subtle:
-            return Appearance(background: palette.subtle, icon: palette.strong, text: \.textDefault)
+            return Appearance(
+                background: isCalm ? \.bgSubtle : palette.subtle,
+                icon: palette.strong,
+                text: \.textDefault
+            )
         case .plain:
             return Appearance(background: nil, icon: palette.strong, text: palette.strong)
         }

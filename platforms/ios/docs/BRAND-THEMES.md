@@ -112,12 +112,12 @@ surrounding white space. Anything else (an empty string, `red`, `#12345`,
 ## A custom AI colour
 
 `derive(brand:ai:)` also derives an AI colour for libraries and apps outside
-Rook. Rook apps never pass it: AI keeps the shared Monarch purple. The AI
+Rook. Rook apps never pass it: AI keeps the shared Monarch ink. The AI
 roles get the same guarantees (`mode.ai`, `mode.aiReport`, `aiAccent`) and
 `ai` reports the check: the closest of the accent and the status fills in any
 theme, whether it is at least `aiMinDistance` (OKLab ΔE ×100) away, and a
 warning when it is not. An invalid AI colour gives `isValid == false` and a
-warning; the purple is kept.
+warning; the ink is kept.
 
 The theme entry points apply the brand accent only. The AI roles are returned
 as data; applying them to a theme is not yet provided.

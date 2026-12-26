@@ -50,7 +50,7 @@ struct MonarchAiComputerViewScreen: View {
             .overlay(
                 shape.strokeBorder(
                     theme.colors[role: isAgentActing ? Tokens.agentBoxBorderRole : Tokens.boxBorderRole],
-                    lineWidth: isAgentActing ? MonarchShapes.borderWidth * 2 : MonarchShapes.borderWidth
+                    lineWidth: MonarchShapes.borderWidth
                 )
             )
             // Screenshot pixels count from the left edge in every writing direction.

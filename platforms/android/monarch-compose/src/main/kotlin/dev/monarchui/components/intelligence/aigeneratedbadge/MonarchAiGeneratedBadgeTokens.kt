@@ -31,9 +31,20 @@ internal object MonarchAiGeneratedBadgeTokens {
         MonarchAiGeneratedBadgeSize.Md -> MonarchTokens.Space.space4.dp
     }
 
-    /** The AI roles: subtle fill, strong text and icon, AI border, in every theme. */
-    fun colors(colors: MonarchColors): MonarchSurfaceColors =
-        MonarchSurfaceColors(container = colors.aiSubtle, content = colors.aiStrong, border = colors.aiBorder)
+    /**
+     * The AI roles: subtle fill, strong text and icon. No border, except the dashed one of the edited kind and the
+     * outline of the high contrast themes.
+     */
+    fun colors(kind: MonarchAiGeneratedBadgeKind, colors: MonarchColors, highContrast: Boolean): MonarchSurfaceColors =
+        MonarchSurfaceColors(
+            container = colors.aiSubtle,
+            content = colors.aiStrong,
+            border = when {
+                dashed(kind) -> colors.borderStrong
+                highContrast -> colors.aiBorder
+                else -> null
+            },
+        )
 
     /** The edited kind has a dashed border, so it differs by form and not only by its words. */
     fun dashed(kind: MonarchAiGeneratedBadgeKind): Boolean = kind == MonarchAiGeneratedBadgeKind.Edited

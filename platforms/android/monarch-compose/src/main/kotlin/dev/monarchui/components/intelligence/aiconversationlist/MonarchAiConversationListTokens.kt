@@ -13,10 +13,10 @@ internal object MonarchAiConversationListTokens {
     /** The padding of a row. */
     val RowPadding = MonarchTokens.Space.space2.dp
 
-    /** The width of the marker of the open conversation. */
-    val MarkerWidth = MonarchTokens.Space.space1.dp
+    /** The space before the text, inside the fill of the open conversation. */
+    val RowInset = MonarchTokens.Space.space3.dp
 
-    /** The gap between the marker, the text and the menu button. */
+    /** The gap between the star, the text and the menu button. */
     val RowGap = MonarchTokens.Space.space2.dp
 
     /** The padding of a group heading. */
@@ -75,12 +75,6 @@ internal object MonarchAiConversationListTokens {
 
     /** The title to show: [untitled] for an empty or white-space title. */
     fun title(title: String, untitled: String): String = title.ifBlank { untitled }
-
-    /** The marker of the open conversation. */
-    fun marker(colors: MonarchColors): Color = colors.accentSolid
-
-    /** The fill of the open conversation's row. */
-    fun activeBackground(colors: MonarchColors): Color = colors.bgSubtle
 
     /** The background of a sticky group heading, so rows do not show through it. */
     fun headingBackground(colors: MonarchColors): Color = colors.bgSurface

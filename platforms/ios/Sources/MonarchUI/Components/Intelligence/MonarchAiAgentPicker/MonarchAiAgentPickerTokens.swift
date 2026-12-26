@@ -39,10 +39,10 @@ enum MonarchAiAgentPickerTokens {
             isEnabled: isEnabled
         )
         guard isEnabled, isSelected else { return base }
-        // The chosen agent is drawn in the AI accent, as on the web: tinted card, solid border, solid mark.
+        // The chosen agent has a neutral fill, a darker outline and a filled mark, as on the web.
         return MonarchRadioCardGroupTokens.Appearance(
             background: isPressed ? \.aiSubtleHover : \.aiSubtle,
-            border: \.aiSolid,
+            border: \.textSubtle,
             title: base.title,
             secondary: base.secondary,
             icon: \.aiStrong,

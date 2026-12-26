@@ -38,15 +38,9 @@ internal object MonarchAiConfidenceMeterTokens {
         MonarchAiConfidenceLevel.High -> colors.confidenceHigh
     }
 
-    /** The badge: the subtle fill and border of the status that matches the band, and the confidence role. */
-    fun badgeColors(level: MonarchAiConfidenceLevel, colors: MonarchColors): MonarchSurfaceColors = when (level) {
-        MonarchAiConfidenceLevel.Low ->
-            MonarchSurfaceColors(colors.dangerSubtle, colors.confidenceLow, colors.dangerBorder)
-        MonarchAiConfidenceLevel.Medium ->
-            MonarchSurfaceColors(colors.warningSubtle, colors.confidenceMedium, colors.warningBorder)
-        MonarchAiConfidenceLevel.High ->
-            MonarchSurfaceColors(colors.successSubtle, colors.confidenceHigh, colors.successBorder)
-    }
+    /** The badge: the muted fill of every status pill, with the level's colour on its icon and word. */
+    fun badgeColors(level: MonarchAiConfidenceLevel, colors: MonarchColors): MonarchSurfaceColors =
+        MonarchSurfaceColors(colors.bgMuted, foreground(level, colors), null)
 
     /** The track of the bar. */
     fun track(colors: MonarchColors): Color = colors.bgMuted

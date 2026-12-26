@@ -21,14 +21,14 @@ import SwiftUI
 /// The app owns the value and the state. Set `state` to `accepted` in
 /// `onAccept`, empty the control and set `cleared` in `onClear`, and set
 /// `edited` when the person changes the value: the field then says "Edited
-/// by you" and shows what AI first suggested. While suggested, a bar in the
-/// AI border colour runs beside the control.
+/// by you" and shows what AI first suggested. While suggested, the
+/// control has the quiet AI fill and border.
 ///
 /// Accessibility: the control keeps its own label and value. The status
 /// line is one element read after it ("AI suggested, High confidence, From
 /// invoice.pdf"). Accept and Clear are buttons named with the field
 /// ("Accept suggested Company") with 44-point touch targets, and their
-/// result is announced. Nothing depends on the bar's colour.
+/// result is announced. Nothing depends on the colour.
 public struct MonarchAiAutofillField<Control: View>: View {
     private let state: MonarchAiAutofillState
     private let suggestion: String
