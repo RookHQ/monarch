@@ -1,7 +1,7 @@
 import Foundation
 
 /// One piece of text the assistant found and may answer from.
-@_spi(Experimental) public struct MonarchAiPassage: Identifiable, Sendable, Hashable {
+public struct MonarchAiPassage: Identifiable, Sendable, Hashable {
     /// The id of the passage.
     public var id: String
     /// Where in the source it is, for example `Late replies`.
@@ -24,7 +24,7 @@ import Foundation
 }
 
 /// The words of ``MonarchAiPassageList``. `nil` uses the built-in string.
-@_spi(Experimental) public struct MonarchAiPassageListLabels: Sendable {
+public struct MonarchAiPassageListLabels: Sendable {
     /// The heading of the list.
     public var heading: String?
     /// Read for the count.

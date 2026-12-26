@@ -15,7 +15,8 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 - `MonarchAiFlow` and `MonarchAiAutomationSentence`: an automation drawn as a flow, or written as one sentence. Both
   read and return the same `MonarchAiAutomation` value (experimental).
 - `MonarchAiSelectionActions`, `MonarchAiTableChanges`, `MonarchAiFineTune`, `MonarchAiRecommendation`,
-  `MonarchAiInsightDeck`, `MonarchAiCredentialSetup` and `MonarchAiPassageList` (experimental).
+  `MonarchAiInsightDeck` and `MonarchAiCredentialSetup` (experimental).
+- `MonarchAiPassageList`: the passages an answer was drawn from.
 - `MonarchAiAgentAvatar` has `look: .tiles`, a pattern made from the agent’s id.
 - `MonarchAiThinkingIndicator` has a `turn` variant.
 - `MonarchAiToolApproval`: `description`, `evidence` and `onAskAgain`. `MonarchAiToolApprovalQueue` shows the next

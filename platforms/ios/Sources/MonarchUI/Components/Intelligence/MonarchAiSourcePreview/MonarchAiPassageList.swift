@@ -7,7 +7,7 @@ import SwiftUI
 /// ```swift
 /// MonarchAiPassageList(passages) { passage in open = passage }
 /// ```
-@_spi(Experimental) public struct MonarchAiPassageList: View {
+public struct MonarchAiPassageList: View {
     private let passages: [MonarchAiPassage]
     private let isLoading: Bool
     private let lines: Int
