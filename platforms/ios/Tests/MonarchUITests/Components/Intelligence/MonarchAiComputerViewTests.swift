@@ -202,9 +202,8 @@ struct MonarchAiComputerViewTests {
         #expect(Tokens.rowLabel(secret, labels: labels) == "Type: Private action")
         #expect(Tokens.rowValue(actions[1], showsTypedText: false, time: "9:00", labels: labels) == "Hidden, 9:00")
         #expect(Tokens.rowValue(actions[2], showsTypedText: false, time: "9:00", labels: labels) == "9:00")
-        #expect(Tokens.rowAppearance(isSelected: true).background == \.accentSubtle)
+        #expect(Tokens.rowAppearance(isSelected: true).background == \.bgMuted)
         #expect(Tokens.rowAppearance(isSelected: false).background == \.bgSurface)
-        #expect(Tokens.rowAppearance(isSelected: true).border != Tokens.rowAppearance(isSelected: false).border)
     }
 
     @Test("Times use the given locale and time zone")

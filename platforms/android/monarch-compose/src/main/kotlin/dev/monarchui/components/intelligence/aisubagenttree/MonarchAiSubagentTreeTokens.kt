@@ -1,10 +1,8 @@
 package dev.monarchui.components.intelligence.aisubagenttree
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monarchui.foundation.MonarchTone
-import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 
 /** One visible row of the tree: an agent, how deep it is, and whether it can open and is open. */
@@ -31,9 +29,6 @@ internal object MonarchAiSubagentTreeTokens {
 
     /** The gap between the summary, the tree and the actions. */
     val SectionGap: Dp = MonarchTokens.Space.space3.dp
-
-    /** The width of the mark at the start of the selected row. */
-    val SelectedMarkWidth: Dp = MonarchTokens.Space.space0_5.dp
 
     /** The turn of the chevron of an open agent, in degrees. */
     const val EXPANDED_ROTATION: Float = 90f
@@ -111,11 +106,4 @@ internal object MonarchAiSubagentTreeTokens {
         MonarchAiSubagentStatus.Failed -> MonarchTone.Danger
         MonarchAiSubagentStatus.Waiting, MonarchAiSubagentStatus.Stopped -> MonarchTone.Neutral
     }
-
-    /** The fill of a row: the accent subtle colour when selected. */
-    fun rowColor(selected: Boolean, colors: MonarchColors): Color =
-        if (selected) colors.accentSubtle else Color.Transparent
-
-    /** The mark at the start of the selected row, so selection does not rest on the fill alone. */
-    fun selectedMarkColor(colors: MonarchColors): Color = colors.accentSolid
 }

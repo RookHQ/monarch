@@ -245,21 +245,19 @@ describe('deriveTheme with a custom AI colour', () => {
       for (const k of aiKeys)
         expect(t.modes[id].vars[k as `--${string}`], `${id} ${k}`).toBeTruthy();
       const v = t.modes[id].vars;
-      // Restated literally: the :root aliases would keep the Monarch purple.
+      // Restated literally: the :root aliases would keep the Monarch ink.
       expect(v['--mn-color-ai-thinking']).toBe(v['--mn-color-ai-subtle']);
       expect(v['--mn-color-ai-citation']).toBe(v['--mn-color-ai-strong']);
       expect(v['--mn-color-ai-thinking']).not.toContain('var(');
     }
-    expect(t.modes.light.vars['--mn-gradient-ai']).toContain('linear-gradient');
-    // High contrast: no gradient, the solid fill only.
-    expect(t.modes['hc-dark'].vars['--mn-gradient-ai']).toBe(
-      t.modes['hc-dark'].vars['--mn-color-ai-solid'],
-    );
+    // Never a gradient: the solid fill only, in every theme.
+    for (const id of THEME_IDS)
+      expect(t.modes[id].vars['--mn-gradient-ai']).toBe(t.modes[id].vars['--mn-color-ai-solid']);
     // The accent is unchanged by the AI option.
     expect(t.modes.dark.accent).toEqual(deriveTheme('#0096d4').modes.dark.accent);
   });
 
-  it('keeps the Monarch purple and says why when the AI colour is invalid', () => {
+  it('keeps the Monarch AI ink and says why when the AI colour is invalid', () => {
     for (const bad of ['', 'purple', '#12', '#dc2e3e80']) {
       const t = deriveTheme('#0096d4', { ai: bad });
       expect(t.ai).toMatchObject({ input: bad, color: null, valid: false, distinct: false });
@@ -296,7 +294,7 @@ describe('deriveTheme with a custom AI colour', () => {
     expect(t.ai!.distinct).toBe(min >= AI_MIN_DISTANCE);
   });
 
-  it('passes for the Monarch purple against every Rook product accent', () => {
+  it('passes for a violet AI colour against every Rook product accent', () => {
     for (const id of productIds) {
       if (id === 'friends') continue; // achromatic accent, as in the ADR 0013 test
       const t = deriveTheme(toHex(products[id].accent), { ai: PURPLE });

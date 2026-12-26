@@ -8,6 +8,10 @@ public struct MonarchAiToolResponse: Sendable, Hashable {
     public var input: MonarchAiJSON?
     /// Why the call was denied.
     public var reason: String?
+    /// How long the approval holds, when the person chose: this call, the session, or always.
+    public var scope: MonarchAiToolApprovalScope?
+    /// Set, with `isApproved` false, when nobody decided: the approval expired or timed out.
+    public var outcome: MonarchAiToolApprovalOutcome?
     /// The visible conversation.
     public var messages: [MonarchAiConversationMessage]
     /// The id of the conversation on the service, once known.
@@ -20,6 +24,8 @@ public struct MonarchAiToolResponse: Sendable, Hashable {
     ///   - isApproved: Whether the call was approved.
     ///   - input: The edited arguments.
     ///   - reason: Why the call was denied.
+    ///   - scope: How long the approval holds, when the person chose.
+    ///   - outcome: How the approval ended when nobody decided.
     ///   - messages: The visible conversation.
     ///   - conversationId: The id of the conversation on the service.
     public init(
@@ -27,6 +33,8 @@ public struct MonarchAiToolResponse: Sendable, Hashable {
         isApproved: Bool,
         input: MonarchAiJSON? = nil,
         reason: String? = nil,
+        scope: MonarchAiToolApprovalScope? = nil,
+        outcome: MonarchAiToolApprovalOutcome? = nil,
         messages: [MonarchAiConversationMessage] = [],
         conversationId: String? = nil
     ) {
@@ -34,6 +42,8 @@ public struct MonarchAiToolResponse: Sendable, Hashable {
         self.isApproved = isApproved
         self.input = input
         self.reason = reason
+        self.scope = scope
+        self.outcome = outcome
         self.messages = messages
         self.conversationId = conversationId
     }

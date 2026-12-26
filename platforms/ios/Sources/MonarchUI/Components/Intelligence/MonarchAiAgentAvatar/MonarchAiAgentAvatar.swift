@@ -31,6 +31,7 @@ public struct MonarchAiAgentAvatar: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var showsBadge = true
     @ScaledMetric private var badgeSide: CGFloat
     @ScaledMetric private var ringRadius: CGFloat
     @ScaledMetric(relativeTo: .body) private var ringWidth = MonarchAiAgentAvatarTokens.ringWidth
@@ -130,8 +131,15 @@ public struct MonarchAiAgentAvatar: View {
             .padding(ringGap + ringWidth)
             .overlay { ring }
             .overlay(alignment: .bottomTrailing) {
-                badge.offset(x: badgeOutset, y: badgeOutset)
+                if showsBadge { badge.offset(x: badgeOutset, y: badgeOutset) }
             }
+    }
+
+    /// The same picture without the bot badge, for a place that already says whose reply it is.
+    func withoutBadge() -> Self {
+        var copy = self
+        copy.showsBadge = false
+        return copy
     }
 
     @ViewBuilder private var avatar: some View {
@@ -179,16 +187,12 @@ public struct MonarchAiAgentAvatar: View {
             if reduceMotion {
                 shape.strokeBorder(theme.colors[role: strong], lineWidth: ringWidth)
             } else {
+                // A quarter of the ring in the strong colour runs round the faint one.
+                shape.strokeBorder(theme.colors[role: faint], lineWidth: ringWidth)
                 TimelineView(.animation) { context in
                     let angle = MonarchAiAgentAvatarTokens.ringAngle(at: context.date.timeIntervalSinceReferenceDate)
-                    shape.strokeBorder(
-                        AngularGradient(
-                            colors: [theme.colors[role: faint], theme.colors[role: strong], theme.colors[role: faint]],
-                            center: .center,
-                            angle: angle
-                        ),
-                        lineWidth: ringWidth
-                    )
+                    shape.strokeBorder(theme.colors[role: strong], lineWidth: ringWidth)
+                        .mask(MonarchAiAgentAvatarSweep(start: angle))
                 }
             }
         }
@@ -217,6 +221,26 @@ public struct MonarchAiAgentAvatar: View {
             .padding(MonarchAiAgentAvatarTokens.badgeRingWidth)
             .background(Circle().fill(theme.colors.bgSurface))
             .accessibilityHidden(true)
+    }
+}
+
+/// A quarter turn from `start`, drawn past the corners of its frame, so it shows one part of a ring.
+private struct MonarchAiAgentAvatarSweep: Shape {
+    let start: Angle
+
+    func path(in rect: CGRect) -> Path {
+        let centre = CGPoint(x: rect.midX, y: rect.midY)
+        var path = Path()
+        path.move(to: centre)
+        path.addArc(
+            center: centre,
+            radius: rect.width + rect.height,
+            startAngle: start,
+            endAngle: start + .degrees(MonarchAiAgentAvatarTokens.sweepDegrees),
+            clockwise: false
+        )
+        path.closeSubpath()
+        return path
     }
 }
 

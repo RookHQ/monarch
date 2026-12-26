@@ -133,6 +133,7 @@ export default {
       role: 'dialog (non-modal)',
       name: '“Ask AI”',
       items: [
+        'The field has `dir="auto"`: the instruction takes the direction of what is typed.',
         'The field is named “Prompt” and described by the selection excerpt and the key hint.',
         'The Bot glyph marks it as AI visibly; it is decorative to assistive technology because the name says it.',
         'The Send button is an icon button with a text name.',

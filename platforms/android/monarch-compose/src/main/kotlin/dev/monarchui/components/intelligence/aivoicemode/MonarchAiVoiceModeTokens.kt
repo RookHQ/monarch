@@ -103,11 +103,14 @@ internal object MonarchAiVoiceModeTokens {
     fun stateStyle(size: MonarchAiVoiceModeSize): MonarchTextStyle =
         if (size == MonarchAiVoiceModeSize.Md) MonarchTextStyle.Heading else MonarchTextStyle.BodyStrong
 
-    /** The colours of the visual: danger for an error, neutral when muted or ended, the assistant roles otherwise. */
+    /**
+     * The colours of the visual: a danger orb on a neutral halo for an error, neutral when muted or ended, the
+     * assistant roles otherwise.
+     */
     fun visualColors(state: MonarchAiVoiceModeState, colors: MonarchColors): MonarchAiVoiceModeVisualColors =
         when (state) {
             MonarchAiVoiceModeState.Error ->
-                MonarchAiVoiceModeVisualColors(colors.dangerSubtle, colors.dangerSolid, colors.dangerOnSolid)
+                MonarchAiVoiceModeVisualColors(colors.bgMuted, colors.dangerSolid, colors.dangerOnSolid)
             MonarchAiVoiceModeState.Muted, MonarchAiVoiceModeState.Ended ->
                 MonarchAiVoiceModeVisualColors(colors.bgSubtle, colors.bgEmphasis, colors.textMuted)
             else -> MonarchAiVoiceModeVisualColors(

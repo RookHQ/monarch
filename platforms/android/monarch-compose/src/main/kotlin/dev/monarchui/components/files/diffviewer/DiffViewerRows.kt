@@ -1,10 +1,10 @@
 package dev.monarchui.components.files.diffviewer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,7 +74,7 @@ private const val DiffViewerStops = ".!?"
 
 /**
  * The text of a line on one side: the unchanged pieces and the changed pieces of that side, with the changed
- * words filled, removed words struck through and added words underlined.
+ * words filled and removed words struck through.
  */
 internal fun diffViewerText(
     line: MonarchDiffViewerLine,
@@ -92,11 +92,8 @@ internal fun diffViewerText(
             side -> withStyle(
                 SpanStyle(
                     background = MonarchDiffViewerTokens.wordFill(segment.kind, colors),
-                    textDecoration = if (segment.kind == MonarchDiffViewerLineKind.Removed) {
-                        TextDecoration.LineThrough
-                    } else {
-                        TextDecoration.Underline
-                    },
+                    textDecoration = TextDecoration.LineThrough
+                        .takeIf { segment.kind == MonarchDiffViewerLineKind.Removed },
                 ),
             ) { append(segment.text) }
             else -> Unit
@@ -112,24 +109,29 @@ internal fun DiffViewerUnifiedRow(row: DiffViewerRow.Line, current: Boolean, con
     DiffViewerRowFrame(
         spoken = diffViewerSpoken(line, context.texts),
         fill = MonarchDiffViewerTokens.lineFill(line.kind, colors),
-        current = current,
     ) {
+        Spacer(Modifier.width(MonarchDiffViewerTokens.StartInset))
         context.numberWidth?.let { width ->
-            DiffViewerNumber(line.oldNumber, width)
-            DiffViewerNumber(line.newNumber, width)
+            DiffViewerNumber(line.oldNumber, width, current)
+            DiffViewerNumber(line.newNumber, width, current)
         }
         Text(
             text = diffViewerMarker(line.kind),
             modifier = Modifier.padding(horizontal = MonarchDiffViewerTokens.CellPadding),
             style = MonarchTheme.typography.code,
             color = MonarchDiffViewerTokens.markerColor(line.kind, colors),
+            fontWeight = MonarchDiffViewerTokens.weight(current),
         )
         val side = if (line.kind == MonarchDiffViewerLineKind.Added) {
             MonarchDiffViewerLineKind.Added
         } else {
             MonarchDiffViewerLineKind.Removed
         }
-        DiffViewerLineText(diffViewerText(line, context.words[row.line], side, colors), Modifier.weight(1f))
+        DiffViewerLineText(
+            diffViewerText(line, context.words[row.line], side, colors),
+            emphasised = false,
+            Modifier.weight(1f),
+        )
     }
 }
 
@@ -142,10 +144,9 @@ internal fun DiffViewerSplitRow(row: DiffViewerRow.Pair, current: Boolean, conte
     DiffViewerRowFrame(
         spoken = diffViewerSpokenPair(old, new, context.texts),
         fill = Color.Transparent,
-        current = current,
     ) {
-        DiffViewerSide(old, row.old, MonarchDiffViewerLineKind.Removed, context, colors)
-        DiffViewerSide(new, row.new, MonarchDiffViewerLineKind.Added, context, colors)
+        DiffViewerSide(old, row.old, MonarchDiffViewerLineKind.Removed, current, context)
+        DiffViewerSide(new, row.new, MonarchDiffViewerLineKind.Added, current, context)
     }
 }
 
@@ -154,66 +155,66 @@ private fun RowScope.DiffViewerSide(
     line: MonarchDiffViewerLine?,
     index: Int?,
     side: MonarchDiffViewerLineKind,
+    current: Boolean,
     context: DiffViewerRowContext,
-    colors: MonarchColors,
 ) {
+    val colors = MonarchTheme.colors
     Row(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
             .background(MonarchDiffViewerTokens.lineFill(line?.kind, colors)),
     ) {
+        Spacer(Modifier.width(MonarchDiffViewerTokens.StartInset))
         context.numberWidth?.let { width ->
-            DiffViewerNumber(if (side == MonarchDiffViewerLineKind.Removed) line?.oldNumber else line?.newNumber, width)
+            val number = if (side == MonarchDiffViewerLineKind.Removed) line?.oldNumber else line?.newNumber
+            DiffViewerNumber(number, width, current)
         }
         if (line != null && index != null) {
-            DiffViewerLineText(diffViewerText(line, context.words[index], side, colors), Modifier.weight(1f))
+            // Without numbers or a marker, the weight of the text is what marks the current change.
+            DiffViewerLineText(
+                diffViewerText(line, context.words[index], side, colors),
+                emphasised = current && context.numberWidth == null,
+                Modifier.weight(1f),
+            )
         }
     }
 }
 
-/** A row read as one TalkBack element, with the accent bar at its start when it is the current change. */
+/** A row read as one TalkBack element. */
 @Composable
 private fun DiffViewerRowFrame(
     spoken: String,
     fill: Color,
-    current: Boolean,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val colors = MonarchTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .background(fill)
             .clearAndSetSemantics { contentDescription = spoken },
-    ) {
-        Box(
-            Modifier
-                .width(MonarchDiffViewerTokens.CurrentBarWidth)
-                .fillMaxHeight()
-                .background(if (current) MonarchDiffViewerTokens.currentBar(colors) else Color.Transparent),
-        )
-        content()
-    }
+        content = content,
+    )
 }
 
 @Composable
-private fun DiffViewerNumber(number: Int?, width: Dp) {
+private fun DiffViewerNumber(number: Int?, width: Dp, current: Boolean) {
     Text(
         text = number?.toString().orEmpty(),
         modifier = Modifier
             .width(width)
             .padding(vertical = MonarchDiffViewerTokens.RowVerticalPadding),
         style = MonarchTheme.typography.code,
-        color = MonarchDiffViewerTokens.numberColor(MonarchTheme.colors),
+        color = MonarchDiffViewerTokens.numberColor(current, MonarchTheme.colors),
+        fontWeight = MonarchDiffViewerTokens.weight(current),
         textAlign = TextAlign.End,
         maxLines = 1,
     )
 }
 
 @Composable
-private fun DiffViewerLineText(text: AnnotatedString, modifier: Modifier) {
+private fun DiffViewerLineText(text: AnnotatedString, emphasised: Boolean, modifier: Modifier) {
     Text(
         text = text,
         modifier = modifier.padding(
@@ -222,5 +223,6 @@ private fun DiffViewerLineText(text: AnnotatedString, modifier: Modifier) {
         ),
         style = MonarchTheme.typography.code,
         color = MonarchDiffViewerTokens.text(MonarchTheme.colors),
+        fontWeight = MonarchDiffViewerTokens.weight(emphasised),
     )
 }

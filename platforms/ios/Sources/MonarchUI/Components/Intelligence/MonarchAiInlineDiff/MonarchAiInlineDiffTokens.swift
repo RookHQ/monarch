@@ -128,8 +128,8 @@ enum MonarchAiInlineDiffTokens {
 
     /// The roles of a run. Deletions read in the danger roles and insertions
     /// in the success roles; the active change has the stronger background.
-    /// Colour is never alone: deletions are struck through and insertions
-    /// underlined, and the active change is bold.
+    /// Colour is never alone: deletions are struck through, insertions are
+    /// not, and the active change is bold.
     static func appearance(_ kind: MonarchAiDiffSegmentKind, isActive: Bool) -> Appearance {
         switch kind {
         case .equal:
@@ -159,14 +159,16 @@ enum MonarchAiInlineDiffTokens {
             if let background = appearance.background {
                 run[SwiftUIAttributes.BackgroundColorAttribute.self] = colors[role: background]
             }
-            switch segment.kind {
-            case .equal: break
-            case .delete: run[SwiftUIAttributes.StrikethroughStyleAttribute.self] = Text.LineStyle.single
-            case .insert: run[SwiftUIAttributes.UnderlineStyleAttribute.self] = Text.LineStyle.single
+            if segment.kind == .delete {
+                run[SwiftUIAttributes.StrikethroughStyleAttribute.self] = Text.LineStyle.single
             }
             if let owner {
                 run.link = url(forChange: owner)
                 if isActive { run.inlinePresentationIntent = .stronglyEmphasized }
+            }
+            // A thin space keeps the new words off the removed ones. VoiceOver reads its own sentence instead.
+            if segment.kind == .insert, index > 0, segments[index - 1].kind == .delete {
+                out += AttributedString("\u{2009}")
             }
             out += run
         }

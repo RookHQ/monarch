@@ -86,7 +86,7 @@ Some general components carry Rook defaults that you can change:
 | `<html data-rook-theme-routes="regex">`                        | Rook apps keep public pages light and allow dark only on signed-in routes | Leave it out; the script then applies the chosen theme on every page                               |
 | The `rail-expanded:` Tailwind variant                          | Matches `<html data-rook-rail="expanded">`, set by `RookRail`             | Not needed without `RookRail`                                                                      |
 
-The status colours (danger, success, warning, info) and the AI purple come
+The status colours (danger, success, warning, info) and the AI ink come
 from the Rook palette too. They are general: every theme meets the same
 contrast rules with any accent, and `deriveTheme(hex, { ai: '#hex' })` sets
 your own AI colour.

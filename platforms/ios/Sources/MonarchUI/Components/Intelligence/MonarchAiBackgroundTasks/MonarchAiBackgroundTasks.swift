@@ -177,6 +177,7 @@ import SwiftUI
                 .foregroundStyle(theme.colors.textMuted)
                 .accessibilityAddTraits(.isHeader)
                 ForEach(tasks) { task in
+                    if task.id != tasks.first?.id { MonarchDivider() }
                     MonarchAiBackgroundTasksRow(
                         task: task,
                         now: now,

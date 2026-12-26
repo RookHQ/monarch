@@ -12,9 +12,6 @@ internal object MonarchAiAgentCardTokens {
     /** The dot before a data-access item. */
     val BulletSize: Dp = MonarchTokens.Space.space1.dp
 
-    /** The bar at the start of a tool. */
-    val ToolBarWidth: Dp = MonarchTokens.Space.space0_5.dp
-
     val Gap: Dp = MonarchTokens.Space.space3.dp
     val HeaderGap: Dp = MonarchTokens.Space.space3.dp
     val SectionGap: Dp = MonarchTokens.Space.space1.dp

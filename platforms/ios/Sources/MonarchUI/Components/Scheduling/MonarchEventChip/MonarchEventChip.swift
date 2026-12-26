@@ -1,7 +1,7 @@
 import MonarchTokens
 import SwiftUI
 
-/// One event in a calendar view: a colour dot or bar, the title, the time
+/// One event in a calendar view: a colour dot or tint, the title, the time
 /// and the status.
 ///
 /// ```swift
@@ -12,9 +12,9 @@ import SwiftUI
 /// ```
 ///
 /// With an action the chip is a button that opens the event; without one it
-/// is a label. The event colour is only ever the dot, the bar and a light
+/// is a label. The event colour is only ever the dot, the outline and a light
 /// tint behind the text. Text keeps the theme's text colours, so it stays
-/// readable in every theme. A tentative event is hollow or dashed, and a
+/// readable in every theme. A tentative event is hollow or outlined, and a
 /// cancelled or declined one is muted with the title struck through.
 ///
 /// A `block` chip fills the frame it is given, so give it the height of the
@@ -49,7 +49,7 @@ public struct MonarchEventChip: View {
     ///     `time` in the spoken name.
     ///   - detail: A second, muted line in bar and block chips: a place, a
     ///     service, an organiser.
-    ///   - color: The event's colour, for the dot, the bar and the tint. The
+    ///   - color: The event's colour, for the dot, the outline and the tint. The
     ///     default is a neutral grey.
     ///   - status: Confirmed, tentative, cancelled or declined.
     ///   - variant: Dot, bar or block.

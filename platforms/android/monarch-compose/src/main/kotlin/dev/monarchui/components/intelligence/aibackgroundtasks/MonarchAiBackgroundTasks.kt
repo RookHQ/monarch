@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,9 +34,12 @@ import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
 import dev.monarchui.components.datadisplay.card.MonarchCard
 import dev.monarchui.components.datadisplay.progress.MonarchProgress
+import dev.monarchui.components.layout.divider.MonarchDivider
+import dev.monarchui.components.layout.divider.MonarchDividerVariant
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchRelativeTime
 import dev.monarchui.theme.MonarchTheme
@@ -52,7 +54,7 @@ import kotlinx.coroutines.delay
  * app belongs in a system notification, which the app posts from [onNotify].
  *
  * A secondary `MonarchButton` with `MonarchBadge` counts opens a
- * `MonarchCard`; tasks are bordered cards and show their status as a `MonarchBadge`,
+ * `MonarchCard`; tasks are separated by hairlines and show their status as a `MonarchBadge`,
  * progress as `MonarchProgress` and actions as small `MonarchButton`s. With
  * [inline] the panel is drawn in place, for a side pane. Elapsed times refresh
  * every second while a task runs and the tray is visible, unless the person
@@ -114,7 +116,7 @@ public fun MonarchAiBackgroundTasks(
             // As the web: the button, and under it the panel as a card, not a sheet.
             Column(verticalArrangement = Arrangement.spacedBy(MonarchAiBackgroundTasksTokens.Gap)) {
                 AiBackgroundTasksButton(tasks, texts, icon ?: MonarchDefaultIcons.Bot) { open = !open }
-                if (open) MonarchCard { AiBackgroundTasksPanel(panel, cards = true) }
+                if (open) MonarchCard { AiBackgroundTasksPanel(panel) }
             }
         }
         // Always present, so each announced change is read once as a change of this live region.
@@ -209,6 +211,8 @@ private fun AiBackgroundTasksButton(
         size = MonarchButtonSize.Sm,
     ) {
         FlowRow(
+            // Large text wraps the counts to a second line, which must not touch the button's edge.
+            modifier = Modifier.padding(vertical = MonarchAiBackgroundTasksTokens.InnerGap),
             horizontalArrangement = Arrangement.spacedBy(MonarchAiBackgroundTasksTokens.InnerGap),
             verticalArrangement = Arrangement.spacedBy(MonarchAiBackgroundTasksTokens.InnerGap),
             itemVerticalAlignment = Alignment.CenterVertically,
@@ -216,17 +220,19 @@ private fun AiBackgroundTasksButton(
             icon?.let { Box(modifier = Modifier.clearAndSetSemantics { }) { it() } }
             Text(text = texts.title)
             when {
-                running > 0 -> MonarchBadge(text = texts.runningCount(running), tone = MonarchTone.Info)
+                running > 0 -> MonarchBadge(text = texts.runningCount(running))
                 queued > 0 -> MonarchBadge(text = texts.queuedCount(queued))
             }
-            if (waiting > 0) MonarchBadge(text = texts.needsInputCount(waiting), tone = MonarchTone.Warning)
+            if (waiting > 0) MonarchCalmPill {
+                MonarchBadge(text = texts.needsInputCount(waiting), tone = MonarchTone.Warning)
+            }
         }
     }
 }
 
 /** The heading, Clear finished and the three groups, or the empty text. */
 @Composable
-private fun AiBackgroundTasksPanel(panel: AiBackgroundTasksPanelInput, cards: Boolean = false) {
+private fun AiBackgroundTasksPanel(panel: AiBackgroundTasksPanelInput) {
     val tokens = MonarchAiBackgroundTasksTokens
     val groups = MonarchAiBackgroundTasksRules.group(panel.tasks)
     Column(
@@ -258,9 +264,9 @@ private fun AiBackgroundTasksPanel(panel: AiBackgroundTasksPanelInput, cards: Bo
             )
         }
         val (needs, running, finished) = panel.texts.groups
-        AiBackgroundTasksGroup(needs, groups.needsInput, panel, cards)
-        AiBackgroundTasksGroup(running, groups.running, panel, cards)
-        AiBackgroundTasksGroup(finished, groups.finished, panel, cards)
+        AiBackgroundTasksGroup(needs, groups.needsInput, panel)
+        AiBackgroundTasksGroup(running, groups.running, panel)
+        AiBackgroundTasksGroup(finished, groups.finished, panel)
     }
 }
 
@@ -270,7 +276,6 @@ private fun AiBackgroundTasksGroup(
     label: String,
     tasks: List<MonarchAiBackgroundTask>,
     panel: AiBackgroundTasksPanelInput,
-    cards: Boolean,
 ) {
     if (tasks.isEmpty()) return
     val tokens = MonarchAiBackgroundTasksTokens
@@ -281,28 +286,21 @@ private fun AiBackgroundTasksGroup(
             style = MonarchTheme.typography.label,
             color = tokens.metaColor(MonarchTheme.colors),
         )
-        tasks.forEach { AiBackgroundTasksRow(it, panel, cards) }
+        tasks.forEachIndexed { index, task ->
+            if (index > 0) MonarchDivider(variant = MonarchDividerVariant.Subtle)
+            AiBackgroundTasksRow(task, panel)
+        }
     }
 }
 
 /** One task: status, title, meta line, detail, progress and actions. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AiBackgroundTasksRow(task: MonarchAiBackgroundTask, panel: AiBackgroundTasksPanelInput, cards: Boolean) {
+private fun AiBackgroundTasksRow(task: MonarchAiBackgroundTask, panel: AiBackgroundTasksPanelInput) {
     val tokens = MonarchAiBackgroundTasksTokens
     val rules = MonarchAiBackgroundTasksRules
     val colors = MonarchTheme.colors
-    Column(
-        modifier = if (cards) {
-            Modifier
-                .fillMaxWidth()
-                .border(tokens.CardBorder, colors.borderDefault, MonarchTheme.shapes.md)
-                .padding(tokens.CardPadding)
-        } else {
-            Modifier
-        },
-        verticalArrangement = Arrangement.spacedBy(tokens.InnerGap),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(tokens.InnerGap)) {
         Row(
             modifier = Modifier.semantics(mergeDescendants = true) { },
             horizontalArrangement = Arrangement.spacedBy(tokens.InnerGap),
@@ -326,7 +324,9 @@ private fun AiBackgroundTasksRow(task: MonarchAiBackgroundTask, panel: AiBackgro
                     verticalArrangement = Arrangement.spacedBy(tokens.InnerGap),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MonarchBadge(text = panel.texts.task.status(task.status), tone = tokens.statusTone(task.status))
+                    MonarchCalmPill {
+                        MonarchBadge(text = panel.texts.task.status(task.status), tone = tokens.statusTone(task.status))
+                    }
                     aiBackgroundTaskMeta(task, panel).forEach {
                         Text(text = it, style = MonarchTheme.typography.caption, color = tokens.metaColor(colors))
                     }

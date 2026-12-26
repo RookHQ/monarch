@@ -109,6 +109,7 @@ export default {
       role: 'form',
       name: '"Edit message" (aria-label)',
       items: [
+        'The textarea has `dir="auto"`, so the message is edited in the direction it was written in.',
         'The field is named "Edit message" and described by the branch hint and the keyboard hint.',
         'The keyboard hint is visually hidden; the branch hint is visible text with a decorative icon.',
       ],
@@ -149,6 +150,7 @@ export default {
     dependencies: { packages: ['react'], components: ['button'] },
     testing: {
       unit: [
+        'The textarea has `dir="auto"`, so a right-to-left message is edited in its own direction.',
         'Named form, focused field with caret at the end, described by both hints; props and ref forwarded.',
         'Enter sends trimmed text, Shift+Enter adds a line, Send button.',
         'Empty and unchanged text are not sent.',

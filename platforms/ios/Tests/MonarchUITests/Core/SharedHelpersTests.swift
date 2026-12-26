@@ -43,9 +43,8 @@ struct SharedHelpersTests {
 
     @Test("The status tones have distinct solid colours in every theme")
     func tonesPerTheme() {
-        // The accent and AI colours are brand choices and may match (the
-        // default Rook accent is close to the AI violet), so only the status
-        // tones are required to differ.
+        // The accent and AI colours are brand choices and may match, so only
+        // the status tones are required to differ.
         let statuses: [MonarchTone] = [.neutral, .info, .success, .warning, .danger]
         for (id, theme) in Self.themes {
             let solids = statuses.map { theme.colors.tokens[keyPath: MonarchTonePalette.palette(for: $0).solid] }

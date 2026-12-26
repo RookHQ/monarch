@@ -86,7 +86,7 @@ public class MonarchBrandAiCheck(
     public val input: String,
     /** The AI colour used, as lowercase `#rrggbb`, or `null` when [input] was invalid. */
     public val color: String?,
-    /** False when [input] was not a hex colour; the Monarch AI purple is kept. */
+    /** False when [input] was not a hex colour; the Monarch AI ink is kept. */
     public val isValid: Boolean,
     /** The nearest accent or status fill, in any theme. `null` when [isValid] is false. */
     public val closest: Closest?,
@@ -239,7 +239,7 @@ public class MonarchBrandTheme internal constructor(
                     isValid = false,
                     closest = null,
                     isDistinct = false,
-                    warnings = listOf("\"$input\" is not a hex colour, so the Monarch AI purple is used."),
+                    warnings = listOf("\"$input\" is not a hex colour, so the Monarch AI ink is used."),
                 )
             } else {
                 val distinct = closest.distance >= aiMinDistance

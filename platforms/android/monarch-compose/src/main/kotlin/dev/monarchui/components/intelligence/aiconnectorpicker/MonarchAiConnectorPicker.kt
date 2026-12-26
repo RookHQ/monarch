@@ -50,6 +50,7 @@ import dev.monarchui.components.search.searchbar.MonarchSearchBar
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -366,15 +367,17 @@ private fun ToolRow(picker: Picker, connector: MonarchAiConnector, tool: Monarch
                     )
                 }
             }
-            MonarchBadge(
-                text = riskName(tool.risk, labels),
-                tone = MonarchAiConnectorPickerTokens.riskTone(tool.risk),
-                leadingIcon = when (tool.risk) {
-                    MonarchAiConnectorToolRisk.Read -> MonarchDefaultIcons.Eye
-                    MonarchAiConnectorToolRisk.Write -> MonarchDefaultIcons.Pencil
-                    MonarchAiConnectorToolRisk.Destructive -> MonarchDefaultIcons.Warning
-                },
-            )
+            MonarchCalmPill {
+                MonarchBadge(
+                    text = riskName(tool.risk, labels),
+                    tone = MonarchAiConnectorPickerTokens.riskTone(tool.risk),
+                    leadingIcon = when (tool.risk) {
+                        MonarchAiConnectorToolRisk.Read -> MonarchDefaultIcons.Eye
+                        MonarchAiConnectorToolRisk.Write -> MonarchDefaultIcons.Pencil
+                        MonarchAiConnectorToolRisk.Destructive -> MonarchDefaultIcons.Warning
+                    },
+                )
+            }
         }
         PermissionMenu(picker, connector, tool)
         if (locked) {

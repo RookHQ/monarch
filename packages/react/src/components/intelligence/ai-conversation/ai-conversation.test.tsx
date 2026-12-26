@@ -52,6 +52,11 @@ import {
   type AiMemoryEvent,
   type AiMessage,
   type AiStreamEvent,
+  type AiToolCallPart,
+  type AiQuestionPart,
+  type AiQuestionResponse,
+  pendingQuestions,
+  questionAnswerText,
   type AiStreamMapper,
   type AiTransport,
   type AiTransportRequest,
@@ -1182,6 +1187,245 @@ describe('useAiConversation: client tools, retry, attachments, resume', () => {
       expect(result.current.messages[1]!.parts[0]).toMatchObject({ state: 'succeeded' }),
     );
     expect(transport.toolResponses[0]).toMatchObject({ toolCallId: 't', approved: true });
+  });
+
+  it('approving "for this session" covers later calls of the same tool, never a destructive one', async () => {
+    const call = (id: string, extra: Partial<AiToolCallPart> = {}): AiStreamEvent => ({
+      type: 'part',
+      part: { type: 'tool-call', id, name: 'read', input: {}, state: 'pending-approval', ...extra },
+    });
+    const turn = (id: string, extra: Partial<AiToolCallPart> = {}) => ({
+      events: [call(id, extra), { type: 'done' } as AiStreamEvent],
+      toolEvents: [
+        { type: 'tool-update', id, patch: { state: 'succeeded' } } as AiStreamEvent,
+        { type: 'done' } as AiStreamEvent,
+      ],
+    });
+    const transport = replayTransport([
+      turn('t1'),
+      turn('t2'),
+      turn('t3', { risk: 'destructive' }),
+    ]);
+    const onToolResponse = vi.fn();
+    const { result } = renderHook(() => useAiConversation({ transport, onToolResponse }));
+    act(() => result.current.send('Read'));
+    await waitFor(() => expect(result.current.status).toBe('awaiting-approval'));
+    act(() => result.current.approveTool('t1', undefined, { scope: 'session' }));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(onToolResponse).toHaveBeenLastCalledWith({
+      toolCallId: 't1',
+      approved: true,
+      scope: 'session',
+    });
+    expect(transport.toolResponses[0]).toMatchObject({ approved: true, scope: 'session' });
+    expect(result.current.messages[1]!.parts[0]).toMatchObject({ approvalScope: 'session' });
+
+    // The same tool again: approved without asking.
+    act(() => result.current.send('Read again'));
+    await waitFor(() =>
+      expect(result.current.messages[3]?.parts[0]).toMatchObject({ state: 'succeeded' }),
+    );
+    expect(transport.toolResponses[1]).toMatchObject({ toolCallId: 't2', approved: true });
+
+    // A destructive call is always asked.
+    act(() => result.current.send('Now delete'));
+    await waitFor(() => expect(result.current.status).toBe('awaiting-approval'));
+    expect(result.current.messages[5]!.parts[0]).toMatchObject({ state: 'pending-approval' });
+  });
+
+  it('expireTool ends an approval nobody decided and tells the service', async () => {
+    const transport = replayTransport([
+      {
+        events: [
+          {
+            type: 'part',
+            part: {
+              type: 'tool-call',
+              id: 't',
+              name: 'send',
+              input: {},
+              state: 'pending-approval',
+              approvalExpiresAt: '2026-03-02T10:20:00.000Z',
+            },
+          },
+          { type: 'done' },
+        ],
+        toolEvents: [{ type: 'text-delta', text: 'Nothing was sent.' }, { type: 'done' }],
+      },
+    ]);
+    const { result } = renderHook(() => useAiConversation({ transport }));
+    act(() => result.current.send('Send it'));
+    await waitFor(() => expect(result.current.status).toBe('awaiting-approval'));
+    act(() => result.current.expireTool('t'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(result.current.messages[1]!.parts[0]).toMatchObject({
+      state: 'cancelled',
+      approvalOutcome: 'expired',
+    });
+    expect(transport.toolResponses[0]).toMatchObject({
+      toolCallId: 't',
+      approved: false,
+      outcome: 'expired',
+    });
+    // Too late to approve.
+    act(() => result.current.approveTool('t'));
+    expect(transport.toolResponses).toHaveLength(1);
+  });
+
+  const QUESTION: AiQuestionPart = {
+    type: 'question',
+    id: 'q1',
+    state: 'pending',
+    questions: [
+      {
+        id: 'audience',
+        prompt: 'Who is it for?',
+        kind: 'single',
+        options: [
+          { id: 'team', label: 'The team' },
+          { id: 'client', label: 'The client' },
+        ],
+      },
+      { id: 'notes', prompt: 'Anything else?', kind: 'text' },
+    ],
+  };
+
+  it('reduces question parts: appended, replaced by id, cancelled when the reply is stopped', () => {
+    const base: AiMessage = { id: 'a', role: 'assistant', parts: [], createdAt: 'now' };
+    const asked = applyStreamEvent(base, { type: 'part', part: QUESTION });
+    expect(asked.parts).toEqual([QUESTION]);
+    expect(pendingQuestions(asked)).toHaveLength(1);
+    const again = applyStreamEvent(asked, {
+      type: 'part',
+      part: { ...QUESTION, title: 'One thing' },
+    });
+    expect(again.parts).toHaveLength(1);
+    expect(again.parts[0]).toMatchObject({ title: 'One thing' });
+    // A finished reply leaves the question open; a stopped one closes it.
+    expect(finishParts(asked.parts, 'done')[0]).toMatchObject({ state: 'pending' });
+    expect(finishParts(asked.parts, 'aborted')[0]).toMatchObject({ state: 'cancelled' });
+    expect(
+      questionAnswerText(QUESTION, [
+        { questionId: 'audience', optionIds: ['client'] },
+        { questionId: 'notes', skipped: true },
+      ]),
+    ).toBe('Who is it for? The client\nAnything else? Skipped');
+  });
+
+  it('a plan sent again with the same id replaces the first, so progress shows in place', () => {
+    const base: AiMessage = { id: 'a', role: 'assistant', parts: [], createdAt: 'now' };
+    const first = applyStreamEvent(base, {
+      type: 'part',
+      part: { type: 'plan', id: 'p', steps: [{ id: 's', label: 'Send', state: 'todo' }] },
+    });
+    const next = applyStreamEvent(first, {
+      type: 'part',
+      part: {
+        type: 'plan',
+        id: 'p',
+        runState: 'running',
+        steps: [{ id: 's', label: 'Send', state: 'active', awaitingApproval: true }],
+      },
+    });
+    expect(next.parts).toHaveLength(1);
+    expect(next.parts[0]).toMatchObject({
+      runState: 'running',
+      steps: [{ state: 'active', awaitingApproval: true }],
+    });
+    // Plans without an id are separate parts, as before.
+    const two = applyStreamEvents(base, [
+      { type: 'part', part: { type: 'plan', steps: [] } },
+      { type: 'part', part: { type: 'plan', steps: [] } },
+    ]);
+    expect(two.parts).toHaveLength(2);
+  });
+
+  it('answerQuestion marks the part and continues the same reply through respondToQuestion', async () => {
+    const responses: AiQuestionResponse[] = [];
+    const transport: AiTransport = {
+      async *stream() {
+        yield { type: 'text-delta', text: 'One question first. ' };
+        yield { type: 'part', part: QUESTION };
+        yield { type: 'done' };
+      },
+      async *respondToQuestion(response) {
+        responses.push(response);
+        yield { type: 'text-delta', text: 'Thanks, drafting it now.' };
+        yield { type: 'done' };
+      },
+    };
+    const { result } = renderHook(() => useAiConversation({ transport }));
+    act(() => result.current.send('Draft the update'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(result.current.messages[1]!.parts[1]).toMatchObject({ state: 'pending' });
+    // A question does not block typing.
+    expect(result.current.canSend).toBe(true);
+    act(() =>
+      result.current.answerQuestion('q1', [{ questionId: 'audience', optionIds: ['team'] }]),
+    );
+    await waitFor(() => expect(messageText(result.current.messages[1]!)).toContain('drafting'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(result.current.messages).toHaveLength(2);
+    expect(result.current.messages[1]!.parts[1]).toMatchObject({
+      state: 'answered',
+      // A question left out is recorded as skipped.
+      answers: [
+        { questionId: 'audience', optionIds: ['team'] },
+        { questionId: 'notes', skipped: true },
+      ],
+    });
+    expect(responses[0]).toMatchObject({ questionId: 'q1', skipped: false });
+    // Answering twice does nothing.
+    act(() => result.current.answerQuestion('q1', []));
+    expect(responses).toHaveLength(1);
+  });
+
+  it('without a transport hook the answer goes to onQuestionResponse, or is sent as the next message', async () => {
+    const turns = [[{ type: 'part', part: QUESTION }, { type: 'done' }] as AiStreamEvent[]];
+    const onQuestionResponse = vi.fn();
+    const first = renderHook(() =>
+      useAiConversation({ transport: replayTransport(turns), onQuestionResponse }),
+    );
+    act(() => first.result.current.send('Go'));
+    await waitFor(() => expect(first.result.current.status).toBe('idle'));
+    act(() => first.result.current.skipQuestion('q1'));
+    expect(onQuestionResponse).toHaveBeenCalledWith({
+      questionId: 'q1',
+      answers: [],
+      skipped: true,
+    });
+    expect(first.result.current.messages[1]!.parts[0]).toMatchObject({ state: 'skipped' });
+
+    const transport = replayTransport([
+      ...turns,
+      [{ type: 'text-delta', text: 'Got it.' }, { type: 'done' }] as AiStreamEvent[],
+    ]);
+    const second = renderHook(() => useAiConversation({ transport }));
+    act(() => second.result.current.send('Go'));
+    await waitFor(() => expect(second.result.current.status).toBe('idle'));
+    act(() =>
+      second.result.current.answerQuestion('q1', [
+        { questionId: 'audience', optionIds: ['client'] },
+        { questionId: 'notes', text: 'Keep it short' },
+      ]),
+    );
+    await waitFor(() => expect(second.result.current.messages).toHaveLength(4));
+    expect(messageText(second.result.current.messages[2]!)).toBe(
+      'Who is it for? The client\nAnything else? Keep it short',
+    );
+  });
+
+  it('writing something else instead closes an open question as skipped', async () => {
+    const transport = replayTransport([
+      [{ type: 'part', part: QUESTION }, { type: 'done' }] as AiStreamEvent[],
+      [{ type: 'text-delta', text: 'Sure.' }, { type: 'done' }] as AiStreamEvent[],
+    ]);
+    const { result } = renderHook(() => useAiConversation({ transport }));
+    act(() => result.current.send('Go'));
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    act(() => result.current.send('Never mind, do something else'));
+    await waitFor(() => expect(result.current.messages).toHaveLength(4));
+    expect(result.current.messages[1]!.parts[0]).toMatchObject({ state: 'skipped' });
   });
 
   it('retry asks again in place, without adding a branch', async () => {

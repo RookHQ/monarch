@@ -21,11 +21,17 @@ internal data class MonarchAiToolCallCut(val text: String, val truncated: Boolea
 
 /** Component tokens and the pure logic of MonarchAiToolCall. */
 internal object MonarchAiToolCallTokens {
-    /** The padding inside the card. */
+    /** The padding inside the details and at the ends of a chip. */
     val Padding: Dp = MonarchTokens.Space.space3.dp
 
     /** The gap between the parts of the header and between the blocks of the details. */
     val Gap: Dp = MonarchTokens.Space.space2.dp
+
+    /** The space above and below the header, a quiet line without a card. */
+    val HeaderPadding: Dp = MonarchTokens.Space.space1.dp
+
+    /** The indent of the steps under a group's summary: past its toggle icon. */
+    val StepIndent: Dp = MonarchTokens.Space.space6.dp
 
     /** The gap between the title and the state line. */
     val LineGap: Dp = MonarchTokens.Space.space1.dp
@@ -43,9 +49,13 @@ internal object MonarchAiToolCallTokens {
     private const val SECONDS_PER_MINUTE = 60L
     private const val SHORTEST_MILLIS = 100L
 
-    /** The card: the subtle background with the subtle border. */
-    fun cardColors(colors: MonarchColors): MonarchSurfaceColors =
+    /** The chip: the subtle background with the subtle border. */
+    fun chipColors(colors: MonarchColors): MonarchSurfaceColors =
         MonarchSurfaceColors(colors.bgSubtle, colors.textDefault, colors.borderSubtle)
+
+    /** The box of the open details: the surface with the default border. */
+    fun detailsColors(colors: MonarchColors): MonarchSurfaceColors =
+        MonarchSurfaceColors(colors.bgSurface, colors.textDefault, colors.borderDefault)
 
     /** The tone of the state badge. */
     fun tone(state: MonarchAiToolCallState): MonarchTone = when (state) {

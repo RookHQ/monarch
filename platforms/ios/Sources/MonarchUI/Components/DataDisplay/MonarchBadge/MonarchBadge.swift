@@ -20,6 +20,9 @@ public struct MonarchBadge: View {
     private let size: MonarchBadgeSize
     private let showsDot: Bool
 
+    @Environment(\.monarchCalmStatus) private var isCalm
+    @Environment(\.monarchOnNeutralFill) private var isOnNeutralFill
+
     /// A badge.
     ///
     /// - Parameters:
@@ -66,7 +69,10 @@ public struct MonarchBadge: View {
             size == .sm ? MonarchBadgeTokens.smallHorizontalPadding : MonarchBadgeTokens.horizontalPadding
         )
         .padding(.vertical, size == .sm ? 0 : MonarchBadgeTokens.verticalPadding)
-        .monarchSurface(appearance, in: Capsule())
+        .monarchSurface(
+            (isCalm && variant == .subtle ? appearance.calm : appearance).onNeutralFill(isOnNeutralFill),
+            in: Capsule()
+        )
         .accessibilityElement(children: .combine)
     }
 }

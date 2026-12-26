@@ -36,6 +36,7 @@ import dev.monarchui.foundation.MonarchTone
 import dev.monarchui.foundation.icon.MonarchIcon
 import dev.monarchui.foundation.icon.MonarchIconSize
 import dev.monarchui.internal.MonarchAiAccent
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchGlyphs
 import dev.monarchui.internal.monarchString
@@ -101,7 +102,7 @@ private fun MonarchAiModelPickerRow(
         horizontalArrangement = Arrangement.spacedBy(tokens.RowGap),
         verticalAlignment = Alignment.Top,
     ) {
-        // As the web: the chosen model is a magenta check on a subtle AI row; the others have no mark.
+        // As the web: the chosen model is an ink check on a subtle AI row; the others have no mark.
         MonarchAiAccent {
             if (selected) {
                 Box(Modifier.size(MonarchTokens.Space.space5.dp), contentAlignment = Alignment.Center) {
@@ -130,18 +131,22 @@ private fun MonarchAiModelPickerRow(
                 )
                 if (model.requiresKey) {
                     if (model.keyConfigured) {
-                        MonarchBadge(
-                            text = monarchString(labels.ownKey, R.string.monarch_aimodelpicker_own_key),
-                            tone = MonarchTone.Success,
-                            size = MonarchBadgeSize.Sm,
-                        )
+                        MonarchCalmPill {
+                            MonarchBadge(
+                                text = monarchString(labels.ownKey, R.string.monarch_aimodelpicker_own_key),
+                                tone = MonarchTone.Success,
+                                size = MonarchBadgeSize.Sm,
+                            )
+                        }
                     } else {
-                        MonarchBadge(
-                            text = monarchString(labels.keyNeeded, R.string.monarch_aimodelpicker_key_needed),
-                            tone = MonarchTone.Warning,
-                            leadingIcon = MonarchDefaultIcons.Lock,
-                            size = MonarchBadgeSize.Sm,
-                        )
+                        MonarchCalmPill {
+                            MonarchBadge(
+                                text = monarchString(labels.keyNeeded, R.string.monarch_aimodelpicker_key_needed),
+                                tone = MonarchTone.Warning,
+                                leadingIcon = MonarchDefaultIcons.Lock,
+                                size = MonarchBadgeSize.Sm,
+                            )
+                        }
                     }
                 }
             }

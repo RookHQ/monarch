@@ -24,7 +24,6 @@ internal object MonarchMessageRowTokens {
     val Gap: Dp = MonarchTokens.Space.space3.dp
     val HeaderGap: Dp = MonarchTokens.Space.space2.dp
     val StackGap: Dp = MonarchTokens.Space.space1.dp
-    val InternalBarWidth: Dp = MonarchTokens.Space.space0_5.dp
 
     /** The row's fill: the subtle accent when highlighted, the subtle warning for an internal note, else none. */
     fun background(variant: MonarchMessageRowVariant, highlighted: Boolean, colors: MonarchColors): Color = when {
@@ -32,10 +31,6 @@ internal object MonarchMessageRowTokens {
         variant == MonarchMessageRowVariant.Internal -> colors.warningSubtle
         else -> Color.Transparent
     }
-
-    /** The bar along the start edge of an internal note; `null` for the other variants. */
-    fun bar(variant: MonarchMessageRowVariant, colors: MonarchColors): Color? =
-        if (variant == MonarchMessageRowVariant.Internal) colors.warningBorder else null
 
     /** The body's content colour: muted while pending or after deletion, the default text colour otherwise. */
     fun bodyColor(status: MonarchMessageRowStatus, deleted: Boolean, colors: MonarchColors): Color =

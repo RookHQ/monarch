@@ -17,9 +17,7 @@ enum MonarchAiCitationTokens {
     /// The padding inside the card.
     static let cardPadding: CGFloat = MonarchTokens.Space.space4
     /// The padding inside the quote.
-    static let quotePadding: CGFloat = MonarchTokens.Space.space2
-    /// The width of the bar at the leading edge of the quote.
-    static let quoteBarWidth: CGFloat = MonarchTokens.Space.space0_5
+    static let quotePadding: CGFloat = MonarchTokens.Space.space3
     /// The widest the card grows, before Dynamic Type.
     static let cardMaxWidth: CGFloat = MonarchTokens.Space.space16 * 5
     /// The colour role of the marker.

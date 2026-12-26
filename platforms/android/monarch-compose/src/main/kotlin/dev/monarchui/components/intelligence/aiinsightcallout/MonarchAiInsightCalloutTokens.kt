@@ -24,12 +24,6 @@ internal object MonarchAiInsightCalloutTokens {
     /** The padding inside the callout. */
     val Padding: Dp = MonarchTokens.Space.space3.dp
 
-    /** The padding at the start, past the tone bar. */
-    val StartPadding: Dp = MonarchTokens.Space.space4.dp
-
-    /** The width of the tone bar on the start edge. */
-    val BarWidth: Dp = MonarchTokens.Space.space1.dp
-
     /** The gap between the origin icon and its text. */
     val OriginGap: Dp = MonarchTokens.Space.space1.dp
 
@@ -42,18 +36,14 @@ internal object MonarchAiInsightCalloutTokens {
     /** The colours of the callout for a tone. */
     data class Surface(val fill: Color, val border: Color, val accent: Color)
 
-    /** The tone's subtle fill and border, and its strong colour for the icon and the bar. */
-    fun surface(tone: MonarchTone, colors: MonarchColors): Surface {
-        val palette = MonarchTonePalette.of(tone, colors)
-        return Surface(palette.subtle, palette.border, palette.strong)
-    }
+    /** The neutral surface with its default border; only the icon takes the tone's strong colour. */
+    fun surface(tone: MonarchTone, colors: MonarchColors): Surface =
+        Surface(colors.bgSurface, colors.borderDefault, MonarchTonePalette.of(tone, colors).strong)
 
-    /** The origin label: only a model-made insight uses the assistant colours. */
+    /** The origin label, without a border: the assistant's ink for a model-made insight, muted for a rule. */
     fun origin(origin: MonarchAiInsightOrigin, colors: MonarchColors): MonarchSurfaceColors = when (origin) {
-        MonarchAiInsightOrigin.Ai -> MonarchTonePalette.of(MonarchTone.Ai, colors).let {
-            MonarchSurfaceColors(it.subtle, it.strong, it.border)
-        }
-        MonarchAiInsightOrigin.Rule -> MonarchSurfaceColors(colors.bgSurface, colors.textMuted, colors.borderDefault)
+        MonarchAiInsightOrigin.Ai -> MonarchSurfaceColors(colors.aiSubtle, colors.aiStrong, null)
+        MonarchAiInsightOrigin.Rule -> MonarchSurfaceColors(colors.bgMuted, colors.textMuted, null)
     }
 
     /** The built-in name of a tone, read before the title, or `null` for the neutral tone, which has none. */

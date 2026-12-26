@@ -123,9 +123,6 @@ struct MonarchMessageRowTests {
         #expect(Tokens.background(variant: .internal, isHighlighted: false) == \.warningSubtle)
         #expect(Tokens.background(variant: .internal, isHighlighted: true) == \.accentSubtle)
         #expect(Tokens.background(variant: .system, isHighlighted: true) == \.accentSubtle)
-        #expect(Tokens.leadingBar(.internal) == \.warningBorder)
-        #expect(Tokens.leadingBar(.standard) == nil)
-        #expect(Tokens.leadingBar(.system) == nil)
     }
 
     @Test("The body is muted while pending and when deleted")

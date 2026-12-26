@@ -82,6 +82,8 @@ describe('AiStarterPrompts', () => {
   it('renders on the server', () => {
     const html = renderToString(<AiStarterPrompts prompts={PROMPTS} onSelect={() => {}} />);
     expect(html).toContain('mn-ai-starter-prompts');
+    // A prompt written in another language reads in its own direction.
+    expect(html).toContain('dir="auto"');
     expect(html).toContain('Draft a reply');
   });
 });

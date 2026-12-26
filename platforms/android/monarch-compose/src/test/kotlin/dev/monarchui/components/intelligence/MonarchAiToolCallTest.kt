@@ -328,8 +328,8 @@ class MonarchAiToolCallTest {
         val t = MonarchAiToolCallTokens
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
-            assertEquals(c.bgSubtle, t.cardColors(c).container, theme.id)
-            assertEquals(c.borderSubtle, t.cardColors(c).border, theme.id)
+            assertEquals(c.bgSubtle, t.chipColors(c).container, theme.id)
+            assertEquals(c.borderSubtle, t.chipColors(c).border, theme.id)
         }
         assertEquals(MonarchTone.Warning, t.tone(MonarchAiToolCallState.PendingApproval))
         assertEquals(MonarchTone.Info, t.tone(MonarchAiToolCallState.Running))

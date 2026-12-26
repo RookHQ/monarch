@@ -154,20 +154,18 @@ struct MonarchAiInlineDiffTests {
     func attributed() {
         let changes = Tokens.changes(twoChanges)
         let text = Tokens.attributed(twoChanges, changes: changes, active: 1, colors: MonarchTheme.light.colors)
-        #expect(String(text.characters) == "The planning meeting is on MondayTuesday.")
+        #expect(String(text.characters) == "The planning meeting is on Monday\u{2009}Tuesday.")
         var struck: [String] = []
-        var underlined: [String] = []
         var bold: [String] = []
         var linked: [Int] = []
         for run in text.runs {
             let piece = String(text[run.range].characters)
             if run[Tokens.SwiftUIAttributes.StrikethroughStyleAttribute.self] != nil { struck.append(piece) }
-            if run[Tokens.SwiftUIAttributes.UnderlineStyleAttribute.self] != nil { underlined.append(piece) }
+            #expect(run[Tokens.SwiftUIAttributes.UnderlineStyleAttribute.self] == nil)
             if run.inlinePresentationIntent == .stronglyEmphasized { bold.append(piece) }
             if let link = run.link, let index = Tokens.change(from: link) { linked.append(index) }
         }
         #expect(struck == ["Monday"])
-        #expect(underlined == ["planning ", "Tuesday"])
         #expect(bold == ["Monday", "Tuesday"])
         #expect(linked == [0, 1, 1])
     }

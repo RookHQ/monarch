@@ -24,7 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -44,6 +44,7 @@ import dev.monarchui.components.identity.avatar.MonarchAvatar
 import dev.monarchui.components.identity.avatar.MonarchAvatarSize
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.field.monarchFieldTextStyle
+import dev.monarchui.internal.monarchSelectedFill
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchClock
 import dev.monarchui.theme.MonarchTheme
@@ -69,7 +70,7 @@ import kotlinx.coroutines.launch
  * @param unread the row is unread: a dot before a semibold title.
  * @param unreadCount the number of unread messages, shown as a count (99+ above 99) instead of the dot.
  * @param selected the row is selected for bulk actions.
- * @param current the row is the conversation open beside the list: a subtle accent fill and a bar at its start.
+ * @param current the row is the conversation open beside the list: a soft neutral fill.
  * @param selecting the list is in selection mode: a tap selects instead of opening, and checkboxes show.
  * @param preview the latest message or a summary, on one line.
  * @param timestamp when the conversation last changed, in epoch milliseconds (UTC).
@@ -192,14 +193,8 @@ public fun MonarchInboxRow(
                 HeadLine(title, isUnread, unreadCount, timestamp, now, icon, iconLabel, labels)
             },
             modifier = itemModifier.then(rowModifier)
-                .background(
-                    if (current && !selected) {
-                        MonarchTheme.colors.accentSubtle
-                    } else {
-                        tokens.container(selected, MonarchTheme.colors)
-                    },
-                )
-                .then(if (current) Modifier.currentBar(MonarchTheme.colors.accentSolid) else Modifier),
+                .background(tokens.container(selected, MonarchTheme.colors))
+                .monarchSelectedFill(current && !selected, RectangleShape),
             supportingContent = if (preview != null || badges != null || trailing != null) {
                 { Supporting(preview, badges, trailing, indented = isUnread && unreadCount?.takeIf { it > 0 } == null) }
             } else {
@@ -497,10 +492,4 @@ private fun ageResource(unit: MonarchInboxRowAgeUnit): Int = when (unit) {
     MonarchInboxRowAgeUnit.Hours -> R.string.monarch_inboxrow_age_hours
     MonarchInboxRowAgeUnit.Days -> R.string.monarch_inboxrow_age_days
     MonarchInboxRowAgeUnit.Weeks -> R.string.monarch_inboxrow_age_weeks
-}
-
-/** The bar at the start of the row that is open beside the list. */
-private fun Modifier.currentBar(color: androidx.compose.ui.graphics.Color): Modifier = drawBehind {
-    val width = MonarchInboxRowTokens.CurrentBarWidth.toPx()
-    drawRect(color, size = androidx.compose.ui.geometry.Size(width, size.height))
 }

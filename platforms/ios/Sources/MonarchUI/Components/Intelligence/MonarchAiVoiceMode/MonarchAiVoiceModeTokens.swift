@@ -136,7 +136,7 @@ enum MonarchAiVoiceModeTokens {
     /// The colours of the visual for a state.
     static func visualRoles(_ state: MonarchAiVoiceModeState) -> VisualRoles {
         switch state {
-        case .error: VisualRoles(halo: \.dangerSubtle, orb: \.dangerSolid, glyph: \.dangerOnSolid, ring: \.dangerSolid)
+        case .error: VisualRoles(halo: \.bgSurface, orb: \.bgMuted, glyph: \.dangerStrong, ring: \.borderDefault)
         case .muted, .ended: VisualRoles(halo: \.bgSubtle, orb: \.bgEmphasis, glyph: \.textMuted, ring: \.bgEmphasis)
         // As the web: speaking is a filled AI orb with a halo; every other live state is an outlined, tinted orb.
         case .speaking: VisualRoles(halo: \.aiSubtle, orb: \.aiSolid, glyph: \.aiOnSolid, ring: \.aiSolid)

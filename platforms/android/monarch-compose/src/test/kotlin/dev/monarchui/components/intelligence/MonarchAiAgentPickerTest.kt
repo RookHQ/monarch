@@ -225,7 +225,6 @@ class MonarchAiAgentPickerTest {
     fun theColoursComeFromTheThemeRolesInEveryTheme() {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
-            assertEquals(c.aiSolid, MonarchAiAgentPickerTokens.selectedBorder(c), theme.id)
             assertEquals(c.textMuted, MonarchAiAgentPickerTokens.emptyColor(c), theme.id)
         }
     }

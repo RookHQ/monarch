@@ -20,8 +20,6 @@ enum MonarchMessageRowTokens {
     static let verticalPadding: CGFloat = MonarchTokens.Space.space2
     /// Padding above a grouped follow-up.
     static let groupedVerticalPadding: CGFloat = MonarchTokens.Space.space0_5
-    /// The width of the leading bar of an internal note.
-    static let barWidth: CGFloat = MonarchTokens.Space.space0_5 + MonarchTokens.Space.px
     /// The gap between items of the failed line.
     static let statusSpacing: CGFloat = MonarchTokens.Space.space2
     /// The SF Symbol before the error of a failed message.
@@ -34,11 +32,6 @@ enum MonarchMessageRowTokens {
     static func background(variant: MonarchMessageRowVariant, isHighlighted: Bool) -> MonarchColorRole? {
         if isHighlighted { return \.accentSubtle }
         return variant == .internal ? \.warningSubtle : nil
-    }
-
-    /// The leading bar of the row, or `nil` for none.
-    static func leadingBar(_ variant: MonarchMessageRowVariant) -> MonarchColorRole? {
-        variant == .internal ? \.warningBorder : nil
     }
 
     /// The colour of the body text: muted while pending and when deleted.

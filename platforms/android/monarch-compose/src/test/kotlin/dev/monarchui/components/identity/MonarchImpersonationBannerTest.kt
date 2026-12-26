@@ -187,14 +187,14 @@ class MonarchImpersonationBannerTest {
     }
 
     @Test
-    fun theColoursAreTheInverseRolesWithAWarningEdgeInEveryTheme() {
+    fun theColoursAreTheInverseRolesWithAWarningIconInEveryTheme() {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             val colors = MonarchImpersonationBannerTokens.colors(c)
             assertEquals(c.bgInverse, colors.container, theme.id)
             assertEquals(c.textInverse, colors.text, theme.id)
             assertEquals(c.textInverseMuted, colors.muted, theme.id)
-            assertEquals(c.warningSolid, colors.edge, theme.id)
+            assertEquals(c.warningSolid, colors.icon, theme.id)
             assertEquals(c.dangerStrongInverse, colors.error, theme.id)
         }
     }

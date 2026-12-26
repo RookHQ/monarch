@@ -1,3 +1,5 @@
+import Foundation
+
 /// Replacements for the built-in strings of ``MonarchAiPlan``.
 ///
 /// Every property is `nil` by default, which keeps the built-in string.
@@ -34,6 +36,27 @@
     public var reject: String?
     /// Shown while every step is empty. Built in: "Add at least one step to approve the plan."
     public var emptyPlan: String?
+    /// The state of the run in words. Built in: "Working", "Waiting for you", "Paused", "Stopped",
+    /// "Finished", "Finished with a problem".
+    public var runState: (@Sendable (MonarchAiPlanRun) -> String)?
+    /// Where the run is, from the position counted from 1 and the number of steps. Built in: "Step 2 of 4".
+    public var progress: (@Sendable (Int, Int) -> String)?
+    /// Formats an elapsed time or a duration, in seconds. Built in: "0:42", and "1:02:03" from an hour up.
+    public var elapsed: (@Sendable (TimeInterval) -> String)?
+    /// The button that pauses the run. Built in: "Pause".
+    public var pause: String?
+    /// The button that resumes a paused run. Built in: "Resume".
+    public var resume: String?
+    /// The button that stops the run. Built in: "Stop".
+    public var stop: String?
+    /// Shown on a step that waits for the person. Built in: "Needs your go-ahead".
+    public var stepWaiting: String?
+    /// The button that lets a waiting step run. Built in: "Continue".
+    public var approveStep: String?
+    /// The button that leaves a waiting step out. Built in: "Skip this step".
+    public var rejectStep: String?
+    /// Announced when a step starts waiting, from its label. Built in: "Waiting for you: Send the reminders".
+    public var waitingFor: (@Sendable (String) -> String)?
 
     /// Replacements for built-in strings. Pass only the ones to replace.
     public init(
@@ -52,7 +75,17 @@
         addStep: String? = nil,
         approve: String? = nil,
         reject: String? = nil,
-        emptyPlan: String? = nil
+        emptyPlan: String? = nil,
+        runState: (@Sendable (MonarchAiPlanRun) -> String)? = nil,
+        progress: (@Sendable (Int, Int) -> String)? = nil,
+        elapsed: (@Sendable (TimeInterval) -> String)? = nil,
+        pause: String? = nil,
+        resume: String? = nil,
+        stop: String? = nil,
+        stepWaiting: String? = nil,
+        approveStep: String? = nil,
+        rejectStep: String? = nil,
+        waitingFor: (@Sendable (String) -> String)? = nil
     ) {
         self.title = title
         self.description = description
@@ -70,5 +103,15 @@
         self.approve = approve
         self.reject = reject
         self.emptyPlan = emptyPlan
+        self.runState = runState
+        self.progress = progress
+        self.elapsed = elapsed
+        self.pause = pause
+        self.resume = resume
+        self.stop = stop
+        self.stepWaiting = stepWaiting
+        self.approveStep = approveStep
+        self.rejectStep = rejectStep
+        self.waitingFor = waitingFor
     }
 }

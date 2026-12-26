@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.LayoutDirection
 import dev.monarchui.R
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.components.datadisplay.statusbadge.MonarchStatusBadge
@@ -51,9 +53,9 @@ import dev.monarchui.components.datadisplay.statusbadge.MonarchStatusBadgeSize
 import dev.monarchui.components.datadisplay.statusbadge.MonarchStatusDefinition
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
-import dev.monarchui.internal.monarchSurface
 import dev.monarchui.theme.MonarchTheme
 import java.text.NumberFormat
 
@@ -81,16 +83,21 @@ import java.text.NumberFormat
  * @param onExpandedChange called with the new state when the header is activated.
  * @param announcesChanges whether a change of state is announced. Turn it off when the thread already announces it.
  * @param maxValueLength the longest input or output shown before Show all, in characters. `0` shows everything.
- * @param icon an icon before the title, for example a wrench as a `MonarchIcon` with a `null` content description.
- * It takes the AI tool colour and is decorative. Monarch bundles no icons, so there is no default.
- * @param stateIcon an icon inside the state badge for a state. Decorative: the state is always a word too.
- * @param toggleIcon an icon at the start of the header, for example a chevron that points to the end. It turns a
- * quarter turn while expanded.
+ * @param icon the icon before the title: the wrench, as on the web. It takes the AI tool colour and is decorative;
+ * `null` draws none.
+ * @param stateIcon the icon inside the state badge for a state, as on the web: warning, clock, spinner, check,
+ * error, close and dash. Decorative: the state is always a word too. `null` draws none.
+ * @param toggleIcon the icon at the start of the header: a chevron that points to the end and turns a quarter turn
+ * while expanded. `null` draws none.
  * @param labels replacements for every built-in string.
  * @param compact shows the call on one line, as a chat message does: a check for a finished call, the tool's name in
  * a monospace face, then the state word and the duration.
  * @param describeTool builds the summary from the call, for example from its input. Return `null` to fall back to
  * the tool's label.
+ * @param variant `Card` is the card that opens; `Chip` is one line for dense places: icon, summary, state and
+ * duration, with no details to open and read as one element.
+ * @param fileEdit marks the call as a file edit: the summary becomes "Edited plan.md" with the lines added and
+ * removed, under a pencil. Return `null` for other tools.
  */
 @Composable
 public fun MonarchAiToolCall(
@@ -102,12 +109,14 @@ public fun MonarchAiToolCall(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     announcesChanges: Boolean = true,
     maxValueLength: Int = MonarchAiToolCallTokens.DEFAULT_MAX_VALUE_LENGTH,
-    icon: (@Composable () -> Unit)? = null,
-    stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = null,
-    toggleIcon: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = MonarchDefaultIcons.Wrench,
+    stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)? = MonarchDefaultIcons.toolCallState,
+    toggleIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronRight,
     labels: MonarchAiToolCallLabels = MonarchAiToolCallLabels(),
     describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
     compact: Boolean = false,
+    variant: MonarchAiToolCallVariant = MonarchAiToolCallVariant.Card,
+    fileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
 ) {
     val tokens = MonarchAiToolCallTokens
     var expandedInside by rememberSaveable { mutableStateOf(false) }
@@ -116,17 +125,32 @@ public fun MonarchAiToolCall(
         if (expanded == null) expandedInside = it
         onExpandedChange?.invoke(it)
     }
-    val label = tokens.label(part.name, toolLabels)
-    val title = summary ?: describeTool?.invoke(part) ?: label
-    val stateText = labels.state?.invoke(part.state) ?: stringResource(tokens.stateText(part.state))
-    val announcement = stateAnnouncement(part.state, label, stateText, labels).takeIf { announcesChanges }
+    val view = aiToolCallView(
+        part = part,
+        title = summary ?: describeTool?.invoke(part),
+        toolLabels = toolLabels,
+        edit = fileEdit?.invoke(part),
+        icon = icon,
+        stateIcon = stateIcon,
+        labels = labels,
+    )
+    val announcement = stateAnnouncement(part.state, view.label, view.stateText, labels).takeIf { announcesChanges }
+    if (variant == MonarchAiToolCallVariant.Chip) {
+        Column(modifier = modifier) {
+            AiToolCallChip(part, view)
+            // Always present, so a new state is announced as a change of this live region.
+            Box(
+                Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (!announcement.isNullOrEmpty()) contentDescription = announcement
+                },
+            )
+        }
+        return
+    }
     Column(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .monarchSurface(tokens.cardColors(MonarchTheme.colors), MonarchTheme.shapes.md),
-        ) {
-            ToolCallHeader(part, title, stateText, open, setOpen, icon, stateIcon, toggleIcon, labels, compact)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            ToolCallHeader(part, view, open, setOpen, toggleIcon, labels, compact)
             AnimatedVisibility(
                 visible = open,
                 enter = expandVertically(MonarchTheme.motion.spec()) + fadeIn(MonarchTheme.motion.spec()),
@@ -165,16 +189,17 @@ public fun MonarchAiToolCall(
 @Composable
 private fun ToolCallHeader(
     part: MonarchAiToolCallPart,
-    title: String,
-    stateText: String,
+    view: AiToolCallView,
     open: Boolean,
     setOpen: (Boolean) -> Unit,
-    icon: (@Composable () -> Unit)?,
-    stateIcon: (@Composable (MonarchAiToolCallState) -> Unit)?,
     toggleIcon: (@Composable () -> Unit)?,
     labels: MonarchAiToolCallLabels,
     compact: Boolean,
 ) {
+    val title = view.title
+    val stateText = view.stateText
+    val icon = view.icon
+    val stateIcon = view.stateIcon
     val tokens = MonarchAiToolCallTokens
     val colors = MonarchTheme.colors
     val state = if (open) {
@@ -182,12 +207,13 @@ private fun ToolCallHeader(
     } else {
         monarchString(labels.collapsed, R.string.monarch_aitoolcall_collapsed)
     }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rotation by animateFloatAsState(
-        targetValue = if (open) tokens.EXPANDED_ROTATION else 0f,
+        targetValue = if (open) MonarchAiToolCallForms.expandedRotation(rtl) else 0f,
         animationSpec = MonarchTheme.motion.spec(),
         label = "tool call toggle",
     )
-    val duration = tokens.duration(part)?.let { durationText(it, labels) }
+    val duration = view.duration
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,7 +235,7 @@ private fun ToolCallHeader(
                 }
             }
             .heightIn(min = tokens.HeaderMinHeight)
-            .padding(tokens.Padding),
+            .padding(vertical = tokens.HeaderPadding),
         horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -231,6 +257,7 @@ private fun ToolCallHeader(
                     }
                 }
                 Text(text = title, style = MonarchTheme.typography.code, color = colors.textDefault)
+                AiToolCallLines(view)
                 Text(text = stateText, style = MonarchTheme.typography.caption, color = colors.textMuted)
                 if (duration != null) {
                     Text(text = duration, style = MonarchTheme.typography.caption, color = colors.textMuted)
@@ -245,15 +272,24 @@ private fun ToolCallHeader(
             ) {
                 // The badge is its own TalkBack element; here its word is read as part of the header instead.
                 Box(Modifier.clearAndSetSemantics { text = AnnotatedString(stateText) }) {
-                    MonarchStatusBadge(
-                        definition = MonarchStatusDefinition(
-                            label = stateText,
-                            tone = tokens.tone(part.state),
-                            icon = stateIcon?.let { slot -> { slot(part.state) } },
-                        ),
-                        size = MonarchStatusBadgeSize.Sm,
-                    )
+                    MonarchCalmPill {
+                        MonarchStatusBadge(
+                            definition = MonarchStatusDefinition(
+                                label = stateText,
+                                tone = tokens.tone(part.state),
+                                icon = stateIcon?.let { slot -> { slot(part.state) } },
+                            ),
+                            size = MonarchStatusBadgeSize.Sm,
+                        )
+                    }
                 }
+                // Read as words: "12 lines added", not "plus 12".
+                if (view.added != null || view.removed != null) Row(
+                    modifier = Modifier.clearAndSetSemantics {
+                        text = AnnotatedString(listOfNotNull(view.addedSpoken, view.removedSpoken).joinToString(", "))
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
+                ) { AiToolCallLines(view) }
                 if (duration != null) {
                     Text(text = duration, style = MonarchTheme.typography.caption, color = colors.textMuted)
                 }
@@ -262,9 +298,10 @@ private fun ToolCallHeader(
     }
 }
 
+/** A duration as the tool call writes it: "0.4s" under a second, "12s" under a minute, then "2m 05s". */
 @Composable
-private fun durationText(millis: Long, labels: MonarchAiToolCallLabels): String {
-    labels.formatDuration?.let { return it(millis) }
+internal fun aiToolCallDurationText(millis: Long, format: ((millis: Long) -> String)?): String {
+    format?.let { return it(millis) }
     val (seconds, minutes, rest) = MonarchAiToolCallTokens.durationParts(millis)
     if (seconds != null) {
         val locale = LocalConfiguration.current.locales[0]

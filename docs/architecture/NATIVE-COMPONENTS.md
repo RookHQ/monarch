@@ -129,16 +129,16 @@ has built. These numbers change as work proceeds.
 
 | Count                                        | Android | iOS |
 | -------------------------------------------- | ------: | --: |
-| Entries in the plan (`parity.json`)          |     515 | 515 |
-| Inventory entries today                      |     519 | 519 |
-| … for a web component id in the plan         |     515 | 515 |
+| Entries in the plan (`parity.json`)          |     517 | 517 |
+| Inventory entries today                      |     521 | 521 |
+| … for a web component id in the plan         |     517 | 517 |
 | … with no web id (foundations)               |       4 |   4 |
 | Plan entries with no inventory entry yet     |       0 |   0 |
 | Inventory entries in class A                 |      41 |  57 |
-| Inventory entries in class B                 |     217 | 223 |
-| Inventory entries in class C                 |     261 | 239 |
+| Inventory entries in class B                 |     217 | 225 |
+| Inventory entries in class C                 |     263 | 239 |
 | Inventory entries with status `available`    |     454 | 454 |
-| Inventory entries with status `experimental` |      65 |  65 |
+| Inventory entries with status `experimental` |      67 |  67 |
 | Inventory entries with status `planned`      |       0 |   0 |
 | Inventory entries with status `deprecated`   |       0 |   0 |
 
@@ -158,7 +158,7 @@ Android: planned coverage per family (from `parity.json`) and inventory entries 
 | forms                   |      30 |       3 |        0 |         1 |          0 |      34 |           34 |
 | geo                     |       8 |       0 |        0 |         0 |          0 |       8 |            8 |
 | identity                |      26 |       0 |        0 |        22 |          0 |      48 |           48 |
-| intelligence            |      90 |       0 |        1 |         5 |          0 |      96 |           96 |
+| intelligence            |      92 |       0 |        1 |         5 |          0 |      98 |           98 |
 | interaction             |       5 |       0 |        3 |         0 |          0 |       8 |            8 |
 | layout                  |      15 |       0 |       11 |        14 |          0 |      40 |           40 |
 | navigation              |       7 |       0 |        6 |         3 |          0 |      16 |           16 |
@@ -169,7 +169,7 @@ Android: planned coverage per family (from `parity.json`) and inventory entries 
 | typography              |       3 |       4 |        0 |         0 |          0 |       7 |            7 |
 | workflow                |      24 |       0 |        0 |         3 |          0 |      27 |           27 |
 | foundations (no web id) |       0 |       0 |        0 |         0 |          0 |       0 |            4 |
-| Total                   |     382 |      16 |       40 |        77 |          0 |     515 |          519 |
+| Total                   |     384 |      16 |       40 |        77 |          0 |     517 |          521 |
 
 iOS: planned coverage per family (from `parity.json`) and inventory entries today.
 
@@ -187,7 +187,7 @@ iOS: planned coverage per family (from `parity.json`) and inventory entries toda
 | forms                   |      28 |       2 |        3 |         1 |          0 |      34 |           34 |
 | geo                     |       8 |       0 |        0 |         0 |          0 |       8 |            8 |
 | identity                |      26 |       0 |        1 |        21 |          0 |      48 |           48 |
-| intelligence            |      90 |       0 |        1 |         5 |          0 |      96 |           96 |
+| intelligence            |      92 |       0 |        1 |         5 |          0 |      98 |           98 |
 | interaction             |       4 |       0 |        4 |         0 |          0 |       8 |            8 |
 | layout                  |      16 |       0 |       10 |        14 |          0 |      40 |           40 |
 | navigation              |       6 |       1 |        5 |         4 |          0 |      16 |           16 |
@@ -198,7 +198,7 @@ iOS: planned coverage per family (from `parity.json`) and inventory entries toda
 | typography              |       2 |       5 |        0 |         0 |          0 |       7 |            7 |
 | workflow                |      22 |       0 |        2 |         3 |          0 |      27 |           27 |
 | foundations (no web id) |       0 |       0 |        0 |         0 |          0 |       0 |            4 |
-| Total                   |     369 |      16 |       57 |        73 |          0 |     515 |          519 |
+| Total                   |     371 |      16 |       57 |        73 |          0 |     517 |          521 |
 
 <!-- components-report:end -->
 

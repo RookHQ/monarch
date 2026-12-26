@@ -120,6 +120,30 @@ export default {
     states: {
       items: [
         {
+          name: 'Running',
+          attribute: 'data-run="running"',
+          description:
+            'Approved and working: the run bar says “Working”, the position (“Step 2 of 4”) and the time so far; each step shows its own time and detail.',
+        },
+        {
+          name: 'Waiting for you',
+          attribute: 'data-run="waiting"',
+          description:
+            'A step has `awaitingApproval`: the bar turns to the warning tone and says “Waiting for you”; the step shows “Needs your go-ahead” with Continue and Skip this step.',
+        },
+        {
+          name: 'Paused / Stopped',
+          attribute: 'data-run="paused" | "stopped"',
+          description:
+            'From `runState` (or `part.runState`). Paused offers Resume; a stopped plan has no controls.',
+        },
+        {
+          name: 'Finished',
+          attribute: 'data-run="done" | "failed"',
+          description:
+            'Every step ended; the bar shows the total time. `failed` when a step failed.',
+        },
+        {
           name: 'Pending',
           attribute: 'data-decision="pending"',
           description: 'Waiting for the person. With `editable`, also `data-editable`.',
@@ -144,6 +168,8 @@ export default {
     },
     interaction: {
       items: [
+        'After Approve the same card shows the run: nothing is replaced, so the person watches the plan they approved. `onPause`, `onResume` and `onStop` add the controls; `onApproveStep` and `onRejectStep` add the gate of a step that waits.',
+        'Send the plan again with the same `id` as its steps move on (`state`, `startedAt`, `endedAt`, `detail`, `awaitingApproval`, and `runState` on the part): the reducer replaces it in place.',
         'Edit a step by typing in its field; every edit calls `onChange` with the draft.',
         'Reorder by dragging the handle, by keyboard on the handle, or with the move up / down buttons.',
         'Add step appends an empty step and focuses it; Enter in a step inserts a new one after it.',
@@ -172,6 +198,9 @@ export default {
       role: 'group',
       name: 'The title, default "Proposed plan"; described by the human-in-the-loop copy',
       items: [
+        'The run state is always an icon and words (“Working”, “Waiting for you”, “Paused”), never colour alone. Clocks are `role="timer"` with `aria-live="off"`: they are not read every second.',
+        'When a step starts waiting it is announced politely once (“Waiting for you: Send the summary”); so are Paused and Stopped. Step starts and failures are announced by the step list.',
+        'Step fields and step labels have `dir="auto"`: a plan written in a right-to-left language reads correctly in a left-to-right interface.',
         'Step fields are named "Step 1", "Step 2" …; remove buttons "Remove <step>"; handles "Reorder <step>".',
         'Moves, removals and the decision are announced politely; the reorder announcements come from ReorderableList.',
         'Focus never gets lost: it follows added and removed steps and lands on the plan after a decision.',
@@ -212,11 +241,57 @@ export default {
               part={{
                 type: 'plan',
                 steps: [
-                  { id: 's1', label: 'Collect last quarter’s figures', state: 'done' },
+                  {
+                    id: 's1',
+                    label: 'Collect last quarter’s figures',
+                    state: 'done',
+                    startedAt: new Date(Date.now() - 41_000).toISOString(),
+                    endedAt: new Date(Date.now() - 29_000).toISOString(),
+                    detail: '14 rows from the finance sheet',
+                  },
                   { id: 's2', label: 'Compare them with the forecast', state: 'active' },
                   { id: 's3', label: 'Draft a one-page summary', state: 'todo' },
                 ],
               }}
+              onPause={() => {}}
+              onStop={() => {}}
+            />
+          ),
+        },
+        {
+          title: 'Waiting for a go-ahead',
+          stack: true,
+          render: () => (
+            <AiPlan
+              decision="approved"
+              part={{
+                type: 'plan',
+                steps: [
+                  {
+                    id: 's1',
+                    label: 'Collect last quarter’s figures',
+                    state: 'done',
+                    startedAt: new Date(Date.now() - 41_000).toISOString(),
+                    endedAt: new Date(Date.now() - 29_000).toISOString(),
+                  },
+                  {
+                    id: 's2',
+                    label: 'Compare them with the forecast',
+                    state: 'done',
+                    startedAt: new Date(Date.now() - 29_000).toISOString(),
+                    endedAt: new Date(Date.now() - 1_000).toISOString(),
+                  },
+                  {
+                    id: 's3',
+                    label: 'Send the summary to the team',
+                    state: 'todo',
+                    awaitingApproval: true,
+                  },
+                ],
+              }}
+              onApproveStep={() => {}}
+              onRejectStep={() => {}}
+              onStop={() => {}}
             />
           ),
         },
@@ -254,6 +329,9 @@ export default {
     },
     testing: {
       unit: [
+        'An approved plan runs in the same card: run state, position, total and per-step times (fake timers, clocks not live), step detail, Pause, Resume and Stop; a stopped or finished plan has no controls.',
+        'A step with `awaitingApproval` puts the run in “Waiting for you”, is announced once, and offers Continue and Skip this step; `planRunState` for every state.',
+        'Step fields and step labels have `dir="auto"`.',
         'Renders a named group described by the human-in-the-loop copy, with one named field per step; ref and props forwarding.',
         'Inline edits report the draft through `onChange`.',
         'Reorders with move buttons and the keyboard handle.',

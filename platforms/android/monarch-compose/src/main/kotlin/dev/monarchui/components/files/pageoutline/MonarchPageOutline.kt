@@ -1,17 +1,12 @@
 package dev.monarchui.components.files.pageoutline
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -22,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +31,7 @@ import dev.monarchui.R
 import dev.monarchui.accessibility.MonarchTouchTarget
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.internal.MonarchShapeDefaults
+import dev.monarchui.internal.monarchSelectedFill
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
 import java.text.NumberFormat
@@ -46,9 +43,9 @@ import java.text.NumberFormat
  *
  * Built by Monarch on a `LazyColumn`: Compose has no outline. Each heading is
  * one tappable row with a 48dp minimum height, indented one step per nesting
- * level, with a bar at its start. The current heading is in the accent strong
- * colour and a stronger weight with an accent bar, and TalkBack reads it as
- * selected with the state "Current section", so it does not depend on colour.
+ * level. The current heading is in the default text colour and a stronger
+ * weight on a soft neutral fill, and TalkBack reads it as selected with the
+ * state "Current section", so it does not depend on colour.
  * When [currentId] changes, the outline scrolls itself so the current heading
  * is visible, without animation when the user has turned animations off.
  *
@@ -163,23 +160,17 @@ private fun HeadingRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MonarchTouchTarget.Minimum)
-            .height(IntrinsicSize.Min)
             .monarchFocusRing(MonarchShapeDefaults.Row)
+            .clip(MonarchShapeDefaults.Row)
+            .monarchSelectedFill(current && enabled, MonarchShapeDefaults.Row)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 selected = current
                 if (current) stateDescription = currentLabel
             }
-            .padding(start = tokens.IndentStep * entry.depth),
-        horizontalArrangement = Arrangement.spacedBy(tokens.BarGap),
+            .padding(start = tokens.RowInset + tokens.IndentStep * entry.depth, end = tokens.RowInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .width(tokens.BarWidth)
-                .fillMaxHeight()
-                .background(tokens.barColor(current, enabled, colors)),
-        )
         Text(
             text = entry.heading.text,
             modifier = Modifier

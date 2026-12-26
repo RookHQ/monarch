@@ -35,6 +35,7 @@ import dev.monarchui.components.forms.textfield.MonarchTextField
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiMessageFeedback
 import dev.monarchui.components.overlays.bottomsheet.MonarchBottomSheet
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -250,11 +251,13 @@ private fun AiFeedbackSheet(
                 singleLine = false,
             )
             if (state.failed) {
-                MonarchInlineNotice(
-                    message = texts.error,
-                    tone = MonarchTone.Danger,
-                    announcement = MonarchBannerAnnouncement.Polite,
-                )
+                MonarchCalmNotice {
+                    MonarchInlineNotice(
+                        message = texts.error,
+                        tone = MonarchTone.Danger,
+                        announcement = MonarchBannerAnnouncement.Polite,
+                    )
+                }
             }
             Row(
                 modifier = Modifier.align(Alignment.End),

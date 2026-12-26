@@ -229,10 +229,9 @@ struct MonarchAiAgentRunTimelineTests {
     @Test("Kinds have their own colours and names; errors are also named in words")
     func kinds() {
         let fills = MonarchAiRunEventKind.allCases.map(MonarchAiAgentRunTimelineTokens.barFill)
-        #expect(fills == [\.aiSolid, \.aiTool, \.infoSolid, \.dangerSolid])
-        #expect(MonarchAiAgentRunTimelineTokens.kindFill(.error) == \.dangerSubtle)
+        #expect(fills == [\.textSubtle, \.borderStrong, \.infoSolid, \.dangerSolid])
+        #expect(MonarchAiAgentRunTimelineTokens.kindFill == \.bgMuted)
         #expect(MonarchAiAgentRunTimelineTokens.kindText(.error) == \.dangerStrong)
-        #expect(MonarchAiAgentRunTimelineTokens.kindFill(.tool) == \.bgMuted)
         let names = MonarchAiRunEventKind.allCases.map { MonarchAiAgentRunTimelineTokens.kindName($0, labels: labels) }
         #expect(names == ["Model", "Tool", "Hand-off", "Error"])
         let modes = MonarchAiAgentRunTimelineMode.allCases.map {

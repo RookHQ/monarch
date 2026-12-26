@@ -186,6 +186,8 @@ struct MonarchAiInlinePromptTextFieldStyle: Equatable {
                     Text(text).textSelection(.enabled)
                 }
             }
+            // Typed and generated text takes its own direction.
+            .monarchTextDirection(of: text)
             .monarchTextStyle(MonarchAiInlinePromptTokens.textStyle)
             .foregroundStyle(style.textColor)
             .accessibilityLabel(style.title)

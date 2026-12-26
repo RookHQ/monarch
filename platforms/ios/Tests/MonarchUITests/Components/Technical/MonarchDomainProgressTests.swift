@@ -237,7 +237,6 @@ struct MonarchDomainProgressTests {
         #expect(Tokens.symbol(.todo) == nil)
         #expect(Tokens.titleRole(.todo) == \.textMuted)
         #expect(Tokens.titleRole(.current) == \.textDefault)
-        #expect(Tokens.connectorRole(after: .done) == \.successSolid)
-        #expect(Tokens.connectorRole(after: .current) == \.borderDefault)
+        #expect(Tokens.connectorRole == \.borderDefault)
     }
 }

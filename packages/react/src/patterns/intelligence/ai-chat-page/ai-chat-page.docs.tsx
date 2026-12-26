@@ -211,6 +211,7 @@ export default {
         'From 768px: 16rem history rail, conversation, and a canvas of up to 40rem (half the width).',
         'Below 768px: one column, history in a left sheet; below 640px the canvas is a full-screen sheet.',
         'Nothing scrolls horizontally at 390px; the menu button is 44px on coarse pointers.',
+        'Phones: the page is never taller than the dynamic viewport (`100dvh`, so the composer is not under the browser’s bar), the bar and the composer keep to the safe area (`env(safe-area-inset-*)`), and the page makes room for the on-screen keyboard under the composer (`visualViewport`, written to `--mn-keyboard-inset`; `data-keyboard` while it is up).',
       ],
     },
     theme: {
@@ -258,6 +259,7 @@ export default {
     testing: {
       unit: [
         'History navigation with the current conversation, header, log and prompt.',
+        'With the on-screen keyboard up (a stand-in `visualViewport`) the page gets `--mn-keyboard-inset` and `data-keyboard`; the stylesheet uses `100dvh` and all four safe-area insets.',
         'Selecting and starting conversations; new focuses the prompt.',
         'Empty state, then sending through the conversation.',
         'Artifact canvas opens beside the thread and closes.',

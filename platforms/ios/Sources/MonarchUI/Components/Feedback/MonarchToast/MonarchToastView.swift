@@ -129,13 +129,6 @@ struct MonarchToastView: View {
         .padding(.vertical, MonarchToastTokens.verticalPadding)
         .frame(maxWidth: MonarchToastTokens.maxWidth, alignment: .leading)
         .monarchElevation(.presented, fill: MonarchToastTokens.background, in: MonarchShapes.container)
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(theme.colors[role: MonarchToastTokens.accentRole(tone: toast.tone)])
-                .frame(width: MonarchToastTokens.accentWidth)
-                .allowsHitTesting(false)
-        }
-        .clipShape(MonarchShapes.container)
         .overlay {
             MonarchShapes.container
                 .strokeBorder(

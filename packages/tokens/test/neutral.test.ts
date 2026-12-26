@@ -81,7 +81,7 @@ describe.each(THEME_IDS)('neutral accent in %s', (themeId) => {
     expect(contrast(p.on, p.fill)).toBeGreaterThanOrEqual(t.text);
   });
 
-  it('stays distinguishable from the AI purple and the danger, success and warning colours', () => {
+  it('stays distinguishable from the AI ink and the danger, success and warning colours', () => {
     for (const other of ['ai', 'danger', 'success', 'warning'] as const) {
       expect(colorDistance(a.solid, r.intents[other].solid), other).toBeGreaterThanOrEqual(10);
     }

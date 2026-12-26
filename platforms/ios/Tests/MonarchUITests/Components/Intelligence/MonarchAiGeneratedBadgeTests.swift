@@ -51,12 +51,13 @@ enum MonarchAiGeneratedBadgeFixtures: ComponentFixtures {
 
 @Suite("MonarchAiGeneratedBadge")
 struct MonarchAiGeneratedBadgeTests {
-    @Test("The badge uses the AI colours")
+    @Test("The badge uses the AI colours without a border")
     func appearance() {
-        let appearance = MonarchAiGeneratedBadgeTokens.appearance
+        let appearance = MonarchAiGeneratedBadgeTokens.appearance(.generated)
         #expect(appearance.background == \MonarchColorTokens.aiSubtle)
         #expect(appearance.foreground == \MonarchColorTokens.aiStrong)
-        #expect(appearance.border == \MonarchColorTokens.aiBorder)
+        #expect(appearance.border == nil)
+        #expect(MonarchAiGeneratedBadgeTokens.appearance(.edited).border == \MonarchColorTokens.aiBorder)
     }
 
     @Test("Only Edited after AI has a dashed border")

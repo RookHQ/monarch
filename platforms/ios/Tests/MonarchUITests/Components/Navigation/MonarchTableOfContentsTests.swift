@@ -107,17 +107,17 @@ struct MonarchTableOfContentsTests {
         )
     }
 
-    @Test("The current entry has the accent text colour and the accent marker")
+    @Test("The current entry has the accent text colour")
     func colors() {
-        let current = MonarchTableOfContentsTokens.colors(isCurrent: true, isEnabled: true)
-        #expect(current.text == \MonarchColorTokens.accentStrong)
-        #expect(current.marker == \MonarchColorTokens.accentStrong)
-        let other = MonarchTableOfContentsTokens.colors(isCurrent: false, isEnabled: true)
-        #expect(other.text == \MonarchColorTokens.textMuted)
-        #expect(other.marker == \MonarchColorTokens.borderSubtle)
+        #expect(
+            MonarchTableOfContentsTokens.textRole(isCurrent: true, isEnabled: true) == \MonarchColorTokens.accentStrong
+        )
+        #expect(
+            MonarchTableOfContentsTokens.textRole(isCurrent: false, isEnabled: true) == \MonarchColorTokens.textMuted
+        )
         for isCurrent in [true, false] {
             #expect(
-                MonarchTableOfContentsTokens.colors(isCurrent: isCurrent, isEnabled: false).text
+                MonarchTableOfContentsTokens.textRole(isCurrent: isCurrent, isEnabled: false)
                     == \MonarchColorTokens.textDisabled
             )
         }

@@ -21,7 +21,7 @@ enum MonarchApprovalTimelineTokens {
     /// The dash of a skipped or cancelled marker's border.
     static let markerDash: [CGFloat] = [MonarchTokens.Space.space0_5, MonarchTokens.Space.space0_5]
     /// The width of the rail between markers.
-    static let railWidth: CGFloat = MonarchTokens.Space.px * 2
+    static let railWidth: CGFloat = MonarchShapes.borderWidth
     /// The gap between a marker and the rail below it.
     static let railGap: CGFloat = MonarchTokens.Space.space1
     /// Padding inside a comment.
@@ -90,10 +90,8 @@ enum MonarchApprovalTimelineTokens {
         }
     }
 
-    /// The rail below a step: the success border after a completed step, the subtle border otherwise.
-    static func railRole(_ status: MonarchApprovalStepStatus) -> MonarchColorRole {
-        status == .approved || status == .submitted ? \.successBorder : \.borderSubtle
-    }
+    /// The hairline below a step: neutral, the markers carry the status.
+    static var railRole: MonarchColorRole { \.borderDefault }
 
     /// The colour of the status text.
     static func statusRole(_ status: MonarchApprovalStepStatus) -> MonarchColorRole {

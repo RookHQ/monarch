@@ -34,7 +34,7 @@ struct MonarchAiAgentRunTimelineEventRow: View {
                     .padding(.horizontal, MonarchAiAgentRunTimelineTokens.kindPadding)
                     .background(
                         RoundedRectangle(cornerRadius: MonarchAiAgentRunTimelineTokens.radius, style: .continuous)
-                            .fill(theme.colors[role: MonarchAiAgentRunTimelineTokens.kindFill(kind)])
+                            .fill(theme.colors[role: MonarchAiAgentRunTimelineTokens.kindFill])
                     )
                 Text(row.event.name)
                     .monarchTextStyle(.code)
@@ -120,7 +120,7 @@ struct MonarchAiAgentRunTimelineBar: View {
             let total = proxy.size.width
             let barWidth = max(MonarchAiAgentRunTimelineTokens.minimumBarWidth, total * width)
             shape
-                .fill(barStyle)
+                .fill(barColor)
                 .frame(width: min(barWidth, total))
                 .padding(.leading, min(total * offset, max(0, total - barWidth)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -130,16 +130,9 @@ struct MonarchAiAgentRunTimelineBar: View {
         .accessibilityHidden(true)
     }
 
-    private var barStyle: AnyShapeStyle {
-        let color = theme.colors.soft(fill, by: MonarchBarChartTokens.softening)
-        guard isRunning else { return AnyShapeStyle(color) }
-        // A running event fades into the thinking colour toward its open end.
-        return AnyShapeStyle(
-            LinearGradient(
-                colors: [color, theme.colors[role: MonarchAiAgentRunTimelineTokens.running]],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        )
+    private var barColor: Color {
+        isRunning
+            ? theme.colors[role: MonarchAiAgentRunTimelineTokens.running]
+            : theme.colors.soft(fill, by: MonarchBarChartTokens.softening)
     }
 }

@@ -49,7 +49,7 @@ import dev.monarchui.theme.MonarchTheme
  * are a later addition.
  *
  * Built by Monarch on a Compose `Text` with an `AnnotatedString`: removed
- * text is struck through and added text underlined in the AI diff colours,
+ * text is struck through and added text keeps its tint, both in the AI diff colours,
  * so nothing depends on colour. Tapping a change makes it active. The
  * component is controlled: it reports decisions with [onAccept] and
  * [onReject] and the app updates [segments], for example with

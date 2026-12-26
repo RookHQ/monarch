@@ -146,7 +146,7 @@ export default {
     designPrinciples: {
       items: [
         'Links stay links: the APG disclosure-navigation pattern, not an ARIA menu or tree, so Tab, Enter and middle-click work as people expect.',
-        'The current page is marked with `aria-current="page"`, an accent background and a start-edge bar, never by colour alone.',
+        'The current page is marked with `aria-current="page"`, an accent background and heavier text, never by colour alone.',
         'Router-agnostic: the app passes `currentPath` and its link component (`linkAs`); matching is by path segment, or exact.',
         'Collapsing keeps every name available: labels are visually hidden, tooltips show them on hover and focus.',
         'Fills its container: the app decides the width, placement and the phone drawer.',
@@ -165,7 +165,7 @@ export default {
     typedProperties: {
       source: 'typescript',
       notes: [
-        '`activeStyle="quiet"` marks the current page with a neutral block and the default text colour (the thin accent bar stays); `collapseButton="icon"` makes the collapse control a compact icon button with a tooltip.',
+        '`activeStyle="quiet"` marks the current page with a neutral block and the default text colour; `collapseButton="icon"` makes the collapse control a compact icon button with a tooltip.',
         'Migrating from the app `Sidebar.tsx` lists: `NAV.map(({ href, label, icon: Icon }) => …)` becomes `sections={[{ key: "main", items: NAV.map((n) => ({ key: n.href, label: n.label, icon: <n.icon />, href: n.href })) }]}`; `match: (p) => p.startsWith(…)` becomes `currentPath={usePathname()}` (prefix matching by default, `exact` for home), or `active` for custom rules; `<Link>` becomes `linkAs={Link}`.',
         'From the local RookRail item type: `key`, `label`, `icon`, `href`, `external`, `onSelect`, `badge`, `active` and `exact` mean the same here.',
       ],
@@ -202,7 +202,7 @@ export default {
         {
           name: 'Current page',
           attribute: 'aria-current="page", data-active',
-          description: 'Accent subtle background, accent text and a start-edge bar.',
+          description: 'Accent subtle background and heavier accent text.',
         },
         {
           name: 'Group open',

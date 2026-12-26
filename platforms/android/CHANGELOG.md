@@ -8,7 +8,44 @@ Monarch for Android has the version of `@rookcom/monarch-react`, in the
 version of both artifacts. The rules are in
 [native release and maintenance](../../docs/governance/native-release-and-maintenance.md#changelog-standard).
 
-## Unreleased
+## 0.14.14 - 2026-12-25
+
+- `MonarchSearchBar`: the input is a pill, matching its surface, so its corners are no longer cut off. With results open the surface has card corners.
+- `MonarchDateField`: new `latest` sets the last day that can be picked, such as today for a date of birth.
+- New `MonarchAiQuestion`: the assistant asks the person (one choice, several, or free text). The conversation gains a
+  question part, `answerQuestion` and `skipQuestion`.
+- New `MonarchAiActivityTrace` (experimental): reasoning, steps, searches and edits of one answer in a single
+  disclosure. `MonarchAiMessage` can show a reply this way.
+- New `MonarchAiToolCallGroup` and a one-line chip variant of `MonarchAiToolCall`; `MonarchAiMessage` folds several
+  tool calls in a row into a group.
+- `MonarchAiToolApproval`: an expiry countdown, timed-out and failed outcomes, a scope choice, and options to hide the
+  arguments, the reason and the risk. New `MonarchAiToolApprovalQueue`.
+- `MonarchAiPlan` runs in place: run state, step times and detail, a gate per step, pause, resume and stop.
+- `MonarchAiStreamingText`: an optional steady reveal of text that arrives in bursts, with an optional fade.
+- `MonarchAiErrorMessage` can show the service's own message as the description.
+- **Recompile your app:** several AI composables, their label classes and the conversation part classes gained optional
+  parameters. Source code is unaffected; a library compiled against an older version must be built again.
+- AI components are neutral ink instead of violet: the AI roles come from the regenerated tokens. The one-colour
+  accent of a product is unchanged.
+- No component has a coloured bar on its edge any more. Selected and current rows use a soft neutral fill (outlined
+  in the high contrast themes): `MonarchInboxRow`, `MonarchPageTree`, `MonarchPageOutline`,
+  `MonarchTableOfContents`, `MonarchTreeView`, `MonarchAiConversationList`, `MonarchAiClaimSources`,
+  `MonarchAiComputerView` and `MonarchAiSubagentTree`. Quotes are muted text on a soft fill:
+  `MonarchCommentThread`, `MonarchMessageComposer`, `MonarchAiCitation`, `MonarchAiSourcePreview` and
+  `MonarchAiClaimSources`. `MonarchMessageRow`, `MonarchEventChip`, `MonarchTeamCalendar`,
+  `MonarchTimesheetDiff`, `MonarchImpersonationBanner`, `MonarchDiffViewer`, `MonarchAiEditProposal`,
+  `MonarchAiInsightCallout` and `MonarchAiAgentCard` keep their tint, dot, icon or words.
+- Notices and status badges inside AI components sit on neutral surfaces; only the icon, and the words of a badge,
+  take the status colour.
+- Added text in `MonarchAiInlineDiff`, `MonarchAiEditProposal` and `MonarchDiffViewer` keeps its tint and is no
+  longer underlined. Removed text is still struck through.
+- `MonarchAiErrorMessage`: a neutral card; the first action is a secondary button, the others are ghost buttons.
+- `MonarchAiMessage`: a citation is shown right under the last text before it, also when a tool call or a source
+  comes between them.
+- `MonarchAiLauncher`: working is a small spinner in the badge corner instead of a ring around the button.
+- `MonarchAiToolCall` and `MonarchAiToolCallGroup`: a quiet line without a card; the details open in a bordered box.
+- `MonarchAiPromptInput`: rounder corners, more room, and neutral colours while files are dragged over it.
+- AI labels, such as `MonarchAiGeneratedBadge` and the origin of a suggestion, have no border.
 
 ## 0.14.13 - 2026-12-23
 
@@ -19,9 +56,6 @@ version of both artifacts. The rules are in
 - No changes. The version moves with `@rookcom/monarch-react`.
 
 ## 0.14.11 - 2026-12-10
-
-- `MonarchSearchBar`: the input is a pill, matching its surface, so its corners are no longer cut off. With results open the surface has card corners.
-- `MonarchDateField`: new `latest` sets the last day that can be picked, such as today for a date of birth.
 
 
 ## 0.14.10 - 2026-12-06

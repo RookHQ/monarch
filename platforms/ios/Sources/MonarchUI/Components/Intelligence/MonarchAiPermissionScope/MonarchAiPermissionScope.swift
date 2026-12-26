@@ -147,6 +147,7 @@ public struct MonarchAiPermissionScope: View {
             tone: MonarchAiPermissionScopeTokens.accessTone(level),
             systemImage: MonarchAiPermissionScopeTokens.symbol(level)
         )
+        .monarchCalmStatus()
     }
 
     private func picker(

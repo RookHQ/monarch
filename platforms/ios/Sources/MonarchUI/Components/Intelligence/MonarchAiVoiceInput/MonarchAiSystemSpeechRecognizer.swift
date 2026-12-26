@@ -52,7 +52,7 @@ import Foundation
         generation += 1
         let id = generation
         stopRequested = false
-        return AsyncThrowingStream { continuation in
+        return AsyncThrowingStream { [weak self] continuation in
             let task = Task { @MainActor [weak self] in
                 guard let self else { return continuation.finish() }
                 do {
@@ -62,7 +62,7 @@ import Foundation
                     continuation.finish(throwing: error)
                 }
             }
-            continuation.onTermination = { _ in
+            continuation.onTermination = { [weak self] _ in
                 task.cancel()
                 Task { @MainActor [weak self] in
                     guard let self, self.generation == id else { return }

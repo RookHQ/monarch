@@ -18,7 +18,7 @@ export const NEUTRAL_ACCENT_ID = 'neutral';
 
 /**
  * Slate blue at 218°, low saturation, so it reads as "interface" rather than
- * "brand". Kept clear of the status colours and the AI purple (tested in
+ * "brand". Kept clear of the status colours and the AI ink (tested in
  * test/neutral.test.ts).
  */
 export const neutralAccent: Hsl = hsl(218, 25, 38);

@@ -7,10 +7,6 @@ enum MonarchAiAutofillFieldTokens {
     static let spacing: CGFloat = MonarchTokens.Space.space1_5
     /// The gap between the parts of the status line.
     static let statusSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The gap between the control and the marker beside it.
-    static let markerSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The width of the marker beside a suggested control.
-    static let markerWidth: CGFloat = MonarchTokens.Space.space0_5
     /// The SF Symbol of the accept button.
     static let acceptSymbol = "checkmark"
     /// The SF Symbol of the clear button.
@@ -42,7 +38,7 @@ enum MonarchAiAutofillFieldTokens {
         state == .edited
     }
 
-    /// The marker beside the control: the AI border colour while suggested, else none.
+    /// The border that marks the control while its value is suggested, else none.
     static func markerRole(_ state: MonarchAiAutofillState) -> MonarchColorRole? {
         state == .suggested ? \.borderStrong : nil
     }

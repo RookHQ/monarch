@@ -41,6 +41,7 @@ import dev.monarchui.components.feedback.banner.MonarchBannerAnnouncement
 import dev.monarchui.components.feedback.inlinenotice.MonarchInlineNotice
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -271,29 +272,31 @@ private fun FailureNotice(failure: MonarchAiSpeechError, labels: MonarchAiVoiceI
         MonarchAiSpeechError.Failed -> monarchString(labels.error, R.string.monarch_aivoiceinput_error)
     }
     val openSettings = monarchString(labels.openSettings, R.string.monarch_aivoiceinput_open_settings)
-    MonarchInlineNotice(
-        message = message,
-        tone = MonarchAiVoiceInputTokens.tone(failure),
-        action = if (MonarchAiVoiceInputTokens.offersSettings(failure)) {
-            {
-                MonarchButton(
-                    text = openSettings,
-                    onClick = {
-                        val intent = Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null),
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(intent)
-                    },
-                    variant = MonarchButtonVariant.Ghost,
-                    size = MonarchButtonSize.Sm,
-                )
-            }
-        } else {
-            null
-        },
-        announcement = MonarchBannerAnnouncement.Polite,
-    )
+    MonarchCalmNotice {
+        MonarchInlineNotice(
+            message = message,
+            tone = MonarchAiVoiceInputTokens.tone(failure),
+            action = if (MonarchAiVoiceInputTokens.offersSettings(failure)) {
+                {
+                    MonarchButton(
+                        text = openSettings,
+                        onClick = {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        },
+                        variant = MonarchButtonVariant.Ghost,
+                        size = MonarchButtonSize.Sm,
+                    )
+                }
+            } else {
+                null
+            },
+            announcement = MonarchBannerAnnouncement.Polite,
+        )
+    }
 }
 
 @Composable

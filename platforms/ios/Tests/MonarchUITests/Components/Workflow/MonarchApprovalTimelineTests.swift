@@ -112,11 +112,10 @@ struct MonarchApprovalTimelineTests {
         #expect(shapes.count == 5)
     }
 
-    @Test("The rail is the success border after a completed step")
+    @Test("The rail is a neutral hairline")
     func rail() {
-        #expect(MonarchApprovalTimelineTokens.railRole(.approved) == \MonarchColorTokens.successBorder)
-        #expect(MonarchApprovalTimelineTokens.railRole(.submitted) == \MonarchColorTokens.successBorder)
-        #expect(MonarchApprovalTimelineTokens.railRole(.pending) == \MonarchColorTokens.borderSubtle)
+        #expect(MonarchApprovalTimelineTokens.railRole == \MonarchColorTokens.borderDefault)
+        #expect(MonarchApprovalTimelineTokens.railWidth == MonarchShapes.borderWidth)
     }
 
     @Test("Status and label colours follow the status")

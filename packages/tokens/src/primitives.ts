@@ -107,13 +107,13 @@ export const status = {
 } as const;
 
 /**
- * The intelligence hue: marks AI-generated content and AI controls in every
- * product. A purple at 294°, between the nearest product accents (indigo at
- * 239°, magenta at 326°); the sweep in ADR 0013 found it gives the largest
- * separation from every accent and status colour in all four themes. Colour
- * is never the only AI cue: AI content also carries a label and the Bot icon.
+ * The intelligence colour: neutral ink, in every product (ADR 0013, amended
+ * 2026-12-25). AI content is part of the product, so it takes the product's own
+ * surfaces and text colours: near-black on light, near-white on dark. It is told
+ * apart by its label and the Bot icon, never by a tint. `deriveIntent` treats
+ * it as achromatic, so the solid fill inverts in the dark themes.
  */
-export const intelligenceBase: Hsl = hsl(294, 90, 54);
+export const intelligenceBase: Hsl = hsl(224, 7, 12);
 
 /** Base colours each status intent is derived from (see `themes.ts`). */
 export const statusBase = {

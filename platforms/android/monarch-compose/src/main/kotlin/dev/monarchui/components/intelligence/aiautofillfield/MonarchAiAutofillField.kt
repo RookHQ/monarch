@@ -36,9 +36,8 @@ import dev.monarchui.theme.MonarchTheme
  * Clear.
  *
  * Built by Monarch around any control, with `MonarchAiGeneratedBadge`,
- * `MonarchAiConfidenceMeter` and `MonarchButton`. While [state] is suggested a
- * bar in the AI border colour runs beside the control; the badge says
- * "AI suggested" in words, so the bar's colour is not the only signal. The app
+ * `MonarchAiConfidenceMeter` and `MonarchButton`. While [state] is suggested the
+ * badge says "AI suggested" in words, with Accept and Clear after it. The app
  * drives [state]: set it to accepted in [onAccept], to cleared in [onClear]
  * (after emptying the control) and to edited when the person changes the
  * value. The status line is one TalkBack element read after the control, and

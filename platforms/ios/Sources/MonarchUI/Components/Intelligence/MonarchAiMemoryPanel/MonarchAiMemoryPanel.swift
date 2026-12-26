@@ -190,7 +190,7 @@ import SwiftUI
         let detail = Text(Tokens.groupDetail(group, labels: labels))
             .monarchTextStyle(.caption)
             .foregroundStyle(theme.colors[role: Tokens.mutedRole])
-        return HStack(alignment: .firstTextBaseline, spacing: MonarchTokens.Space.space2) {
+        return HStack(alignment: .center, spacing: MonarchTokens.Space.space2) {
             if isSelecting {
                 let ids = group.items.map(\.id)
                 Toggle(
@@ -206,8 +206,10 @@ import SwiftUI
                 .labelsHidden()
                 .accessibilityLabel(group.entity.name)
             }
-            name
-            detail
+            HStack(alignment: .firstTextBaseline, spacing: MonarchTokens.Space.space2) {
+                name
+                detail
+            }
         }
         .textCase(nil)
     }

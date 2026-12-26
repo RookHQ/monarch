@@ -37,8 +37,6 @@ enum MonarchAiBackgroundTasksTokens {
     static let emptySymbol = "tray"
     /// The tone of the "needs you" count.
     static let needsInputTone: MonarchTone = .warning
-    /// The tone of the running count: accent, as on the web.
-    static let runningTone: MonarchTone = .accent
 
     /// The colour of a task's title.
     static var title: MonarchColorRole { \.textDefault }
@@ -50,9 +48,9 @@ enum MonarchAiBackgroundTasksTokens {
         switch status {
         case .queued: "clock"
         case .running: "arrow.triangle.2.circlepath"
-        case .needsInput: "bell.fill"
-        case .succeeded: "checkmark.circle.fill"
-        case .failed: "exclamationmark.octagon.fill"
+        case .needsInput: "bell"
+        case .succeeded: "checkmark.circle"
+        case .failed: "xmark.circle"
         case .cancelled: "minus.circle"
         }
     }
@@ -61,7 +59,7 @@ enum MonarchAiBackgroundTasksTokens {
     static func symbolColor(_ status: MonarchAiBackgroundTaskStatus) -> MonarchColorRole {
         switch status {
         case .queued, .cancelled: \.textMuted
-        case .running: MonarchTonePalette.palette(for: runningTone).strong
+        case .running: \.aiStrong
         case .needsInput: \.warningStrong
         case .succeeded: \.successStrong
         case .failed: \.dangerStrong

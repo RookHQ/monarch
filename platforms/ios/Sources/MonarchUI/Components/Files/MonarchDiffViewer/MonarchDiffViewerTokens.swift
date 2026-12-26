@@ -13,8 +13,6 @@ enum MonarchDiffViewerTokens {
     static let lineHorizontalPadding: CGFloat = MonarchTokens.Space.space2
     /// Padding above and below a line.
     static let lineVerticalPadding: CGFloat = MonarchTokens.Space.space0_5
-    /// The width of the bar that marks the current change.
-    static let currentBarWidth: CGFloat = MonarchTokens.Space.space0_5 + MonarchTokens.Space.px
     /// The fewest digits a line number column holds.
     static let minimumNumberDigits = 2
     /// The unchanged lines kept around each change by default.
@@ -35,14 +33,14 @@ enum MonarchDiffViewerTokens {
     static var border: MonarchColorRole { \.borderSubtle }
     /// The colour of line text.
     static var text: MonarchColorRole { \.textDefault }
-    /// The colour of line numbers.
-    static var number: MonarchColorRole { \.textSubtle }
+    /// The colour of line numbers; the current change's take the accent.
+    static func number(isCurrent: Bool) -> MonarchColorRole { isCurrent ? \.accentStrong : \.textSubtle }
+    /// The weight of the numbers and the marker of the current change.
+    static let currentWeight = MonarchTextStyleSpec.fontWeight(MonarchTokens.FontWeight.bold)
     /// The fill of a folded run and of an empty side.
     static var gapBackground: MonarchColorRole { \.bgSubtle }
     /// The colour of the "no changes" message.
     static var muted: MonarchColorRole { \.textMuted }
-    /// The bar that marks the current change.
-    static var currentBar: MonarchColorRole { \.accentSolid }
 
     /// The fill behind a line: success subtle for added, danger subtle for removed.
     static func lineBackground(_ kind: MonarchDiffViewerLineKind) -> MonarchColorRole? {

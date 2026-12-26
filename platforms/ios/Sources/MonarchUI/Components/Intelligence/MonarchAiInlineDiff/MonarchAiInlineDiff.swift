@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// AI-suggested edits marked inside the text: deletions struck through,
-/// insertions underlined, with "Change 2 of 5", previous and next, and Accept
+/// insertions tinted, with "Change 2 of 5", previous and next, and Accept
 /// and Reject for the change on show.
 ///
 /// ```swift
@@ -30,7 +30,8 @@ import SwiftUI
 /// Reject, so nothing needs a drag or a precise tap. Accept and Reject are
 /// buttons named "Accept change 2 of 5" with 44-point touch targets.
 /// Decisions are announced ("Change accepted. 3 left."). Changes are never
-/// marked by colour alone: strike-through, underline and bold carry them.
+/// marked by colour alone: a deletion is struck through, the one on show
+/// is bold and VoiceOver reads each change after its prefix.
 @_spi(Experimental) public struct MonarchAiInlineDiff: View {
     private let segments: [MonarchAiDiffSegment]
     private let showsNavigation: Bool

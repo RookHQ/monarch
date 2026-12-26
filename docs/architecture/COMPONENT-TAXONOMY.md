@@ -34,7 +34,7 @@ package entry can hold components from several categories.
 | 14  | Identity, Security and Permissions             | `14-identity`      | 7        | 48               |
 | 15  | Collaboration Components                       | `15-collaboration` | 9        | 35               |
 | 16  | Workflow and Process Components                | `16-workflow`      | 3        | 27               |
-| 17  | Enterprise Intelligence Components             | `17-intelligence`  | 0        | 96               |
+| 17  | Enterprise Intelligence Components             | `17-intelligence`  | 0        | 98               |
 | 18  | CRM and Business Components                    | `18-crm`           | 1        | 1                |
 | 19  | Domain and Technical Infrastructure Components | `19-technical`     | 5        | 20               |
 | 20  | Commerce, Billing and Subscription Components  | `20-billing`       | 0        | 12               |
@@ -67,7 +67,7 @@ layer may compose lower ones, never the reverse.
 | Layer             | In scope | Registry entries |
 | ----------------- | -------- | ---------------- |
 | primitive         | 12       | 26               |
-| component         | 63       | 429              |
+| component         | 63       | 431              |
 | pattern           | 9        | 46               |
 | template          | 4        | 18               |
 | product-extension | 0        | 0                |

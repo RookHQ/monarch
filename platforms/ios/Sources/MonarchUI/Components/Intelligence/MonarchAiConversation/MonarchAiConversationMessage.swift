@@ -102,6 +102,14 @@ public struct MonarchAiConversationMessage: Identifiable, Sendable, Hashable, Co
         }
     }
 
+    /// The questions of the message that still wait for the person's answer.
+    public var pendingQuestions: [MonarchAiQuestionPart] {
+        parts.compactMap { part in
+            if case .question(let question) = part, question.state == .pending { return question }
+            return nil
+        }
+    }
+
     /// The memories the reply used, saved and forgot, in order.
     public var memories: [MonarchAiMemoryPart] {
         parts.compactMap { part in

@@ -22,8 +22,6 @@ enum MonarchAiTraceViewTokens {
     static let minimumBarWidth: CGFloat = MonarchAiAgentRunTimelineTokens.minimumBarWidth
     /// The corner radius of the track and the bars.
     static let barRadius: CGFloat = MonarchAiAgentRunTimelineTokens.radius
-    /// The width of the bar that marks the selected row.
-    static let selectionBarWidth: CGFloat = MonarchTokens.Space.space1
     /// The chevron of a span with children.
     static let chevronSymbol = "chevron.forward"
     /// The symbol beside a failed span and the error count.
@@ -37,9 +35,7 @@ enum MonarchAiTraceViewTokens {
     /// The fill of the track.
     static var track: MonarchColorRole { \.bgSubtle }
     /// The fill of the selected row.
-    static var selectedFill: MonarchColorRole { \.bgSubtle }
-    /// The bar that marks the selected row.
-    static var selectionBar: MonarchColorRole { \.textDefault }
+    static var selectedFill: MonarchColorRole { \.bgMuted }
     /// The error text and icon.
     static var errorText: MonarchColorRole { \.dangerStrong }
 
@@ -52,10 +48,10 @@ enum MonarchAiTraceViewTokens {
         case .ok: break
         }
         switch span.kind {
-        case .model: return \.aiSolid
-        case .tool: return \.aiTool
+        case .model: return \.textSubtle
+        case .tool: return \.borderStrong
         case .retrieval: return \.infoSolid
-        case .agent: return \.textDefault
+        case .agent: return \.borderStrong
         case .guardrail: return \.warningStrong
         case .other: return \.borderStrong
         }

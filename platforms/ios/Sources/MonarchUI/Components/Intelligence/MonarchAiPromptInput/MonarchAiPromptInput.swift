@@ -279,6 +279,8 @@ public struct MonarchAiPromptInput<TriggerMenu: View, Toolbar: View, Footer: Vie
         .textFieldStyle(.plain)
         .monarchTextStyle(.body)
         .foregroundStyle(theme.colors[role: Tokens.foreground(isEnabled: isEnabled)])
+        // What the person types takes its own direction.
+        .monarchTextDirection(of: text)
         .focused(focusBinding)
         .accessibilityLabel(label)
         .padding(.horizontal, Tokens.textPadding)

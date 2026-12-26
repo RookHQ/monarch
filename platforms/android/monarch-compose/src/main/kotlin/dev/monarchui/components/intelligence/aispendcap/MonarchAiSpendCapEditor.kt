@@ -27,6 +27,7 @@ import dev.monarchui.components.forms.select.MonarchSelect
 import dev.monarchui.components.forms.select.MonarchSelectOption
 import dev.monarchui.components.overlays.dialog.MonarchDialog
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.monarchString
 
 /**
@@ -242,10 +243,12 @@ private fun SpendCapBelowSpentNotice(
     } else {
         R.string.monarch_aispendcap_below_spent_notify
     }
-    MonarchInlineNotice(
-        message = labels.belowSpent?.invoke(spentText, periodText, behavior)
-            ?: stringResource(resource, spentText, periodText),
-        tone = MonarchTone.Warning,
-        announcement = MonarchBannerAnnouncement.Polite,
-    )
+    MonarchCalmNotice {
+        MonarchInlineNotice(
+            message = labels.belowSpent?.invoke(spentText, periodText, behavior)
+                ?: stringResource(resource, spentText, periodText),
+            tone = MonarchTone.Warning,
+            announcement = MonarchBannerAnnouncement.Polite,
+        )
+    }
 }

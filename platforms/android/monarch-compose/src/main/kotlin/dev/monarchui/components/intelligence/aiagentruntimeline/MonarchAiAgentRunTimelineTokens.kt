@@ -79,14 +79,11 @@ internal object MonarchAiAgentRunTimelineTokens {
 
     /** The colour of an event's bar. */
     fun barColor(kind: MonarchAiRunEventKind, colors: MonarchColors): Color = when (kind) {
-        MonarchAiRunEventKind.Model -> colors.aiSolid
-        MonarchAiRunEventKind.Tool -> colors.aiTool
+        MonarchAiRunEventKind.Model -> colors.textSubtle
+        MonarchAiRunEventKind.Tool -> colors.borderStrong
         MonarchAiRunEventKind.Handoff -> colors.infoSolid
         MonarchAiRunEventKind.Error -> colors.dangerSolid
     }
-
-    /** The colour a running bar fades into. */
-    fun runningColor(colors: MonarchColors): Color = colors.aiThinking
 
     /** The colour of the track behind the bars. */
     fun trackColor(colors: MonarchColors): Color = colors.bgMuted

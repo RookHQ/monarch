@@ -73,7 +73,7 @@ public struct MonarchAiGeneratedBadge: View {
         let text = label ?? MonarchAiGeneratedBadgeStrings.label(kind)
         let details = details
         let dash = MonarchAiGeneratedBadgeTokens.dash
-        let appearance = MonarchAiGeneratedBadgeTokens.appearance
+        let appearance = MonarchAiGeneratedBadgeTokens.appearance(kind)
         HStack(spacing: MonarchAiGeneratedBadgeTokens.iconSpacing) {
             MonarchAiBotGlyph(pointSize: MonarchAiGeneratedBadgeTokens.glyphSize(size))
             if !isIconOnly {
@@ -107,7 +107,7 @@ public struct MonarchAiGeneratedBadge: View {
                     theme.colors[role: border],
                     style: StrokeStyle(
                         lineWidth: MonarchAiGeneratedBadgeTokens.borderWidth,
-                        dash: MonarchAiGeneratedBadgeTokens.isDashed(kind) ? [dash, dash] : []
+                        dash: [dash, dash]
                     )
                 )
             }

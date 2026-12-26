@@ -358,8 +358,6 @@ class MonarchAiConversationListTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             val tokens = MonarchAiConversationListTokens
-            assertEquals(colors.accentSolid, tokens.marker(colors))
-            assertEquals(colors.bgSubtle, tokens.activeBackground(colors))
             assertEquals(colors.bgSurface, tokens.headingBackground(colors))
             assertEquals(colors.textMuted, tokens.muted(colors))
         }

@@ -7,13 +7,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import dev.monarchui.R
+import dev.monarchui.accessibility.MonarchTouchTarget
 import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.accessibility.monarchMinimumTouchTarget
 import dev.monarchui.components.actions.button.MonarchButton
@@ -108,7 +106,14 @@ public fun MonarchAiCitation(
                 SpanStyle(fontWeight = FontWeight.Bold),
             ),
             modifier = Modifier
-                .monarchMinimumTouchTarget()
+                // A bare marker stands under its text, so it keeps to the top start corner of its target.
+                .then(
+                    if (bare) {
+                        Modifier.sizeIn(minWidth = MonarchTouchTarget.Minimum, minHeight = MonarchTouchTarget.Minimum)
+                    } else {
+                        Modifier.monarchMinimumTouchTarget()
+                    },
+                )
                 .monarchFocusRing(MonarchTheme.shapes.sm)
                 .clip(MonarchTheme.shapes.sm)
                 .clickable(
@@ -171,21 +176,14 @@ private fun Card(
 @Composable
 private fun Quote(quote: String) {
     val colors = MonarchTheme.colors
-    Row(
+    MonarchText(
+        text = quote,
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .clip(MonarchTheme.shapes.sm)
-            .background(MonarchAiCitationTokens.quoteBackground(colors)),
-    ) {
-        Box(
-            modifier = Modifier
-                .width(MonarchAiCitationTokens.QuoteBarWidth)
-                .fillMaxHeight()
-                .background(MonarchAiCitationTokens.quoteBar(colors)),
-        )
-        MonarchText(text = quote, modifier = Modifier.padding(MonarchAiCitationTokens.QuotePadding))
-    }
+            .background(MonarchAiCitationTokens.quoteBackground(colors), MonarchTheme.shapes.sm)
+            .padding(horizontal = MonarchTheme.spacing.space3, vertical = MonarchAiCitationTokens.QuotePadding),
+        color = MonarchAiCitationTokens.meta(colors),
+    )
 }
 
 @Composable

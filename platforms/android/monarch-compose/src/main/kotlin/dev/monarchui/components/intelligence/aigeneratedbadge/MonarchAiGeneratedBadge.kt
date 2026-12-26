@@ -80,20 +80,20 @@ public fun MonarchAiGeneratedBadge(
     } else {
         stringResource(R.string.monarch_aigeneratedbadge_described, text, provenance)
     }
-    val colors = MonarchAiGeneratedBadgeTokens.colors(MonarchTheme.colors)
+    val colors = MonarchAiGeneratedBadgeTokens.colors(kind, MonarchTheme.colors, MonarchTheme.isHighContrast)
     val showsIconOnly = iconOnly && icon != null
     val shape = MonarchShapeDefaults.Mark
     val dashed = MonarchAiGeneratedBadgeTokens.dashed(kind)
-    val border = colors.border ?: Color.Transparent
+    val border = colors.border
     Row(
         modifier = modifier
             .clearAndSetSemantics { contentDescription = spoken }
             .background(colors.container, shape)
             .then(
-                if (dashed) {
-                    Modifier.dashedCapsule(border)
-                } else {
-                    Modifier.border(MonarchAiGeneratedBadgeTokens.BorderWidth, border, shape)
+                when {
+                    border == null -> Modifier
+                    dashed -> Modifier.dashedCapsule(border)
+                    else -> Modifier.border(MonarchAiGeneratedBadgeTokens.BorderWidth, border, shape)
                 },
             )
             .heightIn(min = MonarchAiGeneratedBadgeTokens.minHeight(size))

@@ -38,6 +38,8 @@ import dev.monarchui.foundation.MonarchTextStyle
 import dev.monarchui.foundation.MonarchTone
 import dev.monarchui.foundation.icon.MonarchIcon
 import dev.monarchui.foundation.icon.MonarchIconSize
+import dev.monarchui.internal.MonarchCalmNotice
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchGlyphs
 import dev.monarchui.internal.MonarchLiveStatus
 import dev.monarchui.internal.monarchString
@@ -247,21 +249,23 @@ private fun SpendCapHeader(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             MonarchText(text = title, style = MonarchTextStyle.Subheading, heading = true)
-            MonarchStatusBadge(
-                definition = MonarchStatusDefinition(
-                    label = stateText,
-                    tone = MonarchAiSpendCapTokens.tone(state),
-                    // The web's state glyph, so the state is never told by colour alone.
-                    icon = {
-                        MonarchIcon(
-                            MonarchAiSpendCapTokens.stateGlyph(state),
-                            contentDescription = null,
-                            size = MonarchIconSize.Sm,
-                        )
-                    },
-                ),
-                size = MonarchStatusBadgeSize.Sm,
-            )
+            MonarchCalmPill {
+                MonarchStatusBadge(
+                    definition = MonarchStatusDefinition(
+                        label = stateText,
+                        tone = MonarchAiSpendCapTokens.tone(state),
+                        // The web's state glyph, so the state is never told by colour alone.
+                        icon = {
+                            MonarchIcon(
+                                MonarchAiSpendCapTokens.stateGlyph(state),
+                                contentDescription = null,
+                                size = MonarchIconSize.Sm,
+                            )
+                        },
+                    ),
+                    size = MonarchStatusBadgeSize.Sm,
+                )
+            }
         }
         if (onEdit != null) {
             MonarchButton(
@@ -314,27 +318,29 @@ private fun SpendCapPausedNotice(
     onRequestIncrease: (() -> Unit)?,
     labels: MonarchAiSpendCapLabels,
 ) {
-    MonarchInlineNotice(
-        message = labels.pausedBody?.invoke(limitText, periodText)
-            ?: stringResource(R.string.monarch_aispendcap_paused_body, limitText, periodText),
-        tone = MonarchTone.Danger,
-        title = monarchString(labels.pausedTitle, R.string.monarch_aispendcap_paused_title),
-        action = when {
-            onRaise != null -> {
-                {
-                    MonarchButton(
-                        text = monarchString(labels.raiseLimit, R.string.monarch_aispendcap_raise_limit),
-                        onClick = onRaise,
-                        size = MonarchButtonSize.Sm,
-                    )
+    MonarchCalmNotice {
+        MonarchInlineNotice(
+            message = labels.pausedBody?.invoke(limitText, periodText)
+                ?: stringResource(R.string.monarch_aispendcap_paused_body, limitText, periodText),
+            tone = MonarchTone.Danger,
+            title = monarchString(labels.pausedTitle, R.string.monarch_aispendcap_paused_title),
+            action = when {
+                onRaise != null -> {
+                    {
+                        MonarchButton(
+                            text = monarchString(labels.raiseLimit, R.string.monarch_aispendcap_raise_limit),
+                            onClick = onRaise,
+                            size = MonarchButtonSize.Sm,
+                        )
+                    }
                 }
-            }
-            onRequestIncrease != null -> {
-                { SpendCapRequestButton(onRequestIncrease, labels) }
-            }
-            else -> null
-        },
-    )
+                onRequestIncrease != null -> {
+                    { SpendCapRequestButton(onRequestIncrease, labels) }
+                }
+                else -> null
+            },
+        )
+    }
 }
 
 /** Request a higher limit, for people who cannot edit. */

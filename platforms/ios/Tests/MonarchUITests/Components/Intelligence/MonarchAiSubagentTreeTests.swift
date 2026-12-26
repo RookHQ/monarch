@@ -277,10 +277,9 @@ struct MonarchAiSubagentTreeTests {
         #expect(MonarchAiSubagentTreeTokens.avatarState(.done) == .idle)
     }
 
-    @Test("The selected row is marked by a bar as well as a fill, and the chevron mirrors")
+    @Test("The selected row has a neutral fill, and the chevron mirrors")
     func appearance() {
-        #expect(MonarchAiSubagentTreeTokens.selectedFill == \MonarchColorTokens.bgSubtle)
-        #expect(MonarchAiSubagentTreeTokens.selectionBar == \MonarchColorTokens.textDefault)
+        #expect(MonarchAiSubagentTreeTokens.selectedFill == \MonarchColorTokens.bgMuted)
         #expect(MonarchAiSubagentTreeTokens.chevronRotation(isExpanded: false, layoutDirection: .leftToRight) == .zero)
         #expect(
             MonarchAiSubagentTreeTokens.chevronRotation(isExpanded: true, layoutDirection: .leftToRight) == .degrees(90)

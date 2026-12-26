@@ -94,8 +94,6 @@ struct MonarchPageOutlineTests {
         #expect(
             MonarchPageOutlineTokens.textRole(isCurrent: true, isEnabled: false) == \MonarchColorTokens.textDisabled
         )
-        #expect(MonarchPageOutlineTokens.barRole(isCurrent: true) == \MonarchColorTokens.accentSolid)
-        #expect(MonarchPageOutlineTokens.barRole(isCurrent: false) == \MonarchColorTokens.borderSubtle)
         #expect(MonarchPageOutlineTokens.textStyle(isCurrent: true) == .body)
         #expect(MonarchPageOutlineTokens.textStyle(isCurrent: false) == .body)
         #expect(MonarchPageOutlineTokens.accessibilityValue(isCurrent: true, currentLabel: "Current") == "Current")

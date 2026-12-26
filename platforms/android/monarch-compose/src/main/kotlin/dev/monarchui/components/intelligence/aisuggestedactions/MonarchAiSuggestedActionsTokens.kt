@@ -62,13 +62,13 @@ internal object MonarchAiSuggestedActionsTokens {
     fun focusAfterDismiss(remaining: List<MonarchAiSuggestedAction>, index: Int): String? =
         (remaining.getOrNull(index) ?: remaining.getOrNull(index - 1))?.id
 
-    /** The origin label: only model suggestions use the assistant colours. */
+    /** The origin label, without a border: the assistant ink for a model suggestion, muted for a rule. */
     fun origin(origin: MonarchAiSuggestedActionsOrigin, colors: MonarchColors): MonarchSurfaceColors =
         when (origin) {
             MonarchAiSuggestedActionsOrigin.Ai ->
-                MonarchSurfaceColors(colors.aiSubtle, colors.aiStrong, colors.aiBorder)
+                MonarchSurfaceColors(colors.aiSubtle, colors.aiStrong, null)
             MonarchAiSuggestedActionsOrigin.Rule ->
-                MonarchSurfaceColors(colors.bgSurface, colors.textMuted, colors.borderDefault)
+                MonarchSurfaceColors(colors.bgMuted, colors.textMuted, null)
         }
 
     /** The action's label colour: muted once it is done. */

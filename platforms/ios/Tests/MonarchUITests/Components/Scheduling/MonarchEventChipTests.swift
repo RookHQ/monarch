@@ -171,16 +171,12 @@ struct MonarchEventChipTests {
         #expect(MonarchEventChipTokens.isStruckThrough(.declined))
     }
 
-    @Test("The marker shows the status without colour: solid, hollow or dashed, muted")
+    @Test("The dot shows the status without colour: solid, hollow, muted")
     func marker() {
-        for variant in MonarchEventChipVariant.allCases {
-            #expect(MonarchEventChipTokens.marker(status: .confirmed, variant: variant) == .filled)
-            #expect(MonarchEventChipTokens.marker(status: .cancelled, variant: variant) == .muted)
-            #expect(MonarchEventChipTokens.marker(status: .declined, variant: variant) == .muted)
-        }
-        #expect(MonarchEventChipTokens.marker(status: .tentative, variant: .dot) == .hollow)
-        #expect(MonarchEventChipTokens.marker(status: .tentative, variant: .bar) == .dashed)
-        #expect(MonarchEventChipTokens.marker(status: .tentative, variant: .block) == .dashed)
+        #expect(MonarchEventChipTokens.marker(status: .confirmed) == .filled)
+        #expect(MonarchEventChipTokens.marker(status: .cancelled) == .muted)
+        #expect(MonarchEventChipTokens.marker(status: .declined) == .muted)
+        #expect(MonarchEventChipTokens.marker(status: .tentative) == .hollow)
     }
 
     @Test("A dot chip has no fill until it is pressed")

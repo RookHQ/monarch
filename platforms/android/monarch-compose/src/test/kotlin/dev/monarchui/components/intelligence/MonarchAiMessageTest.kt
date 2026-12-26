@@ -47,6 +47,7 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiTextPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiUiPart
+import dev.monarchui.components.intelligence.aimessage.AiMessageCitations
 import dev.monarchui.components.intelligence.aimessage.MonarchAiMessage
 import dev.monarchui.components.intelligence.aimessage.MonarchAiMessageLabels
 import dev.monarchui.components.intelligence.aimessage.MonarchAiMessageTokens
@@ -796,5 +797,35 @@ class MonarchAiMessageTest {
             assertEquals(colors.textMuted, MonarchAiMessageTokens.metaColor(colors))
             assertEquals(colors.warningStrong, MonarchAiMessageTokens.noticeColor(colors))
         }
+    }
+
+    @Test
+    fun aCitationFollowsTheLastTextBeforeIt() {
+        // text, tool, citation, source, citation, text, citation
+        val place = AiMessageCitations.byText(7, { it == 0 || it == 5 }, { it in setOf(2, 4, 6) })
+        assertEquals(mapOf(0 to listOf(2, 4), 5 to listOf(6)), place)
+        val early = AiMessageCitations.byText(3, { it == 1 }, { it != 1 })
+        assertEquals(mapOf(1 to listOf(2)), early)
+    }
+
+    @Test
+    fun aCitationAfterAToolIsShownOnceUnderItsText() {
+        rule.setMonarchContent {
+            MonarchAiMessage(
+                message = message(
+                    MonarchAiRole.Assistant,
+                    MonarchAiTextPart("It is due on 4 November."),
+                    MonarchAiToolCallPart("t1", "find_invoice", state = MonarchAiToolCallState.Succeeded),
+                    MonarchAiCitationPart("c1", "s1"),
+                    Source,
+                ),
+            )
+        }
+        val text = rule.onNodeWithText("It is due on 4 November.", useUnmergedTree = true).fetchSemanticsNode()
+        val marker = rule.onNodeWithContentDescription("Source 1: Billing handbook").fetchSemanticsNode()
+        val tool = rule.onNodeWithText("invoice", substring = true, useUnmergedTree = true)
+            .fetchSemanticsNode()
+        assertTrue(marker.boundsInRoot.top >= text.boundsInRoot.top)
+        assertTrue(marker.boundsInRoot.bottom <= tool.boundsInRoot.top + 1f)
     }
 }

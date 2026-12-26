@@ -65,7 +65,7 @@ export default {
         {
           name: 'Current',
           attribute: 'aria-current="location"',
-          description: 'Accent bar and colour on the section being read or edited.',
+          description: 'Heavier text in the accent colour on the section being read or edited.',
         },
         { name: 'Empty', description: '`messages.empty` when the document has no headings.' },
         {
@@ -92,7 +92,7 @@ export default {
       role: 'navigation with a nested list of links',
       name: 'The visible title (`messages.title`, default "On this page") via `aria-labelledby`, or `aria-label` when the title is hidden.',
       items: [
-        'The current section is announced with `aria-current="location"`, not colour alone (an accent bar is drawn too).',
+        'The current section is announced with `aria-current="location"`, not colour alone (its text is heavier too).',
         'Headings of static pages get `tabindex="-1"` when targeted, so focus can move to them.',
       ],
     },

@@ -36,8 +36,6 @@ struct MonarchTeamCalendarBarAppearance: Equatable {
     let base: MonarchColorRole
     /// How much of the entry colour is laid over the base, from 0 to 1.
     let tint: Double
-    /// Whether the solid stripe in the entry colour is drawn at the leading edge.
-    let hasStripe: Bool
     /// Whether the bar is outlined in the entry colour.
     let isOutlined: Bool
     /// The colour role of the label.
@@ -84,8 +82,6 @@ enum MonarchTeamCalendarTokens {
     static let barInset: CGFloat = MonarchTokens.Space.space1
     /// Padding before and after a bar's label.
     static let barPadding: CGFloat = MonarchTokens.Space.space1_5
-    /// The width of the stripe at the start of an entry.
-    static let stripeWidth: CGFloat = MonarchTokens.Space.space0_5 + MonarchTokens.Space.px
     /// The corner radius of a bar.
     static let barRadius: CGFloat = MonarchTokens.Radius.xs
     /// The gap between the grid and the legend.
@@ -272,14 +268,12 @@ enum MonarchTeamCalendarTokens {
             ? MonarchTeamCalendarBarAppearance(
                 base: \.bgSurface,
                 tint: pendingTintRatio,
-                hasStripe: false,
                 isOutlined: false,
                 content: \.textDefault
             )
             : MonarchTeamCalendarBarAppearance(
                 base: \.bgSurface,
                 tint: barTintRatio,
-                hasStripe: false,
                 isOutlined: false,
                 content: \.accentOnSolid
             )

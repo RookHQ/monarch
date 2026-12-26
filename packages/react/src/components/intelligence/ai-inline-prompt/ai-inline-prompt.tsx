@@ -231,6 +231,7 @@ export const AiInlinePrompt = forwardRef<HTMLDivElement, AiInlinePromptProps>(
               <BotGlyph aria-hidden="true" className="mn-ai-inline-prompt__glyph" />
               <textarea
                 ref={fieldRef}
+                dir="auto"
                 rows={1}
                 className="mn-ai-inline-prompt__field"
                 aria-label={m.inputLabel}

@@ -124,7 +124,7 @@ public struct MonarchBrandAICheck: Sendable, Hashable {
     public let input: String
     /// The AI colour used, as lowercase `#rrggbb`, or `nil` when `input` was invalid.
     public let color: String?
-    /// False when `input` was not a hex colour; the Monarch AI purple is kept.
+    /// False when `input` was not a hex colour; the Monarch AI ink is kept.
     public let isValid: Bool
     /// The nearest accent or status fill, in any theme. `nil` when `isValid` is false.
     public let closest: Closest?
@@ -265,7 +265,7 @@ public struct MonarchBrandTheme: Sendable, Hashable {
                 isValid: false,
                 closest: nil,
                 isDistinct: false,
-                warnings: ["\"\(input)\" is not a hex colour, so the Monarch AI purple is used."]
+                warnings: ["\"\(input)\" is not a hex colour, so the Monarch AI ink is used."]
             )
         }
         let distinct = closest.distance >= aiMinDistance

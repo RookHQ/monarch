@@ -13,6 +13,11 @@ package dev.monarchui.components.intelligence.aiconversation
  * @property endedAt the ISO 8601 time the tool ended.
  * @property inputText the arguments as raw JSON text while they stream, before [input] is parsed.
  * @property risk how much harm running it can do, when the service says.
+ * @property approvalExpiresAt the ISO 8601 time until which a call in `PendingApproval` can be decided. The
+ * approval card counts down to it.
+ * @property approvalOutcome set when the approval ended without a decision; the call is then `Cancelled` or
+ * `Failed`.
+ * @property approvalScope how long the person's approval holds, when they chose.
  */
 public data class MonarchAiToolCallPart(
     public val id: String,
@@ -25,6 +30,9 @@ public data class MonarchAiToolCallPart(
     public val endedAt: String? = null,
     public val inputText: String? = null,
     public val risk: MonarchAiToolCallRisk? = null,
+    public val approvalExpiresAt: String? = null,
+    public val approvalOutcome: MonarchAiToolApprovalOutcome? = null,
+    public val approvalScope: MonarchAiToolApprovalScope? = null,
 ) : MonarchAiPart {
     override val type: String get() = "tool-call"
 }

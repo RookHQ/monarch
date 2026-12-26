@@ -131,19 +131,17 @@ public struct MonarchAiSourcePreview: View {
 
     private func quoteBlock(_ quote: String) -> some View {
         let quoted = labels.quoted ?? MonarchAiSourcePreviewStrings.quoted
-        return HStack(alignment: .top, spacing: MonarchAiSourcePreviewTokens.quoteBarSpacing) {
-            Rectangle()
-                .fill(theme.colors[role: MonarchAiSourcePreviewTokens.quoteBar])
-                .frame(width: MonarchAiSourcePreviewTokens.quoteBarWidth)
-            VStack(alignment: .leading, spacing: MonarchAiSourcePreviewTokens.textSpacing) {
-                Text(quoted)
-                    .monarchTextStyle(.caption)
-                    .foregroundStyle(theme.colors[role: MonarchAiSourcePreviewTokens.supportingColor])
-                Text(marked(quote))
-                    .monarchTextStyle(.body)
-            }
+        return VStack(alignment: .leading, spacing: MonarchAiSourcePreviewTokens.textSpacing) {
+            Text(quoted)
+                .monarchTextStyle(.caption, weight: .medium)
+            Text(quote)
+                .monarchTextStyle(.body)
         }
+        .foregroundStyle(theme.colors[role: MonarchAiSourcePreviewTokens.supportingColor])
         .fixedSize(horizontal: false, vertical: true)
+        .padding(MonarchAiSourcePreviewTokens.quotePadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MonarchShapes.control.fill(theme.colors[role: MonarchAiSourcePreviewTokens.quoteBackground]))
         .accessibilityElement(children: .combine)
     }
 

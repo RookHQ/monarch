@@ -231,7 +231,8 @@ class MonarchAiLauncherTest {
             assertEquals(colors.borderDefault, subtle.border, theme.id)
             assertEquals(colors.aiSolid, subtleOpen.border, theme.id)
             assertEquals(colors.textDisabled, disabled.content, theme.id)
-            assertEquals(colors.aiThinking, MonarchAiLauncherTokens.ringColor(colors), theme.id)
+            assertEquals(colors.aiStrong, MonarchAiLauncherTokens.spinnerColors(colors).content, theme.id)
+            assertEquals(colors.borderDefault, MonarchAiLauncherTokens.spinnerColors(colors).track, theme.id)
         }
     }
 

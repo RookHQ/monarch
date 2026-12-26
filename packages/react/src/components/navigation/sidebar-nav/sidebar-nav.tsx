@@ -105,7 +105,7 @@ export type SidebarNavLinkComponent = MonarchLinkComponent;
 
 /**
  * How the current page reads. `accent` (default): an accent-tinted block with accent text. `quiet`: a neutral block
- * with the default text colour; the thin accent bar still marks the page.
+ * with the default text colour.
  */
 export type SidebarNavActiveStyle = 'accent' | 'quiet';
 

@@ -135,17 +135,15 @@ enum MonarchAiAgentRunTimelineTokens {
     /// The fill of a bar by kind.
     static func barFill(_ kind: MonarchAiRunEventKind) -> MonarchColorRole {
         switch kind {
-        case .model: \.aiSolid
-        case .tool: \.aiTool
+        case .model: \.textSubtle
+        case .tool: \.borderStrong
         case .handoff: \.infoSolid
         case .error: \.dangerSolid
         }
     }
 
     /// The background of the kind label.
-    static func kindFill(_ kind: MonarchAiRunEventKind) -> MonarchColorRole {
-        kind == .error ? \.dangerSubtle : \.bgMuted
-    }
+    static var kindFill: MonarchColorRole { \.bgMuted }
 
     /// The text colour of the kind label.
     static func kindText(_ kind: MonarchAiRunEventKind) -> MonarchColorRole {

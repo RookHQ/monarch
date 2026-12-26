@@ -32,7 +32,6 @@ internal object MonarchAiComputerViewTokens {
     val TextGap: Dp = MonarchTokens.Space.space0_5.dp
     val RowPaddingHorizontal: Dp = MonarchTokens.Space.space3.dp
     val RowPaddingVertical: Dp = MonarchTokens.Space.space2.dp
-    val SelectedBarWidth: Dp = MonarchTokens.Space.space1.dp
     val MarkerRadius: Dp = MonarchTokens.Space.space3.dp
     val MarkerStroke: Dp = MonarchTokens.Space.space0_5.dp
     val PointerRadius: Dp = MonarchTokens.Space.space1_5.dp
@@ -41,13 +40,13 @@ internal object MonarchAiComputerViewTokens {
     val BannerPaddingVertical: Dp = MonarchTokens.Space.space2.dp
     val LogIconGap: Dp = MonarchTokens.Space.space2.dp
 
-    /** The bar shown while the agent is in control: the solid AI fill with its text and icon colour. */
+    /** The strip shown while the agent is in control: default text and icon on the muted fill. */
     fun banner(colors: MonarchColors): MonarchSurfaceColors =
-        MonarchSurfaceColors(colors.aiSolid, colors.aiOnSolid, null)
+        MonarchSurfaceColors(colors.bgMuted, colors.textDefault, null)
 
-    /** The border of the screen box: the AI border while the agent acts, the plain border otherwise. */
+    /** The border of the screen box: the strong border while the agent acts, the default one otherwise. */
     fun frameBorder(agentActing: Boolean, colors: MonarchColors): Color =
-        if (agentActing) colors.aiBorder else colors.borderDefault
+        if (agentActing) colors.borderStrong else colors.borderDefault
 
     /** The box of the screen before a screenshot gives its size: 16 by 10, as on the web. */
     const val DEFAULT_ASPECT_RATIO: Float = 1.6f
@@ -91,12 +90,4 @@ internal object MonarchAiComputerViewTokens {
         pointer = colors.textDefault,
         pointerOutline = colors.bgSurface,
     )
-
-    /** The fill of a logged action: the accent subtle fill when selected. */
-    fun rowColor(selected: Boolean, colors: MonarchColors): Color =
-        if (selected) colors.accentSubtle else colors.bgSurface
-
-    /** The bar at the start of a logged action: the accent when selected, so selection is also a shape. */
-    fun barColor(selected: Boolean, colors: MonarchColors): Color =
-        if (selected) colors.accentSolid else colors.bgSurface
 }

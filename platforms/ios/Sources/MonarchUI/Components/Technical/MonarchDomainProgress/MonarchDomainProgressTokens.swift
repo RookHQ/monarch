@@ -24,8 +24,10 @@ enum MonarchDomainProgressTokens {
     static let textSpacing: CGFloat = MonarchTokens.Space.space1
     /// The side of the marker before Dynamic Type.
     static let markerSide: CGFloat = MonarchTokens.Space.space6
-    /// The width of the marker border and of the line that joins the markers.
+    /// The width of the marker border.
     static let lineWidth: CGFloat = MonarchTokens.Space.space0_5
+    /// The width of the hairline that joins the markers.
+    static let connectorWidth: CGFloat = MonarchShapes.borderWidth
     /// The side of the dot inside the still marker of the current step.
     static let stillDotSide: CGFloat = MonarchTokens.Space.space2
     /// What separates parts of spoken text.
@@ -191,8 +193,6 @@ enum MonarchDomainProgressTokens {
         state == .todo ? \.textMuted : \.textDefault
     }
 
-    /// The colour of the line after a step: success after a finished step.
-    static func connectorRole(after state: MonarchDomainStepState) -> MonarchColorRole {
-        state == .done ? \.successSolid : \.borderDefault
-    }
+    /// The colour of the line that joins the markers: neutral, the markers carry the state.
+    static var connectorRole: MonarchColorRole { \.borderDefault }
 }

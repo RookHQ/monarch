@@ -11,7 +11,6 @@ import dev.monarchui.components.layout.divider.MonarchDivider
 import dev.monarchui.components.layout.divider.MonarchDividerVariant
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +46,7 @@ import dev.monarchui.accessibility.monarchFocusRing
 import dev.monarchui.accessibility.monarchMinimumTouchTarget
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.theme.MonarchTheme
 
@@ -109,7 +109,7 @@ internal fun MonarchAiTraceViewRow(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(text = span.name, style = MonarchTheme.typography.label, color = colors.textDefault)
-                statusText?.let { MonarchBadge(text = it, tone = tone(span.status)) }
+                statusText?.let { MonarchCalmPill { MonarchBadge(text = it, tone = tone(span.status)) } }
             }
         }
         Row(

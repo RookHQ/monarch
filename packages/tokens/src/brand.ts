@@ -14,11 +14,11 @@
  *   the accent's own subtle tints: ≥ 4.5:1 (7:1 high contrast);
  * - the fill stays distinguishable from the canvas (≥ 1.5:1, 4.5:1 high contrast).
  *
- * The optional `ai` colour replaces the Monarch intelligence purple for the
+ * The optional `ai` colour replaces the Monarch intelligence ink for the
  * same region. It runs through the same engine, so it gets the same contrast
  * guarantees, and it is checked for distance from the accent and the status
  * colours (ADR 0013): AI content must not look like a link or an error. Rook
- * products never pass it; they keep the shared purple so AI looks the same in
+ * products never pass it; they keep the shared ink so AI looks the same in
  * every Rook app.
  *
  * Everything here is a pure function of its arguments: no DOM, no globals, no
@@ -66,7 +66,7 @@ export interface BrandAiCheck {
   readonly input: string;
   /** The AI colour used, as lowercase `#rrggbb`, or null when `input` was invalid. */
   readonly color: string | null;
-  /** False when `input` was not a hex colour; the Monarch purple is kept. */
+  /** False when `input` was not a hex colour; the Monarch AI ink is kept. */
   readonly valid: boolean;
   /**
    * The smallest perceptual distance (OKLab ΔE ×100) between the AI fill and
@@ -115,14 +115,14 @@ export interface DeriveThemeOptions {
    * outside Rook. Derived for all four themes with the accent's contrast
    * guarantees, and checked for distance from the accent and status colours:
    * `theme.ai.warnings` says when it is too close. An invalid value is
-   * ignored and the Monarch purple is kept. Default: none (Monarch purple).
+   * ignored and the Monarch AI ink is kept. Default: none (Monarch AI ink).
    */
   readonly ai?: string;
 }
 
 /**
  * The smallest OKLab distance (×100) the AI fill should keep from the accent
- * and status fills. The Monarch purple is held to the same floor against
+ * and status fills. The Monarch AI ink is held to the same floor against
  * every Rook product accent (ADR 0013).
  */
 export const AI_MIN_DISTANCE = 10;
@@ -143,17 +143,14 @@ const NEIGHBOUR_NAMES: Record<BrandAiNeighbour, string> = {
   info: 'the info blue',
 };
 
-function aiVars(theme: ThemeId, ai: IntentScale): BrandThemeVars {
+function aiVars(ai: IntentScale): BrandThemeVars {
   const vars: Record<`--${string}`, string> = {};
   for (const role of INTENT_ROLES) vars[`--mn-color-ai-${role}`] = toCss(ai[role]);
   // Declared on :root as var(--mn-color-ai-*), which resolves where it is
   // declared, so a re-themed region must restate them (as for links).
   vars['--mn-color-ai-thinking'] = toCss(ai.subtle);
   vars['--mn-color-ai-citation'] = toCss(ai.strong);
-  vars['--mn-gradient-ai'] =
-    themes[theme].contrast === 'more'
-      ? toCss(ai.solid)
-      : `linear-gradient(135deg, ${toCss(ai.solid)} 0%, color-mix(in srgb, ${toCss(ai.solid)} 70%, var(--mn-color-info-solid)) 100%)`;
+  vars['--mn-gradient-ai'] = toCss(ai.solid);
   return vars;
 }
 
@@ -238,7 +235,7 @@ export function deriveTheme(brand: string, options: DeriveThemeOptions = {}): Br
       report,
       ai: ai.scale,
       aiReport: ai.report,
-      vars: { ...vars, ...aiVars(id, ai.scale) },
+      vars: { ...vars, ...aiVars(ai.scale) },
     };
   }
   return {
@@ -258,7 +255,7 @@ function aiCheck(input: string, base: Hsl | null, closest: BrandAiCheck['closest
       valid: false,
       closest: null,
       distinct: false,
-      warnings: [`"${input}" is not a hex colour, so the Monarch AI purple is used.`],
+      warnings: [`"${input}" is not a hex colour, so the Monarch AI ink is used.`],
     };
   }
   const distinct = closest !== null && closest.distance >= AI_MIN_DISTANCE;

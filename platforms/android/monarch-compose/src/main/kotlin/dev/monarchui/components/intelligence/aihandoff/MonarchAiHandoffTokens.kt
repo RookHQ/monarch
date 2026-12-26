@@ -12,8 +12,8 @@ internal object MonarchAiHandoffTokens {
     val PictureGap: Dp = MonarchTokens.Space.space1.dp
     val BodyGap: Dp = MonarchTokens.Space.space2.dp
     val TextGap: Dp = MonarchTokens.Space.space0_5.dp
-    val HorizontalPadding: Dp = MonarchTokens.Space.space2_5.dp
-    val VerticalPadding: Dp = MonarchTokens.Space.space1.dp
+    val HorizontalPadding: Dp = MonarchTokens.Space.space3.dp
+    val VerticalPadding: Dp = MonarchTokens.Space.space2.dp
     val VerticalMargin: Dp = MonarchTokens.Space.space2.dp
     val LineWidth: Dp = MonarchTokens.Space.px.dp
     val LineMinLength: Dp = MonarchTokens.Space.space4.dp

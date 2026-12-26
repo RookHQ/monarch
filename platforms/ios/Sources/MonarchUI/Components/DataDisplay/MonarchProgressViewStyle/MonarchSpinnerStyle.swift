@@ -56,10 +56,15 @@ struct MonarchArcSpinner: View {
             .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .butt))
             .foregroundStyle(color ?? .primary)
             .rotationEffect(.degrees(isTurning ? 360 : 0))
+            // An implicit animation, so a transaction that disables animations (the snapshot renderer) holds the ring.
+            .animation(
+                reduceMotion ? nil : .linear(duration: 0.7).repeatForever(autoreverses: false),
+                value: isTurning
+            )
             .frame(width: resolvedSide, height: resolvedSide)
             .onAppear {
                 guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 0.7).repeatForever(autoreverses: false)) { isTurning = true }
+                isTurning = true
             }
             .accessibilityHidden(true)
     }

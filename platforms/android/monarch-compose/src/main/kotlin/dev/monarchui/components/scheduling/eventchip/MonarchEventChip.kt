@@ -25,10 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -46,14 +43,14 @@ import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.theme.MonarchTheme
 
 /**
- * One event in a calendar view: a colour dot or bar, the title, the time and
+ * One event in a calendar view: a colour dot or a tinted chip, the title, the time and
  * the status, as a button that opens the event or as a label.
  *
  * Built by Monarch: Material 3 has no equivalent. The event colour is only
- * ever the marker, a border and a light tint; text keeps the Monarch text
+ * ever the dot, a border and a light tint; text keeps the Monarch text
  * colours. TalkBack reads the chip as one element, "title, time, status,
  * detail". A status other than confirmed is never shape or colour alone: a
- * hollow or dashed marker, a struck-through title for cancelled and declined
+ * hollow dot or an outline, a struck-through title for cancelled and declined
  * events, and the status word.
  *
  * With [onClick] the chip is a button with a 48dp touch target reserved in
@@ -63,9 +60,9 @@ import dev.monarchui.theme.MonarchTheme
  * @param modifier the modifier of the chip.
  * @param variant `Dot`, `Bar` or `Block`.
  * @param status confirmed, tentative, cancelled or declined.
- * @param color the event's colour, for the marker, the border and the tint only. Unspecified is the
+ * @param color the event's colour, for the dot, the border and the tint only. Unspecified is the
  * theme's accent.
- * @param past the event has ended: muted title and a faded marker. Not read by TalkBack; the time says
+ * @param past the event has ended: muted title and a faded dot or tint. Not read by TalkBack; the time says
  * when the event was.
  * @param compact puts a `Block` chip on one line, time then title, without the status word and the detail.
  * @param enabled whether [onClick] can be triggered. The look does not change.
@@ -198,8 +195,6 @@ private fun DotLayout(content: EventChipContent) {
 @Composable
 private fun BarLayout(content: EventChipContent, block: Boolean, compact: Boolean, gutter: Boolean) {
     val tokens = MonarchEventChipTokens
-    val marker = content.colors.marker
-    val dashed = content.state == MonarchEventChipStatus.Tentative
     val title = @Composable { ChipTitle(content, block) }
     val time = @Composable {
         content.time?.takeIf { it.isNotEmpty() }?.let { ChipText(it, secondaryStyle(), content.colors.secondary) }
@@ -209,12 +204,9 @@ private fun BarLayout(content: EventChipContent, block: Boolean, compact: Boolea
     Box(
         modifier = Modifier
             .then(if (block) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-            .drawBehind { drawBar(marker, dashed) }
             .padding(
-                start = tokens.BarHorizontalPadding + tokens.BarWidth,
-                end = tokens.BarHorizontalPadding,
-                top = if (compact) tokens.DotVerticalPadding else tokens.BarVerticalPadding,
-                bottom = if (compact) tokens.DotVerticalPadding else tokens.BarVerticalPadding,
+                horizontal = tokens.BarHorizontalPadding,
+                vertical = if (compact) tokens.DotVerticalPadding else tokens.BarVerticalPadding,
             ),
     ) {
         when {
@@ -288,22 +280,5 @@ private fun secondaryStyle(): TextStyle = MonarchTheme.typography.caption.copy(f
 @Composable
 private fun statusStyle(): TextStyle =
     MonarchTheme.typography.caption.copy(fontWeight = FontWeight(MonarchEventChipTokens.STATUS_WEIGHT))
-
-/** The colour bar at the start edge: solid, or dashed for a tentative event. Mirrors right to left. */
-private fun DrawScope.drawBar(color: Color, dashed: Boolean) {
-    val width = MonarchEventChipTokens.BarWidth.toPx()
-    val x = MonarchEventChipTokens.barStart(size.width, width, layoutDirection)
-    if (!dashed) {
-        drawRect(color, topLeft = Offset(x, 0f), size = Size(width, size.height))
-        return
-    }
-    val dash = MonarchEventChipTokens.BarDash.toPx()
-    val step = dash + MonarchEventChipTokens.BarGap.toPx()
-    var y = 0f
-    while (y < size.height) {
-        drawRect(color, topLeft = Offset(x, y), size = Size(width, minOf(dash, size.height - y)))
-        y += step
-    }
-}
 
 private const val TabularFigures = "tnum"

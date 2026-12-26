@@ -198,15 +198,8 @@ public struct MonarchTimesheetDiff: View {
         }
         .padding(.vertical, MonarchTimesheetDiffTokens.verticalPadding)
         .padding(.horizontal, MonarchTimesheetDiffTokens.horizontalPadding)
-        .padding(.leading, MonarchTimesheetDiffTokens.barWidth)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.colors[role: appearance.background])
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(theme.colors[role: appearance.bar])
-                .frame(width: MonarchTimesheetDiffTokens.barWidth)
-        }
-        .clipShape(MonarchTimesheetDiffTokens.shape)
+        .background(theme.colors[role: appearance.background], in: MonarchTimesheetDiffTokens.shape)
         .accessibilityElement(children: .ignore)
     }
 }

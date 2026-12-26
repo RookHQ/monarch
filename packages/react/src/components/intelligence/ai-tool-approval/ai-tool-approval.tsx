@@ -12,13 +12,26 @@ import {
   type Ref,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
-import { CheckGlyph, CloseGlyph, DashGlyph, WarningGlyph } from '../../../internal/icons.js';
+import { isApplePlatform } from '../../../internal/platform.js';
+import {
+  CheckGlyph,
+  ClockGlyph,
+  CloseGlyph,
+  DashGlyph,
+  ErrorGlyph,
+  WarningGlyph,
+} from '../../../internal/icons.js';
 import { Button } from '../../actions/button/index.js';
 import { Badge } from '../../data-display/badge/index.js';
 import { Checkbox } from '../../forms/checkbox/index.js';
 import { Field, FieldError, FieldLabel } from '../../forms/form-field/index.js';
+import { RadioGroup } from '../../forms/radio-group/index.js';
 import { Textarea } from '../../forms/text-field/index.js';
-import type { AiToolCallPart } from '../ai-conversation/index.js';
+import type {
+  AiToolApprovalOutcome,
+  AiToolApprovalScope,
+  AiToolCallPart,
+} from '../ai-conversation/index.js';
 import { formatToolValue, toolLabel } from '../ai-tool-call/index.js';
 
 /** How much harm approving can do. `destructive` cannot be undone. */
@@ -39,6 +52,8 @@ export interface AiToolApprovalMessages {
   arguments: string;
   /** Shown when the call has no arguments. Default "No arguments." */
   noArguments: string;
+  /** Stands in for an argument that has no value. Default "—". */
+  emptyValue: string;
   approve: string;
   deny: string;
   /** Opens the JSON editor. Default "Edit arguments". */
@@ -63,6 +78,31 @@ export interface AiToolApprovalMessages {
   cancelled: string;
   /** Announced assertively when the card appears. */
   announce: (title: string) => string;
+  /** Shown once the deadline passed before anyone decided. Default "Expired". */
+  expired: string;
+  /** Shown when the service stopped waiting for a decision. Default "Timed out". */
+  timedOut: string;
+  /** Shown when the decision could not be carried out. Default "Couldn’t be completed". */
+  failed: string;
+  /** Explains each of those three outcomes under it. Empty strings show nothing. */
+  outcomeDetails: Record<AiToolApprovalOutcome, string>;
+  /** The visible countdown, e.g. "Expires in 0:42". `time` is already formatted. */
+  expiresIn: (time: string) => string;
+  /** Formats the time left. Default `m:ss`, or `h:mm:ss` from an hour up. */
+  timeLeft: (seconds: number) => string;
+  /**
+   * Announced politely at a few moments only (one minute, 30 and 10 seconds
+   * left), never every second. Default "Expires in 30 seconds".
+   */
+  expiresSoon: (seconds: number) => string;
+  /** Label of the scope choice. Default "Allow". */
+  scope: string;
+  /** The scope choices. */
+  scopes: Record<AiToolApprovalScope, string>;
+  /** Help text of each scope choice. Empty strings show nothing. */
+  scopeDescriptions: Record<AiToolApprovalScope, string>;
+  /** Visible hint of the approve shortcut; `keys` is "Ctrl+Enter" or "⌘ Enter". */
+  shortcutHint: (keys: string) => string;
 }
 
 export const AI_TOOL_APPROVAL_MESSAGES: AiToolApprovalMessages = {
@@ -81,6 +121,7 @@ export const AI_TOOL_APPROVAL_MESSAGES: AiToolApprovalMessages = {
   },
   arguments: 'Details',
   noArguments: 'No arguments.',
+  emptyValue: '—',
   approve: 'Approve',
   deny: 'Deny',
   editArguments: 'Edit arguments',
@@ -94,7 +135,68 @@ export const AI_TOOL_APPROVAL_MESSAGES: AiToolApprovalMessages = {
   denied: 'Denied',
   cancelled: 'Cancelled',
   announce: (title) => `Approval needed: ${title}`,
+  expired: 'Expired',
+  timedOut: 'Timed out',
+  failed: 'Couldn’t be completed',
+  outcomeDetails: {
+    expired: 'Nobody decided in time, so nothing ran. Ask again to get a new request.',
+    'timed-out': 'The assistant stopped waiting for a decision, so nothing ran.',
+    failed: 'The decision couldn’t be carried out. Nothing more will run from this request.',
+  },
+  expiresIn: (time) => `Expires in ${time}`,
+  timeLeft: (seconds) => {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = String(seconds % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+  },
+  expiresSoon: (seconds) =>
+    seconds >= 60 ? 'Expires in 1 minute' : `Expires in ${seconds} seconds`,
+  scope: 'Allow',
+  scopes: {
+    once: 'Just this once',
+    session: 'For this session',
+    always: 'Always',
+  },
+  scopeDescriptions: { once: '', session: '', always: '' },
+  shortcutHint: (keys) => `${keys} to approve`,
 };
+
+/** Seconds left at which the countdown is announced. */
+const ANNOUNCE_AT = [60, 30, 10] as const;
+
+/** What AiToolApproval passes to `onApprove` besides the input. */
+export interface AiToolApprovalDetail {
+  /** How long the approval holds. Only set when `scopes` is used. */
+  scope: AiToolApprovalScope;
+}
+
+function toTime(value: string | number | Date | undefined): number | null {
+  if (value === undefined) return null;
+  const t =
+    value instanceof Date ? value.getTime() : typeof value === 'number' ? value : Date.parse(value);
+  return Number.isFinite(t) ? t : null;
+}
+
+/** Whole seconds until `deadline` (0 once passed, `null` without one); ticks every second. */
+function useSecondsLeft(deadline: number | null, running: boolean): number | null {
+  const read = () =>
+    deadline === null ? null : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  // Empty until mounted: the server and the browser read different clocks.
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    setLeft(read());
+    if (deadline === null || !running) return;
+    const id = setInterval(() => {
+      const next = read();
+      setLeft(next);
+      if (next === 0) clearInterval(id);
+    }, 1000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `read` only depends on the deadline.
+  }, [deadline, running]);
+  return left;
+}
 
 const RISK_TONE = {
   low: 'neutral',
@@ -111,9 +213,10 @@ export interface AiToolApprovalProps extends Omit<
   part: AiToolCallPart;
   /**
    * Called when the person approves. `input` is set only when they edited the
-   * arguments, so `approveTool(part.id, input)` passes it straight on.
+   * arguments, so `approveTool(part.id, input)` passes it straight on. With
+   * `scopes`, `detail.scope` says how long the approval holds.
    */
-  onApprove: (input?: unknown) => void;
+  onApprove: (input?: unknown, detail?: AiToolApprovalDetail) => void;
   /** Called when the person denies, with the reason they typed, if any. */
   onDeny: (reason?: string) => void;
   /**
@@ -140,15 +243,61 @@ export interface AiToolApprovalProps extends Omit<
   /** Offers "Edit arguments". Default true. */
   editable?: boolean;
   /**
+   * Shows the arguments section. Pass false for a plain confirmation that
+   * only asks the question in `describe`; the JSON editor goes with it.
+   * Default true.
+   */
+  showArguments?: boolean;
+  /** Offers "Add a reason" for a denial. Default true. */
+  allowReason?: boolean;
+  /** Shows the risk badge. Default true. */
+  showRisk?: boolean;
+  /**
+   * Until when the person can decide: an ISO 8601 string, epoch milliseconds
+   * or a Date. Default: `part.approvalExpiresAt`. The card counts down to it,
+   * then becomes `expired` and can no longer be approved.
+   */
+  expiresAt?: string | number | Date | undefined;
+  /** Called once when the countdown reaches zero, e.g. `conversation.expireTool(part.id)`. */
+  onExpire?: (() => void) | undefined;
+  /**
+   * How the approval ended when nobody decided. Default:
+   * `part.approvalOutcome`. The card shows it and offers no buttons.
+   */
+  outcome?: AiToolApprovalOutcome | undefined;
+  /**
+   * Offers a choice of how long the approval holds, in this order, e.g.
+   * `['once', 'session', 'always']`; it replaces the "Always allow"
+   * checkbox. The first is selected. Never offered for `destructive` risk,
+   * which is always `once`.
+   */
+  scopes?: readonly AiToolApprovalScope[] | undefined;
+  /**
+   * Lets Ctrl+Enter (⌘ Enter on a Mac) approve while focus is in the card,
+   * and shows the hint. Only for `low` and `medium` risk: `high` and
+   * `destructive` calls never have an approve shortcut. Default false.
+   */
+  approveShortcut?: boolean;
+  /** Extra content at the end of the header, e.g. a queue position. */
+  headerEnd?: ReactNode;
+  /**
    * Moves focus into the card when it appears: to Deny for `high` and
    * `destructive`, to Approve otherwise. Default false (focus is never taken
    * unless you ask).
    */
   focusOnMount?: boolean;
-  /** Replaces any of the English strings. `risks` and `consequences` merge per risk. */
-  messages?: Partial<Omit<AiToolApprovalMessages, 'risks' | 'consequences'>> & {
+  /** Replaces any of the English strings. The per-risk, per-outcome and per-scope maps merge per key. */
+  messages?: Partial<
+    Omit<
+      AiToolApprovalMessages,
+      'risks' | 'consequences' | 'outcomeDetails' | 'scopes' | 'scopeDescriptions'
+    >
+  > & {
     risks?: Partial<Record<AiToolRisk, string>>;
     consequences?: Partial<Record<AiToolRisk, string>>;
+    outcomeDetails?: Partial<Record<AiToolApprovalOutcome, string>>;
+    scopes?: Partial<Record<AiToolApprovalScope, string>>;
+    scopeDescriptions?: Partial<Record<AiToolApprovalScope, string>>;
   };
 }
 
@@ -161,8 +310,8 @@ function humanizeKey(key: string): string {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
 }
 
-function readable(value: unknown): string {
-  if (value === null || value === undefined) return '—';
+function readable(value: unknown, empty: string): string {
+  if (value === null || value === undefined) return empty;
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint')
     return String(value);
@@ -179,6 +328,15 @@ function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
   return '';
+}
+
+/** True on Apple platforms, read after mount so server and client render the same first. */
+function usePlatformIsMac(): boolean {
+  const [mac, setMac] = useState(false);
+  useEffect(() => {
+    setMac(isApplePlatform());
+  }, []);
+  return mac;
 }
 
 function setRefs<T>(value: T, ...refs: (Ref<T> | undefined)[]) {
@@ -209,7 +367,17 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       consequence,
       toolLabels,
       argumentLabels,
-      editable = true,
+      editable: editableProp = true,
+      showArguments = true,
+      allowReason = true,
+      showRisk = true,
+      expiresAt,
+      onExpire,
+      outcome: outcomeProp,
+      scopes,
+      approveShortcut = false,
+      headerEnd,
+      onKeyDown,
       focusOnMount = false,
       messages: messagesProp,
       className,
@@ -222,6 +390,15 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       ...messagesProp,
       risks: { ...AI_TOOL_APPROVAL_MESSAGES.risks, ...messagesProp?.risks },
       consequences: { ...AI_TOOL_APPROVAL_MESSAGES.consequences, ...messagesProp?.consequences },
+      outcomeDetails: {
+        ...AI_TOOL_APPROVAL_MESSAGES.outcomeDetails,
+        ...messagesProp?.outcomeDetails,
+      },
+      scopes: { ...AI_TOOL_APPROVAL_MESSAGES.scopes, ...messagesProp?.scopes },
+      scopeDescriptions: {
+        ...AI_TOOL_APPROVAL_MESSAGES.scopeDescriptions,
+        ...messagesProp?.scopeDescriptions,
+      },
     };
     const id = useId();
     const titleId = `${id}-title`;
@@ -235,13 +412,45 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
     const title = describe?.(part) ?? label;
     const titleText = textOf(title) || label;
     const cautious = risk === 'high' || risk === 'destructive';
+    // Without the arguments on screen there is nothing to edit.
+    const editable = editableProp && showArguments;
     const consequenceText = consequence ?? (messages.consequences[risk] || null);
     const pending = part.state === 'pending-approval';
-    const [decision, setDecision] = useState<'approved' | 'denied' | null>(null);
-    const resolved = !pending || decision !== null;
-    const outcome: 'approved' | 'denied' | 'cancelled' =
+    const [decision, setDecision] = useState<'approved' | 'denied' | 'expired' | null>(null);
+    const ended = outcomeProp ?? part.approvalOutcome;
+    const resolved = !pending || decision !== null || ended !== undefined;
+    const outcome: 'approved' | 'denied' | 'cancelled' | AiToolApprovalOutcome =
+      ended ??
       decision ??
       (part.state === 'denied' ? 'denied' : part.state === 'cancelled' ? 'cancelled' : 'approved');
+
+    // The deadline: a visible countdown, announced at a few moments only.
+    const deadline = toTime(expiresAt ?? part.approvalExpiresAt);
+    const left = useSecondsLeft(deadline, !resolved);
+    const [soon, setSoon] = useState('');
+    const announcedAt = useRef<number | null>(null);
+    useEffect(() => {
+      if (left === null || resolved) return;
+      if (left === 0) {
+        rememberFocus();
+        setDecision('expired');
+        onExpire?.();
+        return;
+      }
+      const mark = ANNOUNCE_AT.find((s) => left <= s && left > s - 5);
+      if (mark !== undefined && announcedAt.current !== mark) {
+        announcedAt.current = mark;
+        setSoon(messages.expiresSoon(mark));
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- driven by the clock only.
+    }, [left, resolved]);
+
+    const offerScopes =
+      scopes !== undefined && scopes.length > 0 && risk !== 'destructive' ? scopes : null;
+    const [scope, setScope] = useState<AiToolApprovalScope>(offerScopes?.[0] ?? 'once');
+    // A shortcut never approves a call that can do real harm.
+    const shortcut = approveShortcut && (risk === 'low' || risk === 'medium');
+    const mac = usePlatformIsMac();
 
     const original = formatToolValue(part.input ?? {}).text;
     const [editing, setEditing] = useState(false);
@@ -250,7 +459,7 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
     const [reasonOpen, setReasonOpen] = useState(false);
     const [reason, setReason] = useState('');
     const [always, setAlways] = useState(false);
-    const offerAlways = Boolean(onAlwaysAllow) && risk !== 'destructive';
+    const offerAlways = Boolean(onAlwaysAllow) && risk !== 'destructive' && !offerScopes;
 
     // A new call resets the local decision.
     useEffect(() => {
@@ -261,6 +470,9 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       setReasonOpen(false);
       setReason('');
       setAlways(false);
+      setScope(offerScopes?.[0] ?? 'once');
+      setSoon('');
+      announcedAt.current = null;
       // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per call id only.
     }, [part.id]);
 
@@ -314,10 +526,12 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
           return;
         }
       }
-      if (always && offerAlways) onAlwaysAllow?.(part.name);
+      if ((always && offerAlways) || (offerScopes && scope === 'always'))
+        onAlwaysAllow?.(part.name);
       rememberFocus();
       setDecision('approved');
-      if (input !== undefined) onApprove(input);
+      if (offerScopes) onApprove(input, { scope });
+      else if (input !== undefined) onApprove(input);
       else onApprove();
     }, [
       resolved,
@@ -326,6 +540,8 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
       original,
       always,
       offerAlways,
+      offerScopes,
+      scope,
       onAlwaysAllow,
       onApprove,
       part.name,
@@ -346,6 +562,8 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
         : null;
 
     return (
+      // The key handler is a shortcut for the Approve button inside, which stays the real control.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
       <div
         ref={(node) => setRefs(node, ref, rootRef)}
         role="group"
@@ -353,6 +571,19 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
         aria-describedby={consequenceText ? consequenceId : undefined}
         tabIndex={resolved ? -1 : undefined}
         {...rest}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          if (
+            shortcut &&
+            !e.defaultPrevented &&
+            e.key === 'Enter' &&
+            (e.metaKey || e.ctrlKey) &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault();
+            approve();
+          }
+        }}
         className={cx('mn-ai-tool-approval', className)}
         data-risk={risk}
         data-state={resolved ? outcome : 'pending'}
@@ -362,15 +593,30 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
             <WarningGlyph />
           </span>
           <div className="mn-ai-tool-approval__heading">
-            <p className="mn-ai-tool-approval__eyebrow">{messages.eyebrow}</p>
+            {messages.eyebrow ? (
+              <p className="mn-ai-tool-approval__eyebrow">{messages.eyebrow}</p>
+            ) : null}
             <p id={titleId} className="mn-ai-tool-approval__title">
               {title}
             </p>
           </div>
-          <Badge className="mn-ai-tool-approval__risk" tone={RISK_TONE[risk]} size="sm">
-            {messages.risks[risk]}
-          </Badge>
+          {showRisk && messages.risks[risk] ? (
+            <Badge className="mn-ai-tool-approval__risk" tone={RISK_TONE[risk]} size="sm">
+              {messages.risks[risk]}
+            </Badge>
+          ) : null}
+          {headerEnd}
         </div>
+
+        {deadline !== null && !resolved && left !== null ? (
+          <p className="mn-ai-tool-approval__expiry" data-urgent={left <= 10 || undefined}>
+            <ClockGlyph className="mn-ai-tool-approval__expiry-icon" />
+            {/* A timer is not live: reading every second would drown everything else. */}
+            <span role="timer" aria-live="off">
+              {messages.expiresIn(messages.timeLeft(left))}
+            </span>
+          </p>
+        ) : null}
 
         {consequenceText ? (
           <p id={consequenceId} className="mn-ai-tool-approval__consequence">
@@ -379,41 +625,65 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
           </p>
         ) : null}
 
-        <div className="mn-ai-tool-approval__args">
-          <p className="mn-ai-tool-approval__args-label">{messages.arguments}</p>
-          {args && args.length ? (
-            <dl className="mn-ai-tool-approval__list">
-              {args.map(([key, value]) => (
-                <div key={key} className="mn-ai-tool-approval__row">
-                  <dt className="mn-ai-tool-approval__key">
-                    {argumentLabels?.[key] ?? humanizeKey(key)}
-                  </dt>
-                  <dd className="mn-ai-tool-approval__value" dir="auto">
-                    {readable(value)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : args || part.input === undefined || part.input === null ? (
-            <p className="mn-ai-tool-approval__empty">{messages.noArguments}</p>
-          ) : (
-            <pre className="mn-ai-tool-approval__raw">{readable(part.input)}</pre>
-          )}
-        </div>
+        {showArguments ? (
+          <div className="mn-ai-tool-approval__args">
+            <p className="mn-ai-tool-approval__args-label">{messages.arguments}</p>
+            {args && args.length ? (
+              <dl className="mn-ai-tool-approval__list">
+                {args.map(([key, value]) => (
+                  <div key={key} className="mn-ai-tool-approval__row">
+                    <dt className="mn-ai-tool-approval__key">
+                      {argumentLabels?.[key] ?? humanizeKey(key)}
+                    </dt>
+                    <dd className="mn-ai-tool-approval__value" dir="auto">
+                      {readable(value, messages.emptyValue)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : args || part.input === undefined || part.input === null ? (
+              <p className="mn-ai-tool-approval__empty">{messages.noArguments}</p>
+            ) : (
+              <pre className="mn-ai-tool-approval__raw" dir="auto">
+                {readable(part.input, messages.emptyValue)}
+              </pre>
+            )}
+          </div>
+        ) : null}
 
         {resolved ? (
-          <p className="mn-ai-tool-approval__outcome" data-outcome={outcome}>
-            <span className="mn-ai-tool-approval__outcome-icon" aria-hidden>
-              {outcome === 'approved' ? (
-                <CheckGlyph />
-              ) : outcome === 'denied' ? (
-                <CloseGlyph />
-              ) : (
-                <DashGlyph />
-              )}
-            </span>
-            {messages[outcome]}
-          </p>
+          <div className="mn-ai-tool-approval__result">
+            <p className="mn-ai-tool-approval__outcome" data-outcome={outcome}>
+              <span className="mn-ai-tool-approval__outcome-icon" aria-hidden>
+                {outcome === 'approved' ? (
+                  <CheckGlyph />
+                ) : outcome === 'denied' ? (
+                  <CloseGlyph />
+                ) : outcome === 'expired' || outcome === 'timed-out' ? (
+                  <ClockGlyph />
+                ) : outcome === 'failed' ? (
+                  <ErrorGlyph />
+                ) : (
+                  <DashGlyph />
+                )}
+              </span>
+              {outcome === 'timed-out' ? messages.timedOut : messages[outcome]}
+            </p>
+            {outcome === 'expired' || outcome === 'timed-out' || outcome === 'failed' ? (
+              <>
+                {messages.outcomeDetails[outcome] ? (
+                  <p className="mn-ai-tool-approval__outcome-detail">
+                    {messages.outcomeDetails[outcome]}
+                  </p>
+                ) : null}
+                {outcome === 'failed' && part.error ? (
+                  <p className="mn-ai-tool-approval__outcome-detail" dir="auto">
+                    {part.error}
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
         ) : (
           <>
             {editing ? (
@@ -455,6 +725,23 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
               />
             ) : null}
 
+            {offerScopes && offerScopes.length > 1 ? (
+              <RadioGroup
+                className="mn-ai-tool-approval__scope"
+                label={messages.scope}
+                orientation="horizontal"
+                value={scope}
+                onValueChange={(v) => setScope(v as AiToolApprovalScope)}
+                options={offerScopes.map((s) => ({
+                  value: s,
+                  label: messages.scopes[s],
+                  ...(messages.scopeDescriptions[s]
+                    ? { description: messages.scopeDescriptions[s] }
+                    : {}),
+                }))}
+              />
+            ) : null}
+
             <div className="mn-ai-tool-approval__actions">
               <div className="mn-ai-tool-approval__secondary">
                 {editable ? (
@@ -473,7 +760,7 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
                     {editing ? messages.discardEdits : messages.editArguments}
                   </Button>
                 ) : null}
-                {!reasonOpen ? (
+                {allowReason && !reasonOpen ? (
                   <Button size="sm" variant="ghost" onClick={() => setReasonOpen(true)}>
                     {messages.addReason}
                   </Button>
@@ -493,10 +780,22 @@ export const AiToolApproval = forwardRef<HTMLDivElement, AiToolApprovalProps>(
                 </Button>
               </div>
             </div>
+            {shortcut ? (
+              <p className="mn-ai-tool-approval__shortcut">
+                {messages.shortcutHint(mac ? '⌘ Enter' : 'Ctrl+Enter')}
+              </p>
+            ) : null}
           </>
         )}
         <span role="alert" className="mn-visually-hidden">
           {pending && !resolved ? announcement : ''}
+        </span>
+        <span role="status" className="mn-visually-hidden">
+          {decision === 'expired'
+            ? `${messages.expired}. ${messages.outcomeDetails.expired}`
+            : !resolved
+              ? soon
+              : ''}
         </span>
       </div>
     );

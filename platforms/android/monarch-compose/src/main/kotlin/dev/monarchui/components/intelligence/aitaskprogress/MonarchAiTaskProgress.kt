@@ -41,6 +41,7 @@ import dev.monarchui.components.datadisplay.tag.MonarchChip
 import dev.monarchui.components.intelligence.aichainofsteps.MonarchAiChainOfSteps
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.rememberMonarchRelativeClock
@@ -153,11 +154,13 @@ private fun Header(
                 style = MonarchTheme.typography.subheading,
                 color = MonarchTheme.colors.textDefault,
             )
-            MonarchBadge(
-                text = statusName,
-                tone = tokens.tone(status),
-                leadingIcon = statusIcon?.let { icon -> { icon(status) } },
-            )
+            MonarchCalmPill {
+                MonarchBadge(
+                    text = statusName,
+                    tone = tokens.tone(status),
+                    leadingIcon = statusIcon?.let { icon -> { icon(status) } },
+                )
+            }
         }
         if (onMinimize != null) {
             val minimize = monarchString(labels.minimize, R.string.monarch_aitaskprogress_minimize)

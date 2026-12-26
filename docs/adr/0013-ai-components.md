@@ -49,6 +49,25 @@ every fill toward the same lightness. The token test therefore enforces 10.
 AI content never relies on colour alone: it always carries a text label and
 the Bot icon.
 
+### Amendment, 2026-12-25: ink instead of violet
+
+The shared AI colour is now a neutral ink, and AI surfaces use the theme's own
+quiet fill (`bg-muted`) and border. The violet at 294° made every product's AI
+look like a separate, generic feature, and it competed with the product accent.
+
+- `--mn-color-ai-*` keeps its names and contrast guarantees.
+  `--mn-gradient-ai` keeps its name and is a flat colour in every theme.
+- The Bot icon and the words mark AI content. That was already the rule; the
+  colour no longer repeats it.
+- Status in AI components is a coloured icon and words on a neutral surface,
+  not a tinted box.
+- No component, AI or not, marks a state, a tone or a quote with a coloured bar
+  on its edge. Neutral connector lines and the neutral rule of a Markdown quote
+  stay.
+
+The sweep above still explains the `AI_MIN_DISTANCE` of 10, which applies to a
+custom AI colour (`deriveTheme(hex, { ai })`).
+
 ## Consequences
 
 - Products adopt AI surfaces by choosing a transport and composing

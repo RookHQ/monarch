@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +37,7 @@ import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.datadisplay.badge.MonarchBadge
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmPill
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.theme.MonarchTheme
@@ -150,10 +150,8 @@ private fun EventRow(
                 CompositionLocalProvider(LocalContentColor provides colors.textMuted) {
                     if (expanded) MonarchDefaultIcons.ChevronDown() else MonarchDefaultIcons.ChevronRight()
                 }
-                MonarchBadge(
-                    text = kind,
-                    tone = if (event.kind == MonarchAiRunEventKind.Error) MonarchTone.Danger else MonarchTone.Neutral,
-                )
+                val tone = if (event.kind == MonarchAiRunEventKind.Error) MonarchTone.Danger else MonarchTone.Neutral
+                MonarchCalmPill { MonarchBadge(text = kind, tone = tone) }
                 Text(
                     text = event.name,
                     modifier = Modifier.weight(1f),
@@ -165,7 +163,6 @@ private fun EventRow(
             Bar(
                 span = span,
                 color = tokens.barColor(event.kind, colors),
-                fadeTo = if (event.endedAt == null) tokens.runningColor(colors) else null,
                 track = tokens.trackColor(colors),
             )
         }
@@ -177,7 +174,7 @@ private fun EventRow(
 
 /** The bar of an event on its track; start and end follow the layout direction. */
 @Composable
-private fun Bar(span: MonarchAiAgentRunTimelineSpan, color: Color, fadeTo: Color?, track: Color) {
+private fun Bar(span: MonarchAiAgentRunTimelineSpan, color: Color, track: Color) {
     val tokens = MonarchAiAgentRunTimelineTokens
     Canvas(
         modifier = Modifier
@@ -190,14 +187,8 @@ private fun Bar(span: MonarchAiAgentRunTimelineSpan, color: Color, fadeTo: Color
         val ltr = layoutDirection == LayoutDirection.Ltr
         val startX = span.start * size.width
         val left = (if (ltr) startX else size.width - startX - width).coerceIn(0f, size.width - width)
-        val colors = if (fadeTo == null) listOf(color, color) else listOf(color, fadeTo)
-        val brush = Brush.horizontalGradient(
-            colors = if (ltr) colors else colors.reversed(),
-            startX = left,
-            endX = left + width,
-        )
         drawRoundRect(
-            brush = brush,
+            color = color,
             topLeft = Offset(left, 0f),
             size = Size(width, size.height),
             cornerRadius = radius,

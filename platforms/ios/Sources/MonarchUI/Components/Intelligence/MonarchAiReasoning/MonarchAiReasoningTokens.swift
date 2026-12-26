@@ -6,10 +6,8 @@ import SwiftUI
 enum MonarchAiReasoningTokens {
     /// The gap between the glyph and the summary of the still row.
     static let iconSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The inset of the reasoning text from its leading rule.
-    static let bodyInset: CGFloat = MonarchTokens.Space.space3
-    /// The width of the leading rule beside the reasoning text.
-    static let ruleWidth: CGFloat = MonarchTokens.Space.space0_5
+    /// The inset of the reasoning text, so it starts under the summary and not under the chevron.
+    static let bodyInset: CGFloat = MonarchTokens.Space.space6
     /// The minimum height of the still row, matching the disclosure header.
     static let rowMinHeight: CGFloat = MonarchAccessibility.minimumHitTarget
     /// The colour role of the glyph of the still row.
@@ -18,8 +16,6 @@ enum MonarchAiReasoningTokens {
     static var summaryText: MonarchColorRole { \.textMuted }
     /// The colour role of the reasoning text.
     static var bodyText: MonarchColorRole { \.textMuted }
-    /// The colour role of the leading rule.
-    static var rule: MonarchColorRole { \.aiBorder }
 
     /// Whether the part has text to disclose: not redacted and not empty.
     static func hasBody(_ part: MonarchAiReasoningPart) -> Bool {

@@ -210,12 +210,9 @@ class MonarchPageOutlineTest {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             val tokens = MonarchPageOutlineTokens
-            assertEquals(c.accentStrong, tokens.textColor(current = true, enabled = true, c), theme.id)
+            assertEquals(c.textDefault, tokens.textColor(current = true, enabled = true, c), theme.id)
             assertEquals(c.textMuted, tokens.textColor(current = false, enabled = true, c), theme.id)
             assertEquals(c.textDisabled, MonarchPageOutlineTokens.textColor(current = true, enabled = false, c))
-            assertEquals(c.accentStrong, MonarchPageOutlineTokens.barColor(current = true, enabled = true, c))
-            assertEquals(c.borderSubtle, MonarchPageOutlineTokens.barColor(current = false, enabled = true, c))
-            assertEquals(c.borderSubtle, MonarchPageOutlineTokens.barColor(current = true, enabled = false, c))
         }
     }
 }

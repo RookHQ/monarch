@@ -104,7 +104,7 @@ public struct MonarchEscalationPolicyEditor: View {
             }
             VStack(alignment: .leading, spacing: Tokens.listSpacing) {
                 ForEach(Array(levels.enumerated()), id: \.element.id) { index, level in
-                    // The numbered rail of the web: a circle per level and a line joining them.
+                    // A numbered circle per level and a neutral hairline joining them.
                     HStack(alignment: .top, spacing: Tokens.listSpacing) {
                         VStack(spacing: 0) {
                             Text("\(index + 1)")
@@ -115,7 +115,7 @@ public struct MonarchEscalationPolicyEditor: View {
                             if index < levels.count - 1 {
                                 Rectangle()
                                     .fill(theme.colors.borderDefault)
-                                    .frame(width: 2)
+                                    .frame(width: MonarchShapes.borderWidth)
                                     .frame(maxHeight: .infinity)
                                     .padding(.bottom, -Tokens.listSpacing)
                             }

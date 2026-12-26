@@ -48,6 +48,7 @@ public struct MonarchBanner: View {
     private let actions: AnyView?
 
     @Environment(\.monarchTheme) private var theme
+    @Environment(\.monarchCalmStatus) private var isCalm
 
     /// A banner.
     ///
@@ -109,7 +110,7 @@ public struct MonarchBanner: View {
 
     /// The content of the view.
     public var body: some View {
-        let appearance = MonarchBannerTokens.appearance(tone: tone)
+        let appearance = MonarchBannerTokens.appearance(tone: tone, isCalm: isCalm)
         let shape = RoundedRectangle(cornerRadius: MonarchBannerTokens.cornerRadius, style: .continuous)
         // As the web alert: the icon, the text, then the actions on the trailing edge, centred.
         HStack(alignment: .center, spacing: MonarchBannerTokens.iconSpacing) {

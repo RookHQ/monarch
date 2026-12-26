@@ -38,14 +38,6 @@ enum MonarchToastTokens {
         MonarchTonePalette.palette(for: tone).strong
     }
 
-    /// The width of the stripe on the leading edge.
-    static let accentWidth: CGFloat = MonarchTokens.Space.space1
-
-    /// The colour role of the leading stripe: the tone's strong colour, the strong border for neutral.
-    static func accentRole(tone: MonarchTone) -> MonarchColorRole {
-        tone == .neutral ? \.borderStrong : MonarchTonePalette.palette(for: tone).strong
-    }
-
     /// The SF Symbol of a tone.
     static func symbol(tone: MonarchTone) -> String {
         MonarchTonePalette.palette(for: tone).symbol

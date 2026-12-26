@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
-import { CloseGlyph, PlusGlyph } from '../../../internal/icons.js';
+import { ClockGlyph, CloseGlyph, PlusGlyph, WarningGlyph } from '../../../internal/icons.js';
 import { Button, IconButton } from '../../actions/button/index.js';
 import { Input } from '../../forms/text-field/index.js';
 import {
@@ -23,6 +23,30 @@ import { AiChainOfSteps, type AiStepState } from '../ai-chain-of-steps/index.js'
 
 /** One step of a plan, as in `AiPlanPart['steps']`. */
 export type AiPlanStep = AiPlanPart['steps'][number];
+
+/**
+ * Where an approved plan stands: `running`, `waiting` for the person (a step
+ * needs their go-ahead), `paused` or `stopped` by them, `done`, or `failed`
+ * (it ended with a step that failed).
+ */
+export type AiPlanRunState = 'running' | 'waiting' | 'paused' | 'stopped' | 'done' | 'failed';
+
+const ENDED: readonly AiPlanStepState[] = ['done', 'skipped', 'failed'];
+
+/** The run state of an approved plan, from its steps and `runState`. */
+export function planRunState(part: Pick<AiPlanPart, 'steps' | 'runState'>): AiPlanRunState {
+  if (part.runState === 'stopped') return 'stopped';
+  if (part.steps.length > 0 && part.steps.every((s) => ENDED.includes(s.state)))
+    return part.steps.some((s) => s.state === 'failed') ? 'failed' : 'done';
+  if (part.steps.some((s) => s.awaitingApproval && !ENDED.includes(s.state))) return 'waiting';
+  return part.runState === 'paused' ? 'paused' : 'running';
+}
+
+function timeOf(iso: string | undefined): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? t : null;
+}
 
 /** Where the person is with the plan. */
 export type AiPlanDecision = 'pending' | 'approved' | 'rejected';
@@ -54,6 +78,23 @@ export interface AiPlanMessages {
   reject: string;
   /** Shown when Approve is unavailable because every step is empty. */
   emptyPlan: string;
+  /** The state of the run, shown as text next to its icon. */
+  runStates: Record<AiPlanRunState, string>;
+  /** Where the run is, e.g. "Step 2 of 4". */
+  progress: (position: number, count: number) => string;
+  /** Formats an elapsed time or a duration. Default `m:ss`, or `h:mm:ss` from an hour up. */
+  elapsed: (ms: number) => string;
+  pause: string;
+  resume: string;
+  stop: string;
+  /** Shown on a step that waits for the person. Default "Needs your go-ahead". */
+  stepWaiting: string;
+  /** Lets a waiting step run. Default "Continue". */
+  approveStep: string;
+  /** Leaves a waiting step out. Default "Skip this step". */
+  rejectStep: string;
+  /** Announced when a step starts waiting, e.g. "Waiting for you: Send the reminders". */
+  waitingFor: (label: string) => string;
   /** Reorder handle and move button labels; see ReorderableList. */
   reorder?: Partial<ReorderableListMessages> | undefined;
 }
@@ -73,6 +114,29 @@ export const AI_PLAN_MESSAGES: Omit<AiPlanMessages, 'reorder'> = {
   approve: 'Approve plan',
   reject: 'Reject',
   emptyPlan: 'Add at least one step to approve the plan.',
+  runStates: {
+    running: 'Working',
+    waiting: 'Waiting for you',
+    paused: 'Paused',
+    stopped: 'Stopped',
+    done: 'Finished',
+    failed: 'Finished with a problem',
+  },
+  progress: (position, count) => `Step ${position} of ${count}`,
+  elapsed: (ms) => {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+  },
+  pause: 'Pause',
+  resume: 'Resume',
+  stop: 'Stop',
+  stepWaiting: 'Needs your go-ahead',
+  approveStep: 'Continue',
+  rejectStep: 'Skip this step',
+  waitingFor: (label) => `Waiting for you: ${label}`,
 };
 
 export interface AiPlanProps extends Omit<
@@ -98,10 +162,33 @@ export interface AiPlanProps extends Omit<
   onApprove?: ((steps: AiPlanStep[]) => void) | undefined;
   /** Called when the person rejects the plan. */
   onReject?: (() => void) | undefined;
+  /**
+   * Whether the approved plan is running, paused or stopped, when you control
+   * it. Default: `part.runState`. `waiting`, `done` and `failed` always come
+   * from the steps.
+   */
+  runState?: 'running' | 'paused' | 'stopped' | undefined;
+  /** Shows Pause while the approved plan runs. */
+  onPause?: (() => void) | undefined;
+  /** Shows Resume while it is paused. */
+  onResume?: (() => void) | undefined;
+  /** Shows Stop until the plan has ended. */
+  onStop?: (() => void) | undefined;
+  /**
+   * Shows Continue on a step that waits for the person
+   * (`awaitingApproval`): the per-step gate.
+   */
+  onApproveStep?: ((step: AiPlanStep) => void) | undefined;
+  /** Shows "Skip this step" on a step that waits for the person. */
+  onRejectStep?: ((step: AiPlanStep) => void) | undefined;
   /** Replaces the "Proposed plan" title. */
   title?: ReactNode | undefined;
-  /** Replaces any of the English strings. */
-  messages?: Partial<AiPlanMessages> | undefined;
+  /** Replaces any of the English strings. `runStates` merges per state. */
+  messages?:
+    | (Partial<Omit<AiPlanMessages, 'runStates'>> & {
+        runStates?: Partial<Record<AiPlanRunState, string>> | undefined;
+      })
+    | undefined;
 }
 
 const TO_STEP_STATE: Record<AiPlanStepState, AiStepState> = {
@@ -135,6 +222,12 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
     onChange,
     onApprove,
     onReject,
+    runState: runStateProp,
+    onPause,
+    onResume,
+    onStop,
+    onApproveStep,
+    onRejectStep,
     title,
     messages: messagesProp,
     className,
@@ -142,7 +235,11 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
   },
   ref,
 ) {
-  const m = { ...AI_PLAN_MESSAGES, ...messagesProp };
+  const m = {
+    ...AI_PLAN_MESSAGES,
+    ...messagesProp,
+    runStates: { ...AI_PLAN_MESSAGES.runStates, ...messagesProp?.runStates },
+  };
   const id = useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
@@ -223,6 +320,104 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
     }
   };
 
+  // The approved plan runs in this same card.
+  const run = planRunState({
+    steps: part.steps,
+    ...((runStateProp ?? part.runState) ? { runState: runStateProp ?? part.runState } : {}),
+  });
+  const approved = decision === 'approved';
+  const ticking = approved && (run === 'running' || run === 'waiting');
+  const hasTimes = part.steps.some((s) => s.startedAt);
+  // Read after mount, then every second while something runs: the server has another clock.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    if (!approved || !hasTimes) return;
+    setNow(Date.now());
+    if (!ticking) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [approved, hasTimes, ticking]);
+
+  const waitingStep = part.steps.find((s) => s.awaitingApproval && !ENDED.includes(s.state));
+  // Say that the run needs the person, was paused or stopped. Never on first render.
+  const lastRun = useRef(run);
+  const lastWaiting = useRef(waitingStep?.id);
+  useEffect(() => {
+    const changed = lastRun.current !== run || lastWaiting.current !== waitingStep?.id;
+    lastRun.current = run;
+    lastWaiting.current = waitingStep?.id;
+    if (!changed || !approved) return;
+    if (run === 'waiting' && waitingStep) setLive(m.waitingFor(waitingStep.label));
+    else if (run === 'paused' || run === 'stopped') setLive(m.runStates[run]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, waitingStep?.id, approved]);
+
+  const position = Math.min(
+    part.steps.length,
+    part.steps.filter((s) => ENDED.includes(s.state)).length + 1,
+  );
+  const firstStart = part.steps.reduce<number | null>((min, s) => {
+    const t = timeOf(s.startedAt);
+    return t !== null && (min === null || t < min) ? t : min;
+  }, null);
+  const lastEnd = part.steps.reduce<number | null>((max, s) => {
+    const t = timeOf(s.endedAt);
+    return t !== null && (max === null || t > max) ? t : max;
+  }, null);
+  const ended = run === 'done' || run === 'failed' || run === 'stopped';
+  const totalMs =
+    firstStart === null
+      ? null
+      : ended
+        ? (lastEnd ?? firstStart) - firstStart
+        : now === null
+          ? null
+          : now - firstStart;
+
+  /** Under a running or finished step: its time, its detail and, when it waits, the gate. */
+  const stepDetail = (step: AiPlanStep): ReactNode => {
+    const started = timeOf(step.startedAt);
+    const finished = timeOf(step.endedAt);
+    const ms =
+      started === null
+        ? null
+        : finished !== null
+          ? finished - started
+          : step.state === 'active' && now !== null
+            ? now - started
+            : null;
+    const gate = approved && step.awaitingApproval && !ENDED.includes(step.state) && !ended;
+    if (ms === null && !step.detail && !gate) return undefined;
+    return (
+      <span className="mn-ai-plan__progress">
+        {ms !== null ? (
+          <span className="mn-ai-plan__time" role="timer" aria-live="off">
+            {m.elapsed(ms)}
+          </span>
+        ) : null}
+        {step.detail ? <span className="mn-ai-plan__detail">{step.detail}</span> : null}
+        {gate ? (
+          <span className="mn-ai-plan__gate">
+            <span className="mn-ai-plan__gate-text">
+              <WarningGlyph className="mn-ai-plan__gate-icon" />
+              {m.stepWaiting}
+            </span>
+            {onRejectStep ? (
+              <Button size="sm" variant="secondary" onClick={() => onRejectStep(step)}>
+                {m.rejectStep}
+              </Button>
+            ) : null}
+            {onApproveStep ? (
+              <Button size="sm" variant="primary" onClick={() => onApproveStep(step)}>
+                {m.approveStep}
+              </Button>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
+    );
+  };
+
   const approvable = clean(draft);
   const readOnly = decision !== 'pending' || !editable;
   const showDecisionButtons = decision === 'pending' && (onApprove || onReject || !decisionProp);
@@ -242,6 +437,7 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
       {...rest}
       className={cx('mn-ai-plan', className)}
       data-decision={decision}
+      data-run={approved ? run : undefined}
       data-editable={!readOnly || undefined}
     >
       <div className="mn-ai-plan__header">
@@ -259,14 +455,59 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
         </p>
       </div>
 
+      {approved ? (
+        <div className="mn-ai-plan__run" data-run={run}>
+          <p className="mn-ai-plan__run-status">
+            <span className="mn-ai-plan__run-icon" aria-hidden>
+              {run === 'waiting' ? <WarningGlyph /> : <ClockGlyph />}
+            </span>
+            <span className="mn-ai-plan__run-state">{m.runStates[run]}</span>
+            {part.steps.length > 0 && !ended ? (
+              <span className="mn-ai-plan__run-position">
+                {m.progress(position, part.steps.length)}
+              </span>
+            ) : null}
+            {totalMs !== null ? (
+              <span className="mn-ai-plan__run-time" role="timer" aria-live="off">
+                {m.elapsed(totalMs)}
+              </span>
+            ) : null}
+          </p>
+          {!ended && (onPause || onResume || onStop) ? (
+            <div className="mn-ai-plan__run-actions">
+              {run === 'paused' && onResume ? (
+                <Button size="sm" variant="secondary" onClick={onResume}>
+                  {m.resume}
+                </Button>
+              ) : run !== 'paused' && onPause ? (
+                <Button size="sm" variant="secondary" onClick={onPause}>
+                  {m.pause}
+                </Button>
+              ) : null}
+              {onStop ? (
+                <Button size="sm" variant="secondary" onClick={onStop}>
+                  {m.stop}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {readOnly ? (
         <AiChainOfSteps
           className="mn-ai-plan__steps"
-          steps={(decision === 'pending' ? draft : clean(draft)).map((s) => ({
-            id: s.id,
-            label: s.label,
-            state: TO_STEP_STATE[s.state],
-          }))}
+          steps={(decision === 'pending' ? draft : clean(draft)).map((s) => {
+            // Progress comes from the live part; the draft only holds what was approved.
+            const liveStep = approved ? (part.steps.find((p) => p.id === s.id) ?? s) : s;
+            const detail = approved ? stepDetail(liveStep) : undefined;
+            return {
+              id: s.id,
+              label: s.label,
+              state: TO_STEP_STATE[liveStep.state],
+              ...(detail !== undefined ? { detail } : {}),
+            };
+          })}
           collapsible={false}
           announce={decision === 'approved'}
           messages={{ label: typeof title === 'string' ? title : m.title }}
@@ -294,6 +535,7 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
                   }}
                   size="sm"
                   className="mn-ai-plan__input"
+                  dir="auto"
                   value={step.label}
                   placeholder={m.stepPlaceholder}
                   aria-label={m.stepLabel(index + 1)}

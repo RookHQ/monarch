@@ -12,16 +12,14 @@ struct MonarchEventChipSurface: Equatable {
     let isOutlined: Bool
 }
 
-/// How the dot or the bar of an event chip is drawn.
+/// How the dot of an event chip is drawn.
 enum MonarchEventChipMarker: Equatable {
     /// Filled with the event colour.
     case filled
-    /// A ring in the event colour (the dot of a tentative event).
+    /// A ring in the event colour (a tentative event).
     case hollow
-    /// A dashed line in the event colour (the bar of a tentative event).
-    case dashed
-    /// The strong border colour instead of the event colour: a ring for a
-    /// dot, a solid bar otherwise (cancelled and declined events).
+    /// A ring in the strong border colour instead of the event colour
+    /// (cancelled and declined events).
     case muted
 }
 
@@ -39,18 +37,12 @@ enum MonarchEventChipTokens {
     static let dotHorizontalPadding: CGFloat = MonarchTokens.Space.space1
     /// Padding above and below a bar or block chip.
     static let tintedVerticalPadding: CGFloat = MonarchTokens.Space.space1
-    /// Padding after the content of a bar or block chip.
-    static let tintedTrailingPadding: CGFloat = MonarchTokens.Space.space2
-    /// The width of the colour bar.
-    static let barWidth: CGFloat = MonarchTokens.Space.space1 - MonarchTokens.Space.px
-    /// Padding before the content of a bar or block chip: past the bar.
-    static let tintedLeadingPadding: CGFloat = MonarchTokens.Space.space2 + barWidth
+    /// Padding before and after the content of a bar or block chip.
+    static let tintedHorizontalPadding: CGFloat = MonarchTokens.Space.space2
     /// The diameter of the dot before Dynamic Type.
     static let dotSize: CGFloat = MonarchTokens.Space.space2
     /// The width of the ring of a hollow dot.
     static let dotStroke: CGFloat = MonarchTokens.Space.space0_5
-    /// The dash and the gap of a tentative bar.
-    static let barDash: [CGFloat] = [MonarchTokens.Space.space1, barWidth]
     /// The share of the event colour laid over the surface.
     static let tintRatio: Double = 0.14
     /// The share of the event colour while the chip is pressed.
@@ -95,11 +87,11 @@ enum MonarchEventChipTokens {
         isInactive(status)
     }
 
-    /// How the dot or bar is drawn for a status.
-    static func marker(status: MonarchEventChipStatus, variant: MonarchEventChipVariant) -> MonarchEventChipMarker {
+    /// How the dot is drawn for a status.
+    static func marker(status: MonarchEventChipStatus) -> MonarchEventChipMarker {
         switch status {
         case .confirmed: .filled
-        case .tentative: variant == .dot ? .hollow : .dashed
+        case .tentative: .hollow
         case .cancelled, .declined: .muted
         }
     }

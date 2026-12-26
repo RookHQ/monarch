@@ -25,7 +25,7 @@ internal data class TreeRow(
 }
 
 /** The colours of a row. */
-internal data class TreeRowColors(val container: Color, val text: Color, val description: Color, val bar: Color?)
+internal data class TreeRowColors(val container: Color, val text: Color, val description: Color, val outline: Color?)
 
 /** Component tokens and rules of MonarchTreeView, built from primitives and roles only. */
 internal object MonarchTreeViewTokens {
@@ -36,9 +36,6 @@ internal object MonarchTreeViewTokens {
     val VerticalPadding: Dp = MonarchTokens.Space.space1.dp
     val SpinnerSize: Dp = MonarchTokens.Space.space4.dp
     val SpinnerStroke: Dp = MonarchTokens.Space.space0_5.dp
-
-    /** The width of the bar at the start of a selected row. */
-    val SelectedBar: Dp = MonarchTokens.Space.space0_5.dp
 
     /** The highlight is 40dp inside the 48dp target: this much is left free at the top and at the bottom. */
     val HighlightInset: Dp = MonarchTokens.Space.space1.dp
@@ -102,15 +99,15 @@ internal object MonarchTreeViewTokens {
         item.hasChildren && item.children == null && item.id !in expanded
 
     /**
-     * The colours of a row: a selected row has the subtle accent fill, strong
-     * accent text and a solid accent bar at its start; the current row strong
-     * accent text; a disabled row disabled text.
+     * The colours of a row: a selected row has a soft neutral fill, with an
+     * outline in [highContrast]; the label is the default text, disabled in a
+     * disabled row. The weight of the label marks the selected and current row.
      */
-    fun colors(selected: Boolean, current: Boolean, enabled: Boolean, colors: MonarchColors): TreeRowColors = when {
-        !enabled -> TreeRowColors(Color.Transparent, colors.textDisabled, colors.textDisabled, null)
-        selected -> TreeRowColors(colors.accentSubtle, colors.accentStrong, colors.textMuted, colors.accentSolid)
-        current -> TreeRowColors(Color.Transparent, colors.accentStrong, colors.textMuted, null)
-        else -> TreeRowColors(Color.Transparent, colors.textDefault, colors.textMuted, null)
+    fun colors(selected: Boolean, enabled: Boolean, colors: MonarchColors, highContrast: Boolean): TreeRowColors {
+        if (!enabled) return TreeRowColors(Color.Transparent, colors.textDisabled, colors.textDisabled, null)
+        if (!selected) return TreeRowColors(Color.Transparent, colors.textDefault, colors.textMuted, null)
+        val outline = colors.borderStrong.takeIf { highContrast }
+        return TreeRowColors(colors.bgMuted, colors.textDefault, colors.textMuted, outline)
     }
 
     /** The colour of the expand icon. */

@@ -49,12 +49,16 @@ import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.actions.iconbutton.MonarchIconButton
 import dev.monarchui.components.datadisplay.card.MonarchCard
+import dev.monarchui.components.intelligence.aichainofsteps.AiChainMarks
+import dev.monarchui.components.intelligence.aichainofsteps.AiChainOfStepsContent
 import dev.monarchui.components.intelligence.aichainofsteps.MonarchAiChainOfSteps
 import dev.monarchui.components.intelligence.aichainofsteps.MonarchAiChainOfStepsLabels
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanRunState
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
 import dev.monarchui.components.interaction.reorderablelist.MonarchReorderableList
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchAnnouncer
 import dev.monarchui.internal.MonarchAnnouncerNode
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
@@ -77,6 +81,11 @@ import dev.monarchui.theme.MonarchTheme
  * scrolling conversation. Removals and the decision are announced through a
  * polite live region; moves are announced by the reorderable list.
  *
+ * The approved plan runs in the same card: a line with the state of the run as an icon and words ("Working",
+ * "Waiting for you", "Paused", "Stopped", "Finished"), where it is ("Step 2 of 4") and the time so far; each step
+ * shows its own time and detail. Send the plan again with the same id as its steps move on. The clocks are not
+ * live regions; a step that starts waiting, a pause and a stop are announced once.
+ *
  * @param part the plan part the agent proposed. Its steps seed the draft.
  * @param modifier the modifier of the card.
  * @param decision the decision, when the app keeps it, for example in the conversation state. `null` keeps the
@@ -88,6 +97,13 @@ import dev.monarchui.theme.MonarchTheme
  * @param onChange called with the draft after every edit, move, addition and removal.
  * @param onReject called when the person rejects the plan.
  * @param onApprove called with the approved steps: labels trimmed, empty steps left out.
+ * @param runState whether the approved plan is running, paused or stopped, when the app keeps it. `null` uses
+ * the part's. Waiting, finished and failed always come from the steps.
+ * @param onPause shows Pause while the approved plan runs.
+ * @param onResume shows Resume while it is paused.
+ * @param onStop shows Stop until the plan has ended.
+ * @param onApproveStep shows Continue on a step that waits for the person: the per-step gate.
+ * @param onRejectStep shows "Skip this step" on a step that waits for the person.
  */
 @ExperimentalMonarchApi
 @Composable
@@ -101,8 +117,15 @@ public fun MonarchAiPlan(
     onChange: ((List<MonarchAiPlanStep>) -> Unit)? = null,
     onReject: (() -> Unit)? = null,
     onApprove: ((List<MonarchAiPlanStep>) -> Unit)? = null,
+    runState: MonarchAiPlanRunState? = null,
+    onPause: (() -> Unit)? = null,
+    onResume: (() -> Unit)? = null,
+    onStop: (() -> Unit)? = null,
+    onApproveStep: ((MonarchAiPlanStep) -> Unit)? = null,
+    onRejectStep: ((MonarchAiPlanStep) -> Unit)? = null,
 ) {
     val tokens = MonarchAiPlanTokens
+    val actions = AiPlanRunActions(onPause, onResume, onStop, onApproveStep, onRejectStep)
     val colors = MonarchTheme.colors
     val change by rememberUpdatedState(onChange)
     var draft by remember { mutableStateOf(part.steps) }
@@ -150,11 +173,13 @@ public fun MonarchAiPlan(
                     color = tokens.muted(colors),
                 )
             }
-            if (readOnly) {
+            if (current == MonarchAiPlanDecision.Approved) {
+                ApprovedPlan(part, tokens.shownSteps(draft, current), runState, title, actions, announcer, labels)
+            } else if (readOnly) {
                 MonarchAiChainOfSteps(
                     steps = tokens.shownSteps(draft, current),
                     collapsible = false,
-                    announces = current == MonarchAiPlanDecision.Approved,
+                    announces = false,
                     labels = MonarchAiChainOfStepsLabels(label = title),
                 )
             } else {
@@ -195,6 +220,45 @@ public fun MonarchAiPlan(
         // Always present, so a removal or a decision is announced once as a change of this live region.
         MonarchAnnouncerNode(announcer)
     }
+}
+
+/** The approved plan, running in the card: the run bar, then the steps with their time, detail and gate. */
+@Composable
+private fun ApprovedPlan(
+    part: MonarchAiPlanPart,
+    shown: List<MonarchAiPlanStep>,
+    runState: MonarchAiPlanRunState?,
+    title: String,
+    actions: AiPlanRunActions,
+    announcer: MonarchAnnouncer,
+    labels: MonarchAiPlanLabels,
+) {
+    val logic = MonarchAiPlanRunLogic
+    val run = MonarchAiPlanRun.of(part, runState)
+    val ticking = run == MonarchAiPlanRun.Running || run == MonarchAiPlanRun.Waiting
+    val now = aiPlanNow(hasTimes = part.steps.any { it.startedAt != null }, ticking = ticking)
+    val steps = logic.live(shown, part.steps)
+    AiPlanRunAnnouncements(run, logic.waiting(part.steps), announcer, labels)
+    AiPlanRunBar(run, part.steps, logic.totalMillis(part.steps, run.hasEnded, now), actions, labels)
+    val progress = stringResource(R.string.monarch_aiplan_step_progress)
+    AiChainOfStepsContent(
+        steps = steps,
+        modifier = Modifier,
+        details = steps.mapNotNull { step ->
+            val time = logic.stepMillis(step, now)?.let { aiPlanElapsed(it, labels) }
+            val detail = step.detail?.takeIf { it.isNotBlank() }
+            val line = if (time != null && detail != null) progress.format(time, detail) else time ?: detail
+            line?.let { step.id to it }
+        }.toMap(),
+        collapsible = false,
+        initiallyExpanded = false,
+        announces = true,
+        marks = AiChainMarks(MonarchDefaultIcons.planStep, null),
+        labels = MonarchAiChainOfStepsLabels(label = title),
+        stepExtra = { step ->
+            if (MonarchAiPlanRun.waits(step) && !run.hasEnded) AiPlanStepGate(step, actions, labels)
+        },
+    )
 }
 
 @Composable

@@ -9,12 +9,6 @@ import dev.monarchui.tokens.MonarchTokens
 
 /** Component tokens and the pure logic of MonarchAiAutofillField. */
 internal object MonarchAiAutofillFieldTokens {
-    /** The width of the marker bar beside a suggested control. */
-    val MarkerWidth: Dp = MonarchTokens.Space.space0_5.dp
-
-    /** The gap between the marker and the control. */
-    val MarkerGap: Dp = MonarchTokens.Space.space2.dp
-
     /** The gap between the control, the status line and the actions. */
     val Gap: Dp = MonarchTokens.Space.space2.dp
 
@@ -24,7 +18,7 @@ internal object MonarchAiAutofillFieldTokens {
     /** Whether the status line is shown. */
     fun showsStatus(state: MonarchAiAutofillState): Boolean = state != MonarchAiAutofillState.Cleared
 
-    /** Whether Accept and Clear and the marker are shown. */
+    /** Whether Accept and Clear are shown. */
     fun showsActions(state: MonarchAiAutofillState): Boolean = state == MonarchAiAutofillState.Suggested
 
     /** Whether the confidence badge is shown. */
@@ -43,9 +37,6 @@ internal object MonarchAiAutofillFieldTokens {
         } else {
             MonarchAiGeneratedBadgeKind.Generated
         }
-
-    /** The colour of the marker bar. */
-    fun markerColor(colors: MonarchColors): Color = colors.aiBorder
 
     /** The colour of the source and original lines. */
     fun lineColor(colors: MonarchColors): Color = colors.textMuted

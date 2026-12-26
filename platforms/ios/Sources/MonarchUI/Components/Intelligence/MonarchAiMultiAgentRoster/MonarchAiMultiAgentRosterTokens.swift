@@ -26,11 +26,10 @@ enum MonarchAiMultiAgentRosterTokens {
     /// The order of the stack: agents that need attention first.
     static let attentionOrder: [MonarchAiAgentState] = [.error, .waiting, .working, .idle]
 
-    /// The fill of a row: warning for waiting, danger for error, none otherwise.
+    /// The fill of a row: a neutral one for an agent that needs attention, none otherwise.
     static func rowBackground(_ state: MonarchAiAgentState) -> MonarchColorRole? {
         switch state {
-        case .waiting: \.warningSubtle
-        case .error: \.dangerSubtle
+        case .waiting, .error: \.bgSubtle
         case .idle, .working: nil
         }
     }

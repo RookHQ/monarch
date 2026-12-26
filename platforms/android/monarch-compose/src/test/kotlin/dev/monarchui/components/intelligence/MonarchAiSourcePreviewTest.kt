@@ -184,11 +184,11 @@ class MonarchAiSourcePreviewTest {
     }
 
     @Test
-    fun theHighlightColoursComeFromTheAiRolesInEveryTheme() {
+    fun theHighlightAndQuoteColoursComeFromTheirRolesInEveryTheme() {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             assertEquals(c.aiSubtle, MonarchAiSourcePreviewTokens.markColor(c), theme.id)
-            assertEquals(c.aiBorder, MonarchAiSourcePreviewTokens.quoteBarColor(c), theme.id)
+            assertEquals(c.bgMuted, MonarchAiSourcePreviewTokens.quoteColor(c), theme.id)
         }
     }
 }

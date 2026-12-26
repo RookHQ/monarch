@@ -9,6 +9,9 @@ extension InventoryExamples {
     static let intelligenceExperimental: [InventoryExample] = [
         InventoryExample(id: "ai-action-log", title: "Log") { AnyView(AiActionLogExample0()) },
         InventoryExample(id: "ai-action-log", title: "Empty") { AnyView(AiActionLogExample1()) },
+        InventoryExample(id: "ai-activity-trace", title: "Finished") { AnyView(AiActivityTraceExample0()) },
+        InventoryExample(id: "ai-activity-trace", title: "Working") { AnyView(AiActivityTraceExample1()) },
+        InventoryExample(id: "ai-activity-trace", title: "From a message’s parts") { AnyView(AiActivityTraceExample2()) },
         InventoryExample(id: "ai-agent-builder", title: "Builder with a test chat") { AnyView(AiAgentBuilderExample0()) },
         InventoryExample(id: "ai-agent-card", title: "Full card") { AnyView(AiAgentCardExample0()) },
         InventoryExample(id: "ai-agent-card", title: "Compact, for a list") { AnyView(AiAgentCardExample1()) },
@@ -45,7 +48,10 @@ extension InventoryExamples {
         InventoryExample(id: "ai-multi-agent-roster", title: "List") { AnyView(AiMultiAgentRosterExample0()) },
         InventoryExample(id: "ai-multi-agent-roster", title: "A stack for a header") { AnyView(AiMultiAgentRosterExample1()) },
         InventoryExample(id: "ai-plan", title: "Editable proposal") { AnyView(AiPlanExample0()) },
-        InventoryExample(id: "ai-plan", title: "An approved plan, running") { AnyView(AiPlanExample1()) },
+        InventoryExample(id: "ai-plan", title: "Approved and running") { AnyView(AiPlanExample1()) },
+        InventoryExample(id: "ai-question", title: "Pick one") { AnyView(AiQuestionExample0()) },
+        InventoryExample(id: "ai-question", title: "Several questions, one at a time") { AnyView(AiQuestionExample1()) },
+        InventoryExample(id: "ai-question", title: "Answered") { AnyView(AiQuestionExample2()) },
         InventoryExample(id: "ai-settings-section", title: "Workspace AI settings") { AnyView(AiSettingsSectionExample0()) },
         InventoryExample(id: "ai-settings-section", title: "Read only, on a scrolling page") { AnyView(AiSettingsSectionExample1()) },
         InventoryExample(id: "ai-shared-session", title: "Owner: answering, typing and a queue to manage") { AnyView(AiSharedSessionExample0()) },
@@ -62,7 +68,10 @@ extension InventoryExamples {
         InventoryExample(id: "ai-thread", title: "Older history, a custom message and the offline notice") { AnyView(AiThreadExample1()) },
         InventoryExample(id: "ai-thread", title: "A welcome while the conversation is empty") { AnyView(AiThreadExample2()) },
         InventoryExample(id: "ai-tool-approval", title: "Send an email") { AnyView(AiToolApprovalExample0()) },
-        InventoryExample(id: "ai-tool-approval", title: "A destructive call") { AnyView(AiToolApprovalExample1()) },
+        InventoryExample(id: "ai-tool-approval", title: "A plain Yes or No") { AnyView(AiToolApprovalExample1()) },
+        InventoryExample(id: "ai-tool-approval", title: "With a deadline and a scope choice") { AnyView(AiToolApprovalExample2()) },
+        InventoryExample(id: "ai-tool-approval", title: "Several approvals, one at a time") { AnyView(AiToolApprovalExample3()) },
+        InventoryExample(id: "ai-tool-approval", title: "A destructive call") { AnyView(AiToolApprovalExample4()) },
         InventoryExample(id: "ai-trace-view", title: "A finished run") { AnyView(AiTraceViewExample0()) },
         InventoryExample(id: "ai-trace-view", title: "Errors only, with a running span") { AnyView(AiTraceViewExample1()) },
         InventoryExample(id: "ai-voice-input", title: "Scripted demo (works without a microphone)") { AnyView(AiVoiceInputExample0()) },
@@ -107,6 +116,74 @@ private struct AiActionLogExample0: View {
 private struct AiActionLogExample1: View {
     var body: some View {
         MonarchAiActionLog([])
+    }
+}
+
+/// ai-activity-trace: Finished
+private struct AiActivityTraceExample0: View {
+    var body: some View {
+        MonarchAiActivityTrace(
+            [
+                .reasoning(id: "r1", text: "The question is about last quarter, so start with the report and the forecast.", durationMs: 4000),
+                .search(
+                    id: "s1",
+                    query: "Q3 revenue report",
+                    sourceCount: 8,
+                    durationMs: 6000
+                ),
+                .step(
+                    id: "p1",
+                    label: "Read the two newest reports",
+                    detail: "14 pages",
+                    durationMs: 18_000
+                ),
+                .edit(
+                    id: "e1",
+                    path: "docs/launch/summary.md",
+                    additions: 12,
+                    deletions: 3,
+                    durationMs: 9000
+                ),
+                .tool(
+                    id: "t1",
+                    name: "send_summary",
+                    label: "Sent the summary to the team",
+                    durationMs: 5000
+                ),
+            ],
+            isExpanded: .constant(true)
+        )
+    }
+}
+
+/// ai-activity-trace: Working
+private struct AiActivityTraceExample1: View {
+    var body: some View {
+        MonarchAiActivityTrace([
+            .reasoning(id: "r1", text: "Start with the report.", durationMs: 4_000),
+            .search(id: "s1", query: "Q3 report", state: .running),
+        ])
+    }
+}
+
+/// ai-activity-trace: From a message’s parts
+private struct AiActivityTraceExample2: View {
+    var body: some View {
+        MonarchAiActivityTrace(
+            MonarchAiActivityItem.items(
+                from: [
+                    .reasoning(MonarchAiReasoningPart(text: "Check the ledger first.", durationMs: 2_000)),
+                    .toolCall(MonarchAiToolCallPart(id: "t1", name: "search_documents", input: ["query": "overdue invoices"], state: .succeeded)),
+                    .toolCall(MonarchAiToolCallPart(id: "t2", name: "send_email", state: .running)),
+                ],
+                classifyTool: { call in
+                    call.name == "search_documents"
+                        ? .search(id: call.id, query: call.input["query"]?.stringValue ?? "", sourceCount: 3)
+                        : nil
+                }
+            ),
+            isExpanded: .constant(true)
+        )
     }
 }
 
@@ -1419,15 +1496,102 @@ private struct AiPlanExample0: View {
     }
 }
 
-/// ai-plan: An approved plan, running
+/// ai-plan: Approved and running
 private struct AiPlanExample1: View {
     var body: some View {
         MonarchAiPlan(
             MonarchAiPlanPart(steps: [
-                MonarchAiPlanStep(id: "find", label: "Find the three open invoices", state: .done),
-                MonarchAiPlanStep(id: "send", label: "Send the reminders", state: .active),
+                MonarchAiPlanStep(
+                    id: "find",
+                    label: "Find the three open invoices",
+                    state: .done,
+                    startedAt: "2026-03-02T10:15:00.000Z",
+                    endedAt: "2026-03-02T10:15:23.000Z",
+                    detail: "3 invoices"
+                ),
+                MonarchAiPlanStep(id: "draft", label: "Draft a reminder for each customer", state: .active, startedAt: "2026-03-02T10:15:23.000Z"),
+                MonarchAiPlanStep(id: "send", label: "Send the reminders", isAwaitingApproval: true),
             ]),
-            decision: .approved
+            decision: .approved,
+            onPause: {},
+            onStop: {},
+            onApproveStep: { _ in },
+            onRejectStep: { _ in }
+        )
+        .monarchNow(Date(timeIntervalSince1970: 1_772_446_565))
+    }
+}
+
+/// ai-question: Pick one
+private struct AiQuestionExample0: View {
+    var body: some View {
+        MonarchAiQuestion(
+            MonarchAiQuestionPart(
+                id: "q1",
+                title: "Before I draft the update",
+                questions: [
+                    MonarchAiQuestionItem(
+                        id: "audience",
+                        prompt: "Who is the update for?",
+                        kind: .single,
+                        options: [
+                            MonarchAiQuestionOption(id: "team", label: "The whole team"),
+                            MonarchAiQuestionOption(id: "leads", label: "Team leads only"),
+                            MonarchAiQuestionOption(id: "client", label: "The client"),
+                        ]
+                    )
+                ]
+            ),
+            onSkip: {},
+            onAnswer: { _ in }
+        )
+    }
+}
+
+/// ai-question: Several questions, one at a time
+private struct AiQuestionExample1: View {
+    var body: some View {
+        MonarchAiQuestion(
+            MonarchAiQuestionPart(
+                id: "q2",
+                title: "A few details for the launch plan",
+                questions: [
+                    MonarchAiQuestionItem(
+                        id: "channels",
+                        prompt: "Where should it be announced?",
+                        kind: .multiple,
+                        options: [
+                            MonarchAiQuestionOption(id: "email", label: "Email"),
+                            MonarchAiQuestionOption(id: "chat", label: "Team chat"),
+                        ],
+                        allowsOther: true
+                    ),
+                    MonarchAiQuestionItem(id: "date", prompt: "When is the launch?", kind: .text, isRequired: true),
+                ]
+            ),
+            onAnswer: { _ in }
+        )
+    }
+}
+
+/// ai-question: Answered
+private struct AiQuestionExample2: View {
+    var body: some View {
+        MonarchAiQuestion(
+            MonarchAiQuestionPart(
+                id: "q3",
+                questions: [
+                    MonarchAiQuestionItem(
+                        id: "audience",
+                        prompt: "Who is the update for?",
+                        kind: .single,
+                        options: [MonarchAiQuestionOption(id: "team", label: "The whole team")]
+                    )
+                ],
+                state: .answered,
+                answers: [MonarchAiQuestionAnswer(questionId: "audience", optionIds: ["team"])]
+            ),
+            onAnswer: { _ in }
         )
     }
 }
@@ -1896,8 +2060,68 @@ private struct AiToolApprovalExample0: View {
     }
 }
 
-/// ai-tool-approval: A destructive call
+/// ai-tool-approval: A plain Yes or No
 private struct AiToolApprovalExample1: View {
+    var body: some View {
+        MonarchAiToolApproval(
+            MonarchAiToolCallPart(
+                id: "send-1",
+                name: "send_email",
+                input: ["to": ["alex@example.test", "kim@example.test", "sam@example.test"]],
+                state: .pendingApproval
+            ),
+            summary: "Send the weekly update to 3 people?",
+            showsArguments: false,
+            allowsReason: false,
+            showsRisk: false,
+            labels: MonarchAiToolApprovalLabels(eyebrow: "", approve: "Yes", deny: "No"),
+            onDeny: { _ in },
+            onApprove: { _ in }
+        )
+    }
+}
+
+/// ai-tool-approval: With a deadline and a scope choice
+private struct AiToolApprovalExample2: View {
+    var body: some View {
+        MonarchAiToolApproval(
+            MonarchAiToolCallPart(
+                id: "send-1",
+                name: "send_email",
+                input: ["to": ["alex@example.test", "kim@example.test"]],
+                state: .pendingApproval,
+                approvalExpiresAt: "2026-03-02T10:16:30.000Z"
+            ),
+            scopes: [.once, .session, .always],
+            summary: "Send email to 2 people",
+            allowsApproveShortcut: true,
+            onExpire: {},
+            onDeny: { _ in },
+            onApprove: { _, _ in }
+        )
+        .monarchNow(Date(timeIntervalSince1970: 1_772_446_500))
+    }
+}
+
+/// ai-tool-approval: Several approvals, one at a time
+private struct AiToolApprovalExample3: View {
+    @State private var pending = [
+        MonarchAiToolCallPart(id: "q1", name: "send_email", input: ["to": "alex@example.test"], state: .pendingApproval),
+        MonarchAiToolCallPart(id: "q2", name: "create_event", input: ["title": "Launch review"], state: .pendingApproval, risk: .low),
+        MonarchAiToolCallPart(id: "q3", name: "delete_records", input: ["count": 12], state: .pendingApproval, risk: .destructive),
+    ]
+
+    var body: some View {
+        MonarchAiToolApprovalQueue(
+            pending,
+            onDeny: { call, _ in pending.removeAll { $0.id == call.id } },
+            onApprove: { call, _, _ in pending.removeAll { $0.id == call.id } }
+        )
+    }
+}
+
+/// ai-tool-approval: A destructive call
+private struct AiToolApprovalExample4: View {
     var body: some View {
         MonarchAiToolApproval(
             MonarchAiToolCallPart(id: "call-2", name: "delete_records", input: ["count": 12], state: .pendingApproval, risk: .destructive),

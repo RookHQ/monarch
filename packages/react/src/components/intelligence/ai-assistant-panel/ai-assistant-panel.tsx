@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
+import { useKeyboardInset } from '../../../internal/keyboard-inset.js';
 import { ownsOpenPopup } from '../../../internal/dismiss.js';
 import { ChevronDownGlyph, CloseGlyph } from '../../../internal/icons.js';
 import { Button, IconButton } from '../../actions/button/index.js';
@@ -236,6 +237,11 @@ export const AiAssistantPanel = forwardRef<HTMLElement, AiAssistantPanelProps>(
     };
 
     const compact = useCompact(placement === 'fixed');
+    // Phones: the composer stays above the on-screen keyboard.
+    useKeyboardInset(rootRef, {
+      enabled: open && !minimized,
+      mode: placement === 'fixed' ? 'viewport' : 'box',
+    });
     const wiredMessageProps = useAiMessageWiring(conversation, {
       agent: agentProp ?? conversation.agent,
       messageProps,

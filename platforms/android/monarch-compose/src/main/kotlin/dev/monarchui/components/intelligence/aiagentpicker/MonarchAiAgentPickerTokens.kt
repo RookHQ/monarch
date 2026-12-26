@@ -31,9 +31,6 @@ internal object MonarchAiAgentPickerTokens {
     /** Whether the option can be chosen: the picker and the option are enabled. */
     fun choosable(option: MonarchAiAgentPickerOption, enabled: Boolean): Boolean = enabled && option.enabled
 
-    /** The border drawn over the chosen card: the AI accent, so the choice also shows as a filled radio mark. */
-    fun selectedBorder(colors: MonarchColors): Color = colors.aiSolid
-
     /** The colour of the empty message. */
     fun emptyColor(colors: MonarchColors): Color = colors.textMuted
 }

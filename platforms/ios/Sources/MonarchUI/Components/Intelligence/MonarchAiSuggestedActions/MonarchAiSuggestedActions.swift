@@ -148,6 +148,7 @@ import SwiftUI
                         MonarchFlowLayout(spacing: Tokens.itemSpacing, rowSpacing: Tokens.itemSpacing) {
                             if let risk {
                                 MonarchBadge(risk.text, tone: risk.tone, systemImage: Tokens.riskSymbol)
+                                    .monarchCalmStatus()
                             }
                             if action.needsApproval {
                                 MonarchBadge(

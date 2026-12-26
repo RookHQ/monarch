@@ -50,7 +50,7 @@ export default {
           prop: 'variant',
           values: ['dot', 'bar', 'block'],
           description:
-            '`dot` (default): one line, colour dot, start time, title (month cells, popovers). `bar`: tinted row with an accent bar, wraps a detail line (agenda, all-day row). `block`: fills its container, stacked lines (time grid).',
+            '`dot` (default): one line, colour dot, start time, title (month cells, popovers). `bar`: tinted row, wraps a detail line (agenda, all-day row). `block`: fills its container, stacked lines (time grid).',
         },
         {
           prop: 'status',

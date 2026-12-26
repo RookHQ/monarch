@@ -23,10 +23,9 @@ internal object MonarchAiMultiAgentRosterTokens {
         MonarchAiAgentState.Idle,
     )
 
-    /** The fill of a row: warning or danger tints for agents that need attention, else none. */
+    /** The fill of a row: the subtle background for agents that need attention, else none. */
     fun rowColor(state: MonarchAiAgentState, colors: MonarchColors): Color = when (state) {
-        MonarchAiAgentState.Waiting -> colors.warningSubtle
-        MonarchAiAgentState.Error -> colors.dangerSubtle
+        MonarchAiAgentState.Waiting, MonarchAiAgentState.Error -> colors.bgSubtle
         MonarchAiAgentState.Idle, MonarchAiAgentState.Working -> Color.Transparent
     }
 

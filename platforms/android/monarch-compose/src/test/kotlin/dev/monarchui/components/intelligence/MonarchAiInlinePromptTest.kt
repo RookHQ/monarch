@@ -303,9 +303,9 @@ class MonarchAiInlinePromptTest {
             val colors = MonarchColors(theme.colors)
             val tokens = MonarchAiInlinePromptTokens
             val excerpt = tokens.excerptColors(colors)
-            assertEquals(colors.bgSubtle, excerpt.container, theme.id)
+            assertEquals(colors.bgMuted, excerpt.container, theme.id)
             assertEquals(colors.textDefault, excerpt.content, theme.id)
-            assertEquals(colors.aiBorder, excerpt.border, theme.id)
+            assertNull(excerpt.border, theme.id)
             assertEquals(colors.aiStrong, tokens.contextLabelColor(colors), theme.id)
             assertEquals(colors.textMuted, tokens.mutedColor(colors), theme.id)
         }

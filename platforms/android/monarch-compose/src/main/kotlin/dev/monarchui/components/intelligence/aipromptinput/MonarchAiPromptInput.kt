@@ -64,7 +64,6 @@ import dev.monarchui.components.intelligence.aistopbutton.MonarchAiStopButton
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
 import dev.monarchui.internal.MonarchLiveStatus
-import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
 import dev.monarchui.internal.monarchSurface
 import dev.monarchui.theme.MonarchTheme
@@ -227,7 +226,7 @@ public fun MonarchAiPromptInput(
                 }
             }
         }
-        val shape = MonarchShapeDefaults.Container
+        val shape = MonarchTheme.shapes.surface
         Box {
             Column(
                 modifier = Modifier
@@ -297,7 +296,7 @@ public fun MonarchAiPromptInput(
                             verticalAlignment = Alignment.Top,
                         ) {
                         leadingIcon?.let { icon ->
-                            CompositionLocalProvider(LocalContentColor provides colors.accentStrong, content = icon)
+                            CompositionLocalProvider(LocalContentColor provides colors.textMuted, content = icon)
                         }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             if (text.isEmpty()) {

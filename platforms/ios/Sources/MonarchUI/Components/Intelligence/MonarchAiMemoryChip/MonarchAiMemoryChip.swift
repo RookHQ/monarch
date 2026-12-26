@@ -106,7 +106,7 @@ public struct MonarchAiMemoryChip: View {
     private func content(_ appearance: Tokens.Appearance) -> some View {
         let prefix = variant == .chip ? labels.prefix(memory.action) : nil
         let scope = Tokens.showsScope(showsScope, variant: variant, scope: memory.scope) ? memory.scope : nil
-        return HStack(alignment: .firstTextBaseline, spacing: Tokens.spacing) {
+        return HStack(alignment: .center, spacing: Tokens.spacing) {
             if variant == .chip {
                 MonarchAiBotGlyph(size: .sm)
                     .foregroundStyle(theme.colors[role: appearance.glyph])

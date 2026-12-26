@@ -69,7 +69,7 @@ public struct MonarchInboxRow<Badges: View, Trailing: View>: View {
     ///   - systemImage: A small SF Symbol after the title, such as the channel.
     ///   - systemImageLabel: The spoken description of the symbol, such as "via email".
     ///   - isUnread: Shows the unread dot and a bold title.
-    ///   - isCurrent: Marks the conversation that is open beside the list: an accent-tinted background and an accent bar on the leading edge.
+    ///   - isCurrent: Marks the conversation that is open beside the list: a neutral rounded fill, and the selected trait.
     ///   - unreadCount: Shows a count instead of the dot, "99+" above 99. A count above zero makes the row unread.
     ///   - swipeActions: The swipe actions, placed as in Mail.
     ///   - timeStyle: How the time is written: a compact age ("5m"), or the full relative time ("5 minutes ago").
@@ -151,14 +151,9 @@ public struct MonarchInboxRow<Badges: View, Trailing: View>: View {
         .frame(minHeight: MonarchAccessibility.minimumHitTarget)
         .background {
             if isCurrent {
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(theme.colors[role: \.accentSubtle])
-                    Rectangle()
-                        .fill(theme.colors[role: \.accentStrong])
-                        .frame(width: MonarchInboxRowTokens.currentBarWidth)
-                }
-                .padding(.horizontal, -MonarchInboxRowTokens.currentBleed)
-                .padding(.vertical, -MonarchInboxRowTokens.currentBleed / 2)
+                MonarchShapes.control
+                    .fill(theme.colors[role: MonarchInboxRowTokens.currentFill])
+                    .padding(-MonarchInboxRowTokens.currentBleed)
             }
         }
         .accessibilityElement(children: .combine)
@@ -285,7 +280,7 @@ extension MonarchInboxRow where Badges == EmptyView, Trailing == EmptyView {
     ///   - systemImage: A small SF Symbol after the title, such as the channel.
     ///   - systemImageLabel: The spoken description of the symbol, such as "via email".
     ///   - isUnread: Shows the unread dot and a bold title.
-    ///   - isCurrent: Marks the conversation that is open beside the list: an accent-tinted background and an accent bar on the leading edge.
+    ///   - isCurrent: Marks the conversation that is open beside the list: a neutral rounded fill, and the selected trait.
     ///   - unreadCount: Shows a count instead of the dot, "99+" above 99. A count above zero makes the row unread.
     ///   - swipeActions: The swipe actions, placed as in Mail.
     ///   - timeStyle: How the time is written: a compact age ("5m"), or the full relative time ("5 minutes ago").
@@ -346,7 +341,7 @@ extension MonarchInboxRow where Trailing == EmptyView {
     ///   - systemImage: A small SF Symbol after the title, such as the channel.
     ///   - systemImageLabel: The spoken description of the symbol, such as "via email".
     ///   - isUnread: Shows the unread dot and a bold title.
-    ///   - isCurrent: Marks the conversation that is open beside the list: an accent-tinted background and an accent bar on the leading edge.
+    ///   - isCurrent: Marks the conversation that is open beside the list: a neutral rounded fill, and the selected trait.
     ///   - unreadCount: Shows a count instead of the dot, "99+" above 99. A count above zero makes the row unread.
     ///   - swipeActions: The swipe actions, placed as in Mail.
     ///   - timeStyle: How the time is written: a compact age ("5m"), or the full relative time ("5 minutes ago").

@@ -103,6 +103,7 @@ struct MonarchAiSubagentTreeRow: View {
                     ),
                     size: .sm
                 )
+                .monarchCalmStatus()
             }
             if let role = agent.role, !role.isEmpty {
                 caption(role)
@@ -127,14 +128,6 @@ struct MonarchAiSubagentTreeRow: View {
         .padding(Tokens.rowPadding)
         .frame(minHeight: MonarchAccessibility.minimumHitTarget)
         .background(shape.fill(isSelected ? theme.colors[role: Tokens.selectedFill] : .clear))
-        .overlay(alignment: .leading) {
-            if isSelected {
-                Capsule()
-                    .fill(theme.colors[role: Tokens.selectionBar])
-                    .frame(width: Tokens.selectionBarWidth)
-                    .padding(.vertical, Tokens.rowPadding)
-            }
-        }
         .contentShape(Rectangle())
     }
 

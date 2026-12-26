@@ -17,11 +17,8 @@ internal object MonarchPageOutlineTokens {
     /** The indent of one nesting step. */
     val IndentStep: Dp = MonarchTokens.Space.space3.dp
 
-    /** The width of the bar at the start of each heading. */
-    val BarWidth: Dp = MonarchTokens.Space.space0_5.dp
-
-    /** The gap between the bar and the text. */
-    val BarGap: Dp = MonarchTokens.Space.space3.dp
+    /** The space between the ends of a row and its text. */
+    val RowInset: Dp = MonarchTokens.Space.space2.dp
 
     /** The vertical padding of a heading row. */
     val RowPadding: Dp = MonarchTokens.Space.space2.dp
@@ -50,14 +47,7 @@ internal object MonarchPageOutlineTokens {
     /** The colour of a heading's text. */
     fun textColor(current: Boolean, enabled: Boolean, colors: MonarchColors): Color = when {
         !enabled -> colors.textDisabled
-        current -> colors.accentStrong
+        current -> colors.textDefault
         else -> colors.textMuted
-    }
-
-    /** The colour of the bar at a heading's start. */
-    fun barColor(current: Boolean, enabled: Boolean, colors: MonarchColors): Color = when {
-        !enabled -> colors.borderSubtle
-        current -> colors.accentStrong
-        else -> colors.borderSubtle
     }
 }

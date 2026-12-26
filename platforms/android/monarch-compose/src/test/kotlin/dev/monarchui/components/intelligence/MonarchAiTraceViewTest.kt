@@ -269,10 +269,9 @@ class MonarchAiTraceViewTest {
         assertTrue(format.cost(1_000_000, "XYZ", Locale.US).endsWith("XYZ"))
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
-            assertEquals(colors.aiSolid, MonarchAiTraceViewColors.barColor(Plan, colors))
+            assertEquals(colors.textSubtle, MonarchAiTraceViewColors.barColor(Plan, colors))
             assertEquals(colors.dangerSolid, MonarchAiTraceViewColors.barColor(Search, colors))
-            assertEquals(colors.aiThinking, MonarchAiTraceViewColors.barColor(running, colors))
-            assertEquals(colors.textDefault, MonarchAiTraceViewColors.barColor(Run, colors))
+            assertEquals(colors.borderStrong, MonarchAiTraceViewColors.barColor(Run, colors))
             assertEquals(colors.bgMuted, MonarchAiTraceViewColors.trackColor(colors))
         }
     }

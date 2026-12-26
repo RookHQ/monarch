@@ -23,7 +23,7 @@ export type EventChipStatus = 'confirmed' | 'tentative' | 'cancelled' | 'decline
 
 /**
  * `dot` is one compact line for a month cell or popover list; `bar` has an
- * accent bar and room for a detail line, for agenda rows and all-day rows;
+ * tint and room for a detail line, for agenda rows and all-day rows;
  * `block` fills its container, for events placed in a time grid.
  */
 export type EventChipVariant = 'dot' | 'bar' | 'block';
@@ -115,7 +115,7 @@ export type EventChipProps = EventChipOwnProps &
   Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel'>;
 
 /**
- * One event in any calendar view: a colour dot or accent bar, the title, the
+ * One event in any calendar view: a colour dot or tinted row, the title, the
  * time and its status. It is a button (or a link with `href`) whose accessible
  * name reads "title, time, status", so it can open the product's event detail
  * or popover.

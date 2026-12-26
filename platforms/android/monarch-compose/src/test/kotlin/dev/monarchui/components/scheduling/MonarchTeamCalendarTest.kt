@@ -49,7 +49,6 @@ import org.robolectric.annotation.Config
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val Day = 86_400_000L
@@ -349,15 +348,6 @@ class MonarchTeamCalendarTest {
     fun coloursComeFromRolesInEveryTheme() {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
-            val accent = tokens.barColors(colors, Color.Unspecified, pending = false)
-            assertEquals(colors.accentSolid, accent.stripe)
-            assertNull(accent.border)
-            assertEquals(colors.textDefault, accent.content)
-            assertTrue(accent.container != colors.bgSurface, theme.id)
-            val pending = tokens.barColors(colors, colors.warningSolid, pending = true)
-            assertEquals(colors.bgSurface, pending.container)
-            assertEquals(colors.warningSolid, pending.border)
-            assertNull(pending.stripe)
             assertEquals(colors.bgMuted, tokens.columnColor(colors, shaded = true))
             assertEquals(Color.Transparent, tokens.columnColor(colors, shaded = false))
             val today = tokens.headerColors(colors, today = true)

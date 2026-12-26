@@ -155,6 +155,7 @@ import SwiftUI
             }
             if let notice, let noticeText {
                 MonarchInlineNotice(noticeText, systemImage: notice.systemImage, tone: notice.tone)
+                    .monarchCalmStatus()
                     .padding(.horizontal, Tokens.contentPadding)
                     .padding(.vertical, Tokens.noticePadding)
             }

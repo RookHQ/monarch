@@ -37,24 +37,37 @@ import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.identity.avatar.MonarchAvatar
 import dev.monarchui.components.identity.avatar.MonarchAvatarSize
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityItem
+import dev.monarchui.components.intelligence.aiactivitytrace.MonarchAiActivityParts
 import dev.monarchui.components.intelligence.aicitation.MonarchAiCitationDefaults
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiAgentRef
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiArtifactPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiConversationMessage
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiEditProposalPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiErrorPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFilePart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiFinishReason
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiJSON
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiMessageFeedback
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiPlanStep
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiQuestionAnswer
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiRole
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
 import dev.monarchui.components.intelligence.aieditproposal.MonarchAiEditHunk
+import dev.monarchui.components.intelligence.aierrormessage.MonarchAiErrorMessageOptions
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiAction
 import dev.monarchui.components.intelligence.aigenerativeui.MonarchAiUiRegistry
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageAction
 import dev.monarchui.components.intelligence.aimessageactions.MonarchAiMessageActions
 import dev.monarchui.components.intelligence.aimessagebranch.MonarchAiMessageBranch
+import dev.monarchui.components.intelligence.aiplan.MonarchAiPlanControls
+import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalOptions
+import dev.monarchui.components.intelligence.aitoolcall.MonarchAiToolFileEdit
 import dev.monarchui.components.intelligence.aiusermessageedit.MonarchAiUserMessageEdit
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
@@ -127,6 +140,41 @@ private typealias Tokens = MonarchAiMessageTokens
  * @param moreIcon the glyph of the button that opens [moreActions].
  * @param previousVersionIcon the icon of the previous-version button, mirrored for right to left.
  * @param nextVersionIcon the icon of the next-version button, mirrored for right to left.
+ * @param partsVariant how tool calls and plans are drawn. `Rich` uses the full components: a `MonarchAiToolCall`
+ * card with the tool in plain words, its state, its duration and the input and output on expand, and, with
+ * [onApprovePlan] or [onRejectPlan], a `MonarchAiPlan`. `Compact` keeps the one-line rows.
+ * @param toolLabels display names by tool name for the tool calls of the rich variant, such as
+ * `"search_documents" to "Search documents"`. Unlisted tools get a humanized name.
+ * @param describeTool builds the one-line summary of a tool call of the rich variant, for example from its input.
+ * Return `null` to keep the tool's label.
+ * @param onApprovePlan with this or [onRejectPlan], a plan part of the rich variant is a `MonarchAiPlan` with
+ * Approve and Reject. Called with the steps as the person left them and the plan part.
+ * @param onRejectPlan called by Reject on a plan, with the plan part.
+ * @param toolApproval the options of the approval card of a tool call that waits for approval: hide the
+ * arguments, the reason control or the risk badge, name the arguments, offer the scope choice.
+ * @param onApproveToolScope called with the id of the tool call and the scope the person chose, just before
+ * [onApproveTool], when `toolApproval.scopes` are offered.
+ * @param onExpireTool called once with the id of a tool call whose approval deadline passed, for example
+ * `conversation.expireTool(id)`.
+ * @param onAnswerQuestion lets the person answer a question part the assistant asked, given the id of the part
+ * and one answer per question, for example `conversation::answerQuestion`. Without it a question is shown
+ * read-only.
+ * @param onSkipQuestion called with the id of a question part when the person skipped every question of it, for
+ * example `conversation::skipQuestion`. Without it [onAnswerQuestion] gets the skipped answers.
+ * @param toolGroupThreshold from how many tool calls in a row they fold into one `MonarchAiToolCallGroup` line
+ * ("Ran 4 steps") that opens. `0` never groups. Only in the rich variant; a call waiting for approval is never
+ * folded away.
+ * @param toolFileEdit marks a tool call of the rich variant as a file edit ("Edited plan.md +12 −3"). Return
+ * `null` for other tools.
+ * @param errorMessage the options of the error card of an error part: show the service's own message as the
+ * description, or replace the title or the description. Called per error.
+ * @param planControls the controls of a running plan, per plan: Pause, Resume, Stop and the per-step gate.
+ * Only for a plan shown as a `MonarchAiPlan`.
+ * @param activityVariant `Parts` shows reasoning and tool calls where they happened. `Trace` gathers all of a
+ * reply's reasoning and tool calls into one `MonarchAiActivityTrace` line ("Worked for 42s") that opens, where the
+ * first of them stood. Only in the rich variant; a call waiting for approval keeps its own card.
+ * @param classifyActivityTool for the trace: turns a tool call into a typed line, a search or a file edit.
+ * Return `null` for other tools.
  * @param labels replacements for the built-in strings and those of the part components.
  * @param moreActions the items of the menu of further actions, given a function that closes the menu.
  */
@@ -177,6 +225,22 @@ public fun MonarchAiMessage(
     moreIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.More,
     previousVersionIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronLeft,
     nextVersionIcon: (@Composable () -> Unit)? = MonarchDefaultIcons.ChevronRight,
+    partsVariant: MonarchAiMessagePartsVariant = MonarchAiMessagePartsVariant.Rich,
+    toolLabels: Map<String, String> = emptyMap(),
+    describeTool: ((MonarchAiToolCallPart) -> String?)? = null,
+    onApprovePlan: ((steps: List<MonarchAiPlanStep>, part: MonarchAiPlanPart) -> Unit)? = null,
+    onRejectPlan: ((part: MonarchAiPlanPart) -> Unit)? = null,
+    toolApproval: MonarchAiToolApprovalOptions = MonarchAiToolApprovalOptions(),
+    onApproveToolScope: ((toolCallId: String, scope: MonarchAiToolApprovalScope) -> Unit)? = null,
+    onExpireTool: ((toolCallId: String) -> Unit)? = null,
+    onAnswerQuestion: ((questionId: String, answers: List<MonarchAiQuestionAnswer>) -> Unit)? = null,
+    onSkipQuestion: ((questionId: String) -> Unit)? = null,
+    toolGroupThreshold: Int = MonarchAiMessageTokens.DEFAULT_TOOL_GROUP_THRESHOLD,
+    toolFileEdit: ((MonarchAiToolCallPart) -> MonarchAiToolFileEdit?)? = null,
+    errorMessage: ((MonarchAiErrorPart) -> MonarchAiErrorMessageOptions)? = null,
+    planControls: ((MonarchAiPlanPart) -> MonarchAiPlanControls?)? = null,
+    activityVariant: MonarchAiMessageActivityVariant = MonarchAiMessageActivityVariant.Parts,
+    classifyActivityTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null,
     labels: MonarchAiMessageLabels = MonarchAiMessageLabels(),
     moreActions: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
@@ -207,6 +271,22 @@ public fun MonarchAiMessage(
         uiRegistry = uiRegistry,
         onUiAction = onUiAction,
         editHunks = editHunks,
+        partsVariant = partsVariant,
+        toolLabels = toolLabels,
+        describeTool = describeTool,
+        onApprovePlan = onApprovePlan,
+        onRejectPlan = onRejectPlan,
+        toolApproval = toolApproval,
+        onApproveToolScope = onApproveToolScope,
+        onExpireTool = onExpireTool,
+        onAnswerQuestion = onAnswerQuestion,
+        onSkipQuestion = onSkipQuestion,
+        toolGroupThreshold = toolGroupThreshold,
+        toolFileEdit = toolFileEdit,
+        errorMessage = errorMessage,
+        planControls = planControls,
+        activityVariant = activityVariant,
+        classifyActivityTool = classifyActivityTool,
     ).place(message.parts)
     val switcher = aiMessageSwitcher(message, onBranch, previousVersionIcon, nextVersionIcon, labels)
     val settled = !message.streaming && !queued
@@ -300,11 +380,35 @@ private fun AiMessageParts(
     renderPart: ((part: MonarchAiPart, index: Int) -> (@Composable () -> Unit)?)?,
     context: AiMessagePartContext,
 ) {
+    val customs = parts.mapIndexed { index, part -> renderPart?.invoke(part, index) }
+    // One trace for all of the reply's reasoning and tool calls, where the first of them stood.
+    val traced = MonarchAiActivityParts.tracedParts(parts, context.traced) { customs[it] != null }
+    // Runs of tool calls fold into one line; a call that needs a decision stays out.
+    val runs = Tokens.toolRuns(parts.size, if (context.rich) context.toolGroupThreshold else 0) { index ->
+        val part = parts[index]
+        part is MonarchAiToolCallPart && customs[index] == null && index !in traced &&
+            !(part.state == MonarchAiToolCallState.PendingApproval && context.approvals)
+    }
+    val cited = AiMessageCitations.of(parts, context.sourceNumbers.keys) { customs[it] != null }
+    val moved = cited.values.flatten().toSet()
+    var folded = 0
     parts.forEachIndexed { index, part ->
+        val end = runs[index]
         key(index) {
-            val custom = renderPart?.invoke(part, index)
-            if (custom != null) custom() else AiMessagePart(part, index, context)
+            val custom = customs[index]
+            when {
+                custom != null -> custom()
+                index in moved -> Unit
+                index in cited -> AiMessageCitedText(part, index, cited.getValue(index).map(parts::get), context)
+                index in traced -> if (index == traced.first()) AiMessageActivity(traced.map(parts::get), context)
+                end != null -> {
+                    val run = parts.subList(index, end).filterIsInstance<MonarchAiToolCallPart>()
+                    AiMessageToolGroup(run, context)
+                }
+                index >= folded -> AiMessagePart(part, index, context)
+            }
         }
+        if (end != null) folded = end
     }
 }
 

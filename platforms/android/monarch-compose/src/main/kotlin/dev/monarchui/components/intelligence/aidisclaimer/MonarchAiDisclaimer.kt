@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import dev.monarchui.components.feedback.inlinenotice.MonarchInlineNotice
 import dev.monarchui.foundation.MonarchTone
+import dev.monarchui.internal.MonarchCalmNotice
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.monarchString
 import dev.monarchui.theme.MonarchTheme
@@ -47,7 +48,9 @@ public fun MonarchAiDisclaimer(
     val message = MonarchAiDisclaimerTokens.textOrNull(text)
         ?: monarchString(null, MonarchAiDisclaimerTokens.message(risk))
     if (risk == MonarchAiDisclaimerRisk.High) {
-        MonarchInlineNotice(message = message, modifier = modifier, tone = MonarchTone.Warning, icon = icon)
+        MonarchCalmNotice {
+            MonarchInlineNotice(message = message, modifier = modifier, tone = MonarchTone.Warning, icon = icon)
+        }
         return
     }
     val colors = MonarchTheme.colors

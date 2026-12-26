@@ -1,0 +1,154 @@
+{
+  "id": "ai-activity-trace",
+  "name": "MonarchAiActivityTrace",
+  "title": "AiActivityTrace",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "androidx.compose.foundation.clickable summary with expand and collapse semantics, androidx.compose.animation.AnimatedVisibility and a Column of rows (icon, Text in a FlowRow)",
+  "status": "experimental",
+  "layer": "components",
+  "since": "0.14.14",
+  "summary": "Everything the assistant did for one answer in one disclosure: its reasoning, the steps it took, what it searched for and the files it changed; closed it is one line, the current step while it works and then \"Worked for 42s\".",
+  "whenToUse": "Under or above an assistant reply that took several steps, when one quiet line is enough and the details should be one tap away. MonarchAiMessage draws it with activityVariant = Trace.",
+  "whenNotToUse": "For a single tool call use MonarchAiToolCall, for a run of tool calls only use MonarchAiToolCallGroup, for only the reasoning use MonarchAiReasoning, for a plan a person approves use MonarchAiPlan, and for a debugging view with spans and timings use MonarchAiTraceView.",
+  "api": [
+    "@ExperimentalMonarchApi @Composable fun MonarchAiActivityTrace(items: List<MonarchAiActivityItem>, modifier: Modifier = Modifier, durationMs: Long? = null, expanded: Boolean? = null, onExpandedChange: ((Boolean) -> Unit)? = null, initiallyExpanded: Boolean = false, announces: Boolean = true, toolLabels: Map<String, String> = emptyMap(), labels: MonarchAiActivityTraceLabels = MonarchAiActivityTraceLabels())",
+    "sealed interface MonarchAiActivityItem { val id: String; val state: MonarchAiActivityState; val durationMs: Long?; companion object { fun fromParts(parts: List<MonarchAiPart>, toolLabels: Map<String, String> = emptyMap(), classifyTool: ((MonarchAiToolCallPart) -> MonarchAiActivityItem?)? = null): List<MonarchAiActivityItem> } }",
+    "data class MonarchAiActivityItem.Reasoning(id: String, text: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, redacted: Boolean = false)",
+    "data class MonarchAiActivityItem.Step(id: String, label: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, detail: String? = null)",
+    "data class MonarchAiActivityItem.Search(id: String, query: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, sourceCount: Int? = null)",
+    "data class MonarchAiActivityItem.Edit(id: String, path: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, action: MonarchAiToolFileAction = MonarchAiToolFileAction.Edited, additions: Int? = null, deletions: Int? = null)",
+    "data class MonarchAiActivityItem.Tool(id: String, name: String, state: MonarchAiActivityState = MonarchAiActivityState.Done, durationMs: Long? = null, label: String? = null)",
+    "enum class MonarchAiActivityState { Running, Done, Failed }",
+    "class MonarchAiActivityTraceLabels(prefix: String? = null, working: String? = null, workedFor: ((duration: String) -> String)? = null, worked: String? = null, failedCount: ((count: Int) -> String)? = null, formatDuration: ((millis: Long) -> String)? = null, list: String? = null, thinking: String? = null, thought: String? = null, reasoningHidden: String? = null, searching: ((query: String) -> String)? = null, searched: ((query: String) -> String)? = null, sources: ((count: Int) -> String)? = null, fileAction: ((MonarchAiToolFileAction) -> String?)? = null, linesAdded: ((count: Int) -> String)? = null, linesRemoved: ((count: Int) -> String)? = null, state: ((MonarchAiActivityState) -> String?)? = null, expanded: String? = null, collapsed: String? = null)"
+  ],
+  "options": [
+    {
+      "name": "items",
+      "type": "List<MonarchAiActivityItem>",
+      "default": "required",
+      "description": "What the assistant did, oldest first: Reasoning, Step, Search, Edit or Tool lines. MonarchAiActivityItem.fromParts builds them from the parts of a message."
+    },
+    {
+      "name": "durationMs",
+      "type": "Long?",
+      "default": "null",
+      "description": "How long the whole thing took, for the summary. null sums the durations of the lines."
+    },
+    {
+      "name": "expanded / onExpandedChange",
+      "type": "Boolean? / ((Boolean) -> Unit)?",
+      "default": "null",
+      "description": "Whether the list is shown, when the app controls it, and the callback for a change."
+    },
+    {
+      "name": "initiallyExpanded",
+      "type": "Boolean",
+      "default": "false",
+      "description": "Whether the list starts open while the trace keeps the state."
+    },
+    {
+      "name": "announces",
+      "type": "Boolean",
+      "default": "true",
+      "description": "Announces the outcome politely once the work ends. Turn it off when the thread announces."
+    },
+    {
+      "name": "toolLabels",
+      "type": "Map<String, String>",
+      "default": "emptyMap()",
+      "description": "Display names per tool name, for Tool lines without a label; other tools get a humanized name."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiActivityTraceLabels",
+      "default": "MonarchAiActivityTraceLabels()",
+      "description": "Replacements for every built-in string."
+    }
+  ],
+  "states": [
+    {
+      "name": "working",
+      "description": "The spinner and the current line, such as Searching for “Q3 revenue report”…."
+    },
+    {
+      "name": "done",
+      "description": "Worked for 42s, or Worked without a duration."
+    },
+    {
+      "name": "failed lines",
+      "description": "The summary adds 1 failed with the error mark; the line says Failed."
+    },
+    {
+      "name": "open",
+      "description": "The list: each line with the icon of its kind, its text, its numbers (8 sources, +12 −3), its duration, and under it the reasoning text or the detail of a step."
+    }
+  ],
+  "appearance": "No surface of its own. The summary is a muted label with the chevron and an icon in the tool colour; lines are body text with muted captions, icons in the tool colour, lines added in the success strong colour, lines removed and failures in the danger strong colour. The same roles apply in light, dark and both high-contrast themes.",
+  "platformNotes": "The web is a native details element with defaultOpen; here expanded and onExpandedChange control the list, or initiallyExpanded while the trace keeps the state. The web messages object is MonarchAiActivityTraceLabels. aiActivityFromParts is MonarchAiActivityItem.fromParts, with classifyTool as its last parameter. The web shows the full path of an edited file as a tooltip; touch has none, so only the file name is shown. Text takes its own direction, as the web dir=\"auto\".",
+  "accessibility": [
+    "The summary is one button named Assistant activity: and the summary, with expand and collapse actions and the state Expanded or Collapsed; it is at least 48dp tall.",
+    "The outcome is announced politely once, when the work ends (Worked for 42s, 1 failed), never line by line.",
+    "Each line is one TalkBack element with its state in words: shown for running and failed lines, read only for done ones. Icons are decorative.",
+    "Lines added and removed are read as 12 lines added and 3 lines removed; the sign, not the colour, carries the meaning.",
+    "Right to left the chevron mirrors and turns the other way. The only motion is the chevron and the list opening, both immediate under reduced motion."
+  ],
+  "edgeCases": [
+    "A trace that is finished when it first appears announces nothing.",
+    "Without any duration the summary is Worked.",
+    "Redacted reasoning shows Reasoning hidden and no text.",
+    "fromParts leaves out a tool call that waits for approval, and plan steps that are not started or were skipped."
+  ],
+  "tests": [
+    "MonarchAiActivityTraceTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Finished",
+      "fixture": "ai-activity-trace",
+      "webExample": "Finished",
+      "template": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.{{items.0.kind|pascal}}(\n            id = {{items.0.id}},\n            text = {{items.0.text}},\n            durationMs = {{items.0.durationMs}},\n        ),\n        MonarchAiActivityItem.{{items.1.kind|pascal}}(\n            id = {{items.1.id}},\n            query = {{items.1.query}},\n            durationMs = {{items.1.durationMs}},\n            sourceCount = {{items.1.sourceCount}},\n        ),\n        MonarchAiActivityItem.{{items.2.kind|pascal}}(\n            id = {{items.2.id}},\n            label = {{items.2.label}},\n            durationMs = {{items.2.durationMs}},\n            detail = {{items.2.detail}},\n        ),\n        MonarchAiActivityItem.{{items.3.kind|pascal}}(\n            id = {{items.3.id}},\n            path = {{items.3.path}},\n            durationMs = {{items.3.durationMs}},\n            additions = {{items.3.additions}},\n            deletions = {{items.3.deletions}},\n        ),\n        MonarchAiActivityItem.{{items.4.kind|pascal}}(\n            id = {{items.4.id}},\n            name = {{items.4.name}},\n            durationMs = {{items.4.durationMs}},\n            label = {{items.4.label}},\n        ),\n    ),\n    initiallyExpanded = true,\n)",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            durationMs = 6000,\n            sourceCount = 8,\n        ),\n        MonarchAiActivityItem.Step(\n            id = \"p1\",\n            label = \"Read the two newest reports\",\n            durationMs = 18_000,\n            detail = \"14 pages\",\n        ),\n        MonarchAiActivityItem.Edit(\n            id = \"e1\",\n            path = \"docs/launch/summary.md\",\n            durationMs = 9000,\n            additions = 12,\n            deletions = 3,\n        ),\n        MonarchAiActivityItem.Tool(\n            id = \"t1\",\n            name = \"send_summary\",\n            durationMs = 5000,\n            label = \"Sent the summary to the team\",\n        ),\n    ),\n    initiallyExpanded = true,\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi"
+      ]
+    },
+    {
+      "title": "Working",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = listOf(\n        MonarchAiActivityItem.Reasoning(\n            id = \"r1\",\n            text = \"The question is about last quarter, so start with the report and the forecast.\",\n            durationMs = 4000,\n        ),\n        MonarchAiActivityItem.Search(\n            id = \"s1\",\n            query = \"Q3 revenue report\",\n            state = MonarchAiActivityState.Running,\n        ),\n    ),\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi"
+      ]
+    },
+    {
+      "title": "From a message’s parts",
+      "setup": "val parts = listOf(\n    MonarchAiReasoningPart(\"Find the newest report first.\", durationMs = 3000),\n    MonarchAiToolCallPart(\n        id = \"c1\",\n        name = \"search_documents\",\n        input = MonarchAiJSON.Object(mapOf(\"query\" to MonarchAiJSON.Text(\"newest report\"))),\n        state = MonarchAiToolCallState.Succeeded,\n        startedAt = \"2026-03-02T10:00:00.000Z\",\n        endedAt = \"2026-03-02T10:00:04.000Z\",\n    ),\n    MonarchAiToolCallPart(\n        id = \"c2\",\n        name = \"write_file\",\n        state = MonarchAiToolCallState.Failed,\n        startedAt = \"2026-03-02T10:00:04.000Z\",\n        endedAt = \"2026-03-02T10:00:05.000Z\",\n    ),\n)",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiActivityTrace(\n    items = MonarchAiActivityItem.fromParts(parts) { part ->\n        when (part.name) {\n            \"search_documents\" -> MonarchAiActivityItem.Search(\n                id = part.id,\n                query = part.input[\"query\"]?.stringValue.orEmpty(),\n                sourceCount = 5,\n            )\n            \"write_file\" -> MonarchAiActivityItem.Edit(\n                id = part.id,\n                path = \"notes/summary.md\",\n                state = MonarchAiActivityState.Failed,\n            )\n            else -> null\n        }\n    },\n    initiallyExpanded = true,\n)",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiconversation.*"
+      ]
+    }
+  ],
+  "webEquivalent": "AiActivityTrace",
+  "dependsOn": [
+    "ai-conversation",
+    "ai-tool-call",
+    "ai-reasoning"
+  ],
+  "icons": {
+    "summary": "BotGlyph",
+    "reasoning": "BotGlyph",
+    "search": "SearchGlyph",
+    "step": "CheckGlyph",
+    "edit": "PencilGlyph",
+    "tool": "WrenchGlyph",
+    "failed": "ErrorGlyph",
+    "toggle": "ChevronRightGlyph"
+  }
+}

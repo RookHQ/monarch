@@ -8,12 +8,12 @@ import dev.monarchui.theme.MonarchColors
 import dev.monarchui.tokens.MonarchTokens
 import java.util.Locale
 
-/** The colours of the banner: inverse surface and text, with a warning edge. */
+/** The colours of the banner: inverse surface and text, with a warning icon. */
 internal data class MonarchImpersonationBannerColors(
     val container: Color,
     val text: Color,
     val muted: Color,
-    val edge: Color,
+    val icon: Color,
     val error: Color,
 )
 
@@ -21,9 +21,6 @@ internal data class MonarchImpersonationBannerColors(
 internal object MonarchImpersonationBannerTokens {
     /** From this font scale the stop button moves under the text and fills the width. */
     const val STACKED_FONT_SCALE: Float = 1.5f
-
-    /** The width of the warning edge at the start. */
-    val EdgeWidth: Dp = MonarchTokens.Space.space1.dp
 
     /** The padding around the content. */
     val HorizontalPadding: Dp = MonarchTokens.Space.space4.dp
@@ -37,12 +34,12 @@ internal object MonarchImpersonationBannerTokens {
     /** The gap between the lines of text. */
     val LineGap: Dp = MonarchTokens.Space.space0_5.dp
 
-    /** The colours, the same in every theme by role: the inverse surface with a solid warning edge. */
+    /** The colours, the same in every theme by role: the inverse surface with a warning icon. */
     fun colors(colors: MonarchColors): MonarchImpersonationBannerColors = MonarchImpersonationBannerColors(
         container = colors.bgInverse,
         text = colors.textInverse,
         muted = colors.textInverseMuted,
-        edge = colors.warningSolid,
+        icon = colors.warningSolid,
         error = colors.dangerStrongInverse,
     )
 

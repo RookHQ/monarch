@@ -30,16 +30,6 @@ enum MonarchAiTaskProgressTokens {
         }
     }
 
-    /// The edge along the card's leading side: the AI border, or the status's own once it has finished.
-    static func edge(_ status: MonarchAiTaskStatus) -> MonarchColorRole {
-        switch status {
-        case .done: \.successBorder
-        case .failed: \.dangerBorder
-        case .paused: \.warningBorder
-        default: \.aiBorder
-        }
-    }
-
     /// The SF Symbol of a status badge, so the status never depends on colour.
     static func symbol(_ status: MonarchAiTaskStatus) -> String {
         switch status {

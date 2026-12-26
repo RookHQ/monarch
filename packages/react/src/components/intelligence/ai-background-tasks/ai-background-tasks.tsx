@@ -638,7 +638,7 @@ export const AiBackgroundTasks = forwardRef<HTMLDivElement, AiBackgroundTasksPro
               >
                 <span className="mn-ai-background-tasks__trigger-label">{m.title}</span>
                 {runningCount > 0 ? (
-                  <Badge size="sm" tone="accent" className="mn-ai-background-tasks__count">
+                  <Badge size="sm" className="mn-ai-background-tasks__count">
                     {m.runningCount(runningCount)}
                   </Badge>
                 ) : queuedCount > 0 ? (

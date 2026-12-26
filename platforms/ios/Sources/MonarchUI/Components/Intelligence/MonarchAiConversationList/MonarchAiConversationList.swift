@@ -32,7 +32,7 @@ import SwiftUI
 ///
 /// Accessibility: the list is named "Conversation history" and each group
 /// heading is a header. A row is a button read as its title and preview;
-/// the open conversation has the selected trait and a tinted row. Swipe and menu commands are offered to
+/// the open conversation has the selected trait and a neutral fill. Swipe and menu commands are offered to
 /// VoiceOver as actions. After a local search changes, the number of
 /// matches is announced.
 public struct MonarchAiConversationList: View {
@@ -231,8 +231,8 @@ public struct MonarchAiConversationList: View {
                 }
                 VStack(alignment: .leading, spacing: Tokens.textSpacing) {
                     Text(title)
-                        .monarchTextStyle(.body)
-                        .foregroundStyle(isActive ? theme.colors.accentStrong : theme.colors.textDefault)
+                        .monarchTextStyle(.body, weight: isActive ? .medium : .regular)
+                        .foregroundStyle(theme.colors.textDefault)
                         .lineLimit(2)
                     if let preview = conversation.preview, !preview.isEmpty {
                         Text(preview)
@@ -258,9 +258,10 @@ public struct MonarchAiConversationList: View {
             .fixedSize(horizontal: false, vertical: true)
             .monarchMinimumHitTarget()
             .padding(.horizontal, theme.spacing.space2)
+            .padding(.vertical, theme.spacing.space1)
             .background(
-                RoundedRectangle(cornerRadius: MonarchTokens.Radius.md, style: .continuous)
-                    .fill(isActive ? theme.colors.accentSubtle : Color.clear)
+                MonarchShapes.control
+                    .fill(isActive ? theme.colors.bgMuted : Color.clear)
             )
             .contentShape(Rectangle())
         }

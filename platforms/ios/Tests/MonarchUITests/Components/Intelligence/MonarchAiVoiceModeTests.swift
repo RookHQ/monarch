@@ -139,7 +139,7 @@ struct MonarchAiVoiceModeTests {
     func colours() {
         #expect(Tokens.visualRoles(.speaking).orb == \MonarchColorTokens.aiSolid)
         #expect(Tokens.visualRoles(.speaking).glyph == \MonarchColorTokens.aiOnSolid)
-        #expect(Tokens.visualRoles(.error).orb == \MonarchColorTokens.dangerSolid)
+        #expect(Tokens.visualRoles(.error).orb == \MonarchColorTokens.bgMuted)
         #expect(Tokens.visualRoles(.muted).glyph == \MonarchColorTokens.textMuted)
         #expect(Tokens.visualRoles(.ended) == Tokens.visualRoles(.muted))
     }

@@ -133,10 +133,15 @@ class MonarchAiGeneratedBadgeTest {
     fun theColoursAreTheAiRolesInEveryTheme() {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
-            val colors = MonarchAiGeneratedBadgeTokens.colors(c)
-            assertEquals(c.aiSubtle, colors.container, theme.id)
-            assertEquals(c.aiStrong, colors.content, theme.id)
-            assertEquals(c.aiBorder, colors.border, theme.id)
+            val t = MonarchAiGeneratedBadgeTokens
+            val generated = t.colors(MonarchAiGeneratedBadgeKind.Generated, c, highContrast = false)
+            assertEquals(c.aiSubtle, generated.container, theme.id)
+            assertEquals(c.aiStrong, generated.content, theme.id)
+            assertNull(generated.border, theme.id)
+            val contrast = t.colors(MonarchAiGeneratedBadgeKind.Generated, c, highContrast = true)
+            assertEquals(c.aiBorder, contrast.border, theme.id)
+            val edited = t.colors(MonarchAiGeneratedBadgeKind.Edited, c, highContrast = false)
+            assertEquals(c.borderStrong, edited.border, theme.id)
         }
     }
 }

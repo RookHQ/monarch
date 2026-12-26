@@ -52,8 +52,8 @@ struct MonarchAiInsightCalloutTests {
     func tones(tone: MonarchTone) {
         let palette = MonarchTonePalette.palette(for: tone)
         let surface = Tokens.surface(tone: tone)
-        #expect(surface.fill == palette.subtle)
-        #expect(surface.border == palette.border)
+        #expect(surface.fill == \MonarchColorTokens.bgSurface)
+        #expect(surface.border == \MonarchColorTokens.borderDefault)
         #expect(surface.accent == palette.strong)
         #expect(Tokens.symbol(tone: tone) == palette.symbol)
     }
@@ -69,11 +69,11 @@ struct MonarchAiInsightCalloutTests {
         let ai = Tokens.origin(.ai)
         #expect(ai.background == \MonarchColorTokens.aiSubtle)
         #expect(ai.foreground == \MonarchColorTokens.aiStrong)
-        #expect(ai.border == \MonarchColorTokens.aiBorder)
+        #expect(ai.border == nil)
         let rule = Tokens.origin(.rule)
-        #expect(rule.background == \MonarchColorTokens.bgSurface)
+        #expect(rule.background == \MonarchColorTokens.bgMuted)
         #expect(rule.foreground == \MonarchColorTokens.textMuted)
-        #expect(rule.border == \MonarchColorTokens.borderDefault)
+        #expect(rule.border == nil)
     }
 
     @Test("The origin text is built in or replaced")

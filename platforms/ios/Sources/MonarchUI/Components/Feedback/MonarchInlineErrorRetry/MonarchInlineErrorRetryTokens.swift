@@ -28,16 +28,21 @@ enum MonarchInlineErrorRetryTokens {
         let text: MonarchColorRole
     }
 
-    /// The roles for a tone and variant. Only the banner has a surface.
-    static func appearance(tone: MonarchTone, variant: MonarchInlineErrorRetryVariant) -> Appearance {
+    /// The roles for a tone and variant. Only the banner has a surface;
+    /// calm (inside an AI component) keeps the coloured icon on the neutral surface.
+    static func appearance(
+        tone: MonarchTone,
+        variant: MonarchInlineErrorRetryVariant,
+        isCalm: Bool = false
+    ) -> Appearance {
         let palette = MonarchTonePalette.palette(for: tone)
         switch variant {
         case .inline:
             return Appearance(background: nil, border: nil, icon: palette.strong, text: \.textDefault)
         case .banner:
             return Appearance(
-                background: tone == .neutral ? \.bgSubtle : palette.subtle,
-                border: palette.border,
+                background: tone == .neutral || isCalm ? \.bgSubtle : palette.subtle,
+                border: isCalm ? \.borderSubtle : palette.border,
                 icon: palette.strong,
                 text: \.textDefault
             )

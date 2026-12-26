@@ -61,14 +61,19 @@ enum MonarchCalloutBannerTokens {
     }
 
     /// The roles for a tone and variant. The scope variant is neutral
-    /// whatever the tone. A neutral callout sits on the subtle background.
-    static func appearance(tone: MonarchTone, variant: MonarchCalloutBannerVariant) -> Appearance {
+    /// whatever the tone. A neutral callout sits on the subtle background;
+    /// calm (inside an AI component) keeps the coloured icon on the neutral surface.
+    static func appearance(
+        tone: MonarchTone,
+        variant: MonarchCalloutBannerVariant,
+        isCalm: Bool = false
+    ) -> Appearance {
         let effective = effectiveTone(tone, variant: variant)
         let palette = MonarchTonePalette.palette(for: effective)
         return Appearance(
-            background: effective == .neutral ? \.bgSubtle : palette.subtle,
+            background: effective == .neutral || isCalm ? \.bgSubtle : palette.subtle,
             icon: palette.strong,
-            border: palette.border
+            border: isCalm ? \.borderSubtle : palette.border
         )
     }
 

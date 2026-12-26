@@ -106,6 +106,8 @@ describe('AiUserMessageEdit', () => {
       <AiUserMessageEdit defaultValue="Hello" onSubmit={() => {}} onCancel={() => {}} />,
     );
     expect(html).toContain('mn-ai-user-message-edit');
+    // What a person types takes its own direction.
+    expect(html).toContain('dir="auto"');
     expect(html).toContain('Hello');
   });
 });

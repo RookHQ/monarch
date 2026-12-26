@@ -43,8 +43,8 @@ jumps or steals focus is unusable for everyone.
 ## Colour and contrast
 
 - AI tokens (`--mn-color-ai-*`) meet the same contrast targets as the status
-  colours in all four themes. `--mn-gradient-ai` is decorative and is a solid
-  colour in high contrast.
+  colours in all four themes. `--mn-gradient-ai` is a flat colour in every
+  theme.
 - State is never shown by colour alone: tool states, diffs and confidence use
   icons and text too.
 

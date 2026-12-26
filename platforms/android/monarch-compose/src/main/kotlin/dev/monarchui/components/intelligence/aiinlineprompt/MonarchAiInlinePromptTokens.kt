@@ -34,9 +34,9 @@ internal object MonarchAiInlinePromptTokens {
     /** The prompt that is sent for [text]: trimmed, or `null` when nothing but spaces was typed. */
     fun prompt(text: CharSequence): String? = text.toString().trim().ifEmpty { null }
 
-    /** The excerpt box: the subtle fill with the AI border, as the web panel's AI edge. */
+    /** The excerpt box: the muted fill, which also shows on the raised sheet in dark themes, without a border. */
     fun excerptColors(colors: MonarchColors): MonarchSurfaceColors =
-        MonarchSurfaceColors(container = colors.bgSubtle, content = colors.textDefault, border = colors.aiBorder)
+        MonarchSurfaceColors(container = colors.bgMuted, content = colors.textDefault, border = null)
 
     /** The "Selection" label before the excerpt. */
     fun contextLabelColor(colors: MonarchColors): Color = colors.aiStrong

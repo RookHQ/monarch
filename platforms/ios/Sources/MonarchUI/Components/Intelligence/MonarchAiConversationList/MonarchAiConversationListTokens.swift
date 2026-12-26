@@ -6,10 +6,8 @@ import SwiftUI
 enum MonarchAiConversationListTokens {
     /// The gap between the title and the preview.
     static let textSpacing: CGFloat = MonarchTokens.Space.space0_5
-    /// The gap between the active marker and the text.
+    /// The gap between the pin, the text and the menu of a row.
     static let markerSpacing: CGFloat = MonarchTokens.Space.space2
-    /// The width of the active marker.
-    static let markerWidth: CGFloat = MonarchTokens.Space.space1
     /// The SF Symbol of the new conversation button.
     static let newSymbol = "plus"
     /// The star before a pinned conversation, as the web draws it.

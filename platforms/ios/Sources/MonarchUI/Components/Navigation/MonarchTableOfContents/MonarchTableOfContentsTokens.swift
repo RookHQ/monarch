@@ -13,10 +13,6 @@ enum MonarchTableOfContentsTokens {
     static let titleSpacing: CGFloat = MonarchTokens.Space.space2
     /// The indent of each nesting depth.
     static let indent: CGFloat = MonarchTokens.Space.space4
-    /// The gap between the marker line and the entry's text.
-    static let markerSpacing: CGFloat = MonarchTokens.Space.space3
-    /// The width of the marker line beside each entry.
-    static let markerWidth: CGFloat = MonarchTokens.Space.space0_5
     /// The vertical padding of an entry.
     static let verticalPadding: CGFloat = MonarchTokens.Space.space1
     /// The share of the visible height, from the top, in which a heading becomes current.
@@ -26,21 +22,10 @@ enum MonarchTableOfContentsTokens {
     /// The colour of the title.
     static var titleColor: MonarchColorRole { \.textSubtle }
 
-    /// The colours of an entry: its text and the marker line beside it.
-    static func colors(isCurrent: Bool, isEnabled: Bool) -> (text: MonarchColorRole, marker: MonarchColorRole) {
-        let text: MonarchColorRole
-        let marker: MonarchColorRole
-        if !isEnabled {
-            text = \.textDisabled
-            marker = \.borderSubtle
-        } else if isCurrent {
-            text = \.accentStrong
-            marker = \.accentStrong
-        } else {
-            text = \.textMuted
-            marker = \.borderSubtle
-        }
-        return (text, marker)
+    /// The colour of an entry's text.
+    static func textRole(isCurrent: Bool, isEnabled: Bool) -> MonarchColorRole {
+        if !isEnabled { return \.textDisabled }
+        return isCurrent ? \.accentStrong : \.textMuted
     }
 
     /// The nesting depth of each entry, from the heading levels: an entry is nested under

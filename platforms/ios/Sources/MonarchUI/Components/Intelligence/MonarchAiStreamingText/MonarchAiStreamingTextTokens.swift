@@ -6,6 +6,13 @@ import SwiftUI
 /// main actor, like the Markdown parser it calls.
 @MainActor
 enum MonarchAiStreamingTextTokens {
+    /// Whether the drawn text trails what has arrived. `frame` is the reveal's frame counter: reading
+    /// it here makes the view draw again after each frame.
+    static func isTrailing(shownCount: Int, text: String, frame: Int) -> Bool {
+        _ = frame
+        return shownCount < text.count
+    }
+
     /// The caret drawn after the last character while text arrives: a left
     /// one-quarter block, as thin as a text caret.
     static let caret = "\u{258D}"

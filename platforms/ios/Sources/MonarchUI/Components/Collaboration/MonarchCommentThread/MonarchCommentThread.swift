@@ -157,18 +157,16 @@ import SwiftUI
     private var topRow: some View {
         HStack(alignment: .top, spacing: Tokens.topSpacing) {
             if let quote {
-                HStack(spacing: Tokens.quoteSpacing) {
-                    Rectangle()
-                        .fill(theme.colors[role: Tokens.quoteBar])
-                        .frame(width: Tokens.quoteBarWidth)
-                    Text(quote)
-                        .monarchTextStyle(.body)
-                        .foregroundStyle(theme.colors[role: Tokens.muted])
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(labels.quote ?? Strings.quote)
-                .accessibilityValue(quote)
+                Text(quote)
+                    .monarchTextStyle(.body)
+                    .foregroundStyle(theme.colors[role: Tokens.muted])
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Tokens.quoteHorizontalPadding)
+                    .padding(.vertical, Tokens.quoteVerticalPadding)
+                    .background(theme.colors[role: Tokens.quoteBackground], in: MonarchShapes.control)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(labels.quote ?? Strings.quote)
+                    .accessibilityValue(quote)
             }
             Spacer(minLength: 0)
             if isResolved {

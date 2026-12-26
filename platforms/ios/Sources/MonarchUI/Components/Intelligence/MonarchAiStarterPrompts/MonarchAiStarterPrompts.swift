@@ -116,6 +116,8 @@ private struct MonarchAiStarterPromptLabel: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // A prompt reads in its own direction.
+        .monarchTextDirection(of: starter.title)
     }
 }
 

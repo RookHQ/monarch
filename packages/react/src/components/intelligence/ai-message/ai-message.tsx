@@ -43,16 +43,35 @@ import {
   type AiMemoryPart,
   type AiMessage,
   type AiPart,
+  type AiPlanPart,
   type AiPlanStepState,
+  type AiQuestionAnswer,
   type AiReasoningPart,
   type AiSourcePart,
   type AiToolCallPart,
   type AiToolCallState,
 } from '../ai-conversation/index.js';
+import {
+  AiActivityTrace,
+  aiActivityFromParts,
+  type AiActivityFromPartsOptions,
+  type AiActivityTraceProps,
+} from '../ai-activity-trace/index.js';
 import { AiArtifactCard } from '../ai-artifact-card/index.js';
+import { AiCitation, type AiCitationProps } from '../ai-citation/index.js';
+import { AiPlan, type AiPlanProps, type AiPlanStep } from '../ai-plan/index.js';
+import { AiQuestion, type AiQuestionProps } from '../ai-question/index.js';
+import { AiReasoning, type AiReasoningProps } from '../ai-reasoning/index.js';
+import { AiSourceList, type AiSourceListProps } from '../ai-source-list/index.js';
+import {
+  AiToolCall,
+  AiToolCallGroup,
+  type AiToolCallGroupProps,
+  type AiToolCallProps,
+} from '../ai-tool-call/index.js';
 import { AiChainOfSteps, type AiStepState } from '../ai-chain-of-steps/index.js';
 import { AiEditProposal, type AiEditHunk } from '../ai-edit-proposal/index.js';
-import { AiErrorMessage } from '../ai-error-message/index.js';
+import { AiErrorMessage, type AiErrorMessageProps } from '../ai-error-message/index.js';
 import { AiGenerativeUi, type AiUiAction, type AiUiRegistry } from '../ai-generative-ui/index.js';
 import {
   AiMessageActions,
@@ -61,9 +80,15 @@ import {
 } from '../ai-message-actions/index.js';
 import { AiMemoryChip } from '../ai-memory-chip/index.js';
 import { AiMessageBranch } from '../ai-message-branch/index.js';
-import { AiToolApproval, type AiToolApprovalProps } from '../ai-tool-approval/index.js';
+import {
+  AiToolApproval,
+  AiToolApprovalQueue,
+  type AiToolApprovalDetail,
+  type AiToolApprovalProps,
+  type AiToolApprovalQueueMessages,
+} from '../ai-tool-approval/index.js';
 
-import { AiStreamingText } from '../ai-streaming-text/index.js';
+import { AiStreamingText, type AiStreamingTextProps } from '../ai-streaming-text/index.js';
 
 function FileGlyph(props: SVGProps<SVGSVGElement>) {
   return (
@@ -300,9 +325,17 @@ export interface AiMessageViewProps extends Omit<
   /**
    * With this or `onDenyTool`, a tool call waiting for approval renders as
    * AiToolApproval with Approve and Deny (e.g. `conversation.approveTool`).
-   * `input` is set when the person edited the arguments.
+   * `input` is set when the person edited the arguments; `detail.scope` when
+   * `toolApprovalProps.scopes` offers a choice of how long the approval holds.
    */
-  onApproveTool?: ((toolCallId: string, input: unknown, message: AiMessage) => void) | undefined;
+  onApproveTool?:
+    | ((
+        toolCallId: string,
+        input: unknown,
+        message: AiMessage,
+        detail?: AiToolApprovalDetail,
+      ) => void)
+    | undefined;
   /** Called by Deny on a tool call waiting for approval, with the reason typed, if any. */
   onDenyTool?:
     ((toolCallId: string, reason: string | undefined, message: AiMessage) => void) | undefined;
@@ -312,10 +345,110 @@ export interface AiMessageViewProps extends Omit<
    * `useAiConversation({ toolPolicy })`.
    */
   onAlwaysAllowTool?: ((toolName: string) => void) | undefined;
-  /** Extra AiToolApproval props: `describe`, `toolLabels`, `argumentLabels`, `messages`… */
+  /**
+   * Called when the deadline of a tool call waiting for approval passes
+   * (`part.approvalExpiresAt`), e.g. `conversation.expireTool`.
+   */
+  onExpireTool?: ((toolCallId: string, message: AiMessage) => void) | undefined;
+  /**
+   * How several tool calls waiting for approval in one reply are shown:
+   * `stacked` (default) one card each, or `queue` one at a time with its
+   * position ("1 of 3") in an AiToolApprovalQueue.
+   */
+  approvalsVariant?: AiMessageApprovalsVariant | undefined;
+  /** Strings of the approval queue. */
+  approvalQueueMessages?: Partial<AiToolApprovalQueueMessages> | undefined;
+  /** Extra AiToolApproval props: `describe`, `toolLabels`, `argumentLabels`, `scopes`, `messages`… */
   toolApprovalProps?:
-    | Partial<Omit<AiToolApprovalProps, 'part' | 'onApprove' | 'onDeny' | 'onAlwaysAllow'>>
+    | Partial<
+        Omit<AiToolApprovalProps, 'part' | 'onApprove' | 'onDeny' | 'onAlwaysAllow' | 'onExpire'>
+      >
     | undefined;
+  /**
+   * Extra AiErrorMessage props for error parts: `detailsPlacement="description"`
+   * to show the service's own message as the description, `messages` to
+   * replace the title and description per kind, `onEditPrompt`,
+   * `onNewConversation`… A function gets the part, to decide per error.
+   */
+  errorMessageProps?:
+    | AiMessageErrorProps
+    | ((part: AiErrorPart, message: AiMessage) => AiMessageErrorProps | undefined)
+    | undefined;
+  /**
+   * How reasoning, tool calls, sources, citations and plans are drawn.
+   * `rich` (default) uses the full components: AiReasoning, AiToolCall (a
+   * plain-words name, state, duration and the input and output on expand),
+   * AiSourceList, the AiCitation card and, with `onApprovePlan` or
+   * `onRejectPlan`, AiPlan. `compact` keeps the one-line rows.
+   */
+  partsVariant?: AiMessagePartsVariant | undefined;
+  /** Extra AiToolCall props for `rich` tool calls: `toolLabels`, `describeTool`, `icon`, `messages`… */
+  toolCallProps?: Partial<Omit<AiToolCallProps, 'part'>> | undefined;
+  /**
+   * Extra AiStreamingText props for the answer text: `smooth` (and
+   * `smoothRate`, `smoothFade`) to even out bursty chunks, `caret`,
+   * `headingLevelOffset`, `renderCode`…
+   */
+  streamingTextProps?:
+    | Partial<Omit<AiStreamingTextProps, 'text' | 'streaming' | 'announce' | 'announceComplete'>>
+    | undefined;
+  /**
+   * `parts` (default) shows reasoning and tool calls where they happened.
+   * `trace` gathers all of a reply's reasoning and tool calls into one
+   * AiActivityTrace line ("Worked for 42s", expandable) where the first of
+   * them stood. `rich` only; a call waiting for approval keeps its own card.
+   */
+  activityVariant?: AiMessageActivityVariant | undefined;
+  /** For `trace`: turns tool calls into typed lines (`classifyTool`) and names tools. */
+  activityOptions?: AiActivityFromPartsOptions | undefined;
+  /** Extra AiActivityTrace props: `defaultOpen`, `durationMs`, `messages`… */
+  activityTraceProps?: Partial<Omit<AiActivityTraceProps, 'items'>> | undefined;
+  /**
+   * From how many tool calls in a row they fold into one AiToolCallGroup line
+   * ("Ran 4 steps", expandable). Default 3; `0` never groups. `rich` only. A
+   * call waiting for approval is never folded away.
+   */
+  toolGroupMin?: number | undefined;
+  /** Extra AiToolCallGroup props: `defaultOpen`, `itemVariant`, `messages`… */
+  toolGroupProps?: Partial<Omit<AiToolCallGroupProps, 'parts' | 'toolCallProps'>> | undefined;
+  /** Extra AiReasoning props for `rich` reasoning: `defaultOpen`, `messages`… */
+  reasoningProps?: Partial<Omit<AiReasoningProps, 'part'>> | undefined;
+  /** Extra AiSourceList props for `rich` sources: `collapseAfter`, `numbered`, `messages`… */
+  sourceListProps?: Partial<Omit<AiSourceListProps, 'sources' | 'onOpen'>> | undefined;
+  /** Extra AiCitation props for `rich` citations: `openDelay`, `messages`… */
+  citationProps?:
+    Partial<Omit<AiCitationProps, 'index' | 'source' | 'quote' | 'onOpen'>> | undefined;
+  /**
+   * Makes source titles and the citation card open the source in the product
+   * (e.g. in AiSourcePreview) instead of linking to its URL. `rich` only.
+   */
+  onOpenSource?: ((source: AiSourcePart, message: AiMessage) => void) | undefined;
+  /**
+   * With this or `onRejectPlan`, a plan part renders as AiPlan with Approve
+   * and Reject (`rich` only). Called with the steps as the person left them.
+   */
+  onApprovePlan?: ((steps: AiPlanStep[], part: AiPlanPart, message: AiMessage) => void) | undefined;
+  /** Called by Reject on a plan. */
+  onRejectPlan?: ((part: AiPlanPart, message: AiMessage) => void) | undefined;
+  /**
+   * Extra AiPlan props: `editable`, `title`, `messages`, and the controls of a
+   * running plan (`onPause`, `onResume`, `onStop`, `onApproveStep`,
+   * `onRejectStep`). A function gets the plan part, to act on that plan.
+   */
+  planProps?:
+    | AiMessagePlanProps
+    | ((part: AiPlanPart, message: AiMessage) => AiMessagePlanProps | undefined)
+    | undefined;
+  /**
+   * Lets the person answer a `question` part the assistant asked, e.g.
+   * `conversation.answerQuestion`. Without it a question is shown read-only.
+   */
+  onAnswerQuestion?:
+    ((questionId: string, answers: AiQuestionAnswer[], message: AiMessage) => void) | undefined;
+  /** Called when the person skipped every question of a part, e.g. `conversation.skipQuestion`. */
+  onSkipQuestion?: ((questionId: string, message: AiMessage) => void) | undefined;
+  /** Extra AiQuestion props: `title`, `focusOnMount`, `messages`… */
+  questionProps?: Partial<Omit<AiQuestionProps, 'part' | 'onAnswer' | 'onSkip'>> | undefined;
   /** Shows an inline editor in place of the person's message. */
   editing?: boolean | undefined;
   /** Saves an edit (Enter or Save). */
@@ -331,6 +464,21 @@ export interface AiMessageViewProps extends Omit<
       })
     | undefined;
 }
+
+/** The AiErrorMessage props AiMessageView passes through; it sets `code` and `details` from the part. */
+export type AiMessageErrorProps = Partial<Omit<AiErrorMessageProps, 'code' | 'details'>>;
+
+/** Where AiMessageView shows a reply's reasoning and tool calls: in place, or in one trace. */
+export type AiMessageActivityVariant = 'parts' | 'trace';
+
+/** The AiPlan props AiMessageView passes through. */
+export type AiMessagePlanProps = Partial<Omit<AiPlanProps, 'part' | 'onApprove' | 'onReject'>>;
+
+/** How AiMessageView shows several tool calls waiting for approval. */
+export type AiMessageApprovalsVariant = 'stacked' | 'queue';
+
+/** How AiMessageView draws reasoning, tool calls, sources, citations and plans. */
+export type AiMessagePartsVariant = 'rich' | 'compact';
 
 const TOOL_ICON: Record<AiToolCallState, ReactNode> = {
   'pending-approval': <WarningGlyph />,
@@ -436,7 +584,9 @@ function ToolRow({ part, m }: { part: AiToolCallPart; m: Omit<AiMessageViewMessa
         <span className="mn-ai-message__tool-duration">{m.duration(seconds(ms))}</span>
       ) : null}
       {part.state === 'failed' && part.error ? (
-        <span className="mn-ai-message__tool-error">{part.error}</span>
+        <span className="mn-ai-message__tool-error" dir="auto">
+          {part.error}
+        </span>
       ) : null}
     </div>
   );
@@ -450,8 +600,10 @@ function ErrorPart({
   onRetry,
   onResume,
   resumeLabel,
+  extra,
 }: {
   part: AiErrorPart;
+  extra?: AiMessageErrorProps | undefined;
   onRetry?: () => void;
   onResume?: () => void;
   resumeLabel: string;
@@ -462,18 +614,22 @@ function ErrorPart({
   }, [part]);
   return (
     <AiErrorMessage
-      className="mn-ai-message__error"
+      {...extra}
+      className={cx('mn-ai-message__error', extra?.className)}
       code={part.code}
       details={part.message}
-      announce={first}
+      announce={first && extra?.announce !== false}
       {...(part.retryAfterMs ? { retryAfter: Math.ceil(part.retryAfterMs / 1000) } : {})}
       {...(onRetry ? { onRetry } : {})}
       {...(onResume
         ? {
             actions: (
-              <Button size="sm" className="mn-ai-message__resume" onClick={onResume}>
-                {resumeLabel}
-              </Button>
+              <>
+                <Button size="sm" className="mn-ai-message__resume" onClick={onResume}>
+                  {resumeLabel}
+                </Button>
+                {extra?.actions}
+              </>
             ),
           }
         : {})}
@@ -603,7 +759,29 @@ export const AiMessageView = memo(
       onApproveTool,
       onDenyTool,
       onAlwaysAllowTool,
+      onExpireTool,
+      approvalsVariant = 'stacked',
+      approvalQueueMessages,
       toolApprovalProps,
+      errorMessageProps,
+      partsVariant = 'rich',
+      toolCallProps,
+      toolGroupMin = 3,
+      toolGroupProps,
+      streamingTextProps,
+      activityVariant = 'parts',
+      activityOptions,
+      activityTraceProps,
+      reasoningProps,
+      sourceListProps,
+      citationProps,
+      onOpenSource,
+      onApprovePlan,
+      onRejectPlan,
+      planProps,
+      onAnswerQuestion,
+      onSkipQuestion,
+      questionProps,
       editing = false,
       onEditSubmit,
       onEditCancel,
@@ -648,10 +826,19 @@ export const AiMessageView = memo(
       if (p.type === 'text') lastText = i;
     });
     const approvals = Boolean(onApproveTool || onDenyTool);
+    const pendingCalls = message.parts.filter(
+      (p): p is AiToolCallPart => p.type === 'tool-call' && p.state === 'pending-approval',
+    );
+    const queueApprovals = approvals && approvalsVariant === 'queue' && pendingCalls.length > 1;
 
     const sources = message.parts.filter((p): p is AiSourcePart => p.type === 'source');
     const sourceIndex = new Map(sources.map((s, i) => [s.id, i + 1]));
     let sourcesShown = false;
+    const rich = partsVariant === 'rich';
+    const openSource = onOpenSource
+      ? (source: AiSourcePart) => onOpenSource(source, message)
+      : undefined;
+    const planDecisions = Boolean(onApprovePlan || onRejectPlan);
 
     const renderDefault = (part: AiPart, index: number): ReactNode => {
       switch (part.type) {
@@ -659,8 +846,9 @@ export const AiMessageView = memo(
           return (
             <AiStreamingText
               key={index}
-              className="mn-ai-message__text"
               dir="auto"
+              {...streamingTextProps}
+              className={cx('mn-ai-message__text', streamingTextProps?.className)}
               text={part.text}
               streaming={part.state === 'streaming'}
               announce={announce}
@@ -668,8 +856,53 @@ export const AiMessageView = memo(
             />
           );
         case 'reasoning':
+          if (rich)
+            return (
+              <AiReasoning
+                key={index}
+                locale={locale}
+                {...reasoningProps}
+                className={cx('mn-ai-message__thinking', reasoningProps?.className)}
+                part={part}
+                messages={{
+                  thinking: m.thinking,
+                  thought: m.thought,
+                  reasoningHidden: m.reasoningHidden,
+                  // A product's own "Thought for Ns" wording keeps working.
+                  ...(messagesProp?.thoughtFor
+                    ? {
+                        duration: (ms: number) => String(seconds(ms)),
+                        thoughtFor: (d: string) => m.thoughtFor(Number(d)),
+                      }
+                    : {}),
+                  ...reasoningProps?.messages,
+                }}
+              />
+            );
           return <Reasoning key={index} part={part} m={m} />;
         case 'tool-call':
+          if (part.state === 'pending-approval' && queueApprovals) {
+            // One queue stands where the first waiting call is; the rest are inside it.
+            if (pendingCalls[0] !== part) return null;
+            return (
+              <AiToolApprovalQueue
+                key="approval-queue"
+                className="mn-ai-message__approval-queue"
+                parts={pendingCalls}
+                approvalProps={{
+                  ...toolApprovalProps,
+                  className: cx('mn-ai-message__approval', toolApprovalProps?.className),
+                  onAlwaysAllow: onAlwaysAllowTool,
+                }}
+                onApprove={(call, input, detail) =>
+                  onApproveTool?.(call.id, input, message, detail)
+                }
+                onDeny={(call, reason) => onDenyTool?.(call.id, reason, message)}
+                onExpire={(call) => onExpireTool?.(call.id, message)}
+                messages={approvalQueueMessages}
+              />
+            );
+          }
           if (part.state === 'pending-approval' && approvals)
             return (
               <AiToolApproval
@@ -678,19 +911,65 @@ export const AiMessageView = memo(
                 className={cx('mn-ai-message__approval', toolApprovalProps?.className)}
                 part={part}
                 {...(part.risk ? { risk: part.risk } : {})}
-                onApprove={(input) => onApproveTool?.(part.id, input, message)}
+                onApprove={(input, detail) =>
+                  detail
+                    ? onApproveTool?.(part.id, input, message, detail)
+                    : onApproveTool?.(part.id, input, message)
+                }
                 onDeny={(reason) => onDenyTool?.(part.id, reason, message)}
+                onExpire={() => onExpireTool?.(part.id, message)}
                 onAlwaysAllow={onAlwaysAllowTool}
+              />
+            );
+          if (rich)
+            return (
+              <AiToolCall
+                key={part.id}
+                announce={announce}
+                toolLabels={toolApprovalProps?.toolLabels}
+                {...toolCallProps}
+                className={cx('mn-ai-message__tool-call', toolCallProps?.className)}
+                part={part}
+                messages={{
+                  ...toolCallProps?.messages,
+                  states: { ...m.toolStates, ...toolCallProps?.messages?.states },
+                }}
               />
             );
           return <ToolRow key={part.id} part={part} m={m} />;
         case 'source':
           if (sourcesShown) return null;
           sourcesShown = true;
+          if (rich)
+            return (
+              <AiSourceList
+                key="sources"
+                {...sourceListProps}
+                className={cx('mn-ai-message__source-list', sourceListProps?.className)}
+                sources={sources}
+                onOpen={openSource}
+                messages={{ heading: m.sources, ...sourceListProps?.messages }}
+              />
+            );
           return <Sources key="sources" sources={sources} idBase={idBase} heading={m.sources} />;
         case 'citation': {
           const n = sourceIndex.get(part.sourceId);
           if (n === undefined) return null;
+          if (rich) {
+            const source = sources[n - 1];
+            if (!source) return null;
+            return (
+              <AiCitation
+                key={part.id}
+                {...citationProps}
+                className={cx('mn-ai-message__cite', citationProps?.className)}
+                index={n}
+                source={source}
+                quote={part.quote}
+                onOpen={openSource}
+              />
+            );
+          }
           return (
             <a
               key={part.id}
@@ -710,6 +989,11 @@ export const AiMessageView = memo(
               key={index}
               part={part}
               resumeLabel={m.resume}
+              extra={
+                typeof errorMessageProps === 'function'
+                  ? errorMessageProps(part, message)
+                  : errorMessageProps
+              }
               {...(part.retryable && onRetry ? { onRetry: () => onRetry(message) } : {})}
               {...(part.resumable && onResume ? { onResume: () => onResume(message) } : {})}
             />
@@ -725,7 +1009,26 @@ export const AiMessageView = memo(
             />
           );
         case 'plan':
-          // Progress, not a request: AiPlan (with Approve and Reject) is for `renderPart`.
+          if (rich && planDecisions) {
+            // A plan whose steps already moved was approved before this render (history).
+            const plan = typeof planProps === 'function' ? planProps(part, message) : planProps;
+            const decision =
+              plan?.decision ??
+              part.decision ??
+              (part.steps.some((s) => s.state !== 'todo') ? 'approved' : undefined);
+            return (
+              <AiPlan
+                key={part.id ?? index}
+                {...plan}
+                className={cx('mn-ai-message__plan-card', plan?.className)}
+                part={part}
+                {...(decision ? { decision } : {})}
+                onApprove={(steps) => onApprovePlan?.(steps, part, message)}
+                onReject={() => onRejectPlan?.(part, message)}
+              />
+            );
+          }
+          // Progress, not a request: without plan handlers the steps are read-only.
           return (
             <AiChainOfSteps
               key={index}
@@ -738,6 +1041,18 @@ export const AiMessageView = memo(
               collapsible={false}
               announce={false}
               messages={{ label: m.plan }}
+            />
+          );
+        case 'question':
+          return (
+            <AiQuestion
+              key={part.id}
+              readOnly={!onAnswerQuestion}
+              {...questionProps}
+              className={cx('mn-ai-message__question', questionProps?.className)}
+              part={part}
+              onAnswer={(answers) => onAnswerQuestion?.(part.id, answers, message)}
+              {...(onSkipQuestion ? { onSkip: () => onSkipQuestion(part.id, message) } : {})}
             />
           );
         case 'artifact':
@@ -777,12 +1092,111 @@ export const AiMessageView = memo(
       }
     };
 
-    const content = message.parts.map((part, index) => {
-      if (renderPart) {
-        const custom = renderPart(part, index, message);
-        if (custom !== undefined) return <Fragment key={`custom-${index}`}>{custom}</Fragment>;
+    const customs = message.parts.map((part, index) =>
+      renderPart ? renderPart(part, index, message) : undefined,
+    );
+    // One trace for all of the reply's reasoning and tool calls, where the first of them stood.
+    const traced: number[] = [];
+    if (rich && activityVariant === 'trace')
+      message.parts.forEach((part, index) => {
+        if (customs[index] !== undefined) return;
+        if (
+          part.type === 'reasoning' ||
+          (part.type === 'tool-call' && part.state !== 'pending-approval')
+        )
+          traced.push(index);
+      });
+    const inTrace = new Set(traced);
+    // Runs of tool calls fold into one line; a call that needs a decision stays out.
+    const foldable = (part: AiPart, index: number): part is AiToolCallPart =>
+      rich &&
+      toolGroupMin > 0 &&
+      !inTrace.has(index) &&
+      part.type === 'tool-call' &&
+      customs[index] === undefined &&
+      !(part.state === 'pending-approval' && approvals);
+    const groupAt = new Map<number, AiToolCallPart[]>();
+    const folded = new Set<number>();
+    for (let i = 0; i < message.parts.length; i++) {
+      const run: AiToolCallPart[] = [];
+      let j = i;
+      for (; j < message.parts.length; j++) {
+        const p = message.parts[j] as AiPart;
+        if (!foldable(p, j)) break;
+        run.push(p);
       }
+      if (run.length >= Math.max(2, toolGroupMin)) {
+        groupAt.set(i, run);
+        for (let k = i + 1; k < j; k++) folded.add(k);
+      }
+      if (j > i) i = j - 1;
+    }
+
+    const content = message.parts.map((part, index) => {
+      const custom = customs[index];
+      if (custom !== undefined) return <Fragment key={`custom-${index}`}>{custom}</Fragment>;
+      if (inTrace.has(index)) {
+        if (traced[0] !== index) return null;
+        return (
+          <AiActivityTrace
+            key="activity"
+            announce={announce}
+            locale={locale}
+            toolLabels={toolApprovalProps?.toolLabels}
+            {...activityTraceProps}
+            className={cx('mn-ai-message__activity', activityTraceProps?.className)}
+            items={aiActivityFromParts(
+              traced.map((i) => message.parts[i] as AiPart),
+              { toolLabels: toolApprovalProps?.toolLabels, ...activityOptions },
+            )}
+          />
+        );
+      }
+      if (folded.has(index)) return null;
+      const run = groupAt.get(index);
+      if (run)
+        return (
+          <AiToolCallGroup
+            key={`tools-${run[0]?.id}`}
+            announce={announce}
+            {...toolGroupProps}
+            className={cx('mn-ai-message__tool-group', toolGroupProps?.className)}
+            parts={run}
+            toolCallProps={{
+              toolLabels: toolApprovalProps?.toolLabels,
+              ...toolCallProps,
+              messages: {
+                ...toolCallProps?.messages,
+                states: { ...m.toolStates, ...toolCallProps?.messages?.states },
+              },
+            }}
+          />
+        );
       return renderDefault(part, index);
+    });
+
+    // A citation belongs to the last text before it, even with other parts in
+    // between: the markers join that text's last line.
+    const cites = new Map<number, ReactNode[]>();
+    const moved = new Set<number>();
+    let citedText = -1;
+    message.parts.forEach((part, i) => {
+      if (part.type === 'text' && customs[i] === undefined) citedText = i;
+      else if (part.type === 'citation' && content[i] !== null && citedText >= 0) {
+        cites.set(citedText, [...(cites.get(citedText) ?? []), content[i]]);
+        moved.add(i);
+      }
+    });
+    const flow = content.flatMap((node, i) => {
+      if (moved.has(i)) return [];
+      const markers = cites.get(i);
+      if (!markers) return [node];
+      return [
+        <div key={`cited-${i}`} className="mn-ai-message__cited">
+          {node}
+          {markers}
+        </div>,
+      ];
     });
 
     const branch = message.branch && message.branch.count > 1 ? message.branch : undefined;
@@ -856,11 +1270,6 @@ export const AiMessageView = memo(
                 fallback="icon"
                 icon={<BotGlyph />}
               />
-              {agent?.avatar ? (
-                <span className="mn-ai-message__badge" aria-hidden>
-                  <BotGlyph />
-                </span>
-              ) : null}
             </span>
             <span className="mn-ai-message__name">{name}</span>
             {agent?.role ? <span className="mn-ai-message__agent-role">{agent.role}</span> : null}
@@ -877,7 +1286,7 @@ export const AiMessageView = memo(
         ) : (
           <div className="mn-ai-message__body">
             <span className="mn-visually-hidden">{prefix} </span>
-            {content}
+            {flow}
             {isAssistant && replyDone && isAiFinishNoticeReason(message.finishReason) ? (
               <p className="mn-ai-message__finish" data-reason={message.finishReason}>
                 <WarningGlyph className="mn-ai-message__finish-icon" aria-hidden />
@@ -954,6 +1363,7 @@ function EditForm({
       <textarea
         ref={ref}
         className="mn-ai-message__edit-input"
+        dir="auto"
         aria-label={m.editLabel}
         aria-describedby={hintId}
         value={value}

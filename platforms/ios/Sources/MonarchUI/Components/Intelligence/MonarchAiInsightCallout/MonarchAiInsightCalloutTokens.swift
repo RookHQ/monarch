@@ -10,11 +10,7 @@ enum MonarchAiInsightCalloutTokens {
     /// The gap between the title and the origin label.
     static let headerSpacing: CGFloat = MonarchTokens.Space.space2
     /// Padding inside the callout.
-    static let padding: CGFloat = MonarchTokens.Space.space3
-    /// Extra padding on the leading side, past the tone bar.
-    static let leadingPadding: CGFloat = MonarchTokens.Space.space4
-    /// The width of the tone bar on the leading edge.
-    static let barWidth: CGFloat = MonarchTokens.Space.space1
+    static let padding: CGFloat = MonarchTokens.Space.space4
     /// The gap between the origin symbol and its text.
     static let originSpacing: CGFloat = MonarchTokens.Space.space1
     /// Padding before and after the origin label's text.
@@ -26,13 +22,12 @@ enum MonarchAiInsightCalloutTokens {
     /// The symbol of the dismiss button.
     static let dismissSymbol = "xmark"
 
-    /// The roles of the callout for a tone: the tone's subtle fill and
-    /// border, and its strong colour for the icon and the bar.
+    /// The roles of the callout for a tone: a neutral card, and the tone's
+    /// strong colour for the icon.
     static func surface(tone: MonarchTone) -> (
         fill: MonarchColorRole, border: MonarchColorRole, accent: MonarchColorRole
     ) {
-        let palette = MonarchTonePalette.palette(for: tone)
-        return (palette.subtle, palette.border, palette.strong)
+        (\.bgSurface, \.borderDefault, MonarchTonePalette.palette(for: tone).strong)
     }
 
     /// The symbol of a tone.
@@ -44,8 +39,8 @@ enum MonarchAiInsightCalloutTokens {
     /// assistant colours.
     static func origin(_ origin: MonarchAiInsightOrigin) -> MonarchSurfaceAppearance {
         switch origin {
-        case .ai: MonarchSurfaceAppearance(background: \.aiSubtle, foreground: \.aiStrong, border: \.aiBorder)
-        case .rule: MonarchSurfaceAppearance(background: \.bgSurface, foreground: \.textMuted, border: \.borderDefault)
+        case .ai: MonarchSurfaceAppearance(background: \.aiSubtle, foreground: \.aiStrong, border: nil)
+        case .rule: MonarchSurfaceAppearance(background: \.bgMuted, foreground: \.textMuted, border: nil)
         }
     }
 

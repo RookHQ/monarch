@@ -95,10 +95,11 @@ public fun MonarchAttachmentChip(
     val fraction = MonarchAttachmentChipTokens.fraction(progress)
     val meta = chipMeta(status, fraction, sizeText ?: sizeBytes?.let { monarchFormatBytes(it) }, errorMessage, labels)
     val opens = MonarchAttachmentChipTokens.opens(status, onOpen != null)
+    val endsWithButton = onRemove != null || (status == MonarchUploadStatus.Failed && onRetry != null)
     Row(
         modifier = modifier
             .monarchSurface(colors, MonarchShapeDefaults.Action)
-            .padding(MonarchAttachmentChipTokens.Padding),
+            .padding(MonarchAttachmentChipTokens.padding(endsWithButton)),
         horizontalArrangement = Arrangement.spacedBy(MonarchAttachmentChipTokens.Gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

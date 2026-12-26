@@ -29,9 +29,10 @@ enum MonarchAiSafetyNoticeTokens {
         }
     }
 
-    /// The colour roles of a kind, from the banner of its tone.
+    /// The colour roles of a kind, from the calm banner of its tone: the
+    /// icon keeps the colour, the surface is neutral.
     static func appearance(_ kind: MonarchAiSafetyNoticeKind) -> MonarchBannerTokens.Appearance {
-        MonarchBannerTokens.appearance(tone: tone(kind))
+        MonarchBannerTokens.appearance(tone: tone(kind), isCalm: true)
     }
 
     /// The link to the guidelines when it is safe to open: `http`, `https`

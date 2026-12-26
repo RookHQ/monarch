@@ -30,11 +30,6 @@ struct MonarchEventChipContent: View {
                     shape.fill(eventColor.opacity(surface.tint))
                 }
             }
-            .overlay(alignment: .leading) {
-                if variant != .dot {
-                    bar
-                }
-            }
             .clipShape(shape)
             .overlay {
                 if surface.isOutlined {
@@ -105,8 +100,7 @@ struct MonarchEventChipContent: View {
                 titleText(weight: MonarchEventChipTokens.blockTitleWeight)
             }
             .lineLimit(1)
-            .padding(.leading, MonarchEventChipTokens.tintedLeadingPadding)
-            .padding(.trailing, MonarchEventChipTokens.tintedTrailingPadding)
+            .padding(.horizontal, MonarchEventChipTokens.tintedHorizontalPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: 0) {
@@ -168,10 +162,10 @@ struct MonarchEventChipContent: View {
     @ViewBuilder private var dot: some View {
         let muted = theme.colors[role: MonarchEventChipTokens.mutedMarker]
         Group {
-            switch MonarchEventChipTokens.marker(status: status, variant: variant) {
+            switch MonarchEventChipTokens.marker(status: status) {
             case .filled:
                 Circle().fill(eventColor)
-            case .hollow, .dashed:
+            case .hollow:
                 Circle().strokeBorder(eventColor, lineWidth: MonarchEventChipTokens.dotStroke)
             case .muted:
                 Circle().strokeBorder(muted, lineWidth: MonarchEventChipTokens.dotStroke)
@@ -180,45 +174,12 @@ struct MonarchEventChipContent: View {
         .frame(width: dotSize, height: dotSize)
         .opacity(markerOpacity)
     }
-
-    @ViewBuilder private var bar: some View {
-        let muted = theme.colors[role: MonarchEventChipTokens.mutedMarker]
-        Group {
-            switch MonarchEventChipTokens.marker(status: status, variant: variant) {
-            case .filled:
-                Rectangle().fill(eventColor)
-            case .hollow, .dashed:
-                MonarchEventChipBarLine().stroke(
-                    eventColor,
-                    style: StrokeStyle(
-                        lineWidth: MonarchEventChipTokens.barWidth,
-                        dash: MonarchEventChipTokens.barDash
-                    )
-                )
-            case .muted:
-                Rectangle().fill(muted)
-            }
-        }
-        .frame(width: MonarchEventChipTokens.barWidth)
-        .opacity(markerOpacity)
-    }
-}
-
-/// A vertical line down the middle of its frame, for the dashed bar.
-private struct MonarchEventChipBarLine: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        return path
-    }
 }
 
 extension View {
-    /// The padding of a bar or block chip: the content starts past the bar.
+    /// The padding of a bar or block chip.
     fileprivate func tintedPadding() -> some View {
         padding(.vertical, MonarchEventChipTokens.tintedVerticalPadding)
-            .padding(.leading, MonarchEventChipTokens.tintedLeadingPadding)
-            .padding(.trailing, MonarchEventChipTokens.tintedTrailingPadding)
+            .padding(.horizontal, MonarchEventChipTokens.tintedHorizontalPadding)
     }
 }

@@ -509,7 +509,7 @@ class MonarchAiPromptInputTest {
             val t = MonarchAiPromptInputTokens
             assertEquals(colors.borderInput, t.boxColors(true, over = false, dragging = false, colors).border, theme.id)
             assertEquals(colors.dangerBorder, t.boxColors(true, over = true, dragging = false, colors).border, theme.id)
-            assertEquals(colors.accentBorder, t.boxColors(true, over = true, dragging = true, colors).border, theme.id)
+            assertEquals(colors.borderStrong, t.boxColors(true, over = true, dragging = true, colors).border, theme.id)
             val disabled = t.boxColors(false, over = false, dragging = false, colors)
             assertEquals(colors.bgSubtle, disabled.container, theme.id)
             assertEquals(colors.textMuted, t.counterColor(AiPromptInputLimit.Ok, colors), theme.id)
@@ -517,7 +517,7 @@ class MonarchAiPromptInputTest {
             assertEquals(colors.dangerStrong, t.counterColor(AiPromptInputLimit.Over, colors), theme.id)
             assertEquals(colors.textDisabled, t.textColor(false, colors), theme.id)
             assertEquals(colors.textSubtle, t.placeholderColor(colors), theme.id)
-            assertEquals(colors.accentStrong, t.dropHintColor(colors), theme.id)
+            assertEquals(colors.textDefault, t.dropHintColor(colors), theme.id)
         }
     }
 }

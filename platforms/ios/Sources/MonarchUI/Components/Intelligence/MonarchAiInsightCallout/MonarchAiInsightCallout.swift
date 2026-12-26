@@ -16,7 +16,7 @@ import SwiftUI
 /// )
 /// ```
 ///
-/// The tone sets the fill, the border, the leading bar and the icon:
+/// The callout is a neutral card; the tone sets the icon and its colour:
 /// `info` for something to know, `warning` for a risk, `danger` for
 /// something that needs action now, `success` for good news. Only the AI
 /// origin uses the assistant colours and mark.
@@ -115,16 +115,8 @@ public struct MonarchAiInsightCallout<Evidence: View>: View {
                 .accessibilityLabel(labels.dismiss ?? MonarchAiInsightCalloutStrings.dismiss)
             }
         }
-        .padding(.vertical, MonarchAiInsightCalloutTokens.padding)
-        .padding(.leading, MonarchAiInsightCalloutTokens.leadingPadding)
-        .padding(.trailing, MonarchAiInsightCalloutTokens.padding)
+        .padding(MonarchAiInsightCalloutTokens.padding)
         .background(MonarchShapes.container.fill(theme.colors[role: surface.fill]))
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(theme.colors[role: surface.border])
-                .frame(width: MonarchAiInsightCalloutTokens.barWidth)
-        }
-        .clipShape(MonarchShapes.container)
         .overlay(
             MonarchShapes.container.strokeBorder(
                 theme.colors[role: surface.border],

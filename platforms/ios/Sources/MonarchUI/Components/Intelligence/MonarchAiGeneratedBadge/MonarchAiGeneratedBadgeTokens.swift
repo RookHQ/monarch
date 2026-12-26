@@ -36,8 +36,13 @@ enum MonarchAiGeneratedBadgeTokens {
     }
 
     /// The colour roles of the badge: the AI intent colours in every kind.
-    static var appearance: MonarchSurfaceAppearance {
-        MonarchSurfaceAppearance(background: \.aiSubtle, foreground: \.aiStrong, border: \.aiBorder)
+    /// Only an edited one has a border, a dashed one.
+    static func appearance(_ kind: MonarchAiGeneratedBadgeKind) -> MonarchSurfaceAppearance {
+        MonarchSurfaceAppearance(
+            background: \.aiSubtle,
+            foreground: \.aiStrong,
+            border: isDashed(kind) ? \.aiBorder : nil
+        )
     }
 
     /// Whether the border is dashed. "Edited after AI" is told apart by shape as well as by its label.

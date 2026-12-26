@@ -1,5 +1,6 @@
 package dev.monarchui.components.intelligence.aistreamingtext
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import dev.monarchui.R
@@ -64,6 +66,11 @@ import java.util.IdentityHashMap
  * @param codeBlock passed to `MonarchAiMarkdown`; `complete` is `false` for a code block still arriving.
  * @param labels replacements for the spoken strings.
  * @param markdownLabels passed to `MonarchAiMarkdown` as its labels.
+ * @param smooth evens out bursty chunks into a steady reveal that catches up with a burst in about half a
+ * second. Only what is drawn changes: the final text and what is announced are the same. Instant when the person
+ * has removed animations, and for text that was never streaming here.
+ * @param smoothRate the least characters a second the smooth reveal shows.
+ * @param smoothFade fades a new block in softly while the reveal is smooth.
  */
 @Composable
 public fun MonarchAiStreamingText(
@@ -79,21 +86,74 @@ public fun MonarchAiStreamingText(
     codeBlock: (@Composable (language: String, code: String, complete: Boolean) -> Unit)? = null,
     labels: MonarchAiStreamingTextLabels = MonarchAiStreamingTextLabels(),
     markdownLabels: MonarchAiMarkdownLabels = MonarchAiMarkdownLabels(),
+    smooth: Boolean = false,
+    smoothRate: Int = MonarchAiStreamingTextSmoothing.DEFAULT_RATE,
+    smoothFade: Boolean = false,
 ) {
+    val options = StreamingOptions(
+        announces = announces,
+        announceComplete = announceComplete,
+        showCaret = showCaret,
+        fade = smooth && smoothFade,
+        block = BlockOptions(showLinkHosts, onOpenLink, image, codeBlock, rememberStableLabels(markdownLabels)),
+        labels = labels,
+    )
+    if (smooth) {
+        // Only what is drawn is held back: the announcements read the whole text.
+        val drawn = rememberSmoothText(text, streaming, smoothRate)
+        StreamingText(drawn, streaming || drawn.length < text.length, modifier, options.copy(announces = false))
+        if (announces) StreamingAnnouncements(text, streaming, options)
+    } else {
+        StreamingText(text, streaming, modifier, options)
+    }
+}
+
+/** What a streamed text is drawn and announced with. */
+private data class StreamingOptions(
+    val announces: Boolean,
+    val announceComplete: Boolean,
+    val showCaret: Boolean,
+    val fade: Boolean,
+    val block: BlockOptions,
+    val labels: MonarchAiStreamingTextLabels,
+)
+
+/** Equal labels keep one instance, so finished blocks are skipped while tokens arrive. */
+@Composable
+private fun rememberStableLabels(markdownLabels: MonarchAiMarkdownLabels): MonarchAiMarkdownLabels = remember(
+    markdownLabels.table,
+    markdownLabels.footnotes,
+    markdownLabels.task,
+    markdownLabels.linkHost,
+) { markdownLabels }
+
+/** The announcements of a text that is drawn elsewhere: nothing is shown. */
+@Composable
+private fun StreamingAnnouncements(text: String, streaming: Boolean, options: StreamingOptions) {
     val tokens = MonarchAiStreamingTextTokens
     val cache = remember { arrayOfNulls<MonarchAiMarkdownParseState>(1) }
     val parsed = remember(text) { MonarchAiMarkdownParser.parseIncremental(text, cache[0]).also { cache[0] = it } }
     val display = remember(parsed, streaming) {
         tokens.display(tokens.sources(parsed.text, parsed.offsets), parsed.blocks, streaming)
     }
-    // Equal labels keep one instance, so finished blocks are skipped while tokens arrive.
-    val stableLabels = remember(
-        markdownLabels.table,
-        markdownLabels.footnotes,
-        markdownLabels.task,
-        markdownLabels.linkHost,
-    ) { markdownLabels }
-    val options = BlockOptions(showLinkHosts, onOpenLink, image, codeBlock, stableLabels)
+    val live =
+        rememberStreamingAnnouncement(parsed.blocks, display, streaming, options.announceComplete, options.labels)
+    MonarchLiveStatus(text = live.takeIf { it.isNotEmpty() }, visible = false)
+}
+
+@Composable
+private fun StreamingText(text: String, streaming: Boolean, modifier: Modifier, config: StreamingOptions) {
+    val announces = config.announces
+    val announceComplete = config.announceComplete
+    val showCaret = config.showCaret
+    val labels = config.labels
+    val tokens = MonarchAiStreamingTextTokens
+    val cache = remember { arrayOfNulls<MonarchAiMarkdownParseState>(1) }
+    val parsed = remember(text) { MonarchAiMarkdownParser.parseIncremental(text, cache[0]).also { cache[0] = it } }
+    val display = remember(parsed, streaming) {
+        tokens.display(tokens.sources(parsed.text, parsed.offsets), parsed.blocks, streaming)
+    }
+    val options = config.block.copy(fade = config.fade)
     Column(modifier = modifier) {
         val first = parsed.blocks.firstOrNull()
         if (first != null && tokens.rendersWhole(text)) {
@@ -130,13 +190,21 @@ private data class BlockOptions(
     val image: (@Composable (url: String, alt: String) -> Unit)?,
     val codeBlock: (@Composable (language: String, code: String, complete: Boolean) -> Unit)?,
     val labels: MonarchAiMarkdownLabels,
+    val fade: Boolean = false,
 )
 
 @Composable
 private fun Block(source: String, gap: Dp, streaming: Boolean, options: BlockOptions) {
+    // A block that arrives while the reveal is smooth fades in softly; at once when animations are removed.
+    val spec = MonarchTheme.motion.spec<Float>()
+    val fades = remember { options.fade && streaming }
+    val alpha = remember { Animatable(if (fades) 0f else 1f) }
+    LaunchedEffect(Unit) { alpha.animateTo(1f, spec) }
+    // No layer unless the block fades, so text that does not fade is drawn exactly as before.
+    val fade = if (fades) Modifier.graphicsLayer { this.alpha = alpha.value } else Modifier
     MonarchAiMarkdown(
         text = source,
-        modifier = Modifier.padding(top = gap),
+        modifier = Modifier.padding(top = gap).then(fade),
         streaming = streaming,
         showLinkHosts = options.showLinkHosts,
         onOpenLink = options.onOpenLink,

@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
+import { useComposedRef } from '../../../internal/compose-refs.js';
+import { useKeyboardInset } from '../../../internal/keyboard-inset.js';
 import { MenuGlyph } from '../../../internal/icons.js';
 import { IconButton } from '../../../components/actions/button/index.js';
 import {
@@ -196,6 +198,10 @@ export const AiChatPage = forwardRef<HTMLDivElement, AiChatPageProps>(function A
   const compact = useCompact();
   const [historyOpen, setHistoryOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRoot = useComposedRef(rootRef, ref);
+  // Phones: the composer stays above the on-screen keyboard.
+  useKeyboardInset(rootRef, { mode: 'box' });
 
   // Leaving the phone layout closes the sheet.
   useEffect(() => {
@@ -246,7 +252,7 @@ export const AiChatPage = forwardRef<HTMLDivElement, AiChatPageProps>(function A
 
   return (
     <div
-      ref={ref}
+      ref={setRoot}
       {...rest}
       className={cx('mn-ai-chat-page', className)}
       data-compact={compact || undefined}

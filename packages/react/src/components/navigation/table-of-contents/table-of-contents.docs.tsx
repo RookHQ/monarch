@@ -117,7 +117,7 @@ export default {
         {
           name: 'Current section',
           attribute: 'aria-current="location", data-active',
-          description: 'Accent text and an accent bar on the start edge.',
+          description: 'Heavier text in the accent colour.',
         },
         { name: 'Hover', description: 'Default text colour.' },
         { name: 'Focus', description: 'Focus ring inside the link.' },

@@ -240,8 +240,8 @@ class MonarchAiMultiAgentRosterTest {
         for (theme in AllThemes) {
             val colors = MonarchColors(theme.colors)
             assertEquals(Color.Transparent, tokens.rowColor(MonarchAiAgentState.Working, colors))
-            assertEquals(colors.warningSubtle, tokens.rowColor(MonarchAiAgentState.Waiting, colors))
-            assertEquals(colors.dangerSubtle, tokens.rowColor(MonarchAiAgentState.Error, colors))
+            assertEquals(colors.bgSubtle, tokens.rowColor(MonarchAiAgentState.Waiting, colors))
+            assertEquals(colors.bgSubtle, tokens.rowColor(MonarchAiAgentState.Error, colors))
             assertEquals(colors.textMuted, tokens.stateColor(MonarchAiAgentState.Idle, colors))
             assertEquals(colors.aiStrong, tokens.stateColor(MonarchAiAgentState.Working, colors))
             assertEquals(colors.warningStrong, tokens.stateColor(MonarchAiAgentState.Waiting, colors))

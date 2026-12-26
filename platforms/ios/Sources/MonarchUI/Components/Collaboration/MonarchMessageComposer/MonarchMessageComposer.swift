@@ -297,13 +297,9 @@ public struct MonarchMessageComposer<Attachments: View, Actions: View>: View {
         }
     }
 
-    /// The reply quote: a subtle band with the accent rule as a rounded bar inside it, so no corner cuts the rule.
+    /// The message being replied to, on a quiet rounded fill.
     private func replyContext(title: String) -> some View {
         HStack(alignment: .center, spacing: Tokens.contextSpacing) {
-            Capsule()
-                .fill(theme.colors[role: \.accentBorder])
-                .frame(width: Tokens.contextRuleWidth)
-                .padding(.vertical, Tokens.contextRuleInset)
             HStack(alignment: .firstTextBaseline, spacing: Tokens.contextSpacing) {
                 MonarchIcon(systemName: Tokens.replySymbol, size: .sm)
                     .foregroundStyle(theme.colors.textMuted)
@@ -319,7 +315,7 @@ public struct MonarchMessageComposer<Attachments: View, Actions: View>: View {
                     }
                 }
             }
-            .padding(.vertical, Tokens.contextRuleInset)
+            .padding(.vertical, Tokens.contextVerticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             if let onDismissReply {
@@ -333,7 +329,7 @@ public struct MonarchMessageComposer<Attachments: View, Actions: View>: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.leading, Tokens.contextRuleInset)
+        .padding(.leading, Tokens.textPadding)
         .padding(.trailing, Tokens.contextSpacing)
         .background(
             theme.colors[role: \.bgSubtle],

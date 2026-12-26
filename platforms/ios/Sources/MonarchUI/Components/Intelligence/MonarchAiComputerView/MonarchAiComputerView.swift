@@ -140,8 +140,8 @@ import SwiftUI
         selectionBinding ?? $selectionState
     }
 
-    /// Who is in control: the AI solid colour while the agent holds the session, a neutral outlined strip while
-    /// the person does, as the web draws it.
+    /// Who is in control: a neutral strip, with default text while the agent holds the session and muted text
+    /// while the person does, as the web draws it.
     private func controlBanner(_ text: String, isPerson: Bool) -> some View {
         let shape = MonarchShapes.control
         return HStack(spacing: Tokens.innerSpacing) {
@@ -149,11 +149,10 @@ import SwiftUI
             Text(text).monarchTextStyle(.label).lineLimit(2)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(isPerson ? theme.colors.textDefault : theme.colors.aiOnSolid)
+        .foregroundStyle(isPerson ? theme.colors.textMuted : theme.colors.textDefault)
         .padding(.horizontal, MonarchTokens.Space.space3)
         .padding(.vertical, MonarchTokens.Space.space2)
-        .background(shape.fill(isPerson ? theme.colors.bgMuted : theme.colors.aiSolid))
-        .overlay { if isPerson { shape.strokeBorder(theme.colors.borderStrong, lineWidth: MonarchShapes.borderWidth) } }
+        .background(shape.fill(isPerson ? theme.colors.bgSubtle : theme.colors.bgMuted))
         .accessibilityElement(children: .combine)
     }
 
@@ -187,6 +186,7 @@ import SwiftUI
                     message: waitingReason ?? labels.waitingFallback ?? MonarchAiComputerViewStrings.waitingFallback,
                     tone: .warning
                 )
+                .monarchCalmStatus()
             }
             if !controls.isEmpty {
                 controlButtons(controls)

@@ -176,9 +176,11 @@ import SwiftUI
         switch status {
         case .stale:
             MonarchBanner(message: labels.stale, tone: .warning)
+                .monarchCalmStatus()
         case .error:
             let banner = Tokens.errorBanner(detail: errorMessage, labels: labels)
             MonarchBanner(banner.title, message: banner.message, tone: .danger)
+                .monarchCalmStatus()
         case .ready, .generating:
             EmptyView()
         }

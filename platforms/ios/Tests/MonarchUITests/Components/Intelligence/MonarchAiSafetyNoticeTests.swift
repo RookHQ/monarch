@@ -57,12 +57,12 @@ struct MonarchAiSafetyNoticeTests {
         #expect(Set(symbols).count == MonarchAiSafetyNoticeKind.allCases.count)
     }
 
-    @Test("The colours are the banner's colours for the tone")
+    @Test("The colours are the calm banner's: only the icon has the tone")
     func appearance() {
-        #expect(Tokens.appearance(.blocked) == MonarchBannerTokens.appearance(tone: .warning))
-        #expect(Tokens.appearance(.modified) == MonarchBannerTokens.appearance(tone: .info))
+        #expect(Tokens.appearance(.blocked) == MonarchBannerTokens.appearance(tone: .warning, isCalm: true))
+        #expect(Tokens.appearance(.modified) == MonarchBannerTokens.appearance(tone: .info, isCalm: true))
         #expect(Tokens.appearance(.blocked).icon == \.warningStrong)
-        #expect(Tokens.appearance(.filtered).background == \.infoSubtle)
+        #expect(Tokens.appearance(.filtered).background == \.bgSubtle)
     }
 
     @Test("Only http, https and mailto links are kept")

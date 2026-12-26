@@ -145,15 +145,10 @@ struct MonarchAiCitationCard: View {
             if let quote, !quote.isEmpty {
                 Text(quote)
                     .monarchTextStyle(.body)
-                    .foregroundStyle(theme.colors.textDefault)
+                    .foregroundStyle(theme.colors.textMuted)
                     .padding(MonarchAiCitationTokens.quotePadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.colors.bgSubtle)
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(theme.colors.borderStrong)
-                            .frame(width: MonarchAiCitationTokens.quoteBarWidth)
-                    }
+                    .background(MonarchShapes.control.fill(theme.colors.bgSubtle))
             }
             switch MonarchAiCitationTokens.action(source, hasOpenHandler: onOpen != nil) {
             case .open:

@@ -13,9 +13,11 @@ import java.text.NumberFormat
 internal object MonarchAttachmentChipTokens {
     val Gap: Dp = MonarchTokens.Space.space2.dp
     val LineGap: Dp = MonarchTokens.Space.space0_5.dp
-    val Padding: PaddingValues = PaddingValues(
-        start = MonarchTokens.Space.space2.dp,
-        end = MonarchTokens.Space.space1.dp,
+
+    /** The room inside the chip: a button brings its own space, text at the round end needs more. */
+    fun padding(endsWithButton: Boolean): PaddingValues = PaddingValues(
+        start = MonarchTokens.Space.space3.dp,
+        end = if (endsWithButton) MonarchTokens.Space.space1.dp else MonarchTokens.Space.space4.dp,
         top = MonarchTokens.Space.space1.dp,
         bottom = MonarchTokens.Space.space1.dp,
     )

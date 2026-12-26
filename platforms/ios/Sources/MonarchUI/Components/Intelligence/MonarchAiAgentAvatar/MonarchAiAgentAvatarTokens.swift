@@ -93,6 +93,9 @@ enum MonarchAiAgentAvatarTokens {
         return (fill, glyph)
     }
 
+    /// How much of the working ring is in the strong colour.
+    static let sweepDegrees: Double = 90
+
     /// The angle of the working ring at a time, one turn per period.
     static func ringAngle(at time: TimeInterval) -> Angle {
         let phase = time.truncatingRemainder(dividingBy: ringPeriod) / ringPeriod

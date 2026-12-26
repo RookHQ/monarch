@@ -100,7 +100,6 @@ public struct MonarchAiTaskProgress: View {
                 }
             }
         }
-        .monarchLeadingEdge(MonarchAiTaskProgressTokens.edge(status))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .onChange(of: status) { previous, newStatus in
@@ -120,6 +119,7 @@ public struct MonarchAiTaskProgress: View {
                     tone: MonarchAiTaskProgressTokens.tone(status),
                     systemImage: MonarchAiTaskProgressTokens.symbol(status)
                 )
+                .monarchCalmStatus()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let onMinimize {

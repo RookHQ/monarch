@@ -66,6 +66,14 @@ function partText(part: AiPart): string {
       return part.text;
     case 'citation':
       return part.quote ?? '';
+    case 'question':
+      return [
+        part.title ?? '',
+        ...part.questions.flatMap((q) => [q.prompt, ...(q.options ?? []).map((o) => o.label)]),
+        ...(part.answers ?? []).map((a) => a.text ?? ''),
+      ]
+        .filter(Boolean)
+        .join('\n');
     case 'error':
       return '';
   }

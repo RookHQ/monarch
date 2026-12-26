@@ -293,6 +293,7 @@ import SwiftUI
                     message: labels.unsafeImage ?? MonarchAiArtifactCanvasStrings.unsafeImage,
                     tone: .warning
                 )
+                .monarchCalmStatus()
             }
         case .code, .chart, .html:
             note(labels.noPreview ?? MonarchAiArtifactCanvasStrings.noPreview)

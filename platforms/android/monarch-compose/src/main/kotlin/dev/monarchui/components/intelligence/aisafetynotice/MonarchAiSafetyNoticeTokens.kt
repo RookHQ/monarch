@@ -23,11 +23,12 @@ internal object MonarchAiSafetyNoticeTokens {
         MonarchAiSafetyNoticeKind.Modified, MonarchAiSafetyNoticeKind.Filtered -> MonarchTone.Info
     }
 
-    /** The surface of the notice: the same colours as `MonarchBanner` in the tone of the kind. */
-    fun colors(kind: MonarchAiSafetyNoticeKind, colors: MonarchColors): MonarchSurfaceColors {
-        val palette = MonarchTonePalette.of(tone(kind), colors)
-        return MonarchSurfaceColors(container = palette.subtle, content = palette.strong, border = palette.border)
-    }
+    /** The neutral surface of the notice; only the icon takes the strong colour of the kind's tone. */
+    fun colors(kind: MonarchAiSafetyNoticeKind, colors: MonarchColors): MonarchSurfaceColors = MonarchSurfaceColors(
+        container = colors.bgSurface,
+        content = MonarchTonePalette.of(tone(kind), colors).strong,
+        border = colors.borderDefault,
+    )
 
     /** The text, or `null` when it is missing or only white space. */
     fun present(text: String?): String? = text?.takeIf { it.isNotBlank() }

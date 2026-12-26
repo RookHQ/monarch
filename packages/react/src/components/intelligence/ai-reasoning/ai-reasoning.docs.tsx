@@ -143,6 +143,7 @@ export default {
       role: 'group (native `<details>` / `<summary>` disclosure)',
       name: 'The summary text, prefixed with a visually hidden "Assistant reasoning:"',
       items: [
+        'The reasoning text has `dir="auto"`, like the answer it belongs to.',
         'Uses native `<details>`/`<summary>`, so the expanded state is exposed without extra ARIA.',
         'AI provenance: the visually hidden prefix "Assistant reasoning:" is the approach (not `aria-roledescription`), consistent with AiMessageView’s "Assistant said:".',
         'Reasoning never speaks on its own: AiStreamingText runs with `announce={false}`, so screen readers hear the answer, not every reasoning sentence. The body is `aria-busy` while it streams.',
@@ -248,6 +249,7 @@ export default {
     dependencies: { packages: ['react'], components: ['ai-streaming-text'] },
     testing: {
       unit: [
+        'The reasoning text has `dir="auto"`.',
         'Finished reasoning renders collapsed with "Thought for 12s" and the hidden prefix; ref and props forwarding.',
         'Opens and closes through the summary and reports `onOpenChange`; `defaultOpen`.',
         'Streaming is open with "Thinking…", `aria-busy` and no live region; collapses on done with a duration measured from the stream.',

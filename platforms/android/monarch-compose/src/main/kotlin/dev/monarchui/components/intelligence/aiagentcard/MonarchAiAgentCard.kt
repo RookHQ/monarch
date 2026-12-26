@@ -16,8 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -183,7 +181,6 @@ private fun FullSections(
 ) {
     val tokens = MonarchAiAgentCardTokens
     val colors = MonarchTheme.colors
-    val toolBar = colors.aiBorder
     if (capabilities.isNotEmpty()) {
         Section(capabilitiesTitle) { Capabilities(capabilities, Modifier) }
     }
@@ -191,12 +188,7 @@ private fun FullSections(
         Section(monarchString(labels.tools, R.string.monarch_aiagentcard_tools)) {
             tools.forEach { tool ->
                 Column(
-                    modifier = Modifier
-                        .clearAndSetSemantics { contentDescription = tokens.toolText(tool) }
-                        .drawBehind {
-                            drawRect(toolBar, size = Size(tokens.ToolBarWidth.toPx(), size.height))
-                        }
-                        .padding(start = tokens.ItemGap),
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = tokens.toolText(tool) },
                     verticalArrangement = Arrangement.spacedBy(tokens.ToolGap),
                 ) {
                     Text(text = tool.name, style = MonarchTheme.typography.bodyStrong, color = tokens.nameColor(colors))

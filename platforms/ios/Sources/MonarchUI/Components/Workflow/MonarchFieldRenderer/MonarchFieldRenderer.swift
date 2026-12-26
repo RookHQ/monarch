@@ -252,7 +252,6 @@ public struct MonarchFieldRenderer: View {
         .padding(.horizontal, MonarchFieldRendererTokens.iconGap * 2)
         .padding(.vertical, MonarchFieldRendererTokens.iconGap)
         .background(Capsule().fill(theme.colors.aiSubtle))
-        .overlay(Capsule().strokeBorder(theme.colors.aiBorder, lineWidth: MonarchShapes.borderWidth))
         .accessibilityElement(children: .combine)
     }
 }

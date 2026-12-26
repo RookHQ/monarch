@@ -40,12 +40,12 @@ internal object MonarchAiToolResultCardTokens {
     /** The side of the icon tile. */
     val TileSize: Dp = MonarchTokens.Control.sm.dp
 
-    /** The tile: success colours for a result, muted once undone. */
+    /** The neutral tile: the success colour on the icon of a result, muted once undone. */
     fun tileColors(undone: Boolean, colors: MonarchColors): MonarchAiToolResultCardTileColors =
         if (undone) {
             MonarchAiToolResultCardTileColors(colors.bgMuted, colors.textMuted)
         } else {
-            MonarchAiToolResultCardTileColors(colors.successSubtle, colors.successStrong)
+            MonarchAiToolResultCardTileColors(colors.bgSubtle, colors.successStrong)
         }
 
     /** The colour of the status line: muted for "Undone", the danger strong role for a failure. */

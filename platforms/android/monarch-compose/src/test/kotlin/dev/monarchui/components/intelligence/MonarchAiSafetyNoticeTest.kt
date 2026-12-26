@@ -223,12 +223,12 @@ class MonarchAiSafetyNoticeTest {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
             val blocked = MonarchAiSafetyNoticeTokens.colors(MonarchAiSafetyNoticeKind.Blocked, c)
-            assertEquals(c.warningSubtle, blocked.container, theme.id)
-            assertEquals(c.warningBorder, blocked.border, theme.id)
+            assertEquals(c.bgSurface, blocked.container, theme.id)
+            assertEquals(c.borderDefault, blocked.border, theme.id)
             assertEquals(c.warningStrong, blocked.content, theme.id)
             val modified = MonarchAiSafetyNoticeTokens.colors(MonarchAiSafetyNoticeKind.Modified, c)
-            assertEquals(c.infoSubtle, modified.container, theme.id)
-            assertEquals(c.infoBorder, modified.border, theme.id)
+            assertEquals(c.bgSurface, modified.container, theme.id)
+            assertEquals(c.infoStrong, modified.content, theme.id)
         }
     }
 }

@@ -13,7 +13,7 @@ enum MonarchAiPromptInputTokens {
     /// The gap between the controls of the bar under the text.
     static let barSpacing: CGFloat = MonarchTokens.Space.space1
     /// Padding inside the box.
-    static let padding: CGFloat = MonarchTokens.Space.space2
+    static let padding: CGFloat = MonarchTokens.Space.space3
     /// Padding before and after the text inside the box.
     static let textPadding: CGFloat = MonarchTokens.Space.space2
     /// The most lines the text grows to by default.

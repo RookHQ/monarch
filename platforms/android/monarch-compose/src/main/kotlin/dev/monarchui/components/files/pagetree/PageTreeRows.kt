@@ -1,13 +1,10 @@
 package dev.monarchui.components.files.pagetree
 
 import dev.monarchui.internal.MonarchSmallCapsLabel
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -31,6 +28,7 @@ import dev.monarchui.components.overlays.menu.MonarchMenuDivider
 import dev.monarchui.components.overlays.menu.MonarchMenuItem
 import dev.monarchui.components.typography.text.MonarchText
 import dev.monarchui.foundation.MonarchTextStyle
+import dev.monarchui.internal.monarchSelectedFill
 import dev.monarchui.theme.MonarchTheme
 
 /** A dialog the tree shows: a name to ask for or a delete to confirm. */
@@ -141,9 +139,7 @@ internal fun PageTreePageRow(
     val title = pageTreeTitle(page, texts.untitled)
     val items = pageTreePageMenu(page, title, group, actions)
     Row(
-        modifier = modifier
-            .height(IntrinsicSize.Min)
-            .background(MonarchPageTreeTokens.rowFill(current, colors), MonarchTheme.shapes.md),
+        modifier = modifier.monarchSelectedFill(current, MonarchTheme.shapes.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -167,7 +163,7 @@ internal fun PageTreePageRow(
                 text = title,
                 modifier = Modifier.weight(1f),
                 style = if (current) MonarchTextStyle.BodyStrong else MonarchTextStyle.Body,
-                color = MonarchPageTreeTokens.titleColor(current, actions.enabled, colors),
+                color = MonarchPageTreeTokens.titleColor(actions.enabled, colors),
             )
         }
         if (items.isNotEmpty()) {

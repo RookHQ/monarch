@@ -47,10 +47,10 @@ import kotlinx.coroutines.delay
  * The failure card for an assistant turn: what went wrong in plain words, the actions that can fix it, an
  * optional retry countdown and a technical details disclosure.
  *
- * Built by Monarch with the surface of `MonarchBanner` in the warning or
- * danger tone of the kind, `MonarchButton` actions and a `MonarchCollapsible`
+ * Built by Monarch: a neutral card with the icon in the warning or danger
+ * tone of the kind, `MonarchButton` actions and a `MonarchCollapsible`
  * for the details. Each action appears when its callback is given, in the
- * order that fits the kind; the first is the primary button. The title and
+ * order that fits the kind; the first is a secondary button and the rest are ghost. The title and
  * message are announced once, assertively, when the card appears, unless
  * [announce] is `false`. While [retryAfterMillis] counts down, "Try again" is
  * disabled and reads "Try again in 12s"; "You can try again now." is
@@ -71,8 +71,11 @@ import kotlinx.coroutines.delay
  * @param onRetry shows "Try again".
  * @param onEditPrompt shows "Edit message": put the failed prompt back in the input.
  * @param onSwitchModel shows "Switch model".
- * @param onNewConversation shows "New conversation"; the primary action for `ContextOverflow`.
+ * @param onNewConversation shows "New conversation"; the first action for `ContextOverflow`.
  * @param onSummarize shows "Summarize and continue", for `ContextOverflow` only.
+ * @param detailsPlacement where [details] goes. `Disclosure` keeps it collapsed under "Technical details".
+ * `Description` shows it as the description, in place of the kind's built-in text, for a service that already
+ * writes messages people can read; a [message] still wins, and then the details stay in the disclosure.
  * @param actions extra actions after the built-in ones, for example a ghost `MonarchButton`.
  */
 @Composable
@@ -92,12 +95,15 @@ public fun MonarchAiErrorMessage(
     onSwitchModel: (() -> Unit)? = null,
     onNewConversation: (() -> Unit)? = null,
     onSummarize: (() -> Unit)? = null,
+    detailsPlacement: MonarchAiErrorDetailsPlacement = MonarchAiErrorDetailsPlacement.Disclosure,
     actions: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
     val themeColors = MonarchTheme.colors
     val colors = MonarchAiErrorMessageTokens.colors(kind, themeColors)
     val shownTitle = title ?: stringResource(titleResource(kind))
-    val shownMessage = message ?: stringResource(descriptionResource(kind))
+    // The service's own message stands in for the built-in description when asked to.
+    val detailsAsDescription = MonarchAiErrorMessageTokens.detailsAsDescription(detailsPlacement, message, details)
+    val shownMessage = details.takeIf { detailsAsDescription } ?: message ?: stringResource(descriptionResource(kind))
     val toneName = labels.tone ?: stringResource(
         if (MonarchAiErrorMessageTokens.tone(kind) == MonarchTone.Warning) {
             R.string.monarch_aierrormessage_tone_warning
@@ -132,7 +138,7 @@ public fun MonarchAiErrorMessage(
                 verticalArrangement = Arrangement.spacedBy(MonarchAiErrorMessageTokens.ActionGap),
             ) {
                 available.forEachIndexed { index, (action, onClick) ->
-                    ErrorAction(action, primary = index == 0, onClick, secondsLeft, retrying, labels)
+                    ErrorAction(action, first = index == 0, onClick, secondsLeft, retrying, labels)
                 }
                 actions?.invoke(this)
             }
@@ -144,7 +150,7 @@ public fun MonarchAiErrorMessage(
                 color = themeColors.textMuted,
             )
         }
-        if (!details.isNullOrEmpty()) Details(details, labels)
+        if (!details.isNullOrEmpty() && !detailsAsDescription) Details(details, labels)
         Announcements(announce, toneName, shownTitle, shownMessage, retryAfterMillis, secondsLeft, labels)
     }
 }
@@ -179,7 +185,7 @@ private fun Header(
 @Composable
 private fun ErrorAction(
     action: MonarchAiErrorAction,
-    primary: Boolean,
+    first: Boolean,
     onClick: () -> Unit,
     secondsLeft: Int,
     retrying: Boolean,
@@ -203,7 +209,7 @@ private fun ErrorAction(
     MonarchButton(
         text = text,
         onClick = onClick,
-        variant = if (primary) MonarchButtonVariant.Primary else MonarchButtonVariant.Secondary,
+        variant = if (first) MonarchButtonVariant.Secondary else MonarchButtonVariant.Ghost,
         size = MonarchButtonSize.Sm,
         enabled = !waiting,
         loading = retry && retrying,

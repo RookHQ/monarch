@@ -9,6 +9,9 @@ import type {
   AiMemoryPart,
   AiMessage,
   AiPart,
+  AiQuestionAnswer,
+  AiToolApprovalOutcome,
+  AiToolApprovalScope,
   AiToolCallPart,
   AiUsage,
 } from './ai-conversation.types.js';
@@ -78,6 +81,23 @@ export interface AiToolResponse {
   /** Edited arguments, when the person changed them before approving. */
   input?: unknown;
   reason?: string;
+  /** How long the approval holds, when the person chose: this call, the session, or always. */
+  scope?: AiToolApprovalScope;
+  /** Set (with `approved: false`) when nobody decided: the approval expired or timed out. */
+  outcome?: AiToolApprovalOutcome;
+  messages: readonly AiMessage[];
+  conversationId?: string;
+  signal: AbortSignal;
+}
+
+/** The person's answer to a `question` part, as a transport gets it. */
+export interface AiQuestionResponse {
+  /** The question part's id. */
+  questionId: string;
+  /** One entry per question. Empty when the whole part was skipped. */
+  answers: readonly AiQuestionAnswer[];
+  /** True when the person skipped instead of answering. */
+  skipped: boolean;
   messages: readonly AiMessage[];
   conversationId?: string;
   signal: AbortSignal;
@@ -107,6 +127,12 @@ export interface AiTransport {
    * is left to the product.
    */
   respondToTool?(response: AiToolResponse): AsyncIterable<AiStreamEvent>;
+  /**
+   * Optional: continues the same reply after the person answers (or skips) a
+   * `question` part. Without it the answer goes to `onQuestionResponse`, or is
+   * sent as the next user message.
+   */
+  respondToQuestion?(response: AiQuestionResponse): AsyncIterable<AiStreamEvent>;
   /**
    * Optional: reconnects to a run that is still going on the service (or
    * replays a finished one), by the id from its `run` event. Enables

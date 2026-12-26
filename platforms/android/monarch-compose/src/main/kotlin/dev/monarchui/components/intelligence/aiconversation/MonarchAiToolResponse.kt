@@ -9,6 +9,8 @@ package dev.monarchui.components.intelligence.aiconversation
  * @property reason why the call was denied.
  * @property messages the visible conversation.
  * @property conversationId the id of the conversation on the service, once known.
+ * @property scope how long the approval holds, when the person chose. The app stores `Always` itself.
+ * @property outcome set, with [approved] `false`, when nobody decided: the approval expired or timed out.
  */
 public data class MonarchAiToolResponse(
     public val toolCallId: String,
@@ -17,4 +19,6 @@ public data class MonarchAiToolResponse(
     public val reason: String? = null,
     public val messages: List<MonarchAiConversationMessage> = emptyList(),
     public val conversationId: String? = null,
+    public val scope: MonarchAiToolApprovalScope? = null,
+    public val outcome: MonarchAiToolApprovalOutcome? = null,
 )

@@ -16,9 +16,6 @@ internal object MonarchInboxRowTokens {
     /** The space between the parts of a line. */
     val Gap: Dp = MonarchTokens.Space.space1_5.dp
 
-    /** The width of the bar at the start of the open conversation's row. */
-    val CurrentBarWidth: Dp = MonarchTokens.Space.space0_5.dp
-
     /** The side of the unread dot. */
     val DotSize: Dp = MonarchTokens.Space.space2.dp
 

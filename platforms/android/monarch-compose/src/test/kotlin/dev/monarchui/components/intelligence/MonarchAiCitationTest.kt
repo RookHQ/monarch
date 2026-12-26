@@ -218,8 +218,7 @@ class MonarchAiCitationTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             assertEquals(colors.aiCitation, MonarchAiCitationTokens.marker(colors))
-            assertEquals(colors.bgSubtle, MonarchAiCitationTokens.quoteBackground(colors))
-            assertEquals(colors.borderStrong, MonarchAiCitationTokens.quoteBar(colors))
+            assertEquals(colors.bgMuted, MonarchAiCitationTokens.quoteBackground(colors))
             assertEquals(colors.textMuted, MonarchAiCitationTokens.meta(colors))
         }
     }

@@ -13,8 +13,7 @@ internal object MonarchAiSourcePreviewTokens {
     val TextGap: Dp = MonarchTokens.Space.space1.dp
     val HeaderGap: Dp = MonarchTokens.Space.space3.dp
     val Padding: Dp = MonarchTokens.Space.space4.dp
-    val QuoteBarWidth: Dp = MonarchTokens.Space.space0_5.dp
-    val QuoteBarGap: Dp = MonarchTokens.Space.space3.dp
+    val QuotePadding: Dp = MonarchTokens.Space.space3.dp
 
     private val ParagraphBreak = Regex("\\n\\s*\\n")
     private val Space = Regex("\\s+")
@@ -74,6 +73,6 @@ internal object MonarchAiSourcePreviewTokens {
     /** The fill of the highlighted passage. */
     fun markColor(colors: MonarchColors): Color = colors.aiSubtle
 
-    /** The bar before the quote block. */
-    fun quoteBarColor(colors: MonarchColors): Color = colors.aiBorder
+    /** The fill of the quote block. */
+    fun quoteColor(colors: MonarchColors): Color = colors.bgMuted
 }

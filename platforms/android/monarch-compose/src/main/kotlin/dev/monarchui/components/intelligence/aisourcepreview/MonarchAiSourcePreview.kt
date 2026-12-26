@@ -2,15 +2,11 @@ package dev.monarchui.components.intelligence.aisourcepreview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -232,20 +228,15 @@ private fun ParagraphText(
 @Composable
 private fun QuoteBlock(quote: String, quotedLabel: String) {
     val colors = MonarchTheme.colors
-    Row(
-        modifier = Modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(MonarchAiSourcePreviewTokens.QuoteBarGap),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MonarchAiSourcePreviewTokens.quoteColor(colors), MonarchTheme.shapes.md)
+            .padding(MonarchAiSourcePreviewTokens.QuotePadding),
+        verticalArrangement = Arrangement.spacedBy(MonarchAiSourcePreviewTokens.TextGap),
     ) {
-        Box(
-            modifier = Modifier
-                .width(MonarchAiSourcePreviewTokens.QuoteBarWidth)
-                .fillMaxHeight()
-                .background(MonarchAiSourcePreviewTokens.quoteBarColor(colors)),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(MonarchAiSourcePreviewTokens.TextGap)) {
-            Text(text = quotedLabel, style = MonarchTheme.typography.caption, color = colors.textMuted)
-            Text(text = quote, style = MonarchTheme.typography.body, color = colors.textDefault)
-        }
+        Text(text = quotedLabel, style = MonarchTheme.typography.caption, color = colors.textMuted)
+        Text(text = quote, style = MonarchTheme.typography.body, color = colors.textDefault)
     }
 }
 

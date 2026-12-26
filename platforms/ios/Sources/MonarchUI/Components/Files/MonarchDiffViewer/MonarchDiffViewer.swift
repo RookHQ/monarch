@@ -267,18 +267,18 @@ public struct MonarchDiffViewer<Actions: View>: View {
         switch row {
         case .line(let index, let hunk):
             hunkRow(hunk) {
-                lineCell(index, number: true)
+                lineCell(index, number: true, isCurrent: isCurrent(hunk))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(MonarchDiffViewerTokens.spokenLine(lines[index], labels: labels))
             }
         case .pair(let old, let new, let hunk):
             hunkRow(hunk) {
                 HStack(alignment: .top, spacing: 0) {
-                    sideCell(old)
+                    sideCell(old, isCurrent: isCurrent(hunk))
                     Rectangle()
                         .fill(theme.colors[role: MonarchDiffViewerTokens.border])
                         .frame(width: MonarchShapes.borderWidth)
-                    sideCell(new)
+                    sideCell(new, isCurrent: isCurrent(hunk))
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .ignore)
@@ -309,13 +309,6 @@ public struct MonarchDiffViewer<Actions: View>: View {
     @ViewBuilder private func hunkRow(_ hunk: Int?, @ViewBuilder content: () -> some View) -> some View {
         if let hunk {
             content()
-                .overlay(alignment: .leading) {
-                    if hunk == position {
-                        Rectangle()
-                            .fill(theme.colors[role: MonarchDiffViewerTokens.currentBar])
-                            .frame(width: MonarchDiffViewerTokens.currentBarWidth)
-                    }
-                }
                 .accessibilityFocused($focusedHunk, equals: hunk)
                 .id(MonarchDiffViewerHunkID(index: hunk))
         } else {
@@ -323,9 +316,12 @@ public struct MonarchDiffViewer<Actions: View>: View {
         }
     }
 
-    @ViewBuilder private func sideCell(_ index: Int?) -> some View {
+    /// Whether a row starts the change the reader moved to.
+    private func isCurrent(_ hunk: Int?) -> Bool { hunk != nil && hunk == position }
+
+    @ViewBuilder private func sideCell(_ index: Int?, isCurrent: Bool) -> some View {
         if let index {
-            lineCell(index, number: false)
+            lineCell(index, number: false, isCurrent: isCurrent)
         } else {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -334,20 +330,26 @@ public struct MonarchDiffViewer<Actions: View>: View {
     }
 
     /// One line: its numbers, its marker and its text. `number` is true for
-    /// the unified layout, which shows both numbers.
-    private func lineCell(_ index: Int, number: Bool) -> some View {
+    /// the unified layout, which shows both numbers. The numbers and the marker
+    /// of the current change are heavier, the numbers in the accent.
+    private func lineCell(_ index: Int, number: Bool, isCurrent: Bool) -> some View {
         let line = lines[index]
         let digits = MonarchDiffViewerTokens.numberDigits(lines)
         return HStack(alignment: .firstTextBaseline, spacing: MonarchDiffViewerTokens.columnSpacing) {
             if showsLineNumbers {
                 if number {
-                    numberText(line.oldNumber, digits: digits)
-                    numberText(line.newNumber, digits: digits)
+                    numberText(line.oldNumber, digits: digits, isCurrent: isCurrent)
+                    numberText(line.newNumber, digits: digits, isCurrent: isCurrent)
                 } else {
-                    numberText(line.kind == .added ? line.newNumber : line.oldNumber, digits: digits)
+                    numberText(
+                        line.kind == .added ? line.newNumber : line.oldNumber,
+                        digits: digits,
+                        isCurrent: isCurrent
+                    )
                 }
             }
             Text(MonarchDiffViewerTokens.marker(line.kind))
+                .fontWeight(isCurrent ? MonarchDiffViewerTokens.currentWeight : nil)
                 .foregroundStyle(theme.colors[role: MonarchDiffViewerTokens.markerRole(line.kind)])
             Text(attributed(index))
                 .foregroundStyle(theme.colors[role: MonarchDiffViewerTokens.text])
@@ -361,13 +363,14 @@ public struct MonarchDiffViewer<Actions: View>: View {
         .background(MonarchDiffViewerTokens.lineBackground(line.kind).map { theme.colors[role: $0] })
     }
 
-    private func numberText(_ number: Int?, digits: Int) -> some View {
+    private func numberText(_ number: Int?, digits: Int, isCurrent: Bool) -> some View {
         Text(MonarchDiffViewerTokens.numberText(number, digits: digits))
-            .foregroundStyle(theme.colors[role: MonarchDiffViewerTokens.number])
+            .fontWeight(isCurrent ? MonarchDiffViewerTokens.currentWeight : nil)
+            .foregroundStyle(theme.colors[role: MonarchDiffViewerTokens.number(isCurrent: isCurrent)])
     }
 
-    /// The text of a line, with changed words filled and struck through
-    /// (removed) or underlined (added).
+    /// The text of a line, with changed words filled, and struck through when
+    /// removed.
     private func attributed(_ index: Int) -> AttributedString {
         let line = lines[index]
         guard line.kind != .same, let segments = segments[index] else {
@@ -380,8 +383,6 @@ public struct MonarchDiffViewer<Actions: View>: View {
                 piece[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self] = theme.colors[role: role]
                 if segment.kind == .removed {
                     piece[AttributeScopes.SwiftUIAttributes.StrikethroughStyleAttribute.self] = .single
-                } else {
-                    piece[AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.self] = .single
                 }
             }
             result += piece
