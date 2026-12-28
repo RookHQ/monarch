@@ -1,5 +1,6 @@
 import Foundation
 import MonarchTokens
+import SwiftUI
 
 /// The breathing value of loading placeholders and "thinking" marks: 0 to 1
 /// and back over one shimmer period, as a smooth cosine. Components drive it
@@ -22,4 +23,10 @@ enum MonarchPulse {
         let phase = shifted - shifted.rounded(.down)
         return (1 - cos(phase * 2 * .pi)) / 2
     }
+}
+
+extension EnvironmentValues {
+    /// Holds clock-driven motion at rest, as Reduce Motion does. The screenshot tests set it, so an image
+    /// does not depend on the instant it was drawn.
+    @Entry var monarchHoldsMotion = false
 }

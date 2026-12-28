@@ -28,6 +28,10 @@ enum SnapshotClockIDs {
             // A fixture that animates or draws differently on each render cannot say anything about the date.
             let again = SnapshotRenderer.pixels(set, key, scale: 1, now: Self.early)
             guard first?.bytes == again?.bytes else { return }
+            // Both images go to .build/snapshot-failures, which CI uploads.
+            if first?.bytes != second?.bytes, let first, let second {
+                _ = SnapshotStore.writeFailure(key, actual: second, diff: first)
+            }
             #expect(
                 first?.bytes == second?.bytes,
                 "\(id): the fixtures change with the date. Pin the clock in the fixture with .monarchNow(date), or pass the component's today or now."

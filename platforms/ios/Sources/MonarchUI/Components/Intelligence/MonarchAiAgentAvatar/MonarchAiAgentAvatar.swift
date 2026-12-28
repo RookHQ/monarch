@@ -32,6 +32,7 @@ public struct MonarchAiAgentAvatar: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
     private var showsBadge = true
     @ScaledMetric private var badgeSide: CGFloat
     @ScaledMetric private var ringRadius: CGFloat
@@ -211,7 +212,7 @@ public struct MonarchAiAgentAvatar: View {
                 style: StrokeStyle(lineWidth: ringWidth, dash: MonarchAiAgentAvatarTokens.dash)
             )
         case .moving(let strong, let faint):
-            if reduceMotion {
+            if reduceMotion || holdsMotion {
                 shape.strokeBorder(theme.colors[role: strong], lineWidth: ringWidth)
             } else {
                 // A quarter of the ring in the strong colour runs round the faint one.
