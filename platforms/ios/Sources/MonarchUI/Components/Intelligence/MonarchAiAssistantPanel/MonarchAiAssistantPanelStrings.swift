@@ -21,4 +21,13 @@ enum MonarchAiAssistantPanelStrings {
     static var starters: String { string("starters") }
     /// The assistant without an agent.
     static var assistant: String { string("assistant") }
+    static var conversations: String { string("conversations") }
+    static var newConversation: String { string("newConversation") }
+    static func tabState(_ state: MonarchAiAssistantTab.State) -> String {
+        switch state {
+        case .working: string("tab.working")
+        case .waiting: string("tab.waiting")
+        case .unread: string("tab.unread")
+        }
+    }
 }

@@ -164,6 +164,20 @@ function ConversationDemo() {
   );
 }
 
+function ExpiredDemo() {
+  // Asking again puts a fresh request in the same place.
+  const [part, setPart] = useState<AiToolCallPart>({ ...EMAIL, approvalOutcome: 'expired' });
+  return (
+    <AiToolApproval
+      part={part}
+      describe={describeEmail}
+      onAskAgain={() => setPart({ ...EMAIL, id: 'email-again' })}
+      onApprove={() => {}}
+      onDeny={() => {}}
+    />
+  );
+}
+
 export default {
   id: 'ai-tool-approval',
   title: 'AiToolApproval',
@@ -310,7 +324,8 @@ export default {
         'The consequence line is the group’s accessible description.',
         'Arguments are a `<dl>` of humanized keys and readable values (arrays joined with commas).',
         'The JSON editor is a labelled textarea in a Field; its error is linked with aria-describedby.',
-        'Risk is a text badge, never colour alone.',
+        'Risk is words beside the title, never colour alone.',
+        'Requests waiting behind the one in view are buttons named with their place and title (“Show approval 2 of 3: Create event”).',
         'The countdown is a `role="timer"` with `aria-live="off"`: it is not read every second. A polite status says the time left at one minute, 30 and 10 seconds, and once that the request expired.',
         'The scope choice is a native radio group named “Allow”.',
         'The queue is a group named by its count; a change of request is announced politely with its position and title (“Approval 2 of 3: Create event”), and focus stays on the queue, never on Approve.',
@@ -325,8 +340,8 @@ export default {
     },
     theme: {
       items: [
-        'Card on `--mn-color-bg-surface` with a thicker inline-start border: warning border by default, `--mn-color-ai-border` for low risk, danger border for destructive.',
-        'Consequence line: `--mn-color-danger-subtle` / `--mn-color-danger-strong` (warning subtle for high).',
+        'Neutral card on `--mn-color-bg-surface`. Risk is a coloured icon and words, with no tinted box: `--mn-color-warning-strong` by default, `--mn-color-ai-strong` for low risk, `--mn-color-danger-strong` for destructive.',
+        'The title, details and buttons share one edge; the icon belongs to the small label above the title.',
         'Forced colours: CanvasText borders and icons.',
       ],
     },
@@ -370,6 +385,39 @@ export default {
           title: 'Several approvals, one at a time',
           stack: true,
           render: () => <QueueDemo />,
+        },
+        {
+          title: 'Asking to connect a service',
+          stack: true,
+          render: () => (
+            <AiToolApproval
+              part={{
+                type: 'tool-call',
+                id: 'connect-1',
+                name: 'connect_calendar',
+                input: {},
+                state: 'pending-approval',
+              }}
+              describe={() => 'Let the assistant read your calendar'}
+              description="Three people asked for a time this week. The assistant can’t see when you are free."
+              evidence={[
+                { id: 'a', text: 'Can we move our review to Thursday?', source: 'Ines, Monday' },
+                { id: 'b', text: 'Any gap before the board call?', source: 'Tomás, Tuesday' },
+              ]}
+              risk="low"
+              showArguments={false}
+              allowReason={false}
+              showRisk={false}
+              messages={{ eyebrow: '', approve: 'Connect calendar', deny: 'Not now' }}
+              onApprove={() => {}}
+              onDeny={() => {}}
+            />
+          ),
+        },
+        {
+          title: 'Expired, with one way forward',
+          stack: true,
+          render: () => <ExpiredDemo />,
         },
         {
           title: 'In a conversation (approve continues the reply)',
@@ -456,9 +504,10 @@ export default {
         'Destructive: danger button, consequence as description, focus on Deny; focusOnMount to Approve for low risk; no focus taken by default.',
         'Focus stays on the card after deciding; outcome for non-pending parts.',
         'Expiry with fake timers: the visible clock, the three polite notices, `onExpire` once, the expired state with no Approve; timed-out and failed outcomes.',
+        '`onAskAgain` shows Ask again only for expired, timed-out and failed; the reason and its evidence are shown and the reason is part of the description.',
         'Scope choice replaces the checkbox, passes `{ scope }`, calls `onAlwaysAllow` for `always`, and is not offered for destructive risk.',
         'The approve shortcut approves for medium risk, is absent for high and destructive, and does nothing without the prop.',
-        'AiToolApprovalQueue: one request at a time, position, Previous and Next, the next request after a decision with focus kept on the queue, SSR.',
+        'AiToolApprovalQueue: one request at a time, position, Previous and Next, the next request after a decision with focus kept on the queue, the requests waiting behind it (`showWaiting`), SSR.',
         'End to end with useAiConversation and mockTransport: approve continues the reply to idle.',
       ],
       axe: true,

@@ -25,6 +25,7 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.locale) private var locale
+    @Environment(\.monarchChartTickFormat) private var tickFormat
     @State private var plotWidth: CGFloat = 0
 
     var body: some View {
@@ -50,9 +51,10 @@ struct MonarchLineChartPlot<X: Plottable & Hashable>: View {
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
                         Text(
-                            MonarchFormats.capitalisedCompact(
-                                number.formatted(.number.notation(.compactName).locale(locale))
-                            )
+                            tickFormat?(number)
+                                ?? MonarchFormats.capitalisedCompact(
+                                    number.formatted(.number.notation(.compactName).locale(locale))
+                                )
                         )
                     }
                 }

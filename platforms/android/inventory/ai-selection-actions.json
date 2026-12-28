@@ -1,0 +1,178 @@
+{
+  "id": "ai-selection-actions",
+  "name": "MonarchAiSelectionActions",
+  "title": "AiSelectionActions",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchTextField (androidx.compose.material3.OutlinedTextField) with MonarchCard, MonarchButton and androidx.compose.material3.DropdownMenu",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "Select a passage and ask for a change: a bar under the text takes an instruction or a quick action, and the result is a suggestion to accept or reject.",
+  "whenToUse": "For text a person writes or reads where the assistant can rewrite or explain a passage.",
+  "whenNotToUse": "To propose a change the person did not ask about use MonarchAiEditProposal; for completion while typing use MonarchAiGhostText.",
+  "api": [
+    "fun MonarchAiSelectionActions(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, onRequest: suspend (MonarchAiSelectionRequest) -> MonarchAiSelectionResult, modifier: Modifier = Modifier, label: String? = null, readOnly: Boolean = false, actions: List<MonarchAiSelectionAction> = MonarchAiSelectionAction.defaults(), visibleActions: Int = 2, onAccept: ((MonarchAiSelectionChange) -> Unit)? = null, onUndo: ((MonarchAiSelectionChange) -> Unit)? = null, onReject: ((MonarchAiSelectionChange) -> Unit)? = null, onError: ((Throwable) -> Unit)? = null, labels: MonarchAiSelectionActionsLabels = MonarchAiSelectionActionsLabels())",
+    "@ExperimentalMonarchApi data class MonarchAiSelectionAction(id: String, label: String, answer: Boolean = false, instruction: String? = null, group: String? = null)",
+    "@ExperimentalMonarchApi class MonarchAiSelectionActionsLabels(label: String? = null, describe: String? = null, send: String? = null, more: String? = null, working: ((action: String) -> String)? = null, typed: String? = null, stop: String? = null, failed: String? = null, changed: String? = null, same: String? = null, retry: String? = null, dismiss: String? = null, proposal: String? = null, accept: String? = null, reject: String? = null, accepted: String? = null, undo: String? = null, copy: String? = null, done: String? = null, announceOpen: String? = null, announceReady: String? = null, undone: String? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiSelectionChange(start: Int, before: String, after: String, result: String, instruction: String)",
+    "@ExperimentalMonarchApi data class MonarchAiSelectionRequest(text: String, selection: String, start: Int, end: Int, instruction: String, action: MonarchAiSelectionAction?)",
+    "sealed interface MonarchAiSelectionResult"
+  ],
+  "options": [
+    {
+      "name": "value",
+      "type": "TextFieldValue",
+      "default": "required",
+      "description": "The text and the selection."
+    },
+    {
+      "name": "onValueChange",
+      "type": "(TextFieldValue) -> Unit",
+      "default": "required",
+      "description": "Called when the person types or selects, and on accept and undo."
+    },
+    {
+      "name": "onRequest",
+      "type": "suspend (MonarchAiSelectionRequest) -> MonarchAiSelectionResult",
+      "default": "required",
+      "description": "Asks the assistant; it is cancelled by Stop. A thrown error shows Try again."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the component."
+    },
+    {
+      "name": "label",
+      "type": "String?",
+      "default": "null",
+      "description": "The label of the text field."
+    },
+    {
+      "name": "readOnly",
+      "type": "Boolean",
+      "default": "false",
+      "description": "The person can select but not type; accept still changes the text."
+    },
+    {
+      "name": "actions",
+      "type": "List<MonarchAiSelectionAction>",
+      "default": "MonarchAiSelectionAction.defaults()",
+      "description": "The quick actions."
+    },
+    {
+      "name": "visibleActions",
+      "type": "Int",
+      "default": "2",
+      "description": "How many are buttons; the rest are in a menu."
+    },
+    {
+      "name": "onAccept",
+      "type": "((MonarchAiSelectionChange) -> Unit)?",
+      "default": "null",
+      "description": "Called when a suggestion is accepted."
+    },
+    {
+      "name": "onUndo",
+      "type": "((MonarchAiSelectionChange) -> Unit)?",
+      "default": "null",
+      "description": "Called when an accepted change is undone."
+    },
+    {
+      "name": "onReject",
+      "type": "((MonarchAiSelectionChange) -> Unit)?",
+      "default": "null",
+      "description": "Called when a suggestion is rejected."
+    },
+    {
+      "name": "onError",
+      "type": "((Throwable) -> Unit)?",
+      "default": "null",
+      "description": "Called with what `onRequest` threw."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiSelectionActionsLabels",
+      "default": "MonarchAiSelectionActionsLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "idle",
+      "description": "Just the text; the bar appears when a passage is selected."
+    },
+    {
+      "name": "asking",
+      "description": "Describe a change, the first actions as buttons and the rest under More actions."
+    },
+    {
+      "name": "working",
+      "description": "A spinner, the action and Stop, with the passage marked."
+    },
+    {
+      "name": "proposal",
+      "description": "Suggested change with Try again, Reject and Accept."
+    },
+    {
+      "name": "answer",
+      "description": "The words with Copy and Done."
+    },
+    {
+      "name": "failed",
+      "description": "A warning with Try again and Dismiss."
+    },
+    {
+      "name": "accepted",
+      "description": "Text updated with Undo."
+    }
+  ],
+  "appearance": "The passage is marked with the neutral AI subtle fill; the bar is a MonarchCard under the field.",
+  "platformNotes": "The web wraps any text and places a floating bar beside the selection. Compose does not report a selection outside a text field, so this component is the text field (readOnly for text that is only read), and the bar is a card under it, brought into view above the keyboard. onRequest is a suspend function cancelled by Stop instead of an AbortSignal. iOS draws the same flow in SwiftUI.",
+  "accessibility": [
+    "The bar is a pane named Edit selection.",
+    "Opening, a result, accepting and undoing are announced without moving focus.",
+    "Send and More actions are named buttons of at least 48dp.",
+    "Tones have a heading in the menu."
+  ],
+  "edgeCases": [
+    "Nothing changes until Accept.",
+    "If the text changed in between, Accept and Undo refuse and say so.",
+    "A replacement equal to the passage says No change needed."
+  ],
+  "tests": [
+    "MonarchAiSelectionActionsTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Edit a passage",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiselectionactions.*",
+        "androidx.compose.ui.text.TextRange",
+        "androidx.compose.ui.text.input.TextFieldValue"
+      ],
+      "fixture": "ai-selection-actions",
+      "webExample": "Edit a passage",
+      "setupTemplate": "val selection = {{selection}}\nvar value by remember {\n    val text = {{text}}\n    val start = text.indexOf(selection)\n    mutableStateOf(TextFieldValue(text, TextRange(start, start + selection.length)))\n}",
+      "template": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiSelectionActions(\n    value = value,\n    onValueChange = { value = it },\n    onRequest = { MonarchAiSelectionResult.Replacement({{replacement}}) },\n)",
+      "setup": "val selection = \"Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.\"\nvar value by remember {\n    val text = \"The spring market moves to the old town hall this year. Volunteers should arrive at eight in the morning so that there is enough time to set up the tables before the first visitors arrive at nine.\"\n    val start = text.indexOf(selection)\n    mutableStateOf(TextFieldValue(text, TextRange(start, start + selection.length)))\n}",
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiSelectionActions(\n    value = value,\n    onValueChange = { value = it },\n    onRequest = { MonarchAiSelectionResult.Replacement(\"Volunteers arrive at eight to set up the tables. Visitors arrive at nine.\") },\n)"
+    }
+  ],
+  "webEquivalent": "AiSelectionActions",
+  "dependsOn": [
+    "text-field",
+    "card",
+    "button",
+    "ai-tone-picker",
+    "dropdown-menu"
+  ]
+}

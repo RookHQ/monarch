@@ -6,9 +6,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,11 +25,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -145,9 +151,10 @@ internal fun ThinkingIndicator(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (variant == MonarchAiThinkingIndicatorVariant.Mark) Mark(icon)
+            if (variant == MonarchAiThinkingIndicatorVariant.Turn) TurnMark()
             Text(
                 text = text,
-                modifier = if (variant == MonarchAiThinkingIndicatorVariant.Shimmer) Modifier.shimmer() else Modifier,
+                modifier = if (variant == MonarchAiThinkingIndicatorVariant.Mark) Modifier else Modifier.shimmer(),
                 style = MonarchTheme.typography.body,
                 color = tokens.labelColor(colors),
             )
@@ -209,6 +216,38 @@ private fun Mark(icon: (@Composable () -> Unit)?) {
  * Sweeps a band of the strong assistant colour through the text drawn under it. The band is drawn only over
  * the text's own pixels, so contrast holds in every theme. Still when animations are off.
  */
+/** A rounded square that makes a quarter turn and rests, around a dot that breathes. */
+@Composable
+private fun TurnMark() {
+    val tokens = MonarchAiThinkingIndicatorTokens
+    val color = tokens.turnColor(MonarchTheme.colors)
+    val turn = if (MonarchTheme.motion.reducedMotion) {
+        null
+    } else {
+        rememberInfiniteTransition(label = "thinking turn").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(tokens.CYCLE_MILLIS, easing = LinearEasing)),
+            label = "turn",
+        )
+    }
+    val easing = MonarchTheme.motion.standard
+    Canvas(modifier = Modifier.size(tokens.TurnSize).clearAndSetSemantics { }) {
+        val progress = turn?.value ?: 0f
+        val line = tokens.TurnLine.toPx()
+        rotate(tokens.turnDegrees(progress, easing::transform)) {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(line, line),
+                size = Size(size.width - line * 2, size.height - line * 2),
+                cornerRadius = CornerRadius(line * 2),
+                style = Stroke(width = line),
+            )
+        }
+        drawCircle(color = color, radius = size.minDimension / tokens.DOT_DIVISOR)
+    }
+}
+
 @Composable
 private fun Modifier.shimmer(): Modifier {
     if (MonarchTheme.motion.reducedMotion) return this

@@ -29,7 +29,7 @@ enters Monarch.
 | missing                | 0        | 0                    | 0                        | 0                        |
 | product-extension      | 0        | 0                    | 0                        | 0                        |
 | not-evidenced          | 0        | 0                    | 0                        | 0                        |
-| not-assessed           | 0        | 396                  | 0                        | 13                       |
+| not-assessed           | 0        | 404                  | 0                        | 13                       |
 
 <!-- /generated:gap-summary -->
 

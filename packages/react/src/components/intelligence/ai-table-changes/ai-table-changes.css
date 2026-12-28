@@ -1,0 +1,434 @@
+/* AiTableChanges: proposed changes to a table, picked row by row. State in data-state
+   (review, applying, applied, partial, undone); a row's change in data-kind. The card is its own
+   `mn-ai` container, so rows stack by the width it has, not the width of the screen. */
+.mn-ai-table-changes {
+  container: mn-ai / inline-size;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mn-space-3);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--mn-space-4);
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: var(--mn-shape-surface);
+  background: var(--mn-color-bg-surface);
+  color: var(--mn-color-text-default);
+  font-size: var(--mn-text-sm);
+  line-height: var(--mn-leading-snug);
+}
+.mn-ai-table-changes:focus {
+  outline: none;
+}
+.mn-ai-table-changes:focus-visible {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: 2px;
+}
+.mn-ai-table-changes__title {
+  margin: 0;
+  font-weight: var(--mn-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.mn-ai-table-changes__none {
+  margin: 0;
+  color: var(--mn-color-text-muted);
+}
+
+/* The table: hairlines only, first and last column flush with the title and the footer. */
+.mn-ai-table-changes__scroll {
+  position: relative;
+  /* Room for focus rings and the Why button's shape, which would be clipped at the edge. */
+  margin: -4px calc(-1 * var(--mn-space-3));
+  padding: 4px var(--mn-space-3);
+  overflow-x: auto;
+}
+.mn-ai-table-changes__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.mn-ai-table-changes__table th,
+.mn-ai-table-changes__table td {
+  padding-block: var(--mn-space-2-5);
+  padding-inline: 0 var(--mn-space-4);
+  border-block-end: 1px solid var(--mn-color-border-subtle);
+  font-weight: var(--mn-weight-regular);
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+.mn-ai-table-changes__table th:last-child,
+.mn-ai-table-changes__table td:last-child {
+  padding-inline-end: 0;
+}
+.mn-ai-table-changes__table [data-align='end'] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.mn-ai-table-changes__head > th {
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-xs);
+  font-weight: var(--mn-weight-medium);
+  white-space: nowrap;
+}
+.mn-ai-table-changes__table .mn-ai-table-changes__pick {
+  inline-size: 1rem;
+  padding-inline-end: var(--mn-space-3);
+}
+.mn-ai-table-changes__pick > .mn-checkbox {
+  display: flex;
+}
+.mn-ai-table-changes__all,
+.mn-ai-table-changes__label {
+  display: none;
+}
+.mn-ai-table-changes__row > .mn-ai-table-changes__name {
+  font-weight: var(--mn-weight-medium);
+}
+.mn-ai-table-changes__change,
+.mn-ai-table-changes__why {
+  white-space: nowrap;
+}
+.mn-ai-table-changes__table .mn-ai-table-changes__why {
+  inline-size: 1px;
+  text-align: end;
+}
+/* The text of the button ends on the table's edge; its hover shape reaches past it. */
+.mn-ai-table-changes__why .mn-button {
+  margin-block: calc(-1 * var(--mn-space-1));
+  margin-inline-end: calc(-1 * (var(--mn-space-2) + 1px));
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-table-changes__why .mn-glyph {
+  transition: transform var(--mn-duration-fast) var(--mn-ease-standard);
+}
+.mn-ai-table-changes__why .mn-button[aria-expanded='true'] .mn-glyph {
+  transform: rotate(180deg);
+}
+
+/* Old and new. The line through the old value and the weight of the new one carry it, not colour. */
+.mn-ai-table-changes__edit {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: var(--mn-space-2);
+}
+.mn-ai-table-changes__table [data-align='end'] .mn-ai-table-changes__edit {
+  justify-content: flex-end;
+}
+.mn-ai-table-changes__old {
+  color: var(--mn-color-text-muted);
+  text-decoration: line-through;
+}
+.mn-ai-table-changes__new {
+  font-weight: var(--mn-weight-semibold);
+  text-decoration: none;
+}
+.mn-ai-table-changes__row[data-kind='unchanged'],
+.mn-ai-table-changes__row[data-included='false'] {
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-table-changes__row[data-kind='unchanged'] > .mn-ai-table-changes__name,
+.mn-ai-table-changes__row[data-included='false'] > .mn-ai-table-changes__name,
+.mn-ai-table-changes__row[data-included='false'] .mn-ai-table-changes__new {
+  font-weight: var(--mn-weight-regular);
+}
+/* A row that is left out stays as it is, so nothing in it is struck through. */
+.mn-ai-table-changes__row[data-included='false'] .mn-ai-table-changes__old {
+  text-decoration: none;
+}
+.mn-ai-table-changes__row[data-included='false'] .mn-ai-table-changes__new {
+  text-decoration: line-through;
+}
+
+.mn-ai-table-changes__outcome {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: var(--mn-space-1-5);
+}
+.mn-ai-table-changes__outcome-icon,
+.mn-ai-table-changes__summary-icon {
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+.mn-ai-table-changes__outcome-icon[data-tone='add'],
+.mn-ai-table-changes__outcome-icon[data-tone='applied'] {
+  color: var(--mn-color-success-strong);
+}
+.mn-ai-table-changes__outcome-icon[data-tone='remove'],
+.mn-ai-table-changes__outcome-icon[data-tone='failed'] {
+  color: var(--mn-color-danger-strong);
+}
+.mn-ai-table-changes__outcome-icon[data-tone='edit'],
+.mn-ai-table-changes__outcome-icon[data-tone='left-out'] {
+  color: var(--mn-color-text-muted);
+}
+
+/* The reason or the error, on its own line under the row's name. */
+.mn-ai-table-changes__row[data-noted] > * {
+  border-block-end-color: transparent;
+}
+.mn-ai-table-changes__table .mn-ai-table-changes__note > td {
+  padding-block-start: 0;
+  padding-inline-start: calc(1rem + var(--mn-space-3));
+  color: var(--mn-color-text-muted);
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-table-changes__note p {
+  max-inline-size: 60ch;
+  margin: 0;
+}
+.mn-ai-table-changes__note p + p {
+  margin-block-start: var(--mn-space-1);
+}
+
+.mn-ai-table-changes__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-space-3);
+}
+.mn-ai-table-changes__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mn-space-1-5);
+  margin: 0;
+  color: var(--mn-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mn-ai-table-changes__summary[data-state='applied'],
+.mn-ai-table-changes__summary[data-state='partial'] {
+  color: var(--mn-color-text-default);
+}
+.mn-ai-table-changes__summary[data-state='applied'] .mn-ai-table-changes__summary-icon {
+  color: var(--mn-color-success-strong);
+}
+.mn-ai-table-changes__summary[data-state='partial'] .mn-ai-table-changes__summary-icon {
+  color: var(--mn-color-danger-strong);
+}
+.mn-ai-table-changes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mn-space-2);
+  margin-inline-start: auto;
+}
+.mn-ai-table-changes__actions .mn-button {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow: each row becomes a short list, every value beside its column's name. */
+@media (max-width: 30rem) {
+  .mn-ai-table-changes__table,
+  .mn-ai-table-changes__table > thead,
+  .mn-ai-table-changes__table > tbody {
+    display: block;
+  }
+  .mn-ai-table-changes__table th,
+  .mn-ai-table-changes__table td {
+    padding: 0;
+    border: 0;
+  }
+  .mn-ai-table-changes__head {
+    display: block;
+    padding-block-end: var(--mn-space-2);
+  }
+  .mn-ai-table-changes__head > th {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mn-ai-table-changes__head > .mn-ai-table-changes__pick {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: var(--mn-space-3);
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .mn-ai-table-changes__head[data-finished] {
+    padding: 0;
+  }
+  .mn-ai-table-changes__all {
+    display: inline;
+  }
+  .mn-ai-table-changes__row {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    gap: var(--mn-space-1-5) var(--mn-space-3);
+    align-items: start;
+    padding-block: var(--mn-space-3);
+    border-block-start: 1px solid var(--mn-color-border-subtle);
+  }
+  .mn-ai-table-changes__row[data-noted] {
+    padding-block-end: 0;
+  }
+  .mn-ai-table-changes__row > .mn-ai-table-changes__cell {
+    display: flex;
+    grid-column: 2 / -1;
+    gap: var(--mn-space-3);
+    text-align: start;
+  }
+  .mn-ai-table-changes__label {
+    display: block;
+    flex: 0 0 6rem;
+    color: var(--mn-color-text-muted);
+  }
+  .mn-ai-table-changes__change {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .mn-ai-table-changes__row > .mn-ai-table-changes__why {
+    grid-column: 2 / -1;
+    text-align: start;
+  }
+  .mn-ai-table-changes__why .mn-button {
+    margin-inline: calc(-1 * (var(--mn-space-2) + 1px));
+  }
+  .mn-ai-table-changes__why:empty {
+    display: none;
+  }
+  .mn-ai-table-changes__note {
+    display: block;
+    padding-block-end: var(--mn-space-3);
+    padding-inline-start: calc(1rem + var(--mn-space-3));
+  }
+  .mn-ai-table-changes__table .mn-ai-table-changes__note > td {
+    display: block;
+    padding: var(--mn-space-2) 0 0;
+  }
+  .mn-ai-table-changes__table [data-align='end'] .mn-ai-table-changes__edit {
+    justify-content: flex-start;
+  }
+  .mn-ai-table-changes__footer {
+    border-block-start: 1px solid var(--mn-color-border-subtle);
+    padding-block-start: var(--mn-space-4);
+  }
+}
+/* The same rules when the card, or the AI surface it sits in, is narrow. Keep both blocks
+   identical: test/ai-container-queries.test.ts compares them. */
+@container mn-ai (max-width: 30rem) {
+  .mn-ai-table-changes__table,
+  .mn-ai-table-changes__table > thead,
+  .mn-ai-table-changes__table > tbody {
+    display: block;
+  }
+  .mn-ai-table-changes__table th,
+  .mn-ai-table-changes__table td {
+    padding: 0;
+    border: 0;
+  }
+  .mn-ai-table-changes__head {
+    display: block;
+    padding-block-end: var(--mn-space-2);
+  }
+  .mn-ai-table-changes__head > th {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mn-ai-table-changes__head > .mn-ai-table-changes__pick {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: var(--mn-space-3);
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .mn-ai-table-changes__head[data-finished] {
+    padding: 0;
+  }
+  .mn-ai-table-changes__all {
+    display: inline;
+  }
+  .mn-ai-table-changes__row {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    gap: var(--mn-space-1-5) var(--mn-space-3);
+    align-items: start;
+    padding-block: var(--mn-space-3);
+    border-block-start: 1px solid var(--mn-color-border-subtle);
+  }
+  .mn-ai-table-changes__row[data-noted] {
+    padding-block-end: 0;
+  }
+  .mn-ai-table-changes__row > .mn-ai-table-changes__cell {
+    display: flex;
+    grid-column: 2 / -1;
+    gap: var(--mn-space-3);
+    text-align: start;
+  }
+  .mn-ai-table-changes__label {
+    display: block;
+    flex: 0 0 6rem;
+    color: var(--mn-color-text-muted);
+  }
+  .mn-ai-table-changes__change {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .mn-ai-table-changes__row > .mn-ai-table-changes__why {
+    grid-column: 2 / -1;
+    text-align: start;
+  }
+  .mn-ai-table-changes__why .mn-button {
+    margin-inline: calc(-1 * (var(--mn-space-2) + 1px));
+  }
+  .mn-ai-table-changes__why:empty {
+    display: none;
+  }
+  .mn-ai-table-changes__note {
+    display: block;
+    padding-block-end: var(--mn-space-3);
+    padding-inline-start: calc(1rem + var(--mn-space-3));
+  }
+  .mn-ai-table-changes__table .mn-ai-table-changes__note > td {
+    display: block;
+    padding: var(--mn-space-2) 0 0;
+  }
+  .mn-ai-table-changes__table [data-align='end'] .mn-ai-table-changes__edit {
+    justify-content: flex-start;
+  }
+  .mn-ai-table-changes__footer {
+    border-block-start: 1px solid var(--mn-color-border-subtle);
+    padding-block-start: var(--mn-space-4);
+  }
+}
+
+@media (pointer: coarse) {
+  .mn-ai-table-changes__actions .mn-button {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mn-ai-table-changes__table .mn-ai-table-changes__note > td {
+    animation: none;
+  }
+  .mn-ai-table-changes__why .mn-glyph {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mn-ai-table-changes,
+  .mn-ai-table-changes__table th,
+  .mn-ai-table-changes__table td {
+    border-color: CanvasText;
+  }
+  .mn-ai-table-changes__outcome-icon[data-tone],
+  .mn-ai-table-changes__summary .mn-ai-table-changes__summary-icon {
+    color: CanvasText;
+  }
+  .mn-ai-table-changes:focus-visible {
+    outline-color: Highlight;
+  }
+}

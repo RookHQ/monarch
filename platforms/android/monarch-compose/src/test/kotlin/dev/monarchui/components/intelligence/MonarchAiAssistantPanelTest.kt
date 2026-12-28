@@ -35,6 +35,7 @@ import dev.monarchui.components.intelligence.aiassistantpanel.MonarchAiAssistant
 import dev.monarchui.components.intelligence.aiassistantpanel.MonarchAiAssistantPanelLabels
 import dev.monarchui.components.intelligence.aiassistantpanel.MonarchAiAssistantPanelPlacement
 import dev.monarchui.components.intelligence.aiassistantpanel.MonarchAiAssistantPanelTokens
+import dev.monarchui.components.intelligence.aiassistantpanel.MonarchAiAssistantTab
 import dev.monarchui.components.intelligence.aicontextchips.MonarchAiContextItem
 import dev.monarchui.components.intelligence.aicontextchips.MonarchAiContextKind
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiAgentRef
@@ -59,17 +60,17 @@ import dev.monarchui.testing.assertTouchTargetAtLeast48dp
 import dev.monarchui.testing.fixture
 import dev.monarchui.testing.setMonarchContent
 import dev.monarchui.theme.MonarchColors
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 private val AiAssistantPanelInline = MonarchAiAssistantPanelPlacement.Inline
 private val AiAssistantPanelSheet = MonarchAiAssistantPanelPlacement.Sheet
@@ -118,6 +119,25 @@ internal object MonarchAiAssistantPanelFixtures : ComponentFixtures {
                 placement = AiAssistantPanelInline,
                 agent = AiAssistantPanelAgent,
                 onMinimizedChange = {},
+            )
+        },
+        fixture("conversation tabs") {
+            MonarchAiAssistantPanel(
+                title = "Workspace help",
+                messages = AiAssistantPanelMessages,
+                open = true,
+                onOpenChange = {},
+                onSend = {},
+                modifier = Modifier.height(440.dp),
+                placement = AiAssistantPanelInline,
+                tabs = listOf(
+                    MonarchAiAssistantTab("visit", "Visit plan"),
+                    MonarchAiAssistantTab("menu", "Menu", MonarchAiAssistantTab.State.Working),
+                    MonarchAiAssistantTab("mail", "Replies", MonarchAiAssistantTab.State.Unread),
+                ),
+                activeTab = "visit",
+                onTabChange = {},
+                onNewConversation = {},
             )
         },
         fixture("empty with starters, icon buttons") {

@@ -78,6 +78,8 @@ struct MonarchAiBackgroundTasksRow: View {
                 .accessibilityLabel(
                     labels.progressLabel?(task.title) ?? MonarchAiBackgroundTasksStrings.progressLabel(task.title)
                 )
+                // Everything under a task's title starts where the title starts.
+                .padding(.leading, textInset)
             }
             if !buttons.isEmpty {
                 // A flow layout, so the buttons wrap at the largest text sizes.
@@ -85,6 +87,7 @@ struct MonarchAiBackgroundTasksRow: View {
                     HStack(spacing: MonarchAiBackgroundTasksTokens.actionSpacing) { actionButtons }
                     VStack(alignment: .leading, spacing: MonarchAiBackgroundTasksTokens.actionSpacing) { actionButtons }
                 }
+                .padding(.leading, textInset)
             }
         }
         .padding(.vertical, isCard ? MonarchTokens.Space.space2 : MonarchAiBackgroundTasksTokens.rowPadding)
@@ -102,6 +105,9 @@ struct MonarchAiBackgroundTasksRow: View {
             }
         }
     }
+
+    /// The width of the icon column and its gap.
+    private var textInset: CGFloat { 20 + MonarchAiBackgroundTasksTokens.iconSpacing }
 
     @ViewBuilder private var icon: some View {
         if task.status == .running {

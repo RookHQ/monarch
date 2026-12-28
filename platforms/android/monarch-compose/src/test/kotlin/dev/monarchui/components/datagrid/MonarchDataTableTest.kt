@@ -419,7 +419,7 @@ class MonarchDataTableTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             val tokens = MonarchDataTableTokens
-            assertEquals(colors.accentSubtle, tokens.rowColor(true, colors))
+            assertEquals(colors.bgMuted, tokens.rowColor(true, colors))
             assertEquals(colors.bgSurface, tokens.rowColor(false, colors))
             assertEquals(colors.textMuted, tokens.headerColor(colors))
             assertEquals(colors.textDefault, tokens.openableNameColor(colors))

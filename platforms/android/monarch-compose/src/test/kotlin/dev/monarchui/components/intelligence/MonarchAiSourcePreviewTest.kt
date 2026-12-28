@@ -1,5 +1,6 @@
 package dev.monarchui.components.intelligence
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -12,12 +13,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourceKind
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiPassage
+import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiPassageList
 import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiSourcePreview
 import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiSourcePreviewLabels
 import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiSourcePreviewTokens
@@ -42,9 +47,24 @@ import kotlin.test.assertTrue
 private val Doc = MonarchAiSourcePart("s1", "Q3 report", "https://www.example.com/q3", MonarchAiSourceKind.Doc)
 private const val Content = "Summary.\n\nRevenue grew 12% over the quarter."
 
+@OptIn(ExperimentalMonarchApi::class)
+private val Passages = listOf(
+    MonarchAiPassage("p1", "Answering requests", "Every request gets an answer in two days.", Doc, "264 words"),
+    MonarchAiPassage(
+        "p2",
+        "Late replies",
+        "A late reply is logged.",
+        Doc.copy(id = "s2", title = "Handbook", url = null),
+    ),
+)
+
+@OptIn(ExperimentalMonarchApi::class)
 internal object MonarchAiSourcePreviewFixtures : ComponentFixtures {
     override val id = "ai-source-preview"
     override val fixtures = listOf(
+        fixture("passages") { MonarchAiPassageList(passages = Passages, onOpen = {}) },
+        fixture("passages loading") { MonarchAiPassageList(passages = Passages.take(1), loading = true) },
+        fixture("no passages") { MonarchAiPassageList(passages = emptyList()) },
         fixture("quote found") { MonarchAiSourcePreview(source = Doc, quote = "revenue  GREW", content = Content) },
         fixture("quote not found, with close") {
             MonarchAiSourcePreview(source = Doc, quote = "Costs fell.", content = "Summary.", onClose = {})
@@ -190,5 +210,30 @@ class MonarchAiSourcePreviewTest {
             assertEquals(c.aiSubtle, MonarchAiSourcePreviewTokens.markColor(c), theme.id)
             assertEquals(c.bgMuted, MonarchAiSourcePreviewTokens.quoteColor(c), theme.id)
         }
+    }
+
+    @OptIn(ExperimentalMonarchApi::class)
+    @Test
+    fun aPassageSourceOpensAndTheCountIsSpoken() {
+        val opened = mutableListOf<String>()
+        rule.setMonarchContent { MonarchAiPassageList(passages = Passages, onOpen = { opened += it.id }) }
+        rule.onNodeWithContentDescription("2 passages").assertExists()
+        rule.onNodeWithText("264 words").assertExists()
+        rule.onNodeWithContentDescription("Open Q3 report").assertTouchTargetAtLeast48dp(rule.density)
+        rule.onNodeWithContentDescription("Open Handbook").performClick()
+        assertEquals(listOf("p2"), opened)
+    }
+
+    @OptIn(ExperimentalMonarchApi::class)
+    @Test
+    fun aSourceWithoutAnAddressIsNotAButtonAndNothingFoundIsSaid() {
+        rule.setMonarchContent {
+            Column {
+                MonarchAiPassageList(passages = Passages.drop(1))
+                MonarchAiPassageList(passages = emptyList())
+            }
+        }
+        rule.onNodeWithContentDescription("Open Handbook").assertDoesNotExist()
+        rule.onNodeWithText("Nothing found in the selected sources.").assertExists()
     }
 }

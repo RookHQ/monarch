@@ -4,11 +4,48 @@ import Testing
 
 @testable import MonarchUI
 
+@Suite("MonarchAiAgentAvatar tiles")
+struct MonarchAiAgentAvatarTilesTests {
+    // Expected values from the web's ai-agent-avatar.tiles.ts, so an agent
+    // looks the same on every platform.
+    @Test("The pattern of an id matches the web")
+    func matchesWeb() {
+        let research = MonarchAiAgentTiles.pattern("research")
+        #expect(research.tone == 4)
+        #expect(research.cells.map(\.shape.rawValue) == [4, 2, 5, 0])
+        #expect(research.cells.map(\.turn) == [1, 3, 0, 3])
+        #expect(research.cells.map(\.isStrong) == [true, false, false, true])
+        let billing = MonarchAiAgentTiles.pattern("billing-agent")
+        #expect(billing.tone == 0)
+        #expect(billing.cells.map(\.shape.rawValue) == [3, 2, 3, 1])
+        #expect(billing.cells.map(\.turn) == [1, 1, 1, 2])
+    }
+
+    @Test("Tiles turn a quarter, rest, turn again and rest")
+    func turning() {
+        #expect(MonarchAiAgentTiles.angle(at: 0, cell: 0, period: 10) == 0)
+        #expect(MonarchAiAgentTiles.angle(at: 4, cell: 0, period: 10) == 90)
+        #expect(MonarchAiAgentTiles.angle(at: 9, cell: 0, period: 10) == 180)
+    }
+}
+
 enum MonarchAiAgentAvatarFixtures: ComponentFixtures {
     static let id = "ai-agent-avatar"
     static let agent = MonarchAiAgentRef(id: "research", name: "Research agent", codename: "Ra")
 
     static let fixtures = [
+        Fixture("tiles") {
+            HStack {
+                MonarchAiAgentAvatar(MonarchAiAgentRef(id: "research", name: "Research"), size: .lg, look: .tiles)
+                MonarchAiAgentAvatar(MonarchAiAgentRef(id: "billing-agent", name: "Billing"), size: .lg, look: .tiles)
+                MonarchAiAgentAvatar(
+                    MonarchAiAgentRef(id: "writer", name: "Writer"),
+                    state: .waiting,
+                    size: .lg,
+                    look: .tiles
+                )
+            }
+        },
         Fixture("every size, idle") {
             HStack {
                 ForEach(MonarchAvatarSize.allCases, id: \.self) { size in

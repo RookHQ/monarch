@@ -92,7 +92,8 @@ class MonarchAiPlanTest {
         rule.onNodeWithText("Proposed plan").assertExists()
         rule.onNodeWithText("Approve plan").performScrollTo().assertTouchTargetAtLeast48dp(rule.density).performClick()
         assertEquals(listOf(Draft, Send.copy(label = "Send it")), approved)
-        rule.onNodeWithText("Plan approved. The assistant is working through it.").assertExists()
+        // The run line in the footer says it, so the header drops the description.
+        rule.onNodeWithText("Plan approved. The assistant is working through it.").assertDoesNotExist()
         rule.onNodeWithText("Approve plan").assertDoesNotExist()
         rule.onNodeWithText("Add step").assertDoesNotExist()
         rule.onNodeWithContentDescription("Plan approved. The assistant is working through it.").assertExists()

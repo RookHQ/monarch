@@ -115,6 +115,35 @@ describe('AiCodeBlock', () => {
     expect(screen.getByTestId('c')).not.toHaveAttribute('data-wrap');
   });
 
+  it('shows the code and its changes in one block', async () => {
+    const user = userEvent.setup();
+    const onViewChange = vi.fn();
+    const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'old'].join('\n');
+    const after = before.replace('old', 'new');
+    const { container } = render(
+      <AiCodeBlock code={after} previousCode={before} onViewChange={onViewChange} lineNumbers />,
+    );
+    const root = container.firstChild as HTMLElement;
+    expect(root).toHaveAttribute('data-view', 'code');
+    expect(root).toHaveTextContent('Added +1');
+    expect(root).toHaveTextContent('Removed −1');
+    expect(container.querySelector('[data-diff="add"]')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Changes' }));
+    expect(onViewChange).toHaveBeenCalledExactlyOnceWith('changes');
+    expect(root).toHaveAttribute('data-view', 'changes');
+    expect(container.querySelector('[data-diff="add"]')).toHaveTextContent('new');
+    expect(container.querySelector('[data-diff="remove"]')).toHaveTextContent('old');
+    // The long unchanged run is folded.
+    expect(container.querySelectorAll('[data-diff="gap"]')).toHaveLength(1);
+    await expectNoA11yViolations(container);
+  });
+
+  it('offers no comparison without an earlier version', () => {
+    const { container } = render(<AiCodeBlock code="a" />);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(container.firstChild).not.toHaveAttribute('data-view');
+  });
+
   it('renders diffs with markers and hidden added/removed text, not colour alone', () => {
     const code = '--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old line\n+new line\n same';
     render(<AiCodeBlock code={code} language="diff" lineNumbers />);

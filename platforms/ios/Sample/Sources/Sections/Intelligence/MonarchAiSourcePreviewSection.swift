@@ -1,4 +1,4 @@
-import MonarchUI
+@_spi(Experimental) import MonarchUI
 import SwiftUI
 
 struct MonarchAiSourcePreviewSection: CataloguePage {
@@ -38,6 +38,19 @@ struct MonarchAiSourcePreviewSection: CataloguePage {
         ForEach(Demo.allCases) { item in
             MonarchButton(item.rawValue) { demo = item }
         }
+        CatalogueCaption("The passages an answer may draw from")
+        MonarchAiPassageList(
+            [
+                MonarchAiPassage(
+                    id: "p1",
+                    title: "Late replies",
+                    text: "Planning for the third quarter starts with the numbers.",
+                    source: source,
+                    size: "264 words"
+                )
+            ],
+            onOpen: { _ in demo = .found }
+        )
         .sheet(item: $demo) { item in
             switch item {
             case .found:

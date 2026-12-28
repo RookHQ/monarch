@@ -86,6 +86,14 @@ struct MonarchAiThinkingIndicatorTests {
         #expect(abs(Tokens.markOpacity(at: MonarchPulse.period / 2) - Tokens.markMinimumOpacity) < 0.0001)
     }
 
+    @Test("The square rests, turns a quarter and rests again")
+    func turn() {
+        #expect(Tokens.turnAngle(at: nil) == 0)
+        #expect(Tokens.turnAngle(at: 0) == 0)
+        #expect(Tokens.turnAngle(at: MonarchPulse.period * 0.9) == 90)
+        #expect(Tokens.shimmer == \MonarchColorTokens.textDefault)
+    }
+
     @Test("The label is muted and the accent is the assistant colour")
     func roles() {
         #expect(Tokens.label == \MonarchColorTokens.textMuted)

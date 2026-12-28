@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Tooltip, TooltipProvider } from '../../overlays/tooltip/index.js';
 import { cx } from '../../../internal/cx.js';
+import { Glide, useGlide } from '../../../internal/glide.js';
 import { useDirectionContext } from '../../../internal/direction.js';
 import type { MonarchLinkComponent } from '../../../internal/link.js';
 import { ChevronRightGlyph } from '../../../internal/icons.js';
@@ -363,6 +364,7 @@ export const SidebarNav = forwardRef<HTMLElement, SidebarNavProps>(function Side
     },
     [collapsedProp, onCollapsedChange],
   );
+  const body = useGlide<HTMLDivElement>('.mn-sidebar-nav__item');
   // Groups the person opened or closed; others follow defaultOpen / the current page.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const ctx: Ctx = {
@@ -389,7 +391,8 @@ export const SidebarNav = forwardRef<HTMLElement, SidebarNavProps>(function Side
         className={cx('mn-sidebar-nav', className)}
       >
         {header ? <div className="mn-sidebar-nav__header">{header}</div> : null}
-        <div className="mn-sidebar-nav__body">
+        <div ref={body} className="mn-sidebar-nav__body">
+          <Glide className="mn-sidebar-nav__glide" />
           {sections.map((section) => {
             const labelId = `${baseId}-${section.key}-label`;
             return (

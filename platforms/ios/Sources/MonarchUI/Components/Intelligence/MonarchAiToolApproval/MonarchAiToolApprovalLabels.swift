@@ -46,6 +46,8 @@ import Foundation
     public var announce: (@Sendable (String) -> String)?
     /// Shown once the deadline passed before anyone decided. Built in: "Expired".
     public var expired: String?
+    /// Asks for a new request once nobody decided in time. Built in: "Ask again".
+    public var askAgain: String?
     /// Shown when the service stopped waiting for a decision. Built in: "Timed out".
     public var timedOut: String?
     /// Shown when the decision could not be carried out. Built in: "Couldn’t be completed".
@@ -99,6 +101,7 @@ import Foundation
     ///   - scope: The label of the scope choice.
     ///   - scopeName: The scope choices.
     ///   - scopeDescription: The help text of each scope choice.
+    ///   - askAgain: Asks for a new request.
     public init(
         eyebrow: String? = nil,
         risk: (@Sendable (MonarchAiToolCallRisk) -> String)? = nil,
@@ -128,7 +131,8 @@ import Foundation
         expiresSoon: (@Sendable (Int) -> String)? = nil,
         scope: String? = nil,
         scopeName: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil,
-        scopeDescription: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil
+        scopeDescription: (@Sendable (MonarchAiToolApprovalScope) -> String)? = nil,
+        askAgain: String? = nil
     ) {
         self.eyebrow = eyebrow
         self.risk = risk
@@ -159,5 +163,6 @@ import Foundation
         self.scope = scope
         self.scopeName = scopeName
         self.scopeDescription = scopeDescription
+        self.askAgain = askAgain
     }
 }

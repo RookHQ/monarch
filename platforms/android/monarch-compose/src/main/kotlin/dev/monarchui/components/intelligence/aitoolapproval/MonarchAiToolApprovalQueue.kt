@@ -1,11 +1,14 @@
 package dev.monarchui.components.intelligence.aitoolapproval
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import dev.monarchui.ExperimentalMonarchApi
@@ -59,6 +63,7 @@ import dev.monarchui.theme.MonarchTheme
  * @param previousIcon the icon of Previous approval, mirrored for right to left.
  * @param nextIcon the icon of Next approval, mirrored for right to left.
  * @param labels replacements for the built-in strings, and those of the cards.
+ * @param showWaiting shows the next two requests behind the card in view by name.
  */
 @ExperimentalMonarchApi
 @OptIn(ExperimentalLayoutApi::class)
@@ -79,6 +84,7 @@ public fun MonarchAiToolApprovalQueue(
     previousIcon: @Composable () -> Unit = MonarchDefaultIcons.ChevronLeft,
     nextIcon: @Composable () -> Unit = MonarchDefaultIcons.ChevronRight,
     labels: MonarchAiToolApprovalQueueLabels = MonarchAiToolApprovalQueueLabels(),
+    showWaiting: Boolean = true,
 ) {
     val tokens = MonarchAiToolApprovalTokens
     val count = parts.size
@@ -143,7 +149,16 @@ public fun MonarchAiToolApprovalQueue(
                 scopes = card.scopes,
                 onApproveScope = onApproveScope?.let { report -> { scope -> report(part, scope) } },
                 approveShortcut = card.approveShortcut,
+                description = card.description,
+                evidence = card.evidence,
+                onAskAgain = card.onAskAgain,
             )
+        }
+        if (showWaiting) {
+            Waiting(parts, at, options, describeTool, labels) { next ->
+                if (index == null) own = next
+                onIndexChange?.invoke(next)
+            }
         }
         // Always present, so the request that comes into view is announced as a change of this live region.
         MonarchLiveStatus(text = announcement, visible = false)
@@ -151,6 +166,38 @@ public fun MonarchAiToolApprovalQueue(
 }
 
 /** What is announced when another call comes into view: nothing for the first one, nothing for a single call. */
+private const val WaitingShown = 2
+
+/** The next requests behind the card in view, by name. */
+@Composable
+private fun Waiting(
+    parts: List<MonarchAiToolCallPart>,
+    at: Int,
+    options: (MonarchAiToolCallPart) -> MonarchAiToolApprovalOptions,
+    describeTool: ((MonarchAiToolCallPart) -> String?)?,
+    labels: MonarchAiToolApprovalQueueLabels,
+    onShow: (Int) -> Unit,
+) {
+    val tokens = MonarchAiToolApprovalTokens
+    for (next in at + 1 until minOf(at + 1 + WaitingShown, parts.size)) {
+        val waiting = parts[next]
+        val name = describeTool?.invoke(waiting)
+            ?: MonarchAiToolCallTokens.label(waiting.name, options(waiting).toolLabels)
+        val show = labels.show?.invoke(next + 1, parts.size, name)
+            ?: stringResource(R.string.monarch_aitoolapproval_queue_show, next + 1, parts.size, name)
+        Text(
+            text = name,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = show) { onShow(next) }
+                .minimumInteractiveComponentSize()
+                .padding(horizontal = tokens.Gap),
+            style = MonarchTheme.typography.body,
+            color = MonarchTheme.colors.textMuted,
+        )
+    }
+}
+
 @Composable
 private fun aiToolApprovalQueueAnnouncement(
     id: String,

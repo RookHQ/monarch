@@ -17,6 +17,8 @@ import Foundation
     /// Announced when another request comes into view, from the position counted from 1, the count
     /// and the request's title. Built in: "Approval 2 of 3: Send email".
     public var announcement: (@Sendable (Int, Int, String) -> String)?
+    /// Spoken name of a request waiting behind, from its place, the count and its title.
+    public var show: (@Sendable (Int, Int, String) -> String)?
 
     /// Replacements for built-in strings. Pass only the ones to replace.
     ///
@@ -27,13 +29,15 @@ import Foundation
     ///   - previous: The button that shows the request before this one.
     ///   - next: The button that shows the request after this one.
     ///   - announcement: Announced when another request comes into view.
+    ///   - show: The spoken name of a request waiting behind.
     public init(
         label: String? = nil,
         waiting: (@Sendable (Int) -> String)? = nil,
         position: (@Sendable (Int, Int) -> String)? = nil,
         previous: String? = nil,
         next: String? = nil,
-        announcement: (@Sendable (Int, Int, String) -> String)? = nil
+        announcement: (@Sendable (Int, Int, String) -> String)? = nil,
+        show: (@Sendable (Int, Int, String) -> String)? = nil
     ) {
         self.label = label
         self.waiting = waiting
@@ -41,5 +45,6 @@ import Foundation
         self.previous = previous
         self.next = next
         self.announcement = announcement
+        self.show = show
     }
 }

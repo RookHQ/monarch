@@ -118,7 +118,9 @@ public struct MonarchAiSourceList: View {
 
     private func rows(_ entries: [MonarchAiSourceListTokens.Entry]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Hairlines between sources, no box around each.
             ForEach(entries) { entry in
+                if entry.id != entries.first?.id { MonarchDivider() }
                 row(entry)
             }
         }

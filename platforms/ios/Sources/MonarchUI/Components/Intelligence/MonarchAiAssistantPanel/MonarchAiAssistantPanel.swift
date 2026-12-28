@@ -16,6 +16,10 @@ private struct MonarchAiAssistantPanelConfiguration {
     let onStop: (@MainActor () -> Void)?
     let onRemoveContext: (@MainActor (String) -> Void)?
     let onSend: (@MainActor (String) async throws -> Void)?
+    var tabs: [MonarchAiAssistantTab] = []
+    var activeTab: String?
+    var onTabChange: (@MainActor (String) -> Void)?
+    var onNewConversation: (@MainActor () -> Void)?
 }
 
 /// The conversation state the panel shows.
@@ -137,6 +141,36 @@ public struct MonarchAiAssistantPanel<HeaderActions: View, Toolbar: View, Footer
     // MARK: - Body
 
     /// The content of the view.
+    /// The panel with several conversations as tabs. It shows one conversation:
+    /// change what you pass in when `onTabChange` is called.
+    ///
+    /// - Parameters:
+    ///   - tabs: The open conversations.
+    ///   - activeTab: The id of the tab in view.
+    ///   - onTabChange: Called when the person picks another tab.
+    ///   - onNewConversation: Shows a "New conversation" button.
+    /// - Returns: The panel with the conversation tabs.
+    public func conversationTabs(
+        _ tabs: [MonarchAiAssistantTab],
+        activeTab: String? = nil,
+        onTabChange: (@MainActor (String) -> Void)? = nil,
+        onNewConversation: (@MainActor () -> Void)? = nil
+    ) -> Self {
+        var next = configuration
+        next.tabs = tabs
+        next.activeTab = activeTab
+        next.onTabChange = onTabChange
+        next.onNewConversation = onNewConversation
+        return Self(
+            configuration: next,
+            headerActions: headerActions,
+            toolbar: toolbar,
+            footer: footer,
+            empty: empty
+        )
+    }
+
+    /// The content of the view.
     public var body: some View {
         let placement = Tokens.resolvedPlacement(
             configuration.placement,
@@ -184,6 +218,7 @@ public struct MonarchAiAssistantPanel<HeaderActions: View, Toolbar: View, Footer
                         }
                     }
                     ToolbarItemGroup(placement: .primaryAction) {
+                        newConversationButton
                         headerActions
                         collapseButton
                     }
@@ -196,8 +231,13 @@ public struct MonarchAiAssistantPanel<HeaderActions: View, Toolbar: View, Footer
         VStack(spacing: 0) {
             HStack(spacing: Tokens.spacing) {
                 avatar
-                titleBlock
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if configuration.tabs.isEmpty {
+                    titleBlock
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    tabStrip
+                }
+                newConversationButton
                 headerActions
                 collapseButton
                 closeButton
@@ -273,6 +313,62 @@ public struct MonarchAiAssistantPanel<HeaderActions: View, Toolbar: View, Footer
         }
     }
 
+    @ViewBuilder private var newConversationButton: some View {
+        if let onNew = configuration.onNewConversation {
+            Button(action: onNew) {
+                MonarchIcon(
+                    systemName: "plus",
+                    label: configuration.labels.newConversation ?? Strings.newConversation,
+                    size: .sm
+                )
+            }
+            .buttonStyle(.monarch(.ghost, size: .sm))
+        }
+    }
+
+    private var tabStrip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: Tokens.titleSpacing) {
+                ForEach(configuration.tabs) { tab in
+                    tabButton(tab)
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(configuration.labels.conversations ?? Strings.conversations)
+    }
+
+    private func tabButton(_ tab: MonarchAiAssistantTab) -> some View {
+        let isActive = tab.id == (configuration.activeTab ?? configuration.tabs.first?.id)
+        let state = tab.state.map { configuration.labels.tabState?($0) ?? Strings.tabState($0) }
+        return Button {
+            configuration.onTabChange?(tab.id)
+        } label: {
+            HStack(spacing: Tokens.spacing) {
+                Text(tab.title)
+                    .monarchTextStyle(.label)
+                    .lineLimit(1)
+                    .foregroundStyle(isActive ? theme.colors.textDefault : theme.colors.textMuted)
+                if let tabState = tab.state {
+                    // The words are read; the dot only says there is something to see.
+                    Circle()
+                        .fill(tabState == .waiting ? theme.colors.warningStrong : theme.colors.textMuted)
+                        .frame(width: 6, height: 6)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, Tokens.padding)
+            .frame(minHeight: MonarchAccessibility.minimumHitTarget)
+            .background(MonarchShapes.control.fill(isActive ? theme.colors.bgMuted : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(state.map { "\(tab.title), \($0)" } ?? tab.title)
+        .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
+    }
+
     private var closeButton: some View {
         let label = configuration.labels.close ?? Strings.close
         return Button {
@@ -289,6 +385,12 @@ public struct MonarchAiAssistantPanel<HeaderActions: View, Toolbar: View, Footer
     private var content: some View {
         let state = snapshot
         return VStack(spacing: 0) {
+            // A sheet keeps its title; the conversations sit under it.
+            if isSheet, !configuration.tabs.isEmpty {
+                tabStrip
+                    .padding(.horizontal, Tokens.padding)
+                    .padding(.vertical, Tokens.spacing)
+            }
             contextChips
             Group {
                 if Tokens.showsWelcome(messageCount: state.messages.count) {

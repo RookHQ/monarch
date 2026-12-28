@@ -1,0 +1,164 @@
+{
+  "id": "ai-table-changes",
+  "name": "MonarchAiTableChanges",
+  "title": "AiTableChanges",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard with MonarchCheckbox (androidx.compose.material3.Checkbox) and MonarchButton",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "Changes the assistant proposes to a table, picked row by row and applied with one button.",
+  "whenToUse": "When the assistant proposes adding, removing or editing several rows at once and the person must see which values change.",
+  "whenNotToUse": "For running text use MonarchAiEditProposal; for a table that only answers use MonarchAiTableAnswer.",
+  "api": [
+    "@ExperimentalMonarchApi @Composable fun MonarchAiTableChanges(columns: List<MonarchAiTableChangesColumn>, rows: List<MonarchAiTableChangeRow>, onApply: (ids: List<String>) -> Unit, modifier: Modifier = Modifier, title: String? = null, state: MonarchAiTableChangesState = MonarchAiTableChangesState.Review, selected: List<String>? = null, onSelectedChange: ((List<String>) -> Unit)? = null, onUndo: (() -> Unit)? = null, onDiscard: (() -> Unit)? = null, labels: MonarchAiTableChangesLabels = MonarchAiTableChangesLabels())",
+    "enum class MonarchAiTableChangeKind { Add, Remove, Edit, Unchanged }",
+    "enum class MonarchAiTableChangeResult { Applied, Failed }",
+    "@ExperimentalMonarchApi data class MonarchAiTableChangeRow(id: String, kind: MonarchAiTableChangeKind, values: Map<String, String?>, changes: Map<String, String?> = emptyMap(), name: String? = null, reason: String? = null, result: MonarchAiTableChangeResult? = null, error: String? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiTableChangesColumn(id: String, header: String, alignEnd: Boolean = false)",
+    "@ExperimentalMonarchApi class MonarchAiTableChangesLabels(title: String? = null, kind: ((MonarchAiTableChangeKind) -> String?)? = null, leftOut: String? = null, applied: String? = null, failed: String? = null, include: ((kind: String, name: String) -> String)? = null, includeAll: String? = null, all: String? = null, why: String? = null, whyFor: ((name: String) -> String)? = null, change: ((before: String, after: String) -> String)? = null, empty: String? = null, summary: ((add: Int, remove: Int, edit: Int) -> String)? = null, noneSelected: String? = null, apply: ((count: Int) -> String)? = null, applying: ((count: Int) -> String)? = null, discard: String? = null, undo: String? = null, retry: String? = null, appliedCount: ((count: Int) -> String)? = null, partialCount: ((applied: Int, failed: Int) -> String)? = null, undone: String? = null, noChanges: String? = null)",
+    "enum class MonarchAiTableChangesState { Review, Applying, Applied, Partial, Undone }"
+  ],
+  "options": [
+    {
+      "name": "columns",
+      "type": "List<MonarchAiTableChangesColumn>",
+      "default": "required",
+      "description": "The columns; the first one names each row."
+    },
+    {
+      "name": "rows",
+      "type": "List<MonarchAiTableChangeRow>",
+      "default": "required",
+      "description": "The rows in table order: what changes, and unchanged rows for context."
+    },
+    {
+      "name": "onApply",
+      "type": "(ids: List<String>) -> Unit",
+      "default": "required",
+      "description": "Called with the ids to apply: the included rows, or the failed rows after a partial failure."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the card."
+    },
+    {
+      "name": "title",
+      "type": "String?",
+      "default": "null",
+      "description": "Replaces \"Suggested changes\"."
+    },
+    {
+      "name": "state",
+      "type": "MonarchAiTableChangesState",
+      "default": "MonarchAiTableChangesState.Review",
+      "description": "Where the proposal stands."
+    },
+    {
+      "name": "selected",
+      "type": "List<String>?",
+      "default": "null",
+      "description": "The ids to include, when the app controls them."
+    },
+    {
+      "name": "onSelectedChange",
+      "type": "((List<String>) -> Unit)?",
+      "default": "null",
+      "description": "Called with the included ids, in row order."
+    },
+    {
+      "name": "onUndo",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Takes applied changes back; shows Undo once changes were applied."
+    },
+    {
+      "name": "onDiscard",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Drops the proposal; shows Discard while reviewing."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiTableChangesLabels",
+      "default": "MonarchAiTableChangesLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "review",
+      "description": "A checkbox per changed row, All, the summary and Apply."
+    },
+    {
+      "name": "applying",
+      "description": "Checkboxes disabled and Apply loading with \"Applying N changes\"."
+    },
+    {
+      "name": "applied",
+      "description": "A check per row, the count and Undo."
+    },
+    {
+      "name": "partial",
+      "description": "Failed rows say Not applied with their error; Try again applies only those."
+    },
+    {
+      "name": "undone",
+      "description": "Back to picking, with \"Changes undone\"."
+    },
+    {
+      "name": "no changes",
+      "description": "Nothing to change."
+    }
+  ],
+  "appearance": "One MonarchCard with hairlines between rows; old values are struck through and new ones heavier; success and danger colour only the icons.",
+  "platformNotes": "Cell values are already formatted strings, where the web takes numbers and a format function. Rows are stacked below 576dp and a table from there. The row checkbox replaces the web table cell. Focus is not moved after a button leaves. iOS draws the same card in SwiftUI.",
+  "accessibility": [
+    "The title is a heading.",
+    "Each checkbox is named \"Remove: Norvale Paper\"; the header one is \"Include all changes\".",
+    "An edited cell is read as \"Was 9 days, now 6 days\".",
+    "What happens to a row is a word beside its icon.",
+    "The summary is a polite live region.",
+    "Why is named \"Why: name\" and says Expanded or Collapsed."
+  ],
+  "edgeCases": [
+    "With nothing included, Apply is disabled and the summary says Nothing selected.",
+    "After a partial failure only the failed rows are sent again.",
+    "Rows that are unchanged have no checkbox."
+  ],
+  "tests": [
+    "MonarchAiTableChangesTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "Review proposed changes",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aitablechanges.*"
+      ],
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiTableChanges(\n    columns = listOf(\n        MonarchAiTableChangesColumn(\"supplier\", \"Supplier\"),\n        MonarchAiTableChangesColumn(\"days\", \"Delivery\", alignEnd = true),\n    ),\n    rows = listOf(\n        MonarchAiTableChangeRow(\n            id = \"alder\",\n            kind = MonarchAiTableChangeKind.Edit,\n            values = mapOf(\"supplier\" to \"Alder & Finch\", \"days\" to \"9 days\"),\n            changes = mapOf(\"days\" to \"6 days\"),\n            reason = \"The last five deliveries took six days or less.\",\n        ),\n        MonarchAiTableChangeRow(\n            id = \"kestrel\",\n            kind = MonarchAiTableChangeKind.Add,\n            values = mapOf(\"supplier\" to \"Kestrel Print\", \"days\" to \"4 days\"),\n        ),\n    ),\n    onApply = {},\n    onDiscard = {},\n)"
+    }
+  ],
+  "webEquivalent": "AiTableChanges",
+  "dependsOn": [
+    "card",
+    "checkbox",
+    "button"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "no-fixture",
+      "platform": "android",
+      "reason": "The web component has no .fixture.json scenario to bind.",
+      "convention": "The native example keeps its own sample data."
+    }
+  ]
+}

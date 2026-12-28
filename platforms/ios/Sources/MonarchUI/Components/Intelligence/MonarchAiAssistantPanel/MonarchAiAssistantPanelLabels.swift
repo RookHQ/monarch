@@ -14,6 +14,12 @@
     public var starters: String?
     /// The name of the assistant when no agent is given. Built in: "Assistant".
     public var assistant: String?
+    /// The name of the conversation tabs. Built in: "Conversations".
+    public var conversations: String?
+    /// Starts another conversation. Built in: "New conversation".
+    public var newConversation: String?
+    /// Read after a tab's title. Built in: "Working", "Waiting for you", "New reply".
+    public var tabState: (@Sendable (MonarchAiAssistantTab.State) -> String)?
 
     /// Replacements for built-in strings. Every parameter is optional.
     public init(
@@ -22,7 +28,10 @@
         context: String? = nil,
         welcome: String? = nil,
         starters: String? = nil,
-        assistant: String? = nil
+        assistant: String? = nil,
+        conversations: String? = nil,
+        newConversation: String? = nil,
+        tabState: (@Sendable (MonarchAiAssistantTab.State) -> String)? = nil
     ) {
         self.close = close
         self.inputLabel = inputLabel
@@ -30,5 +39,8 @@
         self.welcome = welcome
         self.starters = starters
         self.assistant = assistant
+        self.conversations = conversations
+        self.newConversation = newConversation
+        self.tabState = tabState
     }
 }

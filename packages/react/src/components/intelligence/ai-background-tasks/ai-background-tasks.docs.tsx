@@ -117,7 +117,7 @@ export default {
         {
           name: 'Task status',
           attribute: 'data-status (on each task)',
-          description: 'The status of that task; sets its edge and icon colour.',
+          description: 'The status of that task; sets its icon colour.',
         },
         {
           name: 'Indeterminate',
@@ -166,12 +166,12 @@ export default {
         'The popover is at most 24rem wide and never wider than the viewport; it scrolls when the list is long.',
         'Under 30rem (screen or the surrounding AI container) rows tighten and the actions share the width.',
         'Buttons grow to 44px touch targets on coarse pointers.',
-        'RTL: logical properties throughout, the status edge follows the start side.',
+        'RTL: logical properties throughout.',
       ],
     },
     theme: {
       items: [
-        'Task edge and icon use `--mn-color-ai-*` while running, and the warning, success and danger tokens for waiting, done and failed.',
+        'The task icon uses `--mn-color-ai-*` while running, and the warning, success and danger tokens for waiting, done and failed.',
         'Forced colours use CanvasText for borders, icons and secondary text, and Highlight for the panel focus ring.',
       ],
     },

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { createRef, useState } from 'react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { expectNoA11yViolations } from '../../../../test/a11y.js';
 import type { AiSourcePart } from '../ai-conversation/index.js';
-import { AiSourcePreview, findQuoteRange } from './index.js';
+import { AiPassageList, AiSourcePreview, findQuoteRange, type AiPassage } from './index.js';
 
 const source: AiSourcePart = {
   type: 'source',
@@ -126,5 +126,74 @@ describe('AiSourcePreview', () => {
         'auto',
       ),
     );
+  });
+});
+
+const passages: AiPassage[] = [
+  {
+    id: 'p1',
+    title: 'Late replies',
+    text: 'Requests are answered within two working days.',
+    size: '264 words',
+    source: {
+      type: 'source',
+      id: 's1',
+      title: 'Team handbook',
+      kind: 'doc',
+      url: 'https://example.com/handbook',
+    },
+  },
+  {
+    id: 'p2',
+    title: 'Escalation',
+    text: 'Urgent issues go to the on-call queue.',
+    // Not a safe address: shown, never linked.
+    source: { type: 'source', id: 's2', title: 'On-call guide', kind: 'doc', url: 'javascript:1' },
+  },
+];
+
+describe('AiPassageList', () => {
+  it('lists each passage with its size, text and safe source link', async () => {
+    const ref = createRef<HTMLElement>();
+    render(<AiPassageList ref={ref} className="extra" passages={passages} />);
+    const group = screen.getByRole('group', { name: 'Passages found' });
+    expect(ref.current).toBe(group);
+    expect(group).toHaveClass('mn-ai-passage-list', 'extra');
+    expect(group).toHaveTextContent('2 passages');
+    const [first, second] = screen.getAllByRole('listitem');
+    expect(first).toHaveTextContent('264 words');
+    expect(first).toHaveTextContent('Requests are answered within two working days.');
+    const link = within(first!).getByRole('link', {
+      name: 'Open Team handbook (opens in a new tab)',
+    });
+    expect(link).toHaveAttribute('href', 'https://example.com/handbook');
+    expect(second).toHaveTextContent('On-call guide');
+    expect(within(second!).queryByRole('link')).toBeNull();
+    await expectNoA11yViolations();
+  });
+
+  it('opens a passage by keyboard with onOpen', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<AiPassageList passages={passages} onOpen={onOpen} />);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Open Team handbook' })).toHaveFocus();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(passages[1]);
+  });
+
+  it('says when it is looking and when nothing was found', async () => {
+    const { rerender } = render(<AiPassageList passages={[]} loading />);
+    expect(screen.getByRole('group')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Looking for passages');
+    await expectNoA11yViolations();
+    rerender(<AiPassageList passages={[]} messages={{ empty: 'Rien trouvé' }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Rien trouvé');
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('renders on the server', () => {
+    expect(renderToString(<AiPassageList passages={passages} />)).toContain('mn-ai-passage-list');
   });
 });

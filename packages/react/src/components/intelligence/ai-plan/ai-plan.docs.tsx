@@ -196,7 +196,7 @@ export default {
     },
     accessibility: {
       role: 'group',
-      name: 'The title, default "Proposed plan"; described by the human-in-the-loop copy',
+      name: 'The title, default "Proposed plan" and "Plan" once approved; described by the human-in-the-loop copy',
       items: [
         'The run state is always an icon and words (“Working”, “Waiting for you”, “Paused”), never colour alone. Clocks are `role="timer"` with `aria-live="off"`: they are not read every second.',
         'When a step starts waiting it is announced politely once (“Waiting for you: Send the summary”); so are Paused and Stopped. Step starts and failures are announced by the step list.',
@@ -325,7 +325,7 @@ export default {
     },
     dependencies: {
       packages: ['react'],
-      components: ['button', 'text-field', 'reorderable-list', 'ai-chain-of-steps'],
+      components: ['ai-chain-of-steps', 'button', 'reorderable-list', 'spinner', 'text-field'],
     },
     testing: {
       unit: [

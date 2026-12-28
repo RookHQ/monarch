@@ -35,11 +35,17 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
     private let isCopyable: Bool
     private let isIncomplete: Bool
     private let isWrapped: Binding<Bool>?
+    private let previousCode: String?
+    private let view: Binding<MonarchAiCodeBlockView>?
+    private let onViewChange: (@MainActor (MonarchAiCodeBlockView) -> Void)?
     private let labels: MonarchAiCodeBlockLabels
     private let onCopy: (@MainActor (String) -> Void)?
     private let onInsert: (@MainActor (String) -> Void)?
     private let onApply: (@MainActor (String) -> Void)?
     private let actions: Actions
+
+    @Environment(\.monarchTheme) private var theme
+    @State private var ownView: MonarchAiCodeBlockView
 
     /// An AI code block with app controls in the action row.
     ///
@@ -55,6 +61,10 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
     ///   - isCopyable: Whether the copy button is shown.
     ///   - isIncomplete: Whether the code is still arriving. Apply and Insert are disabled meanwhile.
     ///   - isWrapped: Whether long lines wrap. Without it the block keeps the state itself.
+    ///   - previousCode: The code before this edit. Offers Code and Changes.
+    ///   - view: The view in front, when you keep it.
+    ///   - defaultView: The first view otherwise.
+    ///   - onViewChange: Called when the person switches view.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied code after each copy.
     ///   - onInsert: Adds an Insert button that hands over the code.
@@ -71,6 +81,10 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
         isCopyable: Bool = true,
         isIncomplete: Bool = false,
         isWrapped: Binding<Bool>? = nil,
+        previousCode: String? = nil,
+        view: Binding<MonarchAiCodeBlockView>? = nil,
+        defaultView: MonarchAiCodeBlockView = .code,
+        onViewChange: (@MainActor (MonarchAiCodeBlockView) -> Void)? = nil,
         labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
         onInsert: (@MainActor (String) -> Void)? = nil,
@@ -87,6 +101,10 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
         self.isCopyable = isCopyable
         self.isIncomplete = isIncomplete
         self.isWrapped = isWrapped
+        self.previousCode = previousCode
+        self.view = view
+        self.onViewChange = onViewChange
+        _ownView = State(initialValue: defaultView)
         self.labels = labels
         self.onCopy = onCopy
         self.onInsert = onInsert
@@ -97,6 +115,10 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
     /// The content of the view.
     public var body: some View {
         VStack(alignment: .leading, spacing: MonarchAiCodeBlockTokens.spacing) {
+            let comparison = comparable.map { MonarchAiCodeBlockComparison(previous: $0, code: code) }
+            if let comparison {
+                switcher(comparison)
+            }
             MonarchCodeBlock(
                 code,
                 language: language,
@@ -110,6 +132,8 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
                 labels: labels.codeBlock,
                 onCopy: onCopy
             )
+            .comparing(shownView == .changes ? comparison?.lines : nil)
+            .wrappingWithIcon()
             if MonarchAiCodeBlockTokens.showsActionRow(
                 hasApply: onApply != nil,
                 hasInsert: onInsert != nil,
@@ -130,6 +154,43 @@ public struct MonarchAiCodeBlock<Actions: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
+        }
+    }
+
+    /// The previous code, unless the block already is a diff.
+    private var comparable: String? {
+        MonarchCodeBlockTokens.isDiff(isDiff, language: language) ? nil : previousCode
+    }
+
+    private var shownView: MonarchAiCodeBlockView { view?.wrappedValue ?? ownView }
+
+    private func switcher(_ comparison: MonarchAiCodeBlockComparison) -> some View {
+        let selection = Binding(
+            get: { shownView },
+            set: { (next: MonarchAiCodeBlockView) in
+                if let view { view.wrappedValue = next } else { ownView = next }
+                onViewChange?(next)
+            }
+        )
+        return HStack(spacing: MonarchAiCodeBlockTokens.actionSpacing) {
+            Group {
+                Text(verbatim: "+\(comparison.added)")
+                    .foregroundStyle(theme.colors.successStrong)
+                    .accessibilityLabel(MonarchAiCodeBlockStrings.added(comparison.added))
+                Text(verbatim: "−\(comparison.removed)")
+                    .foregroundStyle(theme.colors.dangerStrong)
+                    .accessibilityLabel(MonarchAiCodeBlockStrings.removed(comparison.removed))
+            }
+            .monarchTextStyle(.caption)
+            .monospacedDigit()
+            Spacer(minLength: 0)
+            Picker(labels.view ?? MonarchAiCodeBlockStrings.view, selection: selection) {
+                Text(labels.viewCode ?? MonarchAiCodeBlockStrings.viewCode).tag(MonarchAiCodeBlockView.code)
+                Text(labels.viewChanges ?? MonarchAiCodeBlockStrings.viewChanges).tag(MonarchAiCodeBlockView.changes)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
         }
     }
 
@@ -162,6 +223,10 @@ extension MonarchAiCodeBlock where Actions == EmptyView {
     ///   - isCopyable: Whether the copy button is shown.
     ///   - isIncomplete: Whether the code is still arriving. Apply and Insert are disabled meanwhile.
     ///   - isWrapped: Whether long lines wrap. Without it the block keeps the state itself.
+    ///   - previousCode: The code before this edit. Offers Code and Changes.
+    ///   - view: The view in front, when you keep it.
+    ///   - defaultView: The first view otherwise.
+    ///   - onViewChange: Called when the person switches view.
     ///   - labels: Replacements for the built-in strings.
     ///   - onCopy: Runs with the copied code after each copy.
     ///   - onInsert: Adds an Insert button that hands over the code.
@@ -177,6 +242,10 @@ extension MonarchAiCodeBlock where Actions == EmptyView {
         isCopyable: Bool = true,
         isIncomplete: Bool = false,
         isWrapped: Binding<Bool>? = nil,
+        previousCode: String? = nil,
+        view: Binding<MonarchAiCodeBlockView>? = nil,
+        defaultView: MonarchAiCodeBlockView = .code,
+        onViewChange: (@MainActor (MonarchAiCodeBlockView) -> Void)? = nil,
         labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(),
         onCopy: (@MainActor (String) -> Void)? = nil,
         onInsert: (@MainActor (String) -> Void)? = nil,
@@ -193,6 +262,10 @@ extension MonarchAiCodeBlock where Actions == EmptyView {
             isCopyable: isCopyable,
             isIncomplete: isIncomplete,
             isWrapped: isWrapped,
+            previousCode: previousCode,
+            view: view,
+            defaultView: defaultView,
+            onViewChange: onViewChange,
             labels: labels,
             onCopy: onCopy,
             onInsert: onInsert,

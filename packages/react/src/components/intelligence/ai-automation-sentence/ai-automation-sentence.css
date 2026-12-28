@@ -1,0 +1,373 @@
+/* AiAutomationSentence: an automation as running text. Each part is a tag in the line; the
+   field that adds to it sits at the end. State: data-enabled, data-complete on the root,
+   data-missing and data-quiet on tags. */
+.mn-ai-automation-sentence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: 1px solid var(--mn-color-border-default);
+  border-radius: var(--mn-shape-surface);
+  background: var(--mn-color-bg-surface);
+  color: var(--mn-color-text-default);
+  font-size: var(--mn-text-sm);
+}
+.mn-ai-automation-sentence__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mn-space-3);
+  padding: var(--mn-space-4) var(--mn-space-5) 0;
+}
+.mn-ai-automation-sentence__title {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--mn-color-text-muted);
+  line-height: var(--mn-leading-snug);
+  overflow-wrap: anywhere;
+}
+.mn-ai-automation-sentence__on,
+.mn-ai-automation-sentence__note,
+.mn-ai-automation-sentence__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mn-space-1);
+}
+.mn-ai-automation-sentence__on {
+  flex: none;
+  font-weight: var(--mn-weight-medium);
+}
+.mn-ai-automation-sentence__on > svg,
+.mn-ai-automation-sentence__note[data-tone='success'] > svg,
+.mn-ai-automation-sentence__state[data-state='done'] > svg {
+  color: var(--mn-color-success-strong);
+}
+.mn-ai-automation-sentence__note[data-tone='danger'] > svg,
+.mn-ai-automation-sentence__state[data-state='failed'] > svg {
+  color: var(--mn-color-danger-strong);
+}
+.mn-ai-automation-sentence__note[data-tone='warning'] > svg {
+  color: var(--mn-color-warning-strong);
+}
+
+/* --- The sentence --- */
+.mn-ai-automation-sentence__line {
+  min-block-size: 5rem;
+  padding: var(--mn-space-2) var(--mn-space-5) var(--mn-space-4);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-base);
+  line-height: 2.25rem;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.mn-ai-automation-sentence__piece {
+  display: inline-flex;
+  align-items: last baseline;
+  max-inline-size: 100%;
+}
+.mn-ai-automation-sentence__tag {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--mn-space-1) var(--mn-space-2);
+  border: 0;
+  border-radius: var(--mn-radius-md);
+  background: var(--mn-color-bg-muted);
+  color: var(--mn-color-text-default);
+  font: inherit;
+  font-weight: var(--mn-weight-medium);
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+button.mn-ai-automation-sentence__tag {
+  cursor: pointer;
+  transition: background-color var(--mn-duration-fast) var(--mn-ease-standard);
+}
+button.mn-ai-automation-sentence__tag:hover,
+button.mn-ai-automation-sentence__tag[data-state='open'] {
+  background: var(--mn-color-bg-emphasis);
+}
+button.mn-ai-automation-sentence__tag:focus-visible {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: 1px;
+}
+.mn-ai-automation-sentence__tag[data-quiet] {
+  color: var(--mn-color-text-muted);
+  font-weight: var(--mn-weight-regular);
+}
+/* Still to fill in: an outline waiting for something, not a filled tag. */
+.mn-ai-automation-sentence__tag[data-missing],
+button.mn-ai-automation-sentence__tag[data-missing]:not(:hover, [data-state='open']) {
+  background: transparent;
+}
+.mn-ai-automation-sentence__tag[data-missing] {
+  outline: 1px dashed var(--mn-color-border-input);
+  outline-offset: -1px;
+  color: var(--mn-color-text-muted);
+  font-weight: var(--mn-weight-regular);
+}
+.mn-ai-automation-sentence__input {
+  field-sizing: content;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 6ch;
+  block-size: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mn-color-text-default);
+  font: inherit;
+  outline: none;
+}
+.mn-ai-automation-sentence__input::placeholder {
+  color: var(--mn-color-text-subtle);
+  opacity: 1;
+}
+.mn-ai-automation-sentence__input:placeholder-shown {
+  direction: inherit;
+}
+
+/* --- What will happen --- */
+.mn-ai-automation-sentence__steps {
+  display: grid;
+  gap: var(--mn-space-2);
+  margin: 0 var(--mn-space-5);
+  padding: var(--mn-space-4) 0;
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+  counter-reset: step;
+  list-style: none;
+  animation: mn-fade-in var(--mn-duration-base) var(--mn-ease-enter);
+}
+.mn-ai-automation-sentence__step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mn-space-3);
+  counter-increment: step;
+  padding-inline-start: calc(var(--_depth, 0) * var(--mn-space-5));
+  color: var(--mn-color-text-muted);
+  line-height: var(--mn-leading-normal);
+}
+.mn-ai-automation-sentence__step::before {
+  content: counter(step);
+  flex: none;
+  min-inline-size: 1ch;
+  font-variant-numeric: tabular-nums;
+}
+.mn-ai-automation-sentence__what {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.mn-ai-automation-sentence__what > span:not([class]) {
+  display: inline-block;
+  margin-inline-end: 0.5ch;
+}
+.mn-ai-automation-sentence__what > span:not([class]):first-child::first-letter {
+  text-transform: uppercase;
+}
+.mn-ai-automation-sentence__what > b {
+  color: var(--mn-color-text-default);
+  font-weight: var(--mn-weight-medium);
+}
+.mn-ai-automation-sentence__detail {
+  display: block;
+  font-size: var(--mn-text-xs);
+}
+.mn-ai-automation-sentence__state {
+  flex: none;
+  align-self: flex-start;
+  font-size: var(--mn-text-xs);
+  line-height: 1.3125rem;
+}
+.mn-ai-automation-sentence__state > svg,
+.mn-ai-automation-sentence__state > .mn-spinner[data-size] {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+/* --- Test, on and off --- */
+.mn-ai-automation-sentence__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mn-space-2) var(--mn-space-4);
+  margin: 0 var(--mn-space-5);
+  padding: var(--mn-space-3) 0 var(--mn-space-4);
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+}
+.mn-ai-automation-sentence__note {
+  flex: 1 1 12rem;
+  align-items: flex-start;
+  gap: var(--mn-space-2);
+  min-inline-size: 0;
+  line-height: var(--mn-leading-snug);
+  overflow-wrap: anywhere;
+}
+.mn-ai-automation-sentence__note > svg,
+.mn-ai-automation-sentence__note > .mn-spinner {
+  flex: none;
+}
+.mn-ai-automation-sentence__actions {
+  display: flex;
+  gap: var(--mn-space-1);
+  margin-inline-start: auto;
+}
+
+/* --- Lists and editors that open from the sentence --- */
+.mn-ai-automation-sentence__popover.mn-popover {
+  box-sizing: border-box;
+  inline-size: min(18rem, calc(100vw - 1rem));
+  max-inline-size: none;
+  max-block-size: var(--radix-popover-content-available-height);
+  padding: var(--mn-space-1);
+  overflow-y: auto;
+}
+.mn-ai-automation-sentence__popover[data-wide].mn-popover {
+  inline-size: min(26rem, calc(100vw - 1rem));
+}
+.mn-ai-automation-sentence__popover .mn-condition-editor,
+.mn-ai-automation-sentence__form {
+  padding: var(--mn-space-3);
+}
+/* No card inside the popover: conditions are rows with a hairline between them. */
+.mn-ai-automation-sentence__popover .mn-condition-editor__row {
+  padding: 0 0 var(--mn-space-3);
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+}
+.mn-ai-automation-sentence__form {
+  margin: 0;
+}
+.mn-ai-automation-sentence__form .mn-input {
+  inline-size: 100%;
+}
+.mn-ai-automation-sentence__picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mn-space-1);
+  border-radius: var(--mn-radius-lg);
+  outline: none;
+}
+.mn-ai-automation-sentence__picker:focus-visible .mn-ai-automation-sentence__option[data-active] {
+  outline: var(--mn-focus-ring-width) solid var(--mn-color-focus-ring);
+  outline-offset: -2px;
+}
+.mn-ai-automation-sentence__list {
+  max-block-size: min(18rem, 45vh);
+  overflow-y: auto;
+}
+.mn-ai-automation-sentence__group {
+  padding: var(--mn-space-2) var(--mn-space-2) var(--mn-space-1);
+  color: var(--mn-color-text-subtle);
+  font-size: var(--mn-text-xs);
+}
+.mn-ai-automation-sentence__option {
+  display: flex;
+  align-items: center;
+  gap: var(--mn-space-2);
+  min-block-size: var(--mn-control-sm);
+  padding: var(--mn-space-1) var(--mn-space-2);
+  border-radius: var(--mn-radius-lg);
+  font-size: var(--mn-text-sm);
+  line-height: var(--mn-leading-snug);
+  cursor: pointer;
+}
+.mn-ai-automation-sentence__option[data-active] {
+  background: var(--mn-color-bg-muted);
+}
+.mn-ai-automation-sentence__option-icon {
+  display: inline-flex;
+  color: var(--mn-color-text-muted);
+}
+.mn-ai-automation-sentence__option-icon > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.mn-ai-automation-sentence__option-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.mn-ai-automation-sentence__none {
+  margin: 0;
+  padding: var(--mn-space-2);
+  color: var(--mn-color-text-muted);
+  font-size: var(--mn-text-sm);
+}
+.mn-ai-automation-sentence__popover-actions {
+  display: flex;
+  margin-block-start: var(--mn-space-1);
+  padding-block-start: var(--mn-space-1);
+  border-block-start: 1px solid var(--mn-color-border-subtle);
+}
+/* Under fields, the buttons end where the fields end. */
+.mn-ai-automation-sentence__popover:has(.mn-condition-editor, .mn-ai-automation-sentence__form)
+  .mn-ai-automation-sentence__popover-actions {
+  margin: 0 var(--mn-space-3);
+  padding-block: var(--mn-space-3) var(--mn-space-2);
+}
+.mn-ai-automation-sentence__end {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 30rem) {
+  .mn-ai-automation-sentence__header {
+    padding-inline: var(--mn-space-4);
+  }
+  .mn-ai-automation-sentence__line {
+    padding-inline: var(--mn-space-4);
+  }
+  .mn-ai-automation-sentence__steps,
+  .mn-ai-automation-sentence__footer {
+    margin-inline: var(--mn-space-4);
+  }
+}
+@container mn-ai (max-width: 30rem) {
+  .mn-ai-automation-sentence__header {
+    padding-inline: var(--mn-space-4);
+  }
+  .mn-ai-automation-sentence__line {
+    padding-inline: var(--mn-space-4);
+  }
+  .mn-ai-automation-sentence__steps,
+  .mn-ai-automation-sentence__footer {
+    margin-inline: var(--mn-space-4);
+  }
+}
+@media (pointer: coarse) {
+  .mn-ai-automation-sentence__line {
+    line-height: 2.75rem;
+  }
+  .mn-ai-automation-sentence__option {
+    min-block-size: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.mn-ai-automation-sentence__tag {
+    transition: none;
+  }
+  .mn-ai-automation-sentence__steps {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .mn-ai-automation-sentence {
+    border-color: CanvasText;
+  }
+  .mn-ai-automation-sentence__tag:not([data-missing], :focus-visible) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  button.mn-ai-automation-sentence__tag:focus-visible,
+  .mn-ai-automation-sentence__option[data-active] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .mn-ai-automation-sentence__on > svg,
+  .mn-ai-automation-sentence__note > svg,
+  .mn-ai-automation-sentence__state > svg {
+    color: CanvasText;
+  }
+}

@@ -14,6 +14,14 @@ enum MonarchAiToolApprovalTokens {
     static let buttonSize: MonarchButtonSize = .sm
     /// The warning symbol of the header and the consequence line.
     static let warningSymbol = "exclamationmark.triangle"
+    /// The icon of a request: a question for a small risk, a warning otherwise.
+    static func riskSymbol(_ risk: MonarchAiToolCallRisk) -> String {
+        risk == .low ? "questionmark.circle" : warningSymbol
+    }
+    /// Whether nobody's answer reached the assistant, so asking again is the way on.
+    static func isUnanswered(_ outcome: Outcome) -> Bool {
+        outcome == .expired || outcome == .timedOut || outcome == .failed
+    }
     /// The risk when neither the card nor the call names one.
     static let defaultRisk: MonarchAiToolCallRisk = .medium
     /// The eyebrow and the keys.

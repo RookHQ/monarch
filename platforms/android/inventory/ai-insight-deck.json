@@ -1,0 +1,162 @@
+{
+  "id": "ai-insight-deck",
+  "name": "MonarchAiInsightDeck",
+  "title": "AiInsightDeck",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard with MonarchLineChart, MonarchDeltaIndicator, MonarchIconButton and MonarchAiSourceList",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "Several insights in one card, one at a time, each a sentence with key figures, a small chart and a question to ask next.",
+  "whenToUse": "When the assistant has a few findings worth reading one after another.",
+  "whenNotToUse": "For a single finding beside the thing it is about use MonarchAiInsightCallout; for a dashboard use chart components.",
+  "api": [
+    "@ExperimentalMonarchApi @Composable fun MonarchAiInsightDeck(insights: List<MonarchAiInsight>, modifier: Modifier = Modifier, index: Int? = null, onIndexChange: ((Int) -> Unit)? = null, onAsk: ((question: String, insight: MonarchAiInsight) -> Unit)? = null, onDismiss: ((MonarchAiInsight) -> Unit)? = null, onOpenSource: ((MonarchAiSourceListItem) -> Unit)? = null, status: MonarchAiInsightDeckStatus = MonarchAiInsightDeckStatus.Ready, onRetry: (() -> Unit)? = null, chartHeight: Dp = MonarchAiInsightDeckTokens.ChartHeight, labels: MonarchAiInsightDeckLabels = MonarchAiInsightDeckLabels())",
+    "@ExperimentalMonarchApi data class MonarchAiInsight(id: String, text: String, highlights: List<String> = emptyList(), figures: List<MonarchAiInsightFigure> = emptyList(), chart: MonarchAiInsightChart? = null, question: String? = null, reason: String? = null, sources: List<MonarchAiSourceListItem> = emptyList())",
+    "@ExperimentalMonarchApi data class MonarchAiInsightChart(title: String, categories: List<String>, series: List<MonarchLineChartSeries>, xTitle: String? = null, variant: MonarchLineChartVariant = MonarchLineChartVariant.Line, curve: MonarchLineChartCurve = MonarchLineChartCurve.Linear, valueRange: ClosedFloatingPointRange<Double>? = null, includeZero: Boolean = true, formatValue: ((Double) -> String)? = null)",
+    "@ExperimentalMonarchApi class MonarchAiInsightDeckLabels(title: String? = null, position: ((index: Int, count: Int) -> String)? = null, announce: ((index: Int, count: Int) -> String)? = null, previous: String? = null, next: String? = null, dismiss: String? = null, why: String? = null, loading: String? = null, empty: String? = null, error: String? = null, retry: String? = null, period: ((from: String, to: String) -> String)? = null, noValue: String? = null)",
+    "enum class MonarchAiInsightDeckStatus { Ready, Loading, Error }",
+    "@ExperimentalMonarchApi data class MonarchAiInsightFigure(label: String, value: String, change: Double? = null, changeText: String? = null, comparison: String? = null, goodDirection: MonarchDeltaIndicatorGoodDirection = MonarchDeltaIndicatorGoodDirection.Up)"
+  ],
+  "options": [
+    {
+      "name": "insights",
+      "type": "List<MonarchAiInsight>",
+      "default": "required",
+      "description": "The insights, most useful first. Remove one when onDismiss reports it."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the card."
+    },
+    {
+      "name": "index",
+      "type": "Int?",
+      "default": "null",
+      "description": "The page in view when the app controls it."
+    },
+    {
+      "name": "onIndexChange",
+      "type": "((Int) -> Unit)?",
+      "default": "null",
+      "description": "Called with the page asked for."
+    },
+    {
+      "name": "onAsk",
+      "type": "((question: String, insight: MonarchAiInsight) -> Unit)?",
+      "default": "null",
+      "description": "Asks the follow-up question; without it the question is not shown."
+    },
+    {
+      "name": "onDismiss",
+      "type": "((MonarchAiInsight) -> Unit)?",
+      "default": "null",
+      "description": "Dismisses the insight in view; without it there is no dismiss button."
+    },
+    {
+      "name": "onOpenSource",
+      "type": "((MonarchAiSourceListItem) -> Unit)?",
+      "default": "null",
+      "description": "Opens a source; without it the list opens safe addresses itself."
+    },
+    {
+      "name": "status",
+      "type": "MonarchAiInsightDeckStatus",
+      "default": "MonarchAiInsightDeckStatus.Ready",
+      "description": "Ready, loading or error."
+    },
+    {
+      "name": "onRetry",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Loads the insights again after an error."
+    },
+    {
+      "name": "chartHeight",
+      "type": "Dp",
+      "default": "MonarchAiInsightDeckTokens.ChartHeight",
+      "description": "The height of the chart."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiInsightDeckLabels",
+      "default": "MonarchAiInsightDeckLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "ready",
+      "description": "The sentence, figures, chart, question and Why this of one insight, with Previous, the position and Next when there are several."
+    },
+    {
+      "name": "why open",
+      "description": "The reason and its sources under the actions."
+    },
+    {
+      "name": "loading",
+      "description": "Placeholder lines and a chart block, announced as Loading insights."
+    },
+    {
+      "name": "error",
+      "description": "The message with Try again when onRetry is set."
+    },
+    {
+      "name": "empty",
+      "description": "No insights right now."
+    }
+  ],
+  "appearance": "One MonarchCard; the chart draws no card of its own. Text roles only; the change keeps its icon and words.",
+  "platformNotes": "The chart is MonarchLineChart, so it keeps its own legend when there are two series (the web hides it when the figures name the lines) and its own \"view as table\" control. Highlighted pieces are given as a highlights list instead of text parts, and a change as a number with changeText instead of DeltaIndicator props. A swipe turns the page from the sentence only, so it never fights the chart's scrubbing; the page does not slide with the finger. iOS draws the same card in SwiftUI.",
+  "accessibility": [
+    "The title is a heading.",
+    "The sentence is a polite live region read as \"Insight 2 of 3. …\".",
+    "Previous, Next and Dismiss are named buttons of at least 48dp.",
+    "The arrow keys of a keyboard turn the page, mirrored right to left.",
+    "Each figure is read as one item; the change is said in words.",
+    "Why this says Expanded or Collapsed."
+  ],
+  "edgeCases": [
+    "After the last insight comes the first, so no button goes dead.",
+    "An index outside the list shows the nearest insight.",
+    "With one insight there are no page buttons."
+  ],
+  "tests": [
+    "MonarchAiInsightDeckTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "An insight with a chart and a question",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.aiinsightdeck.*",
+        "dev.monarchui.components.charts.linechart.MonarchLineChartSeries"
+      ],
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiInsightDeck(\n    insights = listOf(\n        MonarchAiInsight(\n            id = \"returns\",\n            text = \"Returns are steady at 3% of orders.\",\n            highlights = listOf(\"3%\"),\n            figures = listOf(MonarchAiInsightFigure(\"Returned\", \"3%\", change = 0.0)),\n            chart = MonarchAiInsightChart(\n                title = \"Returned orders by week\",\n                categories = listOf(\"3 Mar\", \"10 Mar\", \"17 Mar\"),\n                series = listOf(MonarchLineChartSeries(\"a\", \"Returned\", listOf(0.031, 0.029, 0.03))),\n            ),\n            question = \"Which product is returned most?\",\n        ),\n    ),\n    onAsk = { _, _ -> },\n    onDismiss = {},\n)"
+    }
+  ],
+  "webEquivalent": "AiInsightDeck",
+  "dependsOn": [
+    "card",
+    "line-chart",
+    "delta-indicator",
+    "ai-source-list",
+    "button"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "no-fixture",
+      "platform": "android",
+      "reason": "The web component has no .fixture.json scenario to bind.",
+      "convention": "The native example keeps its own sample data."
+    }
+  ]
+}

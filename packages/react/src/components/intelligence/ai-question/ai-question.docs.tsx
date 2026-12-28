@@ -190,7 +190,7 @@ export default {
     },
     theme: {
       items: [
-        'Card on `--mn-color-bg-surface` with an AI border (`--mn-color-ai-border`) and a thicker inline-start edge; muted once answered.',
+        'Card on `--mn-color-bg-surface` with `--mn-color-border-default`; a lighter border once answered.',
         'Forced colours: CanvasText borders and icons, Highlight focus rings.',
       ],
     },

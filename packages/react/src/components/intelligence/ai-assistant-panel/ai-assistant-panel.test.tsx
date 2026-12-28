@@ -305,6 +305,50 @@ describe('AiAssistantPanel on a phone', () => {
     });
   });
 
+  it('shows several conversations as tabs with their state in words', async () => {
+    const user = userEvent.setup();
+    const onTabChange = vi.fn();
+    const onNewConversation = vi.fn();
+    function Tabbed() {
+      const [active, setActive] = useState('a');
+      return (
+        <Harness
+          initialOpen
+          tabs={[
+            { id: 'a', title: 'Venue options' },
+            { id: 'b', title: 'Travel budget', state: 'working' },
+            { id: 'c', title: 'Welcome note' },
+          ]}
+          activeTab={active}
+          onTabChange={(next) => {
+            setActive(next);
+            onTabChange(next);
+          }}
+          onNewConversation={onNewConversation}
+        />
+      );
+    }
+    render(<Tabbed />);
+    expect(screen.getByRole('tablist', { name: 'Conversations' })).toBeInTheDocument();
+    const first = screen.getByRole('tab', { name: 'Venue options' });
+    const second = screen.getByRole('tab', { name: 'Travel budget, Working' });
+    expect(first).toHaveAttribute('aria-selected', 'true');
+    expect(second).toHaveAttribute('tabindex', '-1');
+    act(() => first.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(second).toHaveFocus();
+    expect(second).toHaveAttribute('aria-selected', 'true');
+    expect(onTabChange).toHaveBeenLastCalledWith('b');
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Welcome note' })).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(first).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Venue options' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(onNewConversation).toHaveBeenCalledTimes(1);
+    await expectNoA11yViolations();
+  });
+
   it('the stylesheet keeps the panel in the safe area and the dynamic viewport', () => {
     const css = readFileSync(join(__dirname, 'ai-assistant-panel.css'), 'utf8');
     for (const edge of ['top', 'bottom', 'left', 'right'])

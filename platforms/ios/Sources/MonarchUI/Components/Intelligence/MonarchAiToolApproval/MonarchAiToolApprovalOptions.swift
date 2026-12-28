@@ -64,6 +64,7 @@ extension MonarchAiToolApproval {
         labels: MonarchAiToolApprovalLabels,
         onAlwaysAllow: (@MainActor (String) -> Void)?,
         onExpire: (@MainActor () -> Void)?,
+        onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil,
         onDeny: @escaping @MainActor (String?) -> Void,
         onApprove: @escaping @MainActor (MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void
     ) {
@@ -83,6 +84,7 @@ extension MonarchAiToolApproval {
             labels: labels,
             onAlwaysAllow: onAlwaysAllow,
             onExpire: onExpire,
+            onAskAgain: onAskAgain,
             onDeny: onDeny,
             onApprove: onApprove
         )

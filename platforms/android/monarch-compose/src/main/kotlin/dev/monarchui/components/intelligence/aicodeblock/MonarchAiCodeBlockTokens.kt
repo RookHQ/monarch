@@ -9,6 +9,9 @@ import dev.monarchui.tokens.MonarchTokens
 /** Component tokens and the pure logic of MonarchAiCodeBlock. */
 internal object MonarchAiCodeBlockTokens {
     /** The gap between the code block and the action row, and between the actions and the hint. */
+    /** How tall the comparison grows before it scrolls. */
+    val ChangesMaxHeight: Dp = (MonarchTokens.Space.space24 * 4).dp
+
     val SectionGap: Dp = MonarchTokens.Space.space2.dp
 
     /** The gap between the buttons of the action row. */

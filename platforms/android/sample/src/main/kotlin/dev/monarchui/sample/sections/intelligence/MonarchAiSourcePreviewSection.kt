@@ -6,9 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.monarchui.ExperimentalMonarchApi
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourceKind
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiPassage
+import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiPassageList
 import dev.monarchui.components.intelligence.aisourcepreview.MonarchAiSourcePreview
 import dev.monarchui.components.overlays.bottomsheet.MonarchBottomSheet
 import dev.monarchui.sample.CatalogueCaption
@@ -26,10 +29,18 @@ private val ReportText = listOf(
 object MonarchAiSourcePreviewSection : CataloguePage {
     override val title = "AiSourcePreview"
 
-    @OptIn(ExperimentalMaterial3Api::class)
+    @OptIn(ExperimentalMaterial3Api::class, ExperimentalMonarchApi::class)
     @Composable
     override fun Content() {
         var shown by rememberSaveable { mutableStateOf("") }
+        CatalogueCaption("Passages found, each opening its source")
+        MonarchAiPassageList(
+            passages = listOf(
+                MonarchAiPassage("p1", "Revenue", ReportText, Report, "264 words"),
+                MonarchAiPassage("p2", "Hiring", "Hiring resumes in the next quarter.", Report, "Page 4"),
+            ),
+            onOpen = { shown = "content" },
+        )
         CatalogueCaption("In a bottom sheet, with the source text")
         MonarchButton(text = "Show the cited source", onClick = { shown = "content" })
         CatalogueCaption("In a bottom sheet, a quote without the source text")

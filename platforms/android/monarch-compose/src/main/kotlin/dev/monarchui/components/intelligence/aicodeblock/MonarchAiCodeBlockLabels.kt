@@ -14,6 +14,8 @@ import dev.monarchui.components.typography.codeblock.MonarchCodeBlockLabels
  * @property incompleteHint shown under the actions while the code is still arriving,
  * "Available when the code is complete".
  * @property codeBlock the strings of the `MonarchCodeBlock` inside: copy, wrap, diff words and the code's name.
+ * @property viewCode the switch to the code, "Code".
+ * @property viewChanges the switch to the comparison, "Changes".
  */
 @Immutable
 public class MonarchAiCodeBlockLabels(
@@ -22,4 +24,6 @@ public class MonarchAiCodeBlockLabels(
     public val actionLabel: ((action: String, name: String) -> String)? = null,
     public val incompleteHint: String? = null,
     public val codeBlock: MonarchCodeBlockLabels = MonarchCodeBlockLabels(),
+    public val viewCode: String? = null,
+    public val viewChanges: String? = null,
 )
