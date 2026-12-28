@@ -66,6 +66,9 @@ public struct MonarchBarChart: View {
     @State private var ownHidden: Set<String> = []
     @State private var selection: String?
     @State private var inspected: String?
+    @State private var plotWidth: CGFloat = 0
+    @State private var measuredLabelWidth: CGFloat = 0
+    @ScaledMetric(relativeTo: .caption2) private var labelEstimateSize = MonarchChartAxisLabels.fontSize
     @Environment(\.monarchTheme) private var theme
 
     /// A bar chart.
@@ -274,10 +277,19 @@ public struct MonarchBarChart: View {
             scaled(
                 chart
                     .chartXScale(domain: categories)
-                    .chartXAxis { categoryAxis }
+                    .chartXAxis { columnCategoryAxis }
                     .chartYAxis { verticalValueAxis }
+                    .chartOverlay { proxy in
+                        GeometryReader { geometry in
+                            let width = proxy.plotFrame.map { geometry[$0].width } ?? 0
+                            Color.clear
+                                .onAppear { plotWidth = width }
+                                .onChange(of: width) { _, next in plotWidth = next }
+                        }
+                    }
                     .chartXSelection(value: $selection)
             )
+            .background { labelMeasure }
         case .horizontal:
             scaled(
                 chart
@@ -410,6 +422,59 @@ public struct MonarchBarChart: View {
         }
     }
 
+    /// Every category label on top of the others, unseen: as wide as the widest at the reader's text size.
+    private var labelMeasure: some View {
+        ZStack {
+            ForEach(Array(categories.enumerated()), id: \.offset) { _, category in
+                Text(category).font(Tokens.categoryLabelFont).lineLimit(1)
+            }
+        }
+        .fixedSize()
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { measuredLabelWidth = $0 })
+        .hidden()
+        .accessibilityHidden(true)
+    }
+
+    /// The categories under columns: as many as fit side by side, evenly spaced. The table, the inspection row and
+    /// VoiceOver keep every category.
+    private var columnCategoryAxis: some AxisContent {
+        // Until the plot and the labels have been measured: a phone's width and the web's estimate, at the
+        // reader's text size.
+        let width = plotWidth > 0 ? plotWidth : MonarchChartAxisLabels.fallbackWidth
+        let widest =
+            measuredLabelWidth > 0
+            ? measuredLabelWidth
+            : categories.map { MonarchChartAxisLabels.estimatedWidth($0, fontSize: labelEstimateSize) }.max() ?? 0
+        // Only a name longer than its share of the axis is cut.
+        let room = Tokens.labelRoom(count: categories.count, plotWidth: width)
+        let labelWidth = min(widest, room)
+        let indices = Tokens.labelIndices(count: categories.count, plotWidth: width, labelWidth: labelWidth)
+        // Chosen inside the mark: Swift Charts makes a mark for every text category, whatever `values` it is given.
+        let shown = Dictionary(indices.map { (categories[$0], $0) }, uniquingKeysWith: { first, _ in first })
+        return AxisMarks { value in
+            if let category = value.as(String.self), let index = shown[category] {
+                AxisValueLabel(collisionResolution: .disabled) {
+                    Text(category)
+                        .font(Tokens.categoryLabelFont)
+                        .lineLimit(1)
+                        .frame(width: widest > room ? room : nil)
+                        .fixedSize()
+                        .offset(x: labelShift(index, plotWidth: width, labelWidth: labelWidth))
+                }
+                .foregroundStyle(theme.colors.textMuted)
+            }
+        }
+    }
+
+    /// How far a label moves from under its columns to stay inside the plot. Swift Charts mirrors it
+    /// from right to left.
+    private func labelShift(_ index: Int, plotWidth: CGFloat, labelWidth: CGFloat) -> CGFloat {
+        let count = categories.count
+        return Tokens.labelCentre(index, count: count, plotWidth: plotWidth, labelWidth: labelWidth)
+            - Tokens.bandCentre(index, count: count, plotWidth: plotWidth)
+    }
+
+    /// The categories beside horizontal bars: each row has room for its own.
     private var categoryAxis: some AxisContent {
         AxisMarks { _ in
             AxisValueLabel()

@@ -185,6 +185,51 @@ enum MonarchBarChartTokens {
         return labels
     }
 
+    // MARK: Category labels
+
+    /// The space kept between two category labels under columns.
+    static let categoryLabelGap: CGFloat = MonarchTokens.Space.space3
+    /// The font of the category labels: the font Swift Charts gives axis labels.
+    static let categoryLabelFont: Font = .caption2
+
+    /// The categories to name under columns on a plot `plotWidth` wide, when the widest label takes `labelWidth`:
+    /// every one while they fit, else every n-th from the first. As on the web, the last category is always named,
+    /// in place of the label before it when the last is not one of them.
+    static func labelIndices(count: Int, plotWidth: CGFloat, labelWidth: CGFloat) -> [Int] {
+        guard count > 1 else { return count == 1 ? [0] : [] }
+        let last = count - 1
+        for step in 1..<count {
+            var indices = Array(stride(from: 0, through: last, by: step))
+            if indices.last != last {
+                if indices.count > 1 { indices.removeLast() }
+                indices.append(last)
+            }
+            let centres = indices.map { labelCentre($0, count: count, plotWidth: plotWidth, labelWidth: labelWidth) }
+            if zip(centres, centres.dropFirst()).allSatisfy({ $1 - $0 >= labelWidth + categoryLabelGap }) {
+                return indices
+            }
+        }
+        return [0, last]
+    }
+
+    /// Where the middle of a category's label sits, from the leading edge of the plot: under its columns, moved in
+    /// at the two ends so that the label does not leave the plot.
+    static func labelCentre(_ index: Int, count: Int, plotWidth: CGFloat, labelWidth: CGFloat) -> CGFloat {
+        let half = min(labelWidth, plotWidth) / 2
+        return min(max(bandCentre(index, count: count, plotWidth: plotWidth), half), plotWidth - half)
+    }
+
+    /// The middle of a category's columns, from the leading edge of the plot.
+    static func bandCentre(_ index: Int, count: Int, plotWidth: CGFloat) -> CGFloat {
+        plotWidth / CGFloat(max(count, 1)) * (CGFloat(index) + 0.5)
+    }
+
+    /// The most a label may take: the whole plot for one category, else half of it less the gap, so the first and last
+    /// always have room.
+    static func labelRoom(count: Int, plotWidth: CGFloat) -> CGFloat {
+        count > 1 ? max(0, plotWidth / 2 - categoryLabelGap) : plotWidth
+    }
+
     // MARK: State
 
     /// The status to show: an empty state when there is nothing to draw.

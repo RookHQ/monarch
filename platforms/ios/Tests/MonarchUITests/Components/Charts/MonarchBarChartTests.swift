@@ -103,6 +103,35 @@ enum MonarchBarChartFixtures: ComponentFixtures {
                 )
             }
         },
+        Fixture("fourteen and thirty days, long names: only the labels that fit") {
+            VStack {
+                ForEach([14, 30], id: \.self) { count in
+                    MonarchBarChart(
+                        "Created vs resolved, last \(count) days",
+                        categories: (1...count).map { "\($0) Dec" },
+                        series: [
+                            MonarchBarChartSeries(
+                                "created",
+                                label: "Created",
+                                values: (1...count).map { Double($0 % 7) }
+                            ),
+                            MonarchBarChartSeries(
+                                "resolved",
+                                label: "Resolved",
+                                values: (1...count).map { Double($0 % 5) }
+                            ),
+                        ],
+                        height: 160
+                    )
+                }
+                MonarchBarChart(
+                    "Seats by plan",
+                    categories: ["Enterprise with volume discounts", "Business with priority support"],
+                    series: [MonarchBarChartSeries("seats", label: "Seats", values: [40, 25])],
+                    height: 120
+                )
+            }
+        },
         Fixture("custom labels and data frame") {
             MonarchChartDataFrame(
                 title: "Revenue",
@@ -248,6 +277,42 @@ struct MonarchBarChartTests {
         #expect(MonarchBarChartTokens.height(nil, orientation: .vertical, count: 50) == 240)
         #expect(MonarchBarChartTokens.height(nil, orientation: .horizontal, count: 2) == 120)
         #expect(MonarchBarChartTokens.height(nil, orientation: .horizontal, count: 10) == 352)
+    }
+
+    @Test("Every category is named while the labels fit")
+    func labelsThatFit() {
+        #expect(MonarchBarChartTokens.labelIndices(count: 0, plotWidth: 300, labelWidth: 20) == [])
+        #expect(MonarchBarChartTokens.labelIndices(count: 1, plotWidth: 300, labelWidth: 900) == [0])
+        #expect(MonarchBarChartTokens.labelIndices(count: 4, plotWidth: 300, labelWidth: 20) == [0, 1, 2, 3])
+        #expect(MonarchBarChartTokens.labelIndices(count: 14, plotWidth: 1_000, labelWidth: 40) == Array(0..<14))
+    }
+
+    @Test("Labels that would touch are thinned evenly; the first and last stay")
+    func labelsThatDoNotFit() {
+        #expect(MonarchBarChartTokens.labelIndices(count: 14, plotWidth: 300, labelWidth: 36) == [0, 3, 6, 9, 13])
+        #expect(MonarchBarChartTokens.labelIndices(count: 2, plotWidth: 300, labelWidth: 400) == [0, 1])
+        #expect(MonarchBarChartTokens.labelIndices(count: 3, plotWidth: 300, labelWidth: 400) == [0, 2])
+    }
+
+    @Test(
+        "No two labels touch or leave the plot at any number of categories, width or text size",
+        arguments: [2, 7, 14, 30, 90, 365],
+        [CGFloat(180), 300, 700]
+    )
+    func labelsNeverTouch(count: Int, plotWidth: CGFloat) {
+        let room = MonarchBarChartTokens.labelRoom(count: count, plotWidth: plotWidth)
+        for widest: CGFloat in [12, 36, 52, 96, 400] {
+            let width = min(widest, room)
+            let indices = MonarchBarChartTokens.labelIndices(count: count, plotWidth: plotWidth, labelWidth: width)
+            let centres = indices.map {
+                MonarchBarChartTokens.labelCentre($0, count: count, plotWidth: plotWidth, labelWidth: width)
+            }
+            #expect(indices.first == 0 && indices.last == count - 1)
+            for (left, right) in zip(centres, centres.dropFirst()) {
+                #expect(right - left - width >= MonarchBarChartTokens.categoryLabelGap - 0.001)
+            }
+            #expect(centres.allSatisfy { $0 - width / 2 >= -0.001 && $0 + width / 2 <= plotWidth + 0.001 })
+        }
     }
 
     @Test("The inspected category is found by name")

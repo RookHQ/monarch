@@ -8,6 +8,14 @@ patch series, and shares it with Monarch for Android. Each release is a plain
 
 ## Unreleased
 
+## 0.14.16 - 2026-12-28
+
+### Fixed
+
+- `MonarchBarChart` and `MonarchStackedBarChart`: category labels under columns no longer overlap. When they do not
+  all fit at the reader's text size, every n-th is written, always with the first and the last. The table, the
+  inspection row and VoiceOver keep every category.
+
 ## 0.14.15 - 2026-12-26
 
 ### Added
