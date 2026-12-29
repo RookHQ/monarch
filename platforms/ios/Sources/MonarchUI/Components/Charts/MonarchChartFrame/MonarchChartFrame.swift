@@ -49,6 +49,7 @@ public struct MonarchChartFrame<Content: View, Actions: View>: View {
     @State private var isTableRequested = false
     @Environment(\.monarchTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.monarchChartBare) private var isBare
 
     /// A chart frame with controls in the header.
     ///
@@ -108,6 +109,14 @@ public struct MonarchChartFrame<Content: View, Actions: View>: View {
         self.actions = actions()
     }
 
+    @ViewBuilder private func surface(@ViewBuilder _ content: () -> some View) -> some View {
+        if isBare {
+            content()
+        } else {
+            MonarchCard { content() }
+        }
+    }
+
     /// The content of the view.
     public var body: some View {
         let canToggle = MonarchChartFrameTokens.showsTableToggle(
@@ -116,7 +125,7 @@ public struct MonarchChartFrame<Content: View, Actions: View>: View {
             status: status
         )
         let showsTable = MonarchChartFrameTokens.showsTable(isRequested: isTableRequested, canToggle: canToggle)
-        MonarchCard {
+        surface {
             VStack(alignment: .leading, spacing: MonarchChartFrameTokens.sectionSpacing) {
                 header(canToggle: canToggle, showsTable: showsTable)
                 if MonarchChartFrameTokens.showsLegend(entries: legend.count, status: status, showsTable: showsTable) {

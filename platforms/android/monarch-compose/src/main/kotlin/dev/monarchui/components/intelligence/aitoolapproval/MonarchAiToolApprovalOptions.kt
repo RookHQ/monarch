@@ -2,6 +2,7 @@ package dev.monarchui.components.intelligence.aitoolapproval
 
 import androidx.compose.runtime.Immutable
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprovalScope
+import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 
 /**
  * The options of a `MonarchAiToolApproval` for the places that show the card for you: a `MonarchAiMessage` and a
@@ -16,6 +17,9 @@ import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolApprova
  * @property consequence what happens if the call is approved; `null` uses the risk's default line.
  * @property scopes the choices of how long the approval holds, in this order; empty offers none.
  * @property approveShortcut lets Ctrl+Enter on a hardware keyboard approve a call of low or medium risk.
+ * @property description why the assistant asks, under the title.
+ * @property evidence what the reason rests on.
+ * @property onAskAgain shows Ask again once the request expired, timed out or failed.
  */
 @Immutable
 public class MonarchAiToolApprovalOptions(
@@ -28,4 +32,7 @@ public class MonarchAiToolApprovalOptions(
     public val consequence: String? = null,
     public val scopes: List<MonarchAiToolApprovalScope> = emptyList(),
     public val approveShortcut: Boolean = false,
+    public val description: String? = null,
+    public val evidence: List<MonarchAiToolApprovalEvidence> = emptyList(),
+    public val onAskAgain: ((MonarchAiToolCallPart) -> Unit)? = null,
 )

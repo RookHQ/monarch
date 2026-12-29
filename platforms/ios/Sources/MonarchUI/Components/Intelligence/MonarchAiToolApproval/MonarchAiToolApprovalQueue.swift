@@ -1,3 +1,4 @@
+import MonarchTokens
 import SwiftUI
 
 /// Several tool calls waiting for approval, shown one at a time with the
@@ -34,6 +35,8 @@ import SwiftUI
     private let summary: (@MainActor (MonarchAiToolCallPart) -> String?)?
     private let onAlwaysAllow: (@MainActor (String) -> Void)?
     private let onExpire: (@MainActor (MonarchAiToolCallPart) -> Void)?
+    private let showsWaiting: Bool
+    private let onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)?
     private let onDeny: @MainActor (MonarchAiToolCallPart, String?) -> Void
     private let onApprove: @MainActor (MonarchAiToolCallPart, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void
 
@@ -54,6 +57,8 @@ import SwiftUI
     ///   - summary: The title of a call in plain words. Return `nil` for the tool's label.
     ///   - onAlwaysAllow: Shows "Always allow this tool" on each card, or is called for the scope `always`.
     ///   - onExpire: Called when the deadline of the call in view passes.
+    ///   - showsWaiting: Lists the requests waiting behind the one in view.
+    ///   - onAskAgain: Shows "Ask again" once a request expired, timed out or failed.
     ///   - onDeny: Called when the person denies the call in view, with the reason typed, if any.
     ///   - onApprove: Called when the person approves the call in view, with the edited input (or `nil`)
     ///     and the scope (`once` when no scope is offered).
@@ -67,6 +72,8 @@ import SwiftUI
         summary: (@MainActor (MonarchAiToolCallPart) -> String?)? = nil,
         onAlwaysAllow: (@MainActor (String) -> Void)? = nil,
         onExpire: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil,
+        showsWaiting: Bool = true,
+        onAskAgain: (@MainActor (MonarchAiToolCallPart) -> Void)? = nil,
         onDeny: @escaping @MainActor (MonarchAiToolCallPart, String?) -> Void,
         onApprove: @escaping @MainActor (MonarchAiToolCallPart, MonarchAiJSON?, MonarchAiToolApprovalScope) -> Void
     ) {
@@ -79,6 +86,8 @@ import SwiftUI
         self.summary = summary
         self.onAlwaysAllow = onAlwaysAllow
         self.onExpire = onExpire
+        self.showsWaiting = showsWaiting
+        self.onAskAgain = onAskAgain
         self.onDeny = onDeny
         self.onApprove = onApprove
     }
@@ -116,6 +125,7 @@ import SwiftUI
                     labels: cardLabels,
                     onAlwaysAllow: onAlwaysAllow,
                     onExpire: { onExpire?(part) },
+                    onAskAgain: onAskAgain,
                     onDeny: { reason in onDeny(part, reason) },
                     onApprove: { input, scope in onApprove(part, input, scope) }
                 )
@@ -123,6 +133,9 @@ import SwiftUI
                 .announcingAppearance(parts.count < 2)
                 // One card per call: its edits and reason start over.
                 .id(part.id)
+                if showsWaiting {
+                    waiting(after: index)
+                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(labels.label ?? MonarchAiToolApprovalStrings.queueLabel)
@@ -132,6 +145,31 @@ import SwiftUI
                 guard parts.count > 1 else { return }
                 AccessibilityNotification.Announcement(announcement(at: index)).post()
             }
+        }
+    }
+
+    /// The next requests by name, so people see what else waits.
+    @ViewBuilder private func waiting(after index: Int) -> some View {
+        ForEach(Array(parts.indices.dropFirst(index + 1).prefix(2)), id: \.self) { place in
+            Button {
+                selection.wrappedValue = place
+            } label: {
+                Text(title(of: parts[place]))
+                    .monarchTextStyle(.body)
+                    .foregroundStyle(theme.colors[role: Tokens.secondaryText])
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: MonarchAccessibility.minimumHitTarget, alignment: .leading)
+                    .padding(.horizontal, MonarchTokens.Space.space4)
+                    .contentShape(Rectangle())
+                    .overlay(
+                        MonarchShapes.control.strokeBorder(theme.colors.borderDefault, lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                labels.show?(place + 1, parts.count, title(of: parts[place]))
+                    ?? MonarchAiToolApprovalStrings.queueShow(place + 1, parts.count, title(of: parts[place]))
+            )
         }
     }
 

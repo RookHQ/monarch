@@ -44,6 +44,7 @@ internal object MonarchAiThinkingIndicatorFixtures : ComponentFixtures {
     override val id = "ai-thinking-indicator"
     override val fixtures = listOf(
         fixture("shimmer") { MonarchAiThinkingIndicator() },
+        fixture("turn") { MonarchAiThinkingIndicator(variant = MonarchAiThinkingIndicatorVariant.Turn) },
         fixture("mark with the typing dots") {
             MonarchAiThinkingIndicator(variant = MonarchAiThinkingIndicatorVariant.Mark)
         },
@@ -254,7 +255,7 @@ class MonarchAiThinkingIndicatorTest {
         AllThemes.forEach { theme ->
             val colors = MonarchColors(theme.colors)
             assertEquals(colors.textMuted, MonarchAiThinkingIndicatorTokens.labelColor(colors), theme.id)
-            assertEquals(colors.aiStrong, MonarchAiThinkingIndicatorTokens.shimmerColor(colors), theme.id)
+            assertEquals(colors.textDefault, MonarchAiThinkingIndicatorTokens.shimmerColor(colors), theme.id)
             assertEquals(colors.aiStrong, MonarchAiThinkingIndicatorTokens.markColor(colors), theme.id)
             assertEquals(colors.textSubtle, MonarchAiThinkingIndicatorTokens.elapsedColor(colors), theme.id)
         }

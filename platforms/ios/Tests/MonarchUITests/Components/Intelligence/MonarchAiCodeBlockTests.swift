@@ -10,6 +10,16 @@ enum MonarchAiCodeBlockFixtures: ComponentFixtures {
     static let swift = "struct Greeting {\n    let name: String\n    var text: String { \"Hello, \\(name)\" }\n}"
 
     static let fixtures = [
+        Fixture("code and changes, changes in front") {
+            MonarchAiCodeBlock(
+                "const port = 8080;\nexport default port;",
+                language: "typescript",
+                title: "server.ts",
+                previousCode: "const port = 3000;\nexport default port;",
+                defaultView: .changes,
+                onApply: { _ in }
+            )
+        },
         Fixture("diff with Apply and Insert") {
             MonarchAiCodeBlock(diff, language: "diff", title: "server.ts", onInsert: { _ in }, onApply: { _ in })
         },
@@ -88,4 +98,23 @@ struct MonarchAiCodeBlockTests {
             #expect(withActions.height - without.height >= MonarchAccessibility.minimumHitTarget)
         }
     #endif
+}
+
+@Suite("MonarchAiCodeBlock comparison")
+struct MonarchAiCodeBlockComparisonTests {
+    @Test("Added and removed lines are counted and long unchanged runs are folded")
+    func comparison() {
+        let before = (1...12).map { "line \($0)" }
+        var after = before
+        after[9] = "changed"
+        let result = MonarchAiCodeBlockComparison(
+            previous: before.joined(separator: "\n"),
+            code: after.joined(separator: "\n")
+        )
+        #expect(result.added == 1)
+        #expect(result.removed == 1)
+        #expect(result.lines.first?.diff == .hunk)
+        #expect(result.lines.filter { $0.diff == .hunk }.count == 1)
+        #expect(result.lines.count == 1 + 3 + 2 + 2)
+    }
 }

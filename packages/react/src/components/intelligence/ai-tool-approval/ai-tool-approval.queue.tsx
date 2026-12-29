@@ -23,6 +23,8 @@ export interface AiToolApprovalQueueMessages {
   next: string;
   /** Announced politely when another request comes into view, e.g. "Approval 2 of 3: Send email". */
   announcement: (index: number, count: number, title: string) => string;
+  /** Accessible name of a request waiting behind, e.g. "Show approval 2 of 3: Send email". */
+  show: (index: number, count: number, title: string) => string;
 }
 
 export const AI_TOOL_APPROVAL_QUEUE_MESSAGES: AiToolApprovalQueueMessages = {
@@ -32,6 +34,7 @@ export const AI_TOOL_APPROVAL_QUEUE_MESSAGES: AiToolApprovalQueueMessages = {
   previous: 'Previous approval',
   next: 'Next approval',
   announcement: (index, count, title) => `Approval ${index} of ${count}: ${title}`,
+  show: (index, count, title) => `Show approval ${index} of ${count}: ${title}`,
 };
 
 /** The AiToolApproval props a queue sets itself. */
@@ -54,6 +57,11 @@ export interface AiToolApprovalQueueProps extends Omit<HTMLAttributes<HTMLDivEle
     | Partial<Omit<AiToolApprovalProps, QueueOwned>>
     | ((part: AiToolCallPart) => Partial<Omit<AiToolApprovalProps, QueueOwned>> | undefined)
     | undefined;
+  /**
+   * Shows the next two requests behind the card in view, each with its title,
+   * so people see what else waits. Default true.
+   */
+  showWaiting?: boolean | undefined;
   /** The call in view, by position (0-based), when you control it. */
   index?: number | undefined;
   /** Called when the person moves to another call, or a decision brings the next one into view. */
@@ -76,6 +84,7 @@ export const AiToolApprovalQueue = forwardRef<HTMLDivElement, AiToolApprovalQueu
       onDeny,
       onExpire,
       approvalProps,
+      showWaiting = true,
       index: indexProp,
       onIndexChange,
       messages: messagesProp,
@@ -93,6 +102,7 @@ export const AiToolApprovalQueue = forwardRef<HTMLDivElement, AiToolApprovalQueu
     const part = parts[index];
     const [announcement, setAnnouncement] = useState('');
 
+    const [moved, setMoved] = useState(false);
     const go = (next: number) => {
       if (indexProp === undefined) setIndexState(next);
       onIndexChange?.(next);
@@ -106,6 +116,7 @@ export const AiToolApprovalQueue = forwardRef<HTMLDivElement, AiToolApprovalQueu
       if (shownId.current === part?.id) return;
       shownId.current = part?.id;
       if (!part) return;
+      setMoved(true);
       const extra = typeof approvalProps === 'function' ? approvalProps(part) : approvalProps;
       const title = toolLabel(part.name, extra?.toolLabels);
       if (count > 1) setAnnouncement(m.announcement(index + 1, count, title));
@@ -122,6 +133,12 @@ export const AiToolApprovalQueue = forwardRef<HTMLDivElement, AiToolApprovalQueu
 
     if (!part) return null;
     const extra = typeof approvalProps === 'function' ? approvalProps(part) : approvalProps;
+    const waiting = showWaiting
+      ? parts
+          .map((p, i) => ({ part: p, i }))
+          .filter(({ i }) => i > index)
+          .slice(0, 2)
+      : [];
 
     return (
       <div
@@ -137,6 +154,7 @@ export const AiToolApprovalQueue = forwardRef<HTMLDivElement, AiToolApprovalQueu
         {...rest}
         className={cx('mn-ai-tool-approval-queue', className)}
         data-count={count}
+        data-moved={moved || undefined}
       >
         <div className="mn-ai-tool-approval-queue__bar" hidden={count < 2}>
           <p id={labelId} className="mn-ai-tool-approval-queue__label">
@@ -158,22 +176,47 @@ export const AiToolApprovalQueue = forwardRef<HTMLDivElement, AiToolApprovalQueu
             }}
           />
         </div>
-        <AiToolApproval
-          // One card per call: local edits never leak from one request to the next.
-          key={part.id}
-          {...(part.risk ? { risk: part.risk } : {})}
-          {...extra}
-          part={part}
-          onApprove={(input, detail) => {
-            rememberFocus();
-            onApprove(part, input, detail);
-          }}
-          onDeny={(reason) => {
-            rememberFocus();
-            onDeny(part, reason);
-          }}
-          onExpire={() => onExpire?.(part)}
-        />
+        <div className="mn-ai-tool-approval-queue__stack">
+          <AiToolApproval
+            // One card per call: local edits never leak from one request to the next.
+            key={part.id}
+            {...(part.risk ? { risk: part.risk } : {})}
+            {...extra}
+            part={part}
+            onApprove={(input, detail) => {
+              rememberFocus();
+              onApprove(part, input, detail);
+            }}
+            onDeny={(reason) => {
+              rememberFocus();
+              onDeny(part, reason);
+            }}
+            onExpire={() => onExpire?.(part)}
+          />
+          {waiting.map(({ part: next, i }) => {
+            const props = typeof approvalProps === 'function' ? approvalProps(next) : approvalProps;
+            const title = props?.describe?.(next) ?? toolLabel(next.name, props?.toolLabels);
+            return (
+              <button
+                key={next.id}
+                type="button"
+                className="mn-ai-tool-approval-queue__waiting"
+                aria-label={m.show(
+                  i + 1,
+                  count,
+                  typeof title === 'string' ? title : toolLabel(next.name, props?.toolLabels),
+                )}
+                onClick={() => {
+                  // This button goes behind or away: focus follows to the queue.
+                  hadFocus.current = true;
+                  go(i);
+                }}
+              >
+                <span className="mn-ai-tool-approval-queue__waiting-title">{title}</span>
+              </button>
+            );
+          })}
+        </div>
         <span role="status" className="mn-visually-hidden">
           {announcement}
         </span>

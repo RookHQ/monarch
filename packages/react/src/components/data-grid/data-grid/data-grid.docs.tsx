@@ -236,7 +236,7 @@ export default {
     },
     theme: {
       items: [
-        'Surface, border, accent-subtle (selection) and focus-ring tokens; follows every theme and density.',
+        'Surface, border, bg-muted (selection) and focus-ring tokens; follows every theme and density.',
         'Forced colours: selected rows use Highlight / HighlightText; focus uses Highlight.',
       ],
     },

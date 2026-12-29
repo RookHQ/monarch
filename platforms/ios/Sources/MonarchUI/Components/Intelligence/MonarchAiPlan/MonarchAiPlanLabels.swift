@@ -4,7 +4,8 @@ import Foundation
 ///
 /// Every property is `nil` by default, which keeps the built-in string.
 @_spi(Experimental) public struct MonarchAiPlanLabels: Sendable {
-    /// The title above the steps. Built in: "Proposed plan".
+    /// The title above the steps, used in every state. Built in: "Proposed plan",
+    /// then "Plan" once approved, or "Rejected plan".
     public var title: String?
     /// The explanation while the plan waits. Built in: "The assistant will take these steps after you approve. Nothing runs until then."
     public var description: String?

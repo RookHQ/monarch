@@ -10,10 +10,13 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
+import { diffSequences } from '../../../internal/diff.js';
 import { Button } from '../../actions/button/index.js';
 import { CopyButton } from '../../actions/copy-button/index.js';
+import { SegmentedControl } from '../../forms/segmented-control/index.js';
 import {
   resolveCodeLanguage,
+  tokenizeCode,
   tokenizeCodeIncremental,
   tokensToLines,
   type CodeToken,
@@ -43,6 +46,12 @@ export interface AiCodeBlockMessages {
   apply: string;
   /** Insert action label. Default "Insert". */
   insert: string;
+  /** Accessible name of the Code / Changes switch. Default "View". */
+  view: string;
+  /** Shows the code as it is now. Default "Code". */
+  viewCode: string;
+  /** Shows what changed since `previousCode`. Default "Changes". */
+  viewChanges: string;
   /** Spoken before an added diff line. Default "Added". */
   added: string;
   /** Spoken before a removed diff line. Default "Removed". */
@@ -104,6 +113,9 @@ export const AI_CODE_BLOCK_MESSAGES: AiCodeBlockMessages = {
   wrap: 'Wrap lines',
   apply: 'Apply',
   insert: 'Insert',
+  view: 'View',
+  viewCode: 'Code',
+  viewChanges: 'Changes',
   added: 'Added',
   removed: 'Removed',
   label: ({ filename, language }) => {
@@ -112,6 +124,9 @@ export const AI_CODE_BLOCK_MESSAGES: AiCodeBlockMessages = {
     return name ? `${name} code` : 'Code';
   },
 };
+
+/** The two sides of a block with `previousCode`. */
+export type AiCodeBlockView = 'code' | 'changes';
 
 export interface AiCodeBlockProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** The code to show, exactly as it should be copied. */
@@ -131,6 +146,18 @@ export interface AiCodeBlockProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * `language` is "diff" or "patch".
    */
   diff?: boolean;
+  /**
+   * The code before this edit. The header then offers Code and Changes: the
+   * same block shows the new code, or a line by line comparison with how many
+   * lines were added and removed. Copy, Apply and Insert always use `code`.
+   */
+  previousCode?: string | undefined;
+  /** The view in front (with `previousCode`), when you control it. */
+  view?: AiCodeBlockView | undefined;
+  /** The first view when uncontrolled. Default `code`. */
+  defaultView?: AiCodeBlockView | undefined;
+  /** Called when the person switches view. */
+  onViewChange?: ((view: AiCodeBlockView) => void) | undefined;
   /** Turn syntax colouring off. Default true. */
   highlight?: boolean;
   /** Wrap long lines (controlled). Without it the block scrolls sideways. */
@@ -158,7 +185,7 @@ export interface AiCodeBlockProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   messages?: Partial<AiCodeBlockMessages> | undefined;
 }
 
-type DiffKind = 'add' | 'remove' | 'hunk' | 'meta' | 'context';
+type DiffKind = 'add' | 'remove' | 'hunk' | 'meta' | 'context' | 'gap';
 
 function diffKinds(lines: readonly string[]): DiffKind[] {
   let inHunk = false;
@@ -179,8 +206,58 @@ function diffKinds(lines: readonly string[]): DiffKind[] {
 }
 
 interface CodeLineData {
+  /** Line number in the new code, for a comparison. `null` for a removed line. */
+  number?: number | null;
   kind: DiffKind | undefined;
   tokens: CodeToken[];
+}
+
+/** Lines around a change that stay in view; longer unchanged runs fold into one row. */
+const CONTEXT = 3;
+
+/** `code` against `previous`, line by line, coloured like code; long unchanged runs are cut. */
+function compareLines(
+  previous: string,
+  code: string,
+  colour: (source: string) => CodeToken[][],
+): { lines: CodeLineData[]; added: number; removed: number } {
+  const trim = (s: string) => (s.endsWith('\n') ? s.slice(0, -1) : s);
+  const before = trim(previous);
+  const after = trim(code);
+  const oldTokens = colour(before);
+  const newTokens = colour(after);
+  let o = 0;
+  let n = 0;
+  let added = 0;
+  let removed = 0;
+  const all = diffSequences(before.split('\n'), after.split('\n'), 4_000_000).map(
+    (op): CodeLineData => {
+      if (op.type === 'delete') {
+        removed += 1;
+        return { kind: 'remove', number: null, tokens: oldTokens[o++] ?? [] };
+      }
+      if (op.type === 'insert') added += 1;
+      else o += 1;
+      n += 1;
+      return {
+        kind: op.type === 'insert' ? 'add' : 'context',
+        number: n,
+        tokens: newTokens[n - 1] ?? [],
+      };
+    },
+  );
+  const near = new Set<number>();
+  all.forEach((line, i) => {
+    if (line.kind === 'context') return;
+    for (let k = i - CONTEXT; k <= i + CONTEXT; k++) near.add(k);
+  });
+  const lines: CodeLineData[] = [];
+  all.forEach((line, i) => {
+    if (near.has(i)) lines.push(line);
+    else if (lines[lines.length - 1]?.kind !== 'gap')
+      lines.push({ kind: 'gap', number: null, tokens: [{ type: 'plain', text: '⋯' }] });
+  });
+  return { lines, added, removed };
 }
 
 const sameTokens = (a: readonly CodeToken[], b: readonly CodeToken[]) =>
@@ -209,6 +286,25 @@ function renderTokens(tokens: readonly CodeToken[]): ReactNode {
   );
 }
 
+function WrapGlyph() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      focusable={false}
+    >
+      <path d="M2.5 4h11M2.5 8h8.75a2 2 0 0 1 0 4H8.5M10 10.5L8.5 12l1.5 1.5M2.5 12h3" />
+    </svg>
+  );
+}
+
 const CodeLine = memo(function CodeLine({
   line,
   number,
@@ -217,7 +313,7 @@ const CodeLine = memo(function CodeLine({
   removed,
 }: {
   line: CodeLineData;
-  number: number | undefined;
+  number: number | null | undefined;
   diff: boolean;
   added: string;
   removed: string;
@@ -258,6 +354,10 @@ export const AiCodeBlock = forwardRef<HTMLDivElement, AiCodeBlockProps>(function
     filename,
     lineNumbers = false,
     diff,
+    previousCode,
+    view: viewProp,
+    defaultView = 'code',
+    onViewChange,
     highlight = true,
     wrap: wrapProp,
     defaultWrap = false,
@@ -278,6 +378,9 @@ export const AiCodeBlock = forwardRef<HTMLDivElement, AiCodeBlockProps>(function
   const [wrapState, setWrapState] = useState(defaultWrap);
   const wrap = wrapProp ?? wrapState;
   const isDiff = diff ?? /^(diff|patch)$/i.test(language ?? '');
+  const [viewState, setViewState] = useState<AiCodeBlockView>(defaultView);
+  const comparable = previousCode !== undefined && !isDiff;
+  const comparing = comparable && (viewProp ?? viewState) === 'changes';
   const label = m.label({ filename, language });
   const title = filename ?? codeLanguageName(language);
 
@@ -312,6 +415,17 @@ export const AiCodeBlock = forwardRef<HTMLDivElement, AiCodeBlockProps>(function
     return next;
   }, [code, language, highlight, isDiff]);
 
+  const comparison = useMemo(() => {
+    if (!comparable) return null;
+    const known = highlight && resolveCodeLanguage(language);
+    return compareLines(previousCode, code, (source) =>
+      tokensToLines(
+        known ? tokenizeCode(source, language) : [{ type: 'plain' as const, text: source }],
+      ),
+    );
+  }, [comparable, previousCode, code, language, highlight]);
+  const shown = comparing && comparison ? comparison.lines : lines;
+
   const toggleWrap = () => {
     const next = !wrap;
     if (wrapProp === undefined) setWrapState(next);
@@ -324,7 +438,8 @@ export const AiCodeBlock = forwardRef<HTMLDivElement, AiCodeBlockProps>(function
       {...rest}
       className={cx('mn-ai-code-block', className)}
       data-wrap={wrap || undefined}
-      data-diff={isDiff || undefined}
+      data-diff={isDiff || comparing || undefined}
+      data-view={comparable ? (comparing ? 'changes' : 'code') : undefined}
       data-line-numbers={lineNumbers || undefined}
       data-incomplete={incomplete || undefined}
     >
@@ -332,17 +447,45 @@ export const AiCodeBlock = forwardRef<HTMLDivElement, AiCodeBlockProps>(function
         <span className="mn-ai-code-block__title" title={title}>
           {title}
         </span>
+        {comparable && comparison ? (
+          <span className="mn-ai-code-block__counts" dir="ltr">
+            <span className="mn-ai-code-block__added">
+              <span className="mn-visually-hidden">{m.added} </span>+{comparison.added}
+            </span>
+            <span className="mn-ai-code-block__removed">
+              <span className="mn-visually-hidden">{m.removed} </span>−{comparison.removed}
+            </span>
+          </span>
+        ) : null}
         <div className="mn-ai-code-block__actions">
+          {comparable ? (
+            <SegmentedControl<AiCodeBlockView>
+              size="sm"
+              aria-label={m.view}
+              className="mn-ai-code-block__view"
+              value={comparing ? 'changes' : 'code'}
+              onValueChange={(next) => {
+                if (viewProp === undefined) setViewState(next);
+                onViewChange?.(next);
+              }}
+              options={[
+                { value: 'code', label: m.viewCode },
+                { value: 'changes', label: m.viewChanges },
+              ]}
+            />
+          ) : null}
           {actions}
           {showWrapToggle ? (
             <Button
               size="sm"
               variant="ghost"
+              title={m.wrap}
               aria-pressed={wrap}
               onClick={toggleWrap}
               className="mn-ai-code-block__wrap"
             >
-              {m.wrap}
+              <WrapGlyph />
+              <span className="mn-visually-hidden">{m.wrap}</span>
             </Button>
           ) : null}
           {copyable ? (
@@ -378,14 +521,14 @@ export const AiCodeBlock = forwardRef<HTMLDivElement, AiCodeBlockProps>(function
       {/* The region is focusable so keyboard users can scroll long lines. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div className="mn-ai-code-block__scroll" role="region" aria-label={label} tabIndex={0}>
-        <pre className="mn-ai-code-block__pre">
+        <pre className="mn-ai-code-block__pre" dir="ltr">
           <code className="mn-ai-code-block__code" data-language={language || undefined}>
-            {lines.map((line, i) => (
+            {shown.map((line, i) => (
               <CodeLine
                 key={i}
                 line={line}
-                number={lineNumbers ? i + 1 : undefined}
-                diff={isDiff}
+                number={comparing ? (line.number ?? null) : lineNumbers ? i + 1 : undefined}
+                diff={isDiff || comparing}
                 added={m.added}
                 removed={m.removed}
               />

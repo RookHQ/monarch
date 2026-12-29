@@ -88,7 +88,7 @@ export default {
         {
           name: 'Considered',
           attribute: 'data-group="considered"',
-          description: 'Sources with `used: false`, drawn with a dashed border.',
+          description: 'Sources with `used: false`, listed under “Considered”.',
         },
       ],
     },
@@ -123,7 +123,7 @@ export default {
     },
     theme: {
       items: [
-        'Cards use the surface background and subtle border; numbers use `--mn-color-ai-citation`.',
+        'Rows sit between `--mn-color-border-subtle` hairlines, with no box around each; numbers use `--mn-color-ai-citation`.',
         'Forced colours: borders use CanvasText and links LinkText.',
         'RTL: layout uses flex and logical properties.',
       ],

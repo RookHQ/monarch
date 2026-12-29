@@ -1,0 +1,174 @@
+{
+  "id": "ai-recommendation",
+  "name": "MonarchAiRecommendation",
+  "title": "AiRecommendation",
+  "family": "intelligence",
+  "category": "C",
+  "coverage": "build",
+  "kind": "custom",
+  "wrapsNative": "MonarchCard with MonarchRadioGroup (androidx.compose.material3.RadioButton) and MonarchButton",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "One suggestion with its reason, how sure it is in words, and other options on request.",
+  "whenToUse": "When the assistant has one clear proposal and the person should be the one to accept it.",
+  "whenNotToUse": "To approve a tool the assistant wants to run use MonarchAiToolApproval; to ask for information use MonarchAiQuestion.",
+  "api": [
+    "@ExperimentalMonarchApi @Composable fun MonarchAiRecommendation(title: String, onAccept: (optionId: String?) -> Unit, modifier: Modifier = Modifier, reason: String? = null, confidence: MonarchAiConfidenceLevel? = null, confidenceReason: String? = null, option: MonarchAiRecommendationOption? = null, alternatives: List<MonarchAiRecommendationOption> = emptyList(), onDismiss: (() -> Unit)? = null, decision: MonarchAiRecommendationDecision? = null, acceptedOption: String? = null, initiallyOpen: Boolean = false, labels: MonarchAiRecommendationLabels = MonarchAiRecommendationLabels())",
+    "enum class MonarchAiRecommendationDecision { Pending, Accepted, Dismissed }",
+    "@ExperimentalMonarchApi class MonarchAiRecommendationLabels(confidence: ((MonarchAiConfidenceLevel) -> String?)? = null, alternatives: String? = null, options: String? = null, suggested: String? = null, accept: String? = null, dismiss: String? = null, accepted: String? = null, dismissed: String? = null, acceptedOption: ((label: String) -> String)? = null)",
+    "@ExperimentalMonarchApi data class MonarchAiRecommendationOption(id: String, label: String, description: String? = null)"
+  ],
+  "options": [
+    {
+      "name": "title",
+      "type": "String",
+      "default": "required",
+      "description": "The suggestion as a question or short statement."
+    },
+    {
+      "name": "onAccept",
+      "type": "(optionId: String?) -> Unit",
+      "default": "required",
+      "description": "Called with the id of the chosen option, or `null` when option is not set."
+    },
+    {
+      "name": "modifier",
+      "type": "Modifier",
+      "default": "Modifier",
+      "description": "The modifier of the card."
+    },
+    {
+      "name": "reason",
+      "type": "String?",
+      "default": "null",
+      "description": "Why, in a sentence or two."
+    },
+    {
+      "name": "confidence",
+      "type": "MonarchAiConfidenceLevel?",
+      "default": "null",
+      "description": "How sure the assistant is, shown in words; `null` when it is not known."
+    },
+    {
+      "name": "confidenceReason",
+      "type": "String?",
+      "default": "null",
+      "description": "What the confidence rests on, shown after it."
+    },
+    {
+      "name": "option",
+      "type": "MonarchAiRecommendationOption?",
+      "default": "null",
+      "description": "The suggested option; with alternatives it is the first choice."
+    },
+    {
+      "name": "alternatives",
+      "type": "List<MonarchAiRecommendationOption>",
+      "default": "emptyList()",
+      "description": "Other options the person can take instead, shown on request."
+    },
+    {
+      "name": "onDismiss",
+      "type": "(() -> Unit)?",
+      "default": "null",
+      "description": "Shows Dismiss."
+    },
+    {
+      "name": "decision",
+      "type": "MonarchAiRecommendationDecision?",
+      "default": "null",
+      "description": "The decision when the app controls it; `null` lets the card remember its own."
+    },
+    {
+      "name": "acceptedOption",
+      "type": "String?",
+      "default": "null",
+      "description": "The accepted option's id, when the app controls decision."
+    },
+    {
+      "name": "initiallyOpen",
+      "type": "Boolean",
+      "default": "false",
+      "description": "Whether the alternatives are open at first."
+    },
+    {
+      "name": "labels",
+      "type": "MonarchAiRecommendationLabels",
+      "default": "MonarchAiRecommendationLabels()",
+      "description": "Replacements for the built-in strings."
+    }
+  ],
+  "states": [
+    {
+      "name": "pending",
+      "description": "Accept, with Alternatives and Dismiss when offered."
+    },
+    {
+      "name": "alternatives open",
+      "description": "The suggestion and the other options as radio rows."
+    },
+    {
+      "name": "accepted",
+      "description": "A check and \"Accepted: name\", with no buttons."
+    },
+    {
+      "name": "dismissed",
+      "description": "A dash and \"Dismissed\", with no buttons."
+    }
+  ],
+  "appearance": "MonarchCard surface; the confidence bars are textDefault on bgEmphasis; the only filled button is Accept.",
+  "platformNotes": "The options are Material radio rows; \"Suggested\" is the start of the suggested row's description. title, reason and labels are strings, so entities in the reason cannot be bold or linked. Focus is not moved after a decision. iOS draws the same card in SwiftUI.",
+  "accessibility": [
+    "The title is a heading.",
+    "The confidence is read as words; the bars are hidden.",
+    "Alternatives says Expanded or Collapsed.",
+    "The decision is a polite live region.",
+    "Every button and radio row is at least 48dp tall."
+  ],
+  "edgeCases": [
+    "Without option, Accept is disabled until one of the alternatives is chosen.",
+    "A new title starts the card again as pending.",
+    "With decision set by the app the card never changes it itself."
+  ],
+  "tests": [
+    "MonarchAiRecommendationTest",
+    "ComponentMatrixTest",
+    "InventoryExamplesTest",
+    "ComponentPreviewsTest"
+  ],
+  "examples": [
+    {
+      "title": "A suggestion with alternatives",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.airecommendation.*",
+        "dev.monarchui.components.intelligence.aiconfidencemeter.MonarchAiConfidenceLevel"
+      ],
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiRecommendation(\n    title = \"Book Harbour Hall for 12 May?\",\n    onAccept = {},\n    reason = \"Harbour Hall seats 80, is step-free and is free all day.\",\n    confidence = MonarchAiConfidenceLevel.High,\n    confidenceReason = \"fits all 64 replies\",\n    option = MonarchAiRecommendationOption(\"harbour\", \"Harbour Hall\", \"Seats 80, step-free, 12 May\"),\n    alternatives = listOf(\n        MonarchAiRecommendationOption(\"loft\", \"The Loft\", \"Seats 45, closer to the station, 12 May\"),\n    ),\n)"
+    },
+    {
+      "title": "Accepted",
+      "imports": [
+        "dev.monarchui.ExperimentalMonarchApi",
+        "dev.monarchui.components.intelligence.airecommendation.*",
+        "dev.monarchui.components.intelligence.aiconfidencemeter.MonarchAiConfidenceLevel"
+      ],
+      "code": "@OptIn(ExperimentalMonarchApi::class)\nMonarchAiRecommendation(\n    title = \"Book Harbour Hall for 12 May?\",\n    onAccept = {},\n    alternatives = listOf(MonarchAiRecommendationOption(\"loft\", \"The Loft\")),\n    decision = MonarchAiRecommendationDecision.Accepted,\n    acceptedOption = \"loft\",\n)"
+    }
+  ],
+  "webEquivalent": "AiRecommendation",
+  "dependsOn": [
+    "card",
+    "button",
+    "radio-group"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "no-fixture",
+      "platform": "android",
+      "reason": "The web component has no .fixture.json scenario to bind.",
+      "convention": "The native example keeps its own sample data."
+    }
+  ]
+}

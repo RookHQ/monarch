@@ -95,7 +95,9 @@ describe('AiPlan', () => {
     await user.click(screen.getByRole('button', { name: 'Add step' })); // left empty
     await user.click(screen.getByRole('button', { name: 'Approve plan' }));
     expect(onApprove).toHaveBeenCalledWith(part.steps);
-    const group = screen.getByRole('group', { name: 'Proposed plan' });
+    // It is no longer a proposal.
+    expect(screen.queryByText('Proposed plan')).toBeNull();
+    const group = screen.getByRole('group', { name: 'Plan' });
     expect(group).toHaveAttribute('data-decision', 'approved');
     expect(document.activeElement).toBe(group);
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);

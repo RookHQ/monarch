@@ -1,6 +1,7 @@
 package dev.monarchui.components.intelligence.aitoolcall
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
@@ -14,7 +15,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import dev.monarchui.R
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallPart
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiToolCallState
@@ -140,22 +140,30 @@ internal fun AiToolCallChip(part: MonarchAiToolCallPart, view: AiToolCallView, m
         verticalAlignment = Alignment.CenterVertically,
     ) {
         view.icon?.let { CompositionLocalProvider(LocalContentColor provides colors.aiTool, content = it) }
-        Text(
-            text = view.title,
+        // Without room for one line, the state moves under the title.
+        FlowRow(
             modifier = Modifier.weight(1f, fill = false),
-            style = MonarchTheme.typography.caption,
-            color = colors.textDefault,
-            overflow = TextOverflow.Ellipsis,
-        )
-        AiToolCallLines(view)
-        view.stateIcon?.let { mark ->
-            val tint = MonarchTonePalette.of(tokens.tone(part.state), colors).strong
-            CompositionLocalProvider(LocalContentColor provides tint) { mark(part.state) }
+            horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = view.title, style = MonarchTheme.typography.caption, color = colors.textDefault)
+            AiToolCallLines(view)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(tokens.Gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                view.stateIcon?.let { mark ->
+                    val tint = MonarchTonePalette.of(tokens.tone(part.state), colors).strong
+                    CompositionLocalProvider(LocalContentColor provides tint) { mark(part.state) }
+                }
+                // A finished call shows its state as a mark; anything else also says it in words.
+                if (!MonarchAiToolCallForms.quiet(part)) {
+                    Text(text = view.stateText, style = MonarchTheme.typography.caption, color = colors.textMuted)
+                }
+                view.duration?.let {
+                    Text(text = it, style = MonarchTheme.typography.caption, color = colors.textMuted)
+                }
+            }
         }
-        // A finished call shows its state as a mark; anything else also says it in words.
-        if (!MonarchAiToolCallForms.quiet(part)) {
-            Text(text = view.stateText, style = MonarchTheme.typography.caption, color = colors.textMuted)
-        }
-        view.duration?.let { Text(text = it, style = MonarchTheme.typography.caption, color = colors.textMuted) }
     }
 }

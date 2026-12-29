@@ -70,6 +70,34 @@ describe('AiAgentAvatar', () => {
     expect(screen.getByRole('img', { name: 'Research agent, Agent IA, En cours' }));
   });
 
+  it('draws a pattern that belongs to the agent with look="tiles"', async () => {
+    const face = (a: typeof agent & { avatar?: string }) => {
+      const { container, unmount } = render(<AiAgentAvatar agent={a} look="tiles" />);
+      const html = container.querySelector('.mn-ai-agent-avatar__face')!.innerHTML;
+      const tone = container.firstElementChild!.getAttribute('data-tone');
+      unmount();
+      return `${tone} ${html}`;
+    };
+    // Same id, same look, even after a rename.
+    expect(face(agent)).toBe(face({ ...agent, name: 'Renamed' }));
+    const ids = Array.from({ length: 40 }, (_, i) => face({ ...agent, id: `agent-${i}` }));
+    expect(new Set(ids).size).toBeGreaterThan(36);
+    render(<AiAgentAvatar agent={agent} look="tiles" state="working" data-testid="tiles" />);
+    expect(screen.getByTestId('tiles')).toHaveAttribute('data-look', 'tiles');
+    expect(screen.getByTestId('tiles')).not.toHaveTextContent('RA');
+    expect(screen.getByRole('img', { name: 'Research agent, AI agent, Working' })).toBeVisible();
+    await expectNoA11yViolations();
+  });
+
+  it('shows the image instead of tiles when there is one', () => {
+    const { container } = render(
+      <AiAgentAvatar agent={{ ...agent, avatar: 'https://example.com/a.png' }} look="tiles" />,
+    );
+    expect(container.querySelector('.mn-ai-agent-avatar__tiles')).toBeNull();
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('.mn-ai-agent-avatar__tiles')).not.toBeNull();
+  });
+
   it('renders on the server', () => {
     const html = renderToString(<AiAgentAvatar agent={agent} state="working" />);
     expect(html).toContain('mn-ai-agent-avatar');

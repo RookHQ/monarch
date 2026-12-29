@@ -355,6 +355,9 @@ struct MonarchAiPlanTests {
     @Test("Built-in strings resolve")
     func strings() {
         #expect(MonarchAiPlanStrings.title == "Proposed plan")
+        #expect(MonarchAiPlanStrings.title(.approved) == "Plan")
+        #expect(MonarchAiPlanStrings.title(.rejected) == "Rejected plan")
+        #expect(Tokens.runSymbol(.done) == "checkmark.circle")
         #expect(MonarchAiPlanStrings.addStep == "Add step")
         #expect(MonarchAiPlanStrings.approve == "Approve plan")
         #expect(MonarchAiPlanStrings.reject == "Reject")

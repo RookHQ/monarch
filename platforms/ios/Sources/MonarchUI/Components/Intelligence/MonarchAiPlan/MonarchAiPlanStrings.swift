@@ -8,6 +8,13 @@ enum MonarchAiPlanStrings {
 
     /// The title above the steps.
     static var title: String { string("title") }
+    static func title(_ decision: MonarchAiPlanDecision) -> String {
+        switch decision {
+        case .pending: title
+        case .approved: string("approvedTitle")
+        case .rejected: string("rejectedTitle")
+        }
+    }
     /// The explanation while the plan waits.
     static var description: String { string("description") }
     /// Added while the plan can be edited.

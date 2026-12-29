@@ -1,0 +1,95 @@
+{
+  "id": "ai-table-changes",
+  "name": "MonarchAiTableChanges",
+  "title": "AiTableChanges",
+  "family": "intelligence",
+  "category": "B",
+  "coverage": "build",
+  "kind": "wrapper",
+  "wrapsNative": "MonarchCard with stacked rows, Buttons as checkboxes, MonarchDisclosureChevron for the reason",
+  "status": "experimental",
+  "layer": "patterns",
+  "since": "0.14.15",
+  "summary": "Changes the assistant proposes to a table: rows to add or remove and cells to edit, included one by one and applied with one button.",
+  "whenToUse": "When the assistant wants to change records and the person decides which.",
+  "whenNotToUse": "For a change to text use MonarchAiEditProposal. For read-only results use MonarchAiTableAnswer.",
+  "api": [
+    "init(columns: [MonarchAiTableChangesColumn], rows: [MonarchAiTableChangeRow], title: String? = nil, state: MonarchAiTableChangesState = .review, selection: Binding<Set<String>>? = nil, openReasons: Set<String> = [], labels: MonarchAiTableChangesLabels = MonarchAiTableChangesLabels(), onUndo: (@MainActor () -> Void)? = nil, onDiscard: (@MainActor () -> Void)? = nil, onApply: @escaping @MainActor ([String]) -> Void)"
+  ],
+  "options": [
+    {
+      "name": "columns",
+      "type": "[MonarchAiTableChangesColumn]",
+      "default": "required",
+      "description": "The first names each row."
+    },
+    {
+      "name": "rows",
+      "type": "[MonarchAiTableChangeRow]",
+      "default": "required",
+      "description": "Changed rows and any unchanged ones for context, with formatted values."
+    },
+    {
+      "name": "state",
+      "type": "MonarchAiTableChangesState",
+      "default": ".review",
+      "description": "review, applying, applied, partial or undone."
+    },
+    {
+      "name": "selection",
+      "type": "Binding<Set<String>>?",
+      "default": "nil",
+      "description": "The rows to include; every changed row by default."
+    }
+  ],
+  "states": [
+    {
+      "name": "Review",
+      "description": "Each change has a checkbox and its kind in words."
+    },
+    {
+      "name": "Applying",
+      "description": "The button works."
+    },
+    {
+      "name": "Applied, partial, undone",
+      "description": "Each row and the footer say what happened; partial offers Try again for the failed rows."
+    }
+  ],
+  "appearance": "A card of stacked rows between hairlines; old values struck through, new ones strong.",
+  "platformNotes": "Rows are stacked at every width, as the web card does when narrow, and values are passed already formatted.",
+  "accessibility": [
+    "Each checkbox is named by kind and row.",
+    "An edited cell reads the old and the new value.",
+    "The outcome is announced."
+  ],
+  "edgeCases": [
+    "Nothing selected disables the button.",
+    "A left-out edit strikes the suggestion and keeps the old value."
+  ],
+  "tests": [
+    "MonarchAiTableChangesTests",
+    "ComponentMatrixTests",
+    "InventoryExampleTests"
+  ],
+  "examples": [
+    {
+      "title": "Review and apply",
+      "code": "MonarchAiTableChanges(\n    columns: [\n        MonarchAiTableChangesColumn(id: \"name\", header: \"Supplier\"),\n        MonarchAiTableChangesColumn(id: \"delivery\", header: \"Delivery\"),\n    ],\n    rows: [\n        MonarchAiTableChangeRow(\n            id: \"norvale\", kind: .remove, values: [\"name\": \"Norvale Paper\", \"delivery\": \"14 days\"],\n            reason: \"No orders since March, and its contract ended in June.\"),\n        MonarchAiTableChangeRow(\n            id: \"alder\", kind: .edit, values: [\"name\": \"Alder & Finch\", \"delivery\": \"9 days\"],\n            changes: [\"delivery\": \"6 days\"]),\n    ],\n    title: \"Tidy up the supplier list\",\n    onApply: { _ in }\n)"
+    }
+  ],
+  "webEquivalent": "AiTableChanges",
+  "dependsOn": [
+    "card",
+    "button",
+    "checkbox"
+  ],
+  "parityExceptions": [
+    {
+      "rule": "no-fixture",
+      "platform": "ios",
+      "reason": "No shared scenario fixture exists for this component yet.",
+      "convention": "The iOS example uses the data and copy of the web primary example."
+    }
+  ]
+}

@@ -28,6 +28,7 @@ import dev.monarchui.components.intelligence.aitoolapproval.AiToolApprovalDecisi
 import dev.monarchui.components.intelligence.aitoolapproval.AiToolApprovalEdit
 import dev.monarchui.components.intelligence.aitoolapproval.AiToolApprovalOutcome
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApproval
+import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalEvidence
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalFormat
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalLabels
 import dev.monarchui.components.intelligence.aitoolapproval.MonarchAiToolApprovalTokens
@@ -40,15 +41,15 @@ import dev.monarchui.testing.assertTouchTargetAtLeast48dp
 import dev.monarchui.testing.fixture
 import dev.monarchui.testing.setMonarchContent
 import dev.monarchui.theme.MonarchColors
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 private val EmailInput = MonarchAiJSON.Object(
     mapOf(
@@ -87,6 +88,17 @@ internal object MonarchAiToolApprovalFixtures : ComponentFixtures {
                 onDeny = {},
                 risk = MonarchAiToolCallRisk.Destructive,
                 editable = false,
+            )
+        },
+        fixture("reason and evidence") {
+            MonarchAiToolApproval(
+                part = call(input = MonarchAiJSON.Null),
+                onApprove = {},
+                onDeny = {},
+                editable = false,
+                showArguments = false,
+                description = "The guest asked for the times.",
+                evidence = listOf(MonarchAiToolApprovalEvidence("mail", "What time can we arrive?", "Inbox")),
             )
         },
         fixture("approved, with arguments") {

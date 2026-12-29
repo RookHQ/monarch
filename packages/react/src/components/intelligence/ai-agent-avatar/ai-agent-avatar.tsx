@@ -3,6 +3,7 @@
 import { forwardRef, useState, type HTMLAttributes } from 'react';
 import { cx } from '../../../internal/cx.js';
 import { BotGlyph } from '../../../internal/icons.js';
+import { agentTiles } from './ai-agent-avatar.tiles.js';
 import type { AiAgentRef } from '../ai-conversation/index.js';
 
 /** What an agent is doing now. `waiting` means it needs a person (an approval, an answer). */
@@ -10,6 +11,9 @@ export type AiAgentState = 'idle' | 'working' | 'waiting' | 'error';
 
 /** Preset sizes, matching `Avatar`. */
 export type AiAgentAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
+/** What the face shows when the agent has no image. */
+export type AiAgentAvatarLook = 'initials' | 'tiles';
 
 /** Every visible and assistive-technology string. English defaults. */
 export interface AiAgentAvatarMessages {
@@ -59,6 +63,13 @@ export interface AiAgentAvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>
   state?: AiAgentState | undefined;
   /** A preset, or a number in CSS pixels. Default `md` (32px). */
   size?: AiAgentAvatarSize | number | undefined;
+  /**
+   * What the face shows when the agent has no image: `initials` (default), or
+   * `tiles`, a flat pattern of four shapes that is always the same for the same
+   * `agent.id`, so each agent has a look of its own. While the agent works its
+   * tiles turn one after another. Ignored when an image shows.
+   */
+  look?: AiAgentAvatarLook | undefined;
   /** Show the state as visible text beside the avatar. Default false. */
   showState?: boolean | undefined;
   /**
@@ -86,6 +97,7 @@ export const AiAgentAvatar = forwardRef<HTMLSpanElement, AiAgentAvatarProps>(fun
     agent,
     state = 'idle',
     size = 'md',
+    look = 'initials',
     showState = false,
     decorative = false,
     messages,
@@ -99,6 +111,7 @@ export const AiAgentAvatar = forwardRef<HTMLSpanElement, AiAgentAvatarProps>(fun
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = agent.avatar;
   const showImage = Boolean(src) && failedSrc !== src;
+  const tiles = look === 'tiles' && !showImage ? agentTiles(agent.id || agent.name) : null;
   const text = aiAgentInitials(agent);
   const stateText = m.states[state];
   const announcedState = state === 'idle' ? undefined : stateText;
@@ -120,6 +133,30 @@ export const AiAgentAvatar = forwardRef<HTMLSpanElement, AiAgentAvatarProps>(fun
             alt=""
             onError={() => setFailedSrc(src ?? null)}
           />
+        ) : tiles ? (
+          <svg
+            className="mn-ai-agent-avatar__tiles"
+            viewBox="0 0 40 40"
+            aria-hidden
+            focusable={false}
+          >
+            {tiles.cells.map((cell, i) => {
+              const x = (i % 2) * 20;
+              const y = i > 1 ? 20 : 0;
+              return (
+                <g key={i} transform={`translate(${x} ${y})`}>
+                  <rect className="mn-ai-agent-avatar__ground" width="20" height="20" />
+                  <g className="mn-ai-agent-avatar__tile" data-step={i}>
+                    <path
+                      data-ink={cell.ink}
+                      transform={`rotate(${cell.turn * 90} 10 10)`}
+                      d={cell.d}
+                    />
+                  </g>
+                </g>
+              );
+            })}
+          </svg>
         ) : text ? (
           <span className="mn-ai-agent-avatar__initials">{text}</span>
         ) : (
@@ -139,6 +176,8 @@ export const AiAgentAvatar = forwardRef<HTMLSpanElement, AiAgentAvatarProps>(fun
       className={cx('mn-ai-agent-avatar', className)}
       data-state={state}
       data-size={numeric ? 'custom' : size}
+      data-look={tiles ? 'tiles' : undefined}
+      data-tone={tiles?.tone}
       style={vars ? { ...style, ...vars } : style}
     >
       {picture}

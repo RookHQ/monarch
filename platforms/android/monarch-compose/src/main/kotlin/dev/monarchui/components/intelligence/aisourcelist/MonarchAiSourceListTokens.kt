@@ -57,5 +57,5 @@ internal object MonarchAiSourceListTokens {
         listOfNotNull(host, product?.takeIf { it.isNotBlank() }, kind).joinToString(separator = " · ")
 
     /** The title is in the link colour when the source opens, otherwise in the default text colour. */
-    fun titleColor(opens: Boolean, colors: MonarchColors): Color = if (opens) colors.textLink else colors.textDefault
+    fun titleColor(opens: Boolean, colors: MonarchColors): Color = if (opens) colors.textDefault else colors.textMuted
 }

@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import Testing
 
-@testable import MonarchUI
+@_spi(Experimental) @testable import MonarchUI
 
 private enum SourcePreviewSamples {
     static let notes = MonarchAiSourcePart(
@@ -47,6 +47,28 @@ enum MonarchAiSourcePreviewFixtures: ComponentFixtures {
                 labels: MonarchAiSourcePreviewLabels(quoted: "Cited text", close: "Done")
             )
         },
+        Fixture("passage list") {
+            MonarchAiPassageList(
+                [
+                    MonarchAiPassage(
+                        id: "p1",
+                        title: "Late replies",
+                        text: SourcePreviewSamples.content,
+                        source: SourcePreviewSamples.notes,
+                        size: "264 words"
+                    ),
+                    MonarchAiPassage(
+                        id: "p2",
+                        title: "Renewals",
+                        text: "Renewal due in March.",
+                        source: SourcePreviewSamples.record
+                    ),
+                ],
+                onOpen: { _ in }
+            )
+        },
+        Fixture("passages being looked for") { MonarchAiPassageList([], isLoading: true) },
+        Fixture("no passages") { MonarchAiPassageList([]) },
         Fixture("nothing to preview") {
             MonarchAiSourcePreview(MonarchAiSourcePart(id: "s3", title: "Untitled", kind: .file))
         },
@@ -55,6 +77,12 @@ enum MonarchAiSourcePreviewFixtures: ComponentFixtures {
 
 @Suite("MonarchAiSourcePreview")
 struct MonarchAiSourcePreviewTests {
+    @Test("The passage count reads in the singular and plural")
+    func passageCount() {
+        #expect(MonarchAiPassageListStrings.count(1) == "1 passage")
+        #expect(MonarchAiPassageListStrings.count(3) == "3 passages")
+    }
+
     @Test("A quote is found ignoring case and differences in whitespace")
     func quoteRange() {
         let text = "Revenue grew 12% against the same\n   quarter last year."

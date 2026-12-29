@@ -10,6 +10,9 @@ import dev.monarchui.tokens.MonarchTokens
 /** Component tokens and the pure rules of MonarchAiAssistantPanel. */
 internal object MonarchAiAssistantPanelTokens {
     val Padding: Dp = MonarchTokens.Space.space3.dp
+    /** The smallest height of a conversation tab: a touch target. */
+    val TabHeight: Dp = MonarchTokens.Space.space12.dp
+
     val Gap: Dp = MonarchTokens.Space.space2.dp
     val TitleGap: Dp = MonarchTokens.Space.space0_5.dp
 

@@ -5,8 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,6 +21,9 @@ import dev.monarchui.R
 import dev.monarchui.components.actions.button.MonarchButton
 import dev.monarchui.components.actions.button.MonarchButtonSize
 import dev.monarchui.components.actions.button.MonarchButtonVariant
+import dev.monarchui.components.files.diffviewer.MonarchDiffViewer
+import dev.monarchui.components.files.diffviewer.MonarchDiffViewerMode
+import dev.monarchui.components.forms.segmentedcontrol.MonarchSegmentedControl
 import dev.monarchui.components.typography.codeblock.MonarchCodeBlock
 import dev.monarchui.components.typography.codeblock.MonarchCodeBlockHighlighter
 import dev.monarchui.internal.monarchString
@@ -52,6 +60,11 @@ import dev.monarchui.theme.MonarchTheme
  * @param onApply adds a primary Apply button that hands over the code.
  * @param labels replacements for the built-in strings, including those of the code block.
  * @param actions the app's own controls, placed in the action row before Insert and Apply.
+ * @param previousCode the code before this edit; offers Code and Changes in the same place. Copy, Apply and
+ * Insert always use [code].
+ * @param view the view in front, when the app controls it.
+ * @param defaultView the first view when it does not.
+ * @param onViewChange called when the person switches view.
  */
 @Composable
 public fun MonarchAiCodeBlock(
@@ -72,23 +85,52 @@ public fun MonarchAiCodeBlock(
     onApply: ((String) -> Unit)? = null,
     labels: MonarchAiCodeBlockLabels = MonarchAiCodeBlockLabels(),
     actions: (@Composable RowScope.() -> Unit)? = null,
+    previousCode: String? = null,
+    view: MonarchAiCodeBlockView? = null,
+    defaultView: MonarchAiCodeBlockView = MonarchAiCodeBlockView.Code,
+    onViewChange: ((MonarchAiCodeBlockView) -> Unit)? = null,
 ) {
     val tokens = MonarchAiCodeBlockTokens
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(tokens.SectionGap)) {
-        MonarchCodeBlock(
-            code = code,
-            language = language,
-            title = title,
-            diff = diff,
-            highlighted = highlighted,
-            showLineNumbers = showLineNumbers,
-            showWrapToggle = showWrapToggle,
-            copyable = copyable,
-            wrapped = wrapped,
-            onWrappedChange = onWrappedChange,
-            onCopy = onCopy,
-            labels = labels.codeBlock,
-        )
+        var ownView by rememberSaveable { mutableStateOf(defaultView) }
+        val shownView = view ?: ownView
+        if (previousCode != null) {
+            ViewSwitch(shownView, labels) { next ->
+                ownView = next
+                onViewChange?.invoke(next)
+            }
+        }
+        if (previousCode != null && shownView == MonarchAiCodeBlockView.Changes) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = MonarchTheme.typography.label,
+                    color = MonarchTheme.colors.textDefault,
+                )
+            }
+            MonarchDiffViewer(
+                before = previousCode.trimEnd('\n').split('\n'),
+                after = code.trimEnd('\n').split('\n'),
+                modifier = Modifier.fillMaxWidth().heightIn(max = tokens.ChangesMaxHeight),
+                mode = MonarchDiffViewerMode.Unified,
+                showModeSwitch = false,
+            )
+        } else {
+            MonarchCodeBlock(
+                code = code,
+                language = language,
+                title = title,
+                diff = diff,
+                highlighted = highlighted,
+                showLineNumbers = showLineNumbers,
+                showWrapToggle = showWrapToggle,
+                copyable = copyable,
+                wrapped = wrapped,
+                onWrappedChange = onWrappedChange,
+                onCopy = onCopy,
+                labels = labels.codeBlock,
+            )
+        }
         if (tokens.hasActions(onApply != null, onInsert != null, actions != null)) {
             val name = codeName(labels, title, language)
             FlowRow(
@@ -129,6 +171,23 @@ public fun MonarchAiCodeBlock(
             }
         }
     }
+}
+
+/** Code or Changes. */
+@Composable
+private fun ViewSwitch(
+    view: MonarchAiCodeBlockView,
+    labels: MonarchAiCodeBlockLabels,
+    onChange: (MonarchAiCodeBlockView) -> Unit,
+) {
+    MonarchSegmentedControl(
+        options = listOf(
+            monarchString(labels.viewCode, R.string.monarch_aicodeblock_view_code),
+            monarchString(labels.viewChanges, R.string.monarch_aicodeblock_view_changes),
+        ),
+        selectedIndex = view.ordinal,
+        onSelect = { onChange(MonarchAiCodeBlockView.entries[it]) },
+    )
 }
 
 @Composable

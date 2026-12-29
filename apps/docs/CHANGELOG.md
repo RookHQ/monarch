@@ -1,5 +1,22 @@
 # @rookcom/monarch-docs
 
+## 0.0.41
+
+### Patch Changes
+
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+- Updated dependencies [e321bbf]
+  - @rookcom/monarch-react@0.14.15
+
 ## 0.0.40
 
 ### Patch Changes

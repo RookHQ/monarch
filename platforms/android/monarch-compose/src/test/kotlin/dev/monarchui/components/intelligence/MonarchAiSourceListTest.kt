@@ -202,8 +202,8 @@ class MonarchAiSourceListTest {
     fun theTitleColourSaysWhetherItOpensInEveryTheme() {
         AllThemes.forEach { theme ->
             val c = MonarchColors(theme.colors)
-            assertEquals(c.textLink, MonarchAiSourceListTokens.titleColor(true, c), theme.id)
-            assertEquals(c.textDefault, MonarchAiSourceListTokens.titleColor(false, c), theme.id)
+            assertEquals(c.textDefault, MonarchAiSourceListTokens.titleColor(true, c), theme.id)
+            assertEquals(c.textMuted, MonarchAiSourceListTokens.titleColor(false, c), theme.id)
         }
     }
 }

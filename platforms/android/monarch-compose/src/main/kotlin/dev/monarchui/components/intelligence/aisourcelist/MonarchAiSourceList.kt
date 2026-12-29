@@ -40,6 +40,8 @@ import dev.monarchui.components.actions.button.MonarchButtonVariant
 import dev.monarchui.components.datadisplay.favicon.MonarchFavicon
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourceKind
 import dev.monarchui.components.intelligence.aiconversation.MonarchAiSourcePart
+import dev.monarchui.components.layout.divider.MonarchDivider
+import dev.monarchui.components.layout.divider.MonarchDividerVariant
 import dev.monarchui.internal.MonarchDefaultIcons
 import dev.monarchui.internal.MonarchShapeDefaults
 import dev.monarchui.internal.monarchString
@@ -101,7 +103,7 @@ public fun MonarchAiSourceList(
                     labels.used?.invoke(usedCount) ?: stringResource(R.string.monarch_aisourcelist_used, usedCount),
                     MonarchTheme.typography.caption,
                 )
-                Column { usedShown.forEach { row(it) } }
+                Rows(usedShown, row)
             }
             if (consideredCount > 0 && consideredShown.isNotEmpty()) {
                 Heading(
@@ -109,10 +111,10 @@ public fun MonarchAiSourceList(
                         ?: stringResource(R.string.monarch_aisourcelist_considered, consideredCount),
                     MonarchTheme.typography.caption,
                 )
-                Column { consideredShown.forEach { row(it) } }
+                Rows(consideredShown, row)
             }
         } else {
-            Column { shown.forEach { row(it) } }
+            Rows(shown, row)
         }
         if (MonarchAiSourceListTokens.collapsible(items.size, collapseAfter)) {
             MonarchButton(
@@ -127,6 +129,20 @@ public fun MonarchAiSourceList(
                 size = MonarchButtonSize.Sm,
                 leadingIcon = if (expanded) MonarchDefaultIcons.ChevronUp else MonarchDefaultIcons.ChevronDown,
             )
+        }
+    }
+}
+
+/** The sources with a hairline between them, no box around each. */
+@Composable
+private fun Rows(
+    entries: List<MonarchAiSourceListTokens.Numbered>,
+    row: @Composable (MonarchAiSourceListTokens.Numbered) -> Unit,
+) {
+    Column {
+        entries.forEachIndexed { index, entry ->
+            if (index > 0) MonarchDivider(variant = MonarchDividerVariant.Subtle)
+            row(entry)
         }
     }
 }
@@ -227,7 +243,12 @@ private fun SourceRow(
                 }
                 Text(
                     text = source.title,
-                    style = MonarchTheme.typography.label,
+                    // A source that opens is underlined; its title stays ink.
+                    style = if (open != null) {
+                        MonarchTheme.typography.label.copy(textDecoration = TextDecoration.Underline)
+                    } else {
+                        MonarchTheme.typography.label
+                    },
                     color = MonarchAiSourceListTokens.titleColor(open != null, colors),
                 )
             }

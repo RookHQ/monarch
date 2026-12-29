@@ -13,6 +13,7 @@ import dev.monarchui.tokens.MonarchTokens
 internal data class MonarchAiAgentAvatarRing(val colors: List<Color>, val dashed: Boolean)
 
 /** Component tokens and the pure logic of MonarchAiAgentAvatar. */
+@Suppress("TooManyFunctions") // Small token helpers of one component.
 internal object MonarchAiAgentAvatarTokens {
     /** The width of the state ring. */
     val RingWidth: Dp = MonarchTokens.Space.space0_5.dp
@@ -104,4 +105,28 @@ internal object MonarchAiAgentAvatarTokens {
             else -> listOf(name, kind).joinToString(", ")
         }
     }
+
+    /** The tiles look: the side of a cell of the web drawing and the inks mixed into the surface. */
+    const val CELL: Float = 20f
+    const val QUARTER: Float = 90f
+    const val GROUND_INK: Float = 0.18f
+    const val SOFT_INK: Float = 0.58f
+    const val MIX_FOUR: Float = 0.45f
+    const val MIX_FIVE: Float = 0.55f
+    const val TILE_TURN_MILLIS: Int = MonarchTokens.Duration.shimmer * 2
+
+    private const val TILE_STAGGER = 0.07f
+    private val TileOrder = intArrayOf(0, 1, 3, 2)
+    private const val TURN_ONE_FROM = 0.08f
+    private const val TURN_ONE_UNTIL = 0.30f
+    private const val TURN_TWO_FROM = 0.50f
+    private const val TURN_TWO_UNTIL = 0.72f
+
+    /** Two quarter turns with a rest between, each tile a little after the one before. */
+    fun tileDegrees(progress: Float, index: Int, easing: (Float) -> Float): Float {
+        val at = (progress - TileOrder[index] * TILE_STAGGER + 1f) % 1f
+        fun part(from: Float, until: Float) = easing(((at - from) / (until - from)).coerceIn(0f, 1f)) * QUARTER
+        return part(TURN_ONE_FROM, TURN_ONE_UNTIL) + part(TURN_TWO_FROM, TURN_TWO_UNTIL)
+    }
+
 }

@@ -42,6 +42,11 @@ function AlreadyWaitingDemo() {
   return <AiThinkingIndicator label="Searching your files…" startedAt={startedAt} variant="mark" />;
 }
 
+function TurnDemo() {
+  const [startedAt] = useState(() => Date.now() - 12000);
+  return <AiThinkingIndicator label="Reading the contract…" startedAt={startedAt} variant="turn" />;
+}
+
 export default {
   id: 'ai-thinking-indicator',
   title: 'AiThinkingIndicator',
@@ -80,9 +85,9 @@ export default {
       items: [
         {
           prop: 'variant',
-          values: ['shimmer', 'mark'],
+          values: ['shimmer', 'turn', 'mark'],
           description:
-            '`shimmer` (default) sweeps a band of the AI thinking tint behind the label; `mark` shows a pulsing bot mark before a still label. Exposed as `data-variant`.',
+            '`shimmer` (default) passes light through the label; `turn` adds a small square that makes a quarter turn and rests; `mark` shows a pulsing bot mark before a still label. Exposed as `data-variant`.',
         },
       ],
     },
@@ -127,7 +132,7 @@ export default {
     },
     theme: {
       items: [
-        'Label in `--mn-color-text-muted` with a `--mn-color-ai-thinking` band moving over `--mn-duration-shimmer`; the text colour never changes, so contrast holds.',
+        'Light moves through the label from `--mn-color-text-muted` to `--mn-color-text-default` over `--mn-duration-shimmer`; both pass contrast, so it is readable at every moment.',
         'Bot mark in `--mn-color-ai-strong` on `--mn-color-ai-subtle`; elapsed time in `--mn-color-text-subtle`.',
         'In forced colours everything is CanvasText with no background.',
       ],
@@ -136,10 +141,9 @@ export default {
       items: [
         {
           title: 'Shimmer (default)',
-          render: () => (
-            <AiThinkingIndicator variant={fixture.data.variant as 'shimmer' | 'mark'} />
-          ),
+          render: () => <AiThinkingIndicator variant={fixture.data.variant as 'shimmer'} />,
         },
+        { title: 'Quarter turn, with elapsed time', render: () => <TurnDemo /> },
         { title: 'Bot mark', render: () => <AiThinkingIndicator variant="mark" /> },
         {
           title: 'Custom label, already waiting',
@@ -174,7 +178,7 @@ export default {
         'Shows elapsed time after three seconds and updates it each second (fake timers), including minutes.',
         'Counts from `startedAt`; honours `showElapsedAfter` and `messages`.',
         'Sets `data-static` under reduced motion and not otherwise.',
-        'Bot mark variant is decorative; ref and props forwarding.',
+        'Bot mark and turn variants are decorative; ref and props forwarding.',
       ],
       axe: true,
       ssr: true,

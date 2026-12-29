@@ -238,28 +238,46 @@ public struct MonarchAiToolCall: View {
         return HStack(alignment: .firstTextBaseline, spacing: MonarchAiToolCallTokens.headerSpacing) {
             MonarchIcon(systemName: leadingSymbol, size: .sm)
                 .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.toolIcon])
-            MonarchFlowLayout(spacing: MonarchAiToolCallTokens.headerSpacing) {
-                Text(title)
-                    .monarchTextStyle(.label)
-                    .foregroundStyle(theme.colors.textDefault)
-                lines
-                HStack(spacing: MonarchTokens.Space.space1) {
-                    MonarchIcon(systemName: look.symbol, size: .sm)
-                        .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
-                    Text(stateName)
-                        .monarchTextStyle(.caption)
-                        .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
+            // Narrow: the state goes on its own line, under the title.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MonarchAiToolCallTokens.headerSpacing) {
+                    heading.lineLimit(1)
+                    facts(look: look, stateName: stateName, duration: duration)
                 }
-                if let duration {
-                    Text(duration)
-                        .monarchTextStyle(.caption)
-                        .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
-                        .monospacedDigit()
+                VStack(alignment: .leading, spacing: MonarchTokens.Space.space1) {
+                    heading
+                    facts(look: look, stateName: stateName, duration: duration)
                 }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel)
+    }
+
+    private var heading: some View {
+        Text(title)
+            .monarchTextStyle(.label)
+            .foregroundStyle(theme.colors.textDefault)
+    }
+
+    private func facts(look: (tone: MonarchTone, symbol: String), stateName: String, duration: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MonarchAiToolCallTokens.headerSpacing) {
+            lines
+            HStack(spacing: MonarchTokens.Space.space1) {
+                MonarchIcon(systemName: look.symbol, size: .sm)
+                    .foregroundStyle(theme.colors[role: MonarchTonePalette.palette(for: look.tone).strong])
+                Text(stateName)
+                    .monarchTextStyle(.caption)
+                    .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
+            }
+            if let duration {
+                Text(duration)
+                    .monarchTextStyle(.caption)
+                    .foregroundStyle(theme.colors[role: MonarchAiToolCallTokens.secondaryText])
+                    .monospacedDigit()
+            }
+        }
+        .fixedSize()
     }
 
     @ViewBuilder private var details: some View {

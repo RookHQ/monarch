@@ -11,8 +11,17 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from '../../../internal/cx.js';
-import { ClockGlyph, CloseGlyph, PlusGlyph, WarningGlyph } from '../../../internal/icons.js';
+import {
+  ClockGlyph,
+  CloseGlyph,
+  DashGlyph,
+  ErrorGlyph,
+  PlusGlyph,
+  SuccessGlyph,
+  WarningGlyph,
+} from '../../../internal/icons.js';
 import { Button, IconButton } from '../../actions/button/index.js';
+import { Spinner } from '../../feedback/spinner/index.js';
 import { Input } from '../../forms/text-field/index.js';
 import {
   ReorderableList,
@@ -53,8 +62,12 @@ export type AiPlanDecision = 'pending' | 'approved' | 'rejected';
 
 /** Every visible and assistive-technology string. English defaults. */
 export interface AiPlanMessages {
-  /** Title above the steps. */
+  /** Title above the steps while the plan waits for a decision. */
   title: string;
+  /** Title once the plan is approved: it is no longer a proposal. Default "Plan". */
+  approvedTitle: string;
+  /** Title once the plan is rejected. Default "Rejected plan". */
+  rejectedTitle: string;
   /** Human-in-the-loop explanation while the plan waits for a decision. */
   description: string;
   /** Extra hint while the plan can be edited. */
@@ -101,6 +114,8 @@ export interface AiPlanMessages {
 
 export const AI_PLAN_MESSAGES: Omit<AiPlanMessages, 'reorder'> = {
   title: 'Proposed plan',
+  approvedTitle: 'Plan',
+  rejectedTitle: 'Rejected plan',
   description: 'The assistant will take these steps after you approve. Nothing runs until then.',
   editHint: 'You can edit, reorder, add or remove steps first.',
   approvedNotice: 'Plan approved. The assistant is working through it.',
@@ -181,7 +196,7 @@ export interface AiPlanProps extends Omit<
   onApproveStep?: ((step: AiPlanStep) => void) | undefined;
   /** Shows "Skip this step" on a step that waits for the person. */
   onRejectStep?: ((step: AiPlanStep) => void) | undefined;
-  /** Replaces the "Proposed plan" title. */
+  /** Replaces the title ("Proposed plan", then "Plan" once approved). Used in every state. */
   title?: ReactNode | undefined;
   /** Replaces any of the English strings. `runStates` merges per state. */
   messages?:
@@ -190,6 +205,14 @@ export interface AiPlanProps extends Omit<
       })
     | undefined;
 }
+
+const RUN_ICONS: Record<Exclude<AiPlanRunState, 'running'>, ReactNode> = {
+  waiting: <WarningGlyph />,
+  paused: <ClockGlyph />,
+  stopped: <DashGlyph />,
+  done: <SuccessGlyph />,
+  failed: <ErrorGlyph />,
+};
 
 const TO_STEP_STATE: Record<AiPlanStepState, AiStepState> = {
   todo: 'pending',
@@ -419,6 +442,9 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
   };
 
   const approvable = clean(draft);
+  const shownTitle =
+    title ?? (approved ? m.approvedTitle : decision === 'rejected' ? m.rejectedTitle : m.title);
+  const listLabel = typeof shownTitle === 'string' ? shownTitle : m.title;
   const readOnly = decision !== 'pending' || !editable;
   const showDecisionButtons = decision === 'pending' && (onApprove || onReject || !decisionProp);
 
@@ -442,9 +468,13 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
     >
       <div className="mn-ai-plan__header">
         <p id={titleId} className="mn-ai-plan__title">
-          {title ?? m.title}
+          {shownTitle}
         </p>
-        <p id={descriptionId} className="mn-ai-plan__description">
+        {/* Once it runs, the status line says this; screen readers still get the sentence. */}
+        <p
+          id={descriptionId}
+          className={approved ? 'mn-visually-hidden' : 'mn-ai-plan__description'}
+        >
           {decision === 'approved'
             ? m.approvedNotice
             : decision === 'rejected'
@@ -454,45 +484,6 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
                 : `${m.description} ${m.editHint}`}
         </p>
       </div>
-
-      {approved ? (
-        <div className="mn-ai-plan__run" data-run={run}>
-          <p className="mn-ai-plan__run-status">
-            <span className="mn-ai-plan__run-icon" aria-hidden>
-              {run === 'waiting' ? <WarningGlyph /> : <ClockGlyph />}
-            </span>
-            <span className="mn-ai-plan__run-state">{m.runStates[run]}</span>
-            {part.steps.length > 0 && !ended ? (
-              <span className="mn-ai-plan__run-position">
-                {m.progress(position, part.steps.length)}
-              </span>
-            ) : null}
-            {totalMs !== null ? (
-              <span className="mn-ai-plan__run-time" role="timer" aria-live="off">
-                {m.elapsed(totalMs)}
-              </span>
-            ) : null}
-          </p>
-          {!ended && (onPause || onResume || onStop) ? (
-            <div className="mn-ai-plan__run-actions">
-              {run === 'paused' && onResume ? (
-                <Button size="sm" variant="secondary" onClick={onResume}>
-                  {m.resume}
-                </Button>
-              ) : run !== 'paused' && onPause ? (
-                <Button size="sm" variant="secondary" onClick={onPause}>
-                  {m.pause}
-                </Button>
-              ) : null}
-              {onStop ? (
-                <Button size="sm" variant="secondary" onClick={onStop}>
-                  {m.stop}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
 
       {readOnly ? (
         <AiChainOfSteps
@@ -510,7 +501,7 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
           })}
           collapsible={false}
           announce={decision === 'approved'}
-          messages={{ label: typeof title === 'string' ? title : m.title }}
+          messages={{ label: listLabel }}
         />
       ) : (
         <>
@@ -521,7 +512,7 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
             getKey={(s) => s.id}
             getLabel={(s) => labelOf(s, draft.indexOf(s))}
             moveButtons
-            aria-label={typeof title === 'string' ? title : m.title}
+            aria-label={listLabel}
             {...(m.reorder ? { messages: m.reorder } : {})}
             renderItem={(step, { index }) => (
               <span className="mn-ai-plan__step">
@@ -568,6 +559,45 @@ export const AiPlan = forwardRef<HTMLDivElement, AiPlanProps>(function AiPlan(
           </div>
         </>
       )}
+
+      {approved ? (
+        <div className="mn-ai-plan__run" data-run={run}>
+          <p className="mn-ai-plan__run-status">
+            <span className="mn-ai-plan__run-icon" aria-hidden>
+              {run === 'running' ? <Spinner size="sm" /> : RUN_ICONS[run]}
+            </span>
+            <span className="mn-ai-plan__run-state">{m.runStates[run]}</span>
+            {part.steps.length > 0 && !ended ? (
+              <span className="mn-ai-plan__run-position">
+                {m.progress(position, part.steps.length)}
+              </span>
+            ) : null}
+            {totalMs !== null ? (
+              <span className="mn-ai-plan__run-time" role="timer" aria-live="off">
+                {m.elapsed(totalMs)}
+              </span>
+            ) : null}
+          </p>
+          {!ended && (onPause || onResume || onStop) ? (
+            <div className="mn-ai-plan__run-actions">
+              {run === 'paused' && onResume ? (
+                <Button size="sm" variant="secondary" onClick={onResume}>
+                  {m.resume}
+                </Button>
+              ) : run !== 'paused' && onPause ? (
+                <Button size="sm" variant="ghost" onClick={onPause}>
+                  {m.pause}
+                </Button>
+              ) : null}
+              {onStop ? (
+                <Button size="sm" variant="secondary" onClick={onStop}>
+                  {m.stop}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {showDecisionButtons ? (
         <div className="mn-ai-plan__footer">

@@ -7,7 +7,8 @@ import dev.monarchui.components.interaction.reorderablelist.MonarchReorderableLi
  * Replacements for the built-in strings of a `MonarchAiPlan`. Every `null`
  * keeps the built-in string `monarch_aiplan_<key>`.
  *
- * @property title the title and the spoken name of the plan, "Proposed plan".
+ * @property title the title and the spoken name of the plan in every state; `null` uses "Proposed plan", then
+ * [approvedTitle] or [rejectedTitle].
  * @property description the line under the title while pending.
  * @property editHint added to the description while the plan can be edited.
  * @property approvedNotice the line under the title once approved; also announced.
@@ -35,6 +36,8 @@ import dev.monarchui.components.interaction.reorderablelist.MonarchReorderableLi
  * @property approveStep the button that lets a waiting step run, "Continue".
  * @property rejectStep the button that leaves a waiting step out, "Skip this step".
  * @property waitingFor announced when a step starts waiting, from the step: "Waiting for you: Send the reminders".
+ * @property approvedTitle the title once approved, "Plan".
+ * @property rejectedTitle the title once rejected, "Rejected plan".
  */
 @Immutable
 public class MonarchAiPlanLabels(
@@ -64,4 +67,6 @@ public class MonarchAiPlanLabels(
     public val approveStep: String? = null,
     public val rejectStep: String? = null,
     public val waitingFor: ((step: String) -> String)? = null,
+    public val approvedTitle: String? = null,
+    public val rejectedTitle: String? = null,
 )

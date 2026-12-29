@@ -7,7 +7,9 @@ enum MonarchAiThinkingIndicatorTokens {
     static let spacing: CGFloat = MonarchTokens.Space.space2
     /// The resting colour of the label.
     static var label: MonarchColorRole { \.textMuted }
-    /// The colour of the shimmer band and of the mark.
+    /// The colour of the light that passes through the words, and of the turning square.
+    static var shimmer: MonarchColorRole { \.textDefault }
+    /// The colour of the pulsing mark.
     static var accent: MonarchColorRole { \.aiStrong }
     /// The colour of the elapsed time.
     static var elapsed: MonarchColorRole { \.textSubtle }
@@ -47,6 +49,15 @@ enum MonarchAiThinkingIndicatorTokens {
     static func bandLocations(centre: Double) -> (start: Double, centre: Double, end: Double) {
         func clamp(_ value: Double) -> Double { min(max(value, 0), 1) }
         return (clamp(centre - bandHalfWidth), clamp(centre), clamp(centre + bandHalfWidth))
+    }
+
+    /// The angle of the turning square: still, then a quarter turn, then still.
+    /// `nil` time (Reduce Motion) gives a square at rest.
+    static func turnAngle(at time: TimeInterval?) -> Double {
+        guard let time else { return 0 }
+        let phase = time.truncatingRemainder(dividingBy: MonarchPulse.period) / MonarchPulse.period
+        let progress = min(max((phase - 0.15) / 0.5, 0), 1)
+        return 90 * progress * progress * (3 - 2 * progress)
     }
 
     /// The opacity of the mark at a time: from `markMinimumOpacity` to 1 and

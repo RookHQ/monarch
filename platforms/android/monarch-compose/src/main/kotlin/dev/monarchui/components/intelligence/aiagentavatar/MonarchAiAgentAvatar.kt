@@ -84,8 +84,10 @@ import dev.monarchui.theme.MonarchTheme
  * than idle is still read.
  * @param badgeIcon an icon inside the badge, given the badge's content colour. Decorative.
  * @param labels replacements for the built-in strings.
+ * @param look what shows without an image: initials, or a pattern of its own made from the agent id.
  */
 @Composable
+@Suppress("CyclomaticComplexMethod") // One face, one ring, one badge.
 public fun MonarchAiAgentAvatar(
     agent: MonarchAiAgentRef,
     modifier: Modifier = Modifier,
@@ -96,6 +98,7 @@ public fun MonarchAiAgentAvatar(
     decorative: Boolean = false,
     badgeIcon: (@Composable () -> Unit)? = null,
     labels: MonarchAiAgentAvatarLabels = MonarchAiAgentAvatarLabels(),
+    look: MonarchAiAgentAvatarLook = MonarchAiAgentAvatarLook.Initials,
 ) {
     val tokens = MonarchAiAgentAvatarTokens
     val colors = MonarchTheme.colors
@@ -116,7 +119,12 @@ public fun MonarchAiAgentAvatar(
         horizontalArrangement = Arrangement.spacedBy(tokens.StateGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.ring(state, size)) {
+        val tiles = image == null && look == MonarchAiAgentAvatarLook.Tiles
+        // Turning tiles say it works; without motion the still ring does.
+        val turning = tiles && state == MonarchAiAgentState.Working && !MonarchTheme.motion.reducedMotion
+        // The pattern is the identity: the badge only comes back for a state that needs a person.
+        val badged = !tiles || state == MonarchAiAgentState.Waiting || state == MonarchAiAgentState.Error
+        Box(modifier = Modifier.ring(if (turning) MonarchAiAgentState.Idle else state, size)) {
             if (image != null) {
                 MonarchAvatar(
                     image = image,
@@ -126,10 +134,12 @@ public fun MonarchAiAgentAvatar(
                     seed = tokens.seed(agent),
                     decorative = true,
                 )
+            } else if (tiles) {
+                AiAgentTilesFace(agent.id?.takeIf { it.isNotEmpty() } ?: agent.name, size, turning)
             } else {
                 AiFace(tokens.initialsSource(agent), size)
             }
-            if (size != MonarchAvatarSize.Xs) Box(
+            if (badged && size != MonarchAvatarSize.Xs) Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(tokens.badgeSide(size) * fontScale)

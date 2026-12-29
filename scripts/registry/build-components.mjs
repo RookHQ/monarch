@@ -609,7 +609,13 @@ const EXPORT_GROUPS = [
   { id: 'ai-source-list', exports: ['AI_SOURCE_LIST_MESSAGES', 'AiSourceList'] },
   {
     id: 'ai-source-preview',
-    exports: ['AI_SOURCE_PREVIEW_MESSAGES', 'AiSourcePreview', 'findQuoteRange'],
+    exports: [
+      'AI_SOURCE_PREVIEW_MESSAGES',
+      'AiSourcePreview',
+      'findQuoteRange',
+      'AI_PASSAGE_LIST_MESSAGES',
+      'AiPassageList',
+    ],
   },
   {
     id: 'ai-confidence-meter',
@@ -1784,6 +1790,50 @@ const EXPORT_GROUPS = [
   {
     id: 'ai-activity-trace',
     exports: ['AI_ACTIVITY_TRACE_MESSAGES', 'AiActivityTrace', 'aiActivityFromParts'],
+  },
+  {
+    id: 'ai-recommendation',
+    exports: ['AI_RECOMMENDATION_MESSAGES', 'AiRecommendation'],
+  },
+  {
+    id: 'ai-table-changes',
+    exports: ['AI_TABLE_CHANGES_MESSAGES', 'AiTableChanges'],
+  },
+  {
+    id: 'ai-selection-actions',
+    exports: ['AI_SELECTION_ACTIONS', 'AI_SELECTION_ACTIONS_MESSAGES', 'AiSelectionActions'],
+  },
+  {
+    id: 'ai-insight-deck',
+    exports: ['AI_INSIGHT_DECK_MESSAGES', 'AiInsightDeck'],
+  },
+  {
+    id: 'ai-credential-setup',
+    exports: [
+      'AI_CREDENTIAL_SETUP_MESSAGES',
+      'AiCredentialSetup',
+      'aiCredentialMatches',
+      'aiCredentialsIn',
+    ],
+  },
+  {
+    id: 'ai-flow',
+    exports: [
+      'AI_AUTOMATION_WORDS',
+      'AI_FLOW_MESSAGES',
+      'AiFlow',
+      'aiAutomationModel',
+      'aiAutomationProblems',
+      'describeAiAutomation',
+    ],
+  },
+  {
+    id: 'ai-fine-tune',
+    exports: ['AI_FINE_TUNE_MESSAGES', 'AiFineTune'],
+  },
+  {
+    id: 'ai-automation-sentence',
+    exports: ['AI_AUTOMATION_SENTENCE_MESSAGES', 'AiAutomationSentence'],
   },
 ];
 

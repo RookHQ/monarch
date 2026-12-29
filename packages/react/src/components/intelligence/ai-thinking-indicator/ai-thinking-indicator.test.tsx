@@ -118,6 +118,17 @@ describe('AiThinkingIndicator', () => {
     await expectNoA11yViolations();
   });
 
+  it('renders the turn variant with a decorative mark and one announcement', async () => {
+    const { container } = render(<AiThinkingIndicator variant="turn" label="Reading…" />);
+    expect(container.firstElementChild).toHaveAttribute('data-variant', 'turn');
+    expect(container.querySelector('.mn-ai-thinking-indicator__turn')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Reading…');
+    await expectNoA11yViolations();
+  });
+
   it('marks itself static under reduced motion or forced colours', () => {
     const restore = mockMatchMedia((q) => q.includes('prefers-reduced-motion'));
     try {
