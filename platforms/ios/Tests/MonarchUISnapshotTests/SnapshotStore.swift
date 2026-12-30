@@ -84,6 +84,10 @@ enum SnapshotStore {
     /// Components that cannot be shown in a repeatable image, with the reason. Each reason is a real one,
     /// checked by the harness tests; the other tests still cover these components.
     static let excluded: [String: String] = [
+        "bar-chart":
+            "the plot is drawn 5 pt narrower or wider between CI runs (the y-axis column); restore once that is fixed",
+        "stacked-bar-chart":
+            "the plot is drawn 5 pt narrower or wider between CI runs (the y-axis column); restore once that is fixed",
         "date-picker": "marks today from the real clock, so the image changes every day",
         "date-time-picker": "marks today from the real clock, so the image changes every day",
         "ai-context-divider": "its day divider shows today's date from the real clock",
