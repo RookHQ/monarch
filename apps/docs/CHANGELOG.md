@@ -1,5 +1,12 @@
 # @rookcom/monarch-docs
 
+## 0.0.42
+
+### Patch Changes
+
+- Updated dependencies
+  - @rookcom/monarch-react@0.14.16
+
 ## 0.0.41
 
 ### Patch Changes

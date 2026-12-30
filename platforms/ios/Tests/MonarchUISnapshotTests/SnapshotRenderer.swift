@@ -1,6 +1,7 @@
 import CoreGraphics
-import MonarchUI
 import SwiftUI
+
+@testable import MonarchUI
 
 #if canImport(UIKit)
     import UIKit
@@ -35,6 +36,8 @@ enum SnapshotRenderer {
         .environment(\.timeZone, SnapshotEnvironment.timeZone)
         // A clock pinned from outside; a fixture that pins its own with `.monarchNow` keeps it.
         .modifier(PinnedNow(now: now))
+        // Loading and thinking animations take their frame from the real clock.
+        .environment(\.monarchHoldsMotion, true)
         .transaction {
             $0.animation = nil
             $0.disablesAnimations = true

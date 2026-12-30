@@ -9,12 +9,13 @@ import SwiftUI
 struct MonarchCelebrationConfetti: View {
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
     @State private var start: Date?
     @State private var isFinished = false
 
     var body: some View {
         Group {
-            if reduceMotion {
+            if reduceMotion || holdsMotion {
                 canvas(elapsed: 0)
             } else {
                 TimelineView(.animation(minimumInterval: nil, paused: isFinished || start == nil)) { context in

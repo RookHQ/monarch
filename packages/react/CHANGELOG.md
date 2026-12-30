@@ -1,5 +1,11 @@
 # @rookcom/monarch-react
 
+## 0.14.16
+
+### Patch Changes
+
+- Monarch for iOS 0.14.16 fixes overlapping category labels in `MonarchBarChart` and `MonarchStackedBarChart`. The web components are unchanged.
+
 ## 0.14.15
 
 ### Patch Changes

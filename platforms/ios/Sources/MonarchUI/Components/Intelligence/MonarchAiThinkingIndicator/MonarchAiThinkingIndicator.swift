@@ -33,6 +33,7 @@ public struct MonarchAiThinkingIndicator: View {
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
 
     /// A thinking indicator.
     ///
@@ -68,9 +69,9 @@ public struct MonarchAiThinkingIndicator: View {
 
     /// The content of the view.
     public var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 1 : nil)) { context in
+        TimelineView(.animation(minimumInterval: reduceMotion || holdsMotion ? 1 : nil)) { context in
             let now = context.date
-            let time: TimeInterval? = reduceMotion ? nil : now.timeIntervalSinceReferenceDate
+            let time: TimeInterval? = reduceMotion || holdsMotion ? nil : now.timeIntervalSinceReferenceDate
             let seconds = MonarchAiThinkingIndicatorTokens.elapsedSeconds(now: now, start: startedAt ?? appearedAt)
             let elapsed =
                 MonarchAiThinkingIndicatorTokens.showsElapsed(seconds: seconds, after: showsElapsedAfter)

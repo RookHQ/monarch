@@ -191,6 +191,7 @@ private struct MonarchAiImageGenerationSlot: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
 
     private typealias Tokens = MonarchAiImageGenerationTokens
 
@@ -231,7 +232,7 @@ private struct MonarchAiImageGenerationSlot: View {
                 .accessibilityLabel(name)
                 .accessibilityAddTraits(.isImage)
         case .placeholder:
-            if reduceMotion {
+            if reduceMotion || holdsMotion {
                 Color.clear
             } else {
                 TimelineView(.animation) { context in

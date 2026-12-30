@@ -138,9 +138,10 @@ struct MonarchAiAgentTilesView: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
 
     var body: some View {
-        if isWorking, !reduceMotion {
+        if isWorking, !reduceMotion, !holdsMotion {
             TimelineView(.animation) { context in
                 canvas(time: context.date.timeIntervalSinceReferenceDate)
             }
