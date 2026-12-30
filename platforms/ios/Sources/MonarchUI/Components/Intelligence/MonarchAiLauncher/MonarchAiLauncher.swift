@@ -220,12 +220,13 @@ private struct MonarchAiLauncherRing: View {
 
     @Environment(\.monarchTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
 
     var body: some View {
         let outline = shape.inset(by: -(MonarchAiLauncherTokens.ringOutset + MonarchAiLauncherTokens.ringWidth / 2))
         let style = StrokeStyle(lineWidth: MonarchAiLauncherTokens.ringWidth, lineCap: .round)
         Group {
-            if reduceMotion {
+            if reduceMotion || holdsMotion {
                 outline.stroke(theme.colors.aiThinking, style: style)
             } else {
                 TimelineView(.animation) { context in

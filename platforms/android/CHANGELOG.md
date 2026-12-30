@@ -10,6 +10,10 @@ version of both artifacts. The rules are in
 
 ## Unreleased
 
+## 0.14.16 - 2026-12-29
+
+- No changes. The version moves with `@rookcom/monarch-react`.
+
 ## 0.14.15 - 2026-12-26
 
 - New (experimental) `MonarchAiSelectionActions`: a text field where a selected passage can be rewritten or

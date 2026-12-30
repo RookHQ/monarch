@@ -21,6 +21,7 @@ public struct MonarchAiTypingDots: View {
 
     @ScaledMetric private var dot: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
 
     /// Typing dots.
     ///
@@ -39,7 +40,7 @@ public struct MonarchAiTypingDots: View {
     /// The content of the view.
     public var body: some View {
         Group {
-            if reduceMotion {
+            if reduceMotion || holdsMotion {
                 MonarchAiTypingDotsFrame(dot: dot, time: nil)
             } else {
                 TimelineView(.animation) { context in

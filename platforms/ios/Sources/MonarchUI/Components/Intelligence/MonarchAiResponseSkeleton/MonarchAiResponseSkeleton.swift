@@ -23,6 +23,7 @@ public struct MonarchAiResponseSkeleton: View {
     private let label: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.monarchHoldsMotion) private var holdsMotion
 
     /// A response placeholder.
     ///
@@ -47,7 +48,7 @@ public struct MonarchAiResponseSkeleton: View {
     /// The content of the view.
     public var body: some View {
         Group {
-            if reduceMotion {
+            if reduceMotion || holdsMotion {
                 MonarchAiResponseSkeletonShapes(shape: shape, count: count, columns: columnCount, pulse: 0)
             } else {
                 TimelineView(.animation) { context in
