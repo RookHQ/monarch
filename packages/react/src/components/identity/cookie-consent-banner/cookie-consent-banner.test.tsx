@@ -261,7 +261,7 @@ describe('CookieConsentBanner', () => {
       categories: { necessary: true, analytics: true },
       method: 'custom',
       gpc: false,
-      at: '2026-01-02T00:00:00.000Z',
+      at: new Date().toISOString(), // a fixed date would pass its 365 days and expire
     };
     const { unmount } = setup('opt-in', {}, { storage: memoryStorage(stored) });
     await waitFor(() => expect(screen.getByTestId('prefs')).toBeInTheDocument());

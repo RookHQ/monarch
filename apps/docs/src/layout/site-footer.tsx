@@ -48,6 +48,9 @@ export function SiteFooter() {
           ) : null}
         </ul>
       </div>
+      <div className="docs-footer__brand">
+        <span className="docs-footer__logo" aria-hidden />
+      </div>
     </footer>
   );
 }
