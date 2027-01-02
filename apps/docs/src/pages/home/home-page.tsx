@@ -8,7 +8,7 @@ import {
   MarketingSection,
   MarketingSectionHeader,
 } from '@rookcom/monarch-react/marketing';
-import { CrownMark } from '../../features/brand/crown-mark.js';
+import { MonarchMark } from '../../features/brand/brand-mark.js';
 import { ComponentCard } from '../../features/examples/component-card.js';
 import { ThemeSwitcher } from '../../features/appearance/theme-switcher.js';
 import { useAppearance } from '../../features/appearance/appearance-provider.js';
@@ -50,11 +50,11 @@ const DEMO_ACCENTS = [
   { id: 'atlas', name: 'Orange' },
 ] as const;
 
-/** Crown and wordmark in a frosted pill with a soft four-colour glow. */
+/** Mark and wordmark in a frosted pill with a soft four-colour glow. */
 function Lockup() {
   return (
     <span className="docs-lockup docs-rise" style={delay(0.05)}>
-      <CrownMark animated className="docs-lockup__mark" />
+      <MonarchMark animated className="docs-lockup__mark" />
       <span className="docs-lockup__name">Monarch</span>
     </span>
   );
