@@ -2,7 +2,7 @@ import { NEW_TAB } from '../lib/external.js';
 import { Badge, Button, IconButton } from '@rookcom/monarch-react';
 import { reactVersion } from '../lib/docs.js';
 import { href } from '../lib/router.js';
-import { Wordmark } from '../features/brand/crown-mark.js';
+import { Wordmark } from '../features/brand/brand-mark.js';
 import { SearchPalette } from '../features/search/search-palette.js';
 import { ThemeSwitcher } from '../features/appearance/theme-switcher.js';
 import { AppearanceSettings } from '../features/appearance/appearance-settings.js';

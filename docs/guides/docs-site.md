@@ -280,8 +280,8 @@ Every page ships what a search engine, an answer engine and an AI assistant
 need, built into the HTML (`scripts/prerender.mjs`, `scripts/seo.mjs`):
 
 - Title, description, canonical link, `robots` with large previews, and Open
-  Graph / Twitter tags with the share card (`public/og.png`, 1200×630; redo it
-  with `npm run docs:og`).
+  Graph / Twitter tags with the share card (`public/og.png`, 1200×630, from the
+  Monarch identity kit).
 - JSON-LD: `WebSite`, `Organization` and `SoftwareSourceCode` on the home page,
   `TechArticle` and `BreadcrumbList` on every other page. All values are
   counted from the site's own data.
