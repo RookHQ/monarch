@@ -50,12 +50,11 @@ const DEMO_ACCENTS = [
   { id: 'atlas', name: 'Orange' },
 ] as const;
 
-/** Mark and wordmark in a frosted pill with a soft four-colour glow. */
+/** The mark alone, turning slowly over a soft four-colour glow. */
 function Lockup() {
   return (
     <span className="docs-lockup docs-rise" style={delay(0.05)}>
-      <MonarchMark animated className="docs-lockup__mark" />
-      <span className="docs-lockup__name">Monarch</span>
+      <MonarchMark turning className="docs-lockup__mark" />
     </span>
   );
 }

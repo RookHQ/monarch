@@ -21,19 +21,23 @@ const OVER = CROSSINGS.map((at) => strand(at, 60)).join('');
 const GAPS = CROSSINGS.map((at) => strand(at, 34)).join('');
 
 export function MonarchMark({
-  animated = false,
+  turning = false,
   className,
 }: {
-  /** Reveals the mark on first paint, with opacity and scale only (static under reduced motion). */
-  animated?: boolean;
+  /**
+   * Turns the knot a third of the way round, rests, and repeats. Its three lobes match, so the
+   * loop has no seam. Static under reduced motion.
+   */
+  turning?: boolean;
   className?: string;
 }) {
   const weave = useId();
   return (
     <svg
-      viewBox="8.6 6.75 78.8 72.65"
+      // Turning needs a square box centred on the knot's centre, so no lobe leaves it.
+      viewBox={turning ? '4.75 6.75 86.5 86.5' : '8.6 6.75 78.8 72.65'}
       className={
-        [className, animated ? 'docs-mark-draw' : null].filter(Boolean).join(' ') || undefined
+        [className, turning ? 'docs-mark-turn' : null].filter(Boolean).join(' ') || undefined
       }
       aria-hidden
       focusable="false"
